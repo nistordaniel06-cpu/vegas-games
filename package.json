@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node tools/build-fresh.mjs",
     "dev": "node tools/dev/server.mjs",
-    "build:vercel": "node scripts/vg-pre.mjs && node scripts/update.mjs && node scripts/crown-server.mjs && node scripts/crown.mjs && node scripts/vg-site.mjs"
+    "build:vercel": "node scripts/vg-pre.mjs && node scripts/update.mjs && node scripts/crown-server.mjs && node scripts/crown.mjs && node scripts/vg-site.mjs && node scripts/vg-kv.mjs"
   },
   "dependencies": {
     "@vercel/blob": "latest",

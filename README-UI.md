@@ -11,6 +11,14 @@
   - Fișiere adăugate: `package-lock.json`, `.env.example`, `.gitignore`, acest README, `tools/`, `ui-src/` și `.collection/`.
 - **`.collection/`** este sursa celor 12 jocuri Originals: TypeScript cu Pixi.js, construite cu Vite. Pe Vercel, `scripts/build.mjs` o descarcă la fiecare build din `github.com/Z1000k/open-source-slots`, revizia `e4d379ccd701df2c7a39db330089ad538f520258`. Este inclusă aici ca build-ul să meargă fără internet și ca jocurile să poată fi editate.
 
+## Date (conturi, solduri, jackpot)
+
+- **Unde stau:** în Supabase, proiectul NOVA Trade, schema `vegas`, tabelul `kv`. Schema nu este expusă public.
+- **Cum ajunge serverul la ele:** doar prin funcțiile `vegas_kv_get`, `vegas_kv_put` și `vegas_kv_list`, care cer secretul din `VEGAS_KV_SECRET`. Structura e în `supabase/migrations/`.
+- **Codul:** `api/_kv.js` are aceleași apeluri pe care `api/club.js` le folosea din `@vercel/blob`. La build, `scripts/vg-kv.mjs` schimbă importul din `club.js` către `_kv.js`.
+- **Conturile vechi:** un cont care nu e încă în Supabase este citit o singură dată din vechea stocare Vercel Blob și copiat. Asta merge doar după ce stocarea Blob este reactivată.
+- **Local:** fără variabilele `VEGAS_*`, serverul de test salvează totul în `.blobdata/`.
+
 ## Comenzi
 
 ```bash
