@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Nova Sevens · CrX Casino</title>
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⭐</text></svg>"
+    />
+    <link rel="stylesheet" href="/src/game/style.css" />
+    <link rel="preload" href="/assets/art/bg.webp" as="image" type="image/webp" />
+  <link rel="icon" href="/brand/icon.webp"><script>if(window.parent!==window){document.documentElement.classList.add('embedded');addEventListener('DOMContentLoaded',()=>{const t=setInterval(()=>{const i=document.getElementById('intro');if(!i){clearInterval(t);return}if(!document.getElementById('loader'))i.click()},120)})}</script></head>
+  <body>
+    <div id="loader" aria-label="Se încarcă">
+      <div class="loader-inner">
+        <div class="loader-presents"><img class="crx-logo" src="/brand/logo.webp" alt="CrX Casino" width="360" height="179"></div>
+        <div class="loader-title">Nova Sevens</div>
+        <div class="loader-bar"><div class="loader-fill"></div></div>
+      </div>
+    </div>
+
+    <div id="intro" aria-label="Prezentarea jocului">
+      <div class="intro-inner">
+        <div class="intro-title">Nova Sevens</div>
+        <p class="edition-rule"><b>Nova ×3</b> · Câștigul rundei se multiplică atunci când simbolurile din colțurile de jos coincid.</p><div class="intro-badges">
+          <div class="intro-volatility">VOLATILITATE <span class="vol-pips"><i></i><i></i><i></i><i class="off"></i><i class="off"></i></span></div>
+          <div class="intro-maxwin">CÂȘTIG MAXIM <b>300x</b></div>
+        </div>
+        <div class="intro-cards">
+          <div class="intro-card">
+            <div class="intro-art"><img src="/assets/art/symbols/CHERRY.webp" alt=""></div>
+            <h3>PURE 3x3 SPEED</h3>
+            <p>Three reels, five lines, nine symbols and every one of them pays. No wilds, no scatters, no free games to wait for.</p>
+          </div>
+          <div class="intro-card">
+            <div class="intro-art"><img src="/assets/art/symbols/STAR.webp" alt=""></div>
+            <h3>ONE SIMPLE RULE</h3>
+            <p>Three of a kind on any of the five lines is a win. Every line is always live, and every winning line is paid.</p>
+          </div>
+          <div class="intro-card">
+            <div class="intro-art"><img src="/assets/art/symbols/SEVEN.webp" alt=""></div>
+            <h3>STELLAR SEVENS</h3>
+            <p>Three sevens on a line pay 60x the total bet. Fill the whole screen with them and all five lines land the 300x MAX WIN.</p>
+          </div>
+        </div>
+        <div class="intro-continue">ATINGE PENTRU A CONTINUA</div>
+      </div>
+    </div>
+
+    <div id="app">
+      <header id="logo">Nova Sevens</header>
+      <main id="table">
+        <div id="machine"><div id="stage"></div></div>
+        <div id="ui"></div>
+      </main>
+    </div>
+    <script type="module" src="/src/game/main.ts"></script>
+  </body>
+</html>

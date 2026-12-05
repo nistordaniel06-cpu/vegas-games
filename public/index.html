@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ro"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B0A0C"><meta name="color-scheme" content="dark"><title>CrX Casino</title><meta name="description" content="CrX Casino: 50 de sloturi originale, jackpot progresiv și dublaj la cărți."><link rel="icon" type="image/webp" href="/brand/icon.webp"><link rel="apple-touch-icon" href="/brand/app-192.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="CrX">
+<link rel="preload" as="font" type="font/woff2" href="/fonts/dm-sans/files/dm-sans-latin-wght-normal.woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/dm-sans/wght.css"><link rel="stylesheet" href="/fonts/dm-serif-display/400.css"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/crx.css"><link rel="stylesheet" href="/cash.css">
+</head><body data-club-theme="club">
+<a class="skip" href="#view">Sari la conținut</a>
+<aside class="rail" aria-label="Meniu">
+ <a class="brand" href="#/" aria-label="CrX Casino, Lobby"><img class="logoFull" src="/brand/logo.webp" alt="" width="360" height="179"><img class="logoMono" src="/brand/mono.webp" alt="" width="160" height="59"></a>
+ <nav class="railNav" aria-label="Navigație principală" data-nav></nav>
+</aside>
+<header class="top">
+ <a class="brand" href="#/" aria-label="CrX Casino, Lobby"><img class="logoFull" src="/brand/logo.webp" alt="" width="360" height="179"><img class="logoMono" src="/brand/mono.webp" alt="" width="160" height="59"></a>
+ <form class="topSearch" role="search" data-search-form><label class="field search"><span class="sr">Caută un joc</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input type="search" data-search placeholder="Caută un joc" autocomplete="off" enterkeyhint="search"></label></form>
+ <div class="account" id="account"></div>
+</header>
+<main id="view" tabindex="-1"></main>
+<footer class="foot" id="foot"></footer>
+<nav class="dock" aria-label="Navigație principală" data-nav></nav>
+<dialog id="player" aria-label="Joc">
+ <iframe id="gameFrame" title="Joc" allow="fullscreen; autoplay"></iframe>
+ <div class="playerBar" role="toolbar" aria-label="Comenzi joc">
+  <button type="button" id="playerClose" class="pbLobby">Lobby</button>
+  <span class="pbSep" aria-hidden="true"></span>
+  <div class="cg-stake" role="group" aria-label="Miza rotirii"><button type="button" data-step="down" aria-label="Scade miza" disabled>−</button><span class="stakeValue"><span class="sr">Miză </span><output aria-live="polite">…</output></span><button type="button" data-step="up" aria-label="Mărește miza" disabled>+</button></div>
+  <span class="pbSep" aria-hidden="true"></span>
+  <button type="button" id="playerSpeed" class="pbSpeed" aria-label="Viteza rolelor: 1x">1x</button>
+  <button type="button" id="playerFav" class="pbFav" aria-pressed="false" aria-label="Adaugă la favorite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg></button>
+ </div>
+ <div class="playerNotice" id="playerNotice" role="alert" hidden></div>
+</dialog>
+<dialog id="jackpotDlg" aria-labelledby="jpTitle"></dialog>
+<dialog id="sheet" aria-labelledby="sheetTitle"><div id="sheetBody"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/app.js"></script>
+<script type="module" src="/stake.js"></script>
+</body></html>

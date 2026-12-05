@@ -1,0 +1,27 @@
+#player.vcSolo>:not(#gameFrame):not(#playerNotice){display:none!important}
+#player.vcSolo #gameFrame{position:fixed!important;inset:0!important;top:0!important;left:0!important;width:100%!important;height:100%!important;max-width:none!important;border:0!important;border-radius:0!important;transform:none!important;background:#1a0302}
+#player.vcSolo #playerNotice{z-index:5}
+.cover img[src*="/arcade-art/vegas-crown/"]{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover;transform:none!important;margin:0!important;filter:none!important}
+html.vgTall #jackpotDlg{width:100%;max-width:100%;height:100dvh;max-height:none;border:0;border-radius:0}
+html.vgTall #jackpotDlg .jpGame{zoom:var(--vgk);min-height:calc(100dvh / var(--vgk));align-content:center}
+@media (max-width:600px){#jackpotDlg .jpGame{min-height:100%;align-content:center}}
+#jackpotDlg [hidden]{display:none!important}
+#jackpotDlg .jpStatus.done{display:grid!important;justify-items:center;gap:4px}
+#jackpotDlg .jpStatus.done>*{display:block}
+#jackpotDlg .jpStatus.done .num{font-size:clamp(26px,9vw,40px);line-height:1.1;white-space:nowrap}
+/* Same screens: the whole game player (header, game frame and controls) is laid out as on a ~420 px phone and scaled to the width. */
+html.vgTall #player{zoom:var(--vgk)}
+/* Short phones: tighter player header and controls, so the game frame keeps every reel row and most of the width. */
+@media (orientation:portrait) and (max-height:720px) and (max-width:600px){
+ #player.vgHead .vgPHead{height:48px;padding-top:2px;padding-bottom:2px}
+ #player.vgHead #gameFrame{top:48px!important;height:calc(100% - 48px - var(--deck-h,200px))!important}
+ #player.vgHead .vgWin{top:48px}
+ #player .vgDeck{padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:8px;border-radius:16px 16px 0 0}
+ #player .vgDeck .vgMeter{padding:5px 12px;gap:2px;border-radius:10px}
+ #player .vgDeck .vgMeter small{font-size:10px}
+ #player .vgDeck .vgSpin{width:64px;height:64px}
+ #player .vgDeck .vgRound{width:40px;height:40px}
+ #player .vgDeck .vgBetV,#player .vgDeck .vgAuto{height:40px}
+ #player .vgDeck .vgBet>small,#player .vgDeck .vgAutoBox>small{font-size:9px;margin-bottom:2px}
+ #player .vgDeck .vgSeg button{height:30px}
+}

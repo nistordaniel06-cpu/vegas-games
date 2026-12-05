@@ -1,0 +1,6 @@
+node_modules/
+.blobdata/
+.env
+.env.local
+.vercel/
+.build/

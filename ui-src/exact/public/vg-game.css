@@ -1,0 +1,95 @@
+/* Vegas Games layer inside the game frames. --vg-tone is the colour of the game (set by the site player). */
+:root{--vg-tone:#8f0d18;--vgt-gold:#ffd76a;--vgt-ivory:#f6efe2}
+
+/* ---------- reel frame and medallion, per family ---------- */
+.vgFrame{position:relative}
+.vgBadge{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);width:34px;height:34px;z-index:6;pointer-events:none;border-radius:50%;box-shadow:0 0 0 2px #0008,0 4px 10px #000c}
+.vgBadge img{width:100%;height:100%;display:block}
+/* Atlas: enamel plaque, rim in the tone of the game */
+[data-vg-kind=atlas] section#reels.vgFrame{border:2px solid color-mix(in srgb,var(--vg-tone) 70%,#ffd76a)!important;box-shadow:0 0 0 3px #0b0807,0 0 0 5px color-mix(in srgb,var(--vg-tone) 55%,#000),0 0 28px color-mix(in srgb,var(--vg-tone) 55%,transparent),inset 0 0 24px #000a!important}
+/* Nights: the ruby contour lit softly */
+[data-vg-kind=nights] section#reels.vgFrame{border:2px solid #e3203f!important;box-shadow:0 0 0 3px #0b0807,0 0 18px #e3203f88,0 0 40px color-mix(in srgb,var(--vg-tone) 50%,transparent),inset 0 0 22px #000b!important}
+[data-vg-kind=nights] .vgBadge{box-shadow:0 0 0 2px #0008,0 0 14px #e3203faa}
+/* Arcade: neon edge */
+[data-vg-kind=karma] section#reels.vgFrame,[data-vg-kind=prism] section#reels.vgFrame{border:2px solid color-mix(in srgb,var(--vg-tone) 60%,#fff)!important;box-shadow:0 0 0 3px #050308,0 0 22px color-mix(in srgb,var(--vg-tone) 80%,transparent),inset 0 0 20px #000b!important}
+/* Originals: antique gold, the medallion engraved in the frame */
+[data-vg-kind=original] #machine.vgFrame #stage{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--vg-tone) 60%,transparent))}
+[data-vg-kind=original] .vgBadge{bottom:-36px;width:30px;height:30px;filter:sepia(.35) saturate(1.2) brightness(1.05);box-shadow:0 0 0 2px #6a3b00,0 0 0 4px #e9bf62,0 4px 10px #000c}
+
+/* ---------- paying lines, one at a time ---------- */
+section#reels{position:relative}
+.vgLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;overflow:visible}
+.vgLines polyline{fill:none;stroke:var(--vgt-gold);stroke-width:4;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 4px #000) drop-shadow(0 0 6px #ffb52e)}
+section#reels.vgLineOn .cell.hit:not(.vgOn){opacity:.55}
+.cell.vgOn{outline:3px solid var(--vgt-gold);outline-offset:-3px;border-radius:8px;box-shadow:0 0 16px #ffb52e88 inset;animation:vgPulse .55s ease-in-out infinite alternate}
+@keyframes vgPulse{to{filter:brightness(1.25)}}
+.vgLineLabel{position:absolute;left:50%;bottom:-38px;transform:translateX(-50%);margin:0;padding:4px 10px;border-radius:999px;background:#000c;border:1px solid #ffd76a66;color:var(--vgt-ivory);font:700 12px/1.2 system-ui,sans-serif;white-space:nowrap;z-index:7;pointer-events:none}
+
+#stage{position:relative}
+.vgCLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.vgCLines polyline{fill:none;stroke:var(--vgt-gold);stroke-width:4;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 4px #000) drop-shadow(0 0 6px #ffb52e)}
+.vgCLines rect{fill:#ffd76a14;stroke:var(--vgt-gold);stroke-width:3;filter:drop-shadow(0 0 6px #ffb52e)}
+.vgCLabel{position:fixed;left:50%;transform:translateX(-50%);margin:0;padding:4px 10px;border-radius:999px;background:#000c;border:1px solid #ffd76a66;color:var(--vgt-ivory);font:700 12px/1.2 system-ui,sans-serif;white-space:nowrap;z-index:7;pointer-events:none}
+
+/* ---------- red/black table ---------- */
+dialog.cg-double.vgTable{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;box-sizing:border-box;padding:max(8px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));border:0;border-radius:0;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.6vh,12px);color:var(--vgt-ivory);overflow:auto;
+ background:radial-gradient(60% 34% at 50% 40%,#ffcf6a30,transparent 70%),radial-gradient(90% 60% at 50% 0%,color-mix(in srgb,var(--vg-tone) 45%,transparent),transparent 70%),rgba(12,6,5,.86);animation:vgtIn .3s ease-out}
+dialog.cg-double.vgTable::backdrop{background:rgba(0,0,0,.25)}
+dialog.cg-double.vgTable.vgtOut{animation:vgtOutA .45s ease-in forwards}
+@keyframes vgtIn{from{opacity:0}}@keyframes vgtOutA{to{opacity:0}}
+.vgTable header{display:grid;justify-items:center;gap:2px;margin:0;padding:0;background:none;border:0;width:min(100%,460px)}
+.vgTable header small{color:var(--vgt-gold);letter-spacing:.18em;font-size:10px}
+.vgTable header h2{margin:0;font:800 18px/1.1 Georgia,serif}
+.vgTable .round-step{display:none}
+.vgtJp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;margin-bottom:4px}
+.vgtJp span{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;padding:4px;border-radius:6px;background:#000;border:1px solid #d6a44066;font:700 11px/1 system-ui,sans-serif;white-space:nowrap;overflow:hidden}
+.vgtJp i{font-style:normal;color:#fff}.vgtJp .ruby i,.vgtJp .silver i{color:#ff2a3e}
+.vgtHist{display:grid;justify-items:center;gap:4px}
+.vgtHist small{font:800 10px/1 system-ui,sans-serif;letter-spacing:.14em;color:var(--vgt-ivory)}
+.vgtHist div{display:flex;gap:3px;height:30px}
+.vgtHist span{width:22px;height:30px;border-radius:3px;background:#fff;display:grid;place-items:center;font:700 15px/1 system-ui;color:#111;box-shadow:0 1px 3px #000}
+.vgtHist span.red{color:#d40b1c}
+.vgtHist span.back{background:radial-gradient(circle,#2a0d0c,#0b0807);border:1px solid #ffd76a88}.vgtHist span.back img{width:18px;height:18px}
+.vgTable .felt{position:relative;width:100%;max-width:460px;display:grid;place-items:center;padding:6px 0 26px;background:none!important;border:0!important;box-shadow:none!important;min-height:0}
+.vgTable .playing-card{width:min(33vw,24vh,150px)!important;height:auto!important;aspect-ratio:5/7;position:relative;z-index:2}
+.vgTable .playing-card .back{background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--vg-tone) 75%,#000) 0%,#120807 75%)!important;border:3px solid #fff!important;border-radius:10px;display:grid!important;place-items:center}
+.vgTable .playing-card .back img{width:72%;height:auto;filter:drop-shadow(0 2px 6px #000)}
+.vgtPodium{position:absolute;left:50%;bottom:4px;width:min(62%,280px);height:30px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(60% 70% at 50% 40%,#fff3c0,#e0a02a 35%,#8a4a08 70%,#2a1002);box-shadow:0 0 40px #ffb84a88,0 8px 18px #000;z-index:1}
+.vgtWin{position:absolute;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;animation:vgtPop .4s cubic-bezier(.2,1.6,.4,1)}
+.vgtWin[hidden]{display:none}
+.vgtWin b{font:italic 900 clamp(48px,16vw,96px)/.9 Georgia,serif;background:linear-gradient(#fff7c0,#ffd02a 45%,#c86e00 60%,#ffe27a);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #6a3000;filter:drop-shadow(0 4px 6px #000)}
+.vgtWin span{font:900 clamp(26px,8vw,44px)/1 system-ui,sans-serif;color:var(--vgt-gold);-webkit-text-stroke:1px #6a3000;text-shadow:0 3px 6px #000}
+@keyframes vgtPop{from{transform:scale(.3);opacity:0}}
+.vgTable .stakes{display:grid!important;grid-template-columns:1fr 1fr;width:min(100%,460px);gap:8px;margin:0;padding:0;background:none!important;border:0!important}
+.vgTable .stakes>div{display:grid;justify-items:center;gap:2px;text-align:center;background:none!important;border:0!important;padding:0!important}
+.vgTable .stakes b{font:800 clamp(20px,6.4vw,30px)/1 system-ui,sans-serif;color:var(--vgt-gold)}
+.vgTable .stakes small{font:800 11px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--vgt-ivory)}
+.vgtTries{margin:0;font:800 12px/1 system-ui,sans-serif;letter-spacing:.06em}.vgtTries b{color:var(--vgt-gold)}
+.vgtBtns{display:flex;align-items:center;justify-content:center;gap:clamp(14px,5vw,26px);margin-top:2px}
+.vgtBtns.vgtWait{visibility:hidden}
+.vgtBtns button{display:grid;place-items:center;align-content:center;gap:2px;padding:0;border-radius:50%;cursor:pointer;color:#fff;font:700 10px/1 system-ui,sans-serif;background:radial-gradient(circle at 45% 35%,#2a2a2a,#050505)!important;border:2px solid #d0a447!important;box-shadow:0 3px 10px #000}
+.vgtBtns .vgtBlack,.vgtBtns .vgtRed{width:62px;height:62px}
+.vgtBtns .vgtCollect{width:80px;height:80px;border-width:3px!important}
+.vgtBtns i{font-style:normal;font-size:26px;line-height:1}
+.vgtBtns .vgtRed i{color:#ff2a3e}.vgtBtns .vgtBlack i{color:#fff}
+.vgtBtns .vgtCollect svg{width:30px;height:30px;fill:#fff}
+.vgtBtns button:disabled{opacity:.45}
+.vgTable .status{margin:0;font-size:12.5px;color:var(--vgt-ivory);text-align:center;min-height:1.2em}
+.vgTable .balance{margin:0;font-size:11.5px;color:#f6efe2b3}
+.vgTable .detail{margin:0;font-size:11px;color:#f6efe299;text-align:center}
+.vgTable .colors{display:none!important}
+body:has(.vgCLabel) .vgBadge{opacity:0;transition:opacity .2s}
+.vgRules{margin-top:12px;text-align:left;max-width:100%}
+.vgRules h3{font:800 13px/1.2 system-ui;letter-spacing:.08em;text-transform:uppercase;color:#ffd76a;margin:14px 0 8px}
+.vgrPays{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+.vgrSym{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.05);border:1px solid rgba(242,182,50,.25);border-radius:10px;padding:6px}
+.vgrSym img{width:44px;height:44px;object-fit:contain;flex:none}
+.vgrSym div{display:flex;flex-direction:column;font:12px/1.35 system-ui;color:#f6efe2;min-width:0}
+.vgrSym b{color:#ffd76a;font-weight:700}.vgrSym em{font-style:normal;font-weight:800;color:#ff5a6e;font-size:11px}
+.vgrLines{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px}
+.vgrLine{margin:0;text-align:center}.vgrLine svg{width:100%;display:block}
+.vgrLine rect{fill:rgba(255,255,255,.08)}.vgrLine rect.on{fill:rgba(242,182,50,.55)}
+.vgrLine polyline{fill:none;stroke:#ff3b55;stroke-width:2;stroke-linejoin:round}
+.vgrLine figcaption{font:11px system-ui;color:#cbbfa8}
+dialog#rules{max-height:88vh;overflow:auto}

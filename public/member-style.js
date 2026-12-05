@@ -1,0 +1,1 @@
+export const themes=[["club","CrX"]],frames=[["classic","Clasic"],["silver","Argint"],["aurora","Aurora"]];export function unlocked(r,s){return r==="classic"||r==="silver"&&s.spins>=1||r==="aurora"&&s.titles>=3}

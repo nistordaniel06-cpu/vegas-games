@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Jade Triad · CrX Casino</title>
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👑</text></svg>"
+    />
+    <link rel="preload" as="image" href="/assets/art/bg.webp" />
+    <link rel="stylesheet" href="/src/game/style.css" />
+  <link rel="icon" href="/brand/icon.webp"><script>if(window.parent!==window){document.documentElement.classList.add('embedded');addEventListener('DOMContentLoaded',()=>{const t=setInterval(()=>{const i=document.getElementById('intro');if(!i){clearInterval(t);return}if(!document.getElementById('loader'))i.click()},120)})}</script></head>
+  <body>
+    <div id="loader" aria-label="Se încarcă">
+      <div class="loader-inner">
+        <div class="loader-presents"><img class="crx-logo" src="/brand/logo.webp" alt="CrX Casino" width="360" height="179"></div>
+        <div class="loader-title">Jade Triad</div>
+        <div class="loader-bar"><div class="loader-fill"></div></div>
+      </div>
+    </div>
+
+    <div id="intro" aria-label="Prezentarea jocului">
+      <div class="intro-inner">
+        <div class="intro-title">Jade Triad</div>
+        <p class="edition-rule"><b>Triad ×4</b> · Câștigul rundei se multiplică atunci când trei simboluri identice pe diagonala primelor trei role formează o diagonală.</p><div class="intro-badges">
+          <div class="intro-volatility">VOLATILITATE <span class="vol-pips"><i></i><i></i><i></i><i></i><i class="off"></i></span></div>
+          <div class="intro-maxwin">TOP FREE GAME WIN <b>501x</b></div>
+        </div>
+        <div class="intro-cards">
+          <div class="intro-card">
+            <div class="intro-art"><img src="/assets/art/symbols/MONARCH.webp" alt=""></div>
+            <h3>THE MONARCH</h3>
+            <p>Wild for every symbol except the heirs, and every line win it completes pays double. It pays from 2 in a row, and 5 on a line pay 250x the total bet.</p>
+          </div>
+          <div class="intro-card">
+            <div class="intro-art intro-pair"><img src="/assets/art/symbols/HEIRESS.webp" alt=""><img src="/assets/art/symbols/HEIR.webp" alt=""></div>
+            <h3>THE HEIRS</h3>
+            <p>The heiress and the heir are the scatters. 3 or more of either anywhere call 25 to 45 free games, the number drawn at random.</p>
+          </div>
+          <div class="intro-card">
+            <div class="intro-art"><img src="/assets/art/symbols/SCEPTER.webp" alt=""></div>
+            <h3>THE CROWN PASSES</h3>
+            <p>In the free games the heir who called them pays up to 500x the total bet and calls more, without limit. The other heir is crowned and plays as the monarch.</p>
+          </div>
+        </div>
+        <div class="intro-continue">ATINGE PENTRU A CONTINUA</div>
+      </div>
+    </div>
+
+    <div id="app">
+      <header id="logo">Jade Triad</header>
+      <main id="table">
+        <div id="machine"><div id="stage"></div></div>
+        <div id="ui"></div>
+      </main>
+    </div>
+    <script type="module" src="/src/game/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2a0503">
+<title>Vegas Crown · Vegas Games</title>
+<link rel="icon" href="/brand/icon.webp">
+<link rel="stylesheet" href="crown.css">
+</head>
+<body>
+<div id="vc-app" class="vc-loading">
+ <header id="vc-top">
+  <div class="vc-jpcol">
+   <div class="vc-jp" data-tier="gold"><img src="art/suit-spade.svg" alt=""><b data-jp="gold">…</b><span class="sr">Jackpot pică, nivelul 4</span></div>
+   <div class="vc-jp" data-tier="silver"><img src="art/suit-diamond.svg" alt=""><b data-jp="silver">…</b><span class="sr">Jackpot caro, nivelul 2</span></div>
+  </div>
+  <div class="vc-crest"><img src="art/crown.svg" alt="" class="vc-crest-crown"><h1 class="vc-title">VEGAS CROWN</h1></div>
+  <div class="vc-jpcol right">
+   <div class="vc-jp" data-tier="ruby"><b data-jp="ruby">…</b><img src="art/suit-heart.svg" alt=""><span class="sr">Jackpot inimă roșie, nivelul 3</span></div>
+   <div class="vc-jp" data-tier="bronze"><b data-jp="bronze">…</b><img src="art/suit-club.svg" alt=""><span class="sr">Jackpot treflă, nivelul 1</span></div>
+  </div>
+ </header>
+
+ <section id="vc-board" aria-label="Role">
+  <div id="vc-reels"></div>
+  <svg id="vc-lines" aria-hidden="true"></svg>
+  <div id="vc-betpanel" class="vc-sheet" hidden role="dialog" aria-labelledby="vc-bp-title">
+   <div class="vc-sheet-head"><h2 id="vc-bp-title">OPȚIUNI DE PARIERE</h2><button type="button" class="vc-x" data-close-bets aria-label="Închide opțiunile de pariere">×</button></div>
+   <div id="vc-bp-grid"></div>
+  </div>
+ </section>
+
+ <div id="vc-status" aria-live="polite">
+  <div class="vc-st-left"><small>BALANȚĂ:</small><b id="vc-balance">…</b><small class="vc-unit">cr.</small></div>
+  <div class="vc-st-mid" id="vc-msg">VĂ RUGĂM PLASAȚI PARIUL</div>
+  <div class="vc-st-right"><small id="vc-win-label">ULTIMUL CÂȘTIG:</small><b id="vc-win"></b><small class="vc-unit" id="vc-win-unit"></small></div>
+ </div>
+
+ <div id="vc-bets" role="group" aria-label="Mize"><div id="vc-bets-track"></div></div>
+
+ <div id="vc-ctrl">
+  <button type="button" id="vc-left" class="vc-round green" aria-label="Rotiri automate"></button>
+  <button type="button" id="vc-start" class="vc-start" aria-label="Pornește rotirea. Ține apăsat pentru Turbo"><svg class="vc-ring" viewBox="0 0 120 120" aria-hidden="true"><defs><path id="vc-ringpath" d="M60 60m-49 0a49 49 0 1 1 98 0a49 49 0 1 1 -98 0"/></defs><text><textPath href="#vc-ringpath" startOffset="2%">ȚINE APĂSAT PENTRU TURBO SPIN</textPath></text></svg><span class="vc-start-icon"></span></button>
+  <button type="button" id="vc-right" class="vc-round blue" aria-label="Opțiuni de pariere"></button>
+ </div>
+
+ <div id="vc-speed" role="group" aria-label="Viteză">
+  <button type="button" id="vc-fastbtn" aria-pressed="false" aria-label="Rotire rapidă"><span>▸▸▸▸</span></button>
+  <button type="button" id="vc-ultrabtn" aria-label="Ultra Play"><span>▸|</span></button>
+ </div>
+
+ <footer id="vc-foot">
+  <button type="button" id="vc-home" class="vc-icon" aria-label="Înapoi la lobby"></button>
+  <div class="vc-foot-r">
+   <button type="button" id="vc-sound" class="vc-icon" aria-label="Sunet" aria-pressed="true"></button>
+   <button type="button" id="vc-menu-btn" class="vc-icon" aria-label="Meniu"></button>
+  </div>
+ </footer>
+
+ <div id="vc-autopick" hidden>
+  <div class="vc-autolist" role="menu" aria-label="Număr de rotiri automate"></div>
+ </div>
+
+ <section id="vc-gamble" hidden aria-label="Dublaj">
+  <div class="vc-g-spot"></div>
+  <p class="vc-g-hist-title">ISTORIC</p>
+  <div class="vc-g-hist" id="vc-g-hist"></div>
+  <div class="vc-g-stage">
+   <div class="vc-g-podium"></div>
+   <div class="vc-card" id="vc-card"><div class="vc-card-in"><div class="vc-card-back"></div><div class="vc-card-face"></div></div></div>
+   <div class="vc-g-win" id="vc-g-win" hidden><b>WIN</b><span id="vc-g-win-amt"></span></div>
+  </div>
+  <div class="vc-g-amts">
+   <div><b id="vc-g-cur"></b><small>SUMĂ GAMBLE</small></div>
+   <div><b id="vc-g-pos"></b><small>GAMBLE PENTRU A CÂȘTIGA</small></div>
+  </div>
+  <p class="vc-g-left">ÎNCERCĂRI GAMBLE RĂMASE <b id="vc-g-tries">3</b></p>
+  <div class="vc-g-btns" id="vc-g-btns">
+   <button type="button" class="vc-g-btn black" data-pick="black" aria-label="Negru, pică"><img src="art/suit-spade.svg" alt=""></button>
+   <button type="button" class="vc-g-btn collect" data-pick="collect" aria-label="Încasează"></button>
+   <button type="button" class="vc-g-btn red" data-pick="red" aria-label="Roșu, inimă"><img src="art/suit-heart.svg" alt=""></button>
+  </div>
+  <div class="vc-g-foot"><span>BALANȚĂ: <b id="vc-g-bal"></b> cr.</span><span>CÂȘTIG: <b id="vc-g-wincnt"></b> cr.</span></div>
+ </section>
+
+ <section id="vc-menu" hidden role="dialog" aria-labelledby="vc-menu-title">
+  <header class="vc-m-head"><h2 id="vc-menu-title"></h2><button type="button" class="vc-x" data-close-menu aria-label="Închide meniul">×</button></header>
+  <div class="vc-m-body" id="vc-m-body"></div>
+  <nav class="vc-m-tabs" aria-label="Pagini meniu">
+   <button type="button" data-tab="settings" aria-label="Setările jocului"></button>
+   <button type="button" data-tab="auto" aria-label="Setări autoplay"></button>
+   <button type="button" data-tab="info" aria-label="Informații"></button>
+  </nav>
+ </section>
+
+ <div id="vc-toast" role="alert" hidden></div>
+</div>
+<script type="module" src="crown.js"></script>
+</body>
+</html>

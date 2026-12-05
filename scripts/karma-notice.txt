@@ -1,0 +1,38 @@
+Karma Slots is a simple slot machine game made in Javascript for HTML5 and canvas. It uses a simple "Reddit" inspired theme.
+
+License Info
+
+The code is (C) 2012 Clint Bellanger. Released under the MIT license.
+The art is (C) 2012 Clint Bellanger. Released under CC-BY 3.0.
+The sounds are (C) 2012 Brandon Morris. Released under CC-BY 3.0
+
+Art icons inspired by Reddit. http://reddit.com/
+Bacon and Narwhal inspired by licenseplate, who has cleared this usage.
+
+Play a live version here:
+http://clintbellanger.net/karma/
+
+Note: this is just a game that uses overly simplified logic. Never use this in a slot machine that deals with real money.
+
+/**
+
+Copyright (c) 2012 Clint Bellanger
+
+MIT License:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+Sounds by Brandon Morris (CC-BY 3.0)
+Art by Clint Bellanger (CC-BY 3.0)
+
+*/
+
+
+CG Sevens adaptation: mobile interface, five-line virtual credit play, extracted symbols, shared wallet and gamble.
+https://github.com/clintbellanger/Karma-Slots
+https://creativecommons.org/licenses/by/3.0/
