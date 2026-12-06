@@ -1,4 +1,5 @@
 import { CAL } from './cal.js';
+import { RULES } from './v2/index.js';
 // Catalog, jackpots, missions, wheel and VIP data for the Vegas Games demo.
 // All titles and studios are originals of this demo.
 
@@ -61,6 +62,13 @@ export const GAMES = [
   G('hot-melon-5', 'Hot Melon 5', 'Vegas Games Studio', { lines: 5, set: CLASSIC, icon: 'melon', colors: ['#be123c', '#3b0614'], jackpot: 'bells', vol: 'low', tags: ['classic'] }),
   G('star-burst-20', 'Star Burst 20', 'Crown Reels', { lines: 20, set: FULL, wild: true, expand: false, wildCount: 2, icon: 'star', colors: ['#0f766e', '#022723'], jackpot: 'bells', tags: [] })
 ];
+
+// Migrated titles take their board, symbols and features from the v2 rules definition.
+for (const g of GAMES) {
+  const d = RULES[g.id]; if (!d) continue;
+  Object.assign(g, { v2: d.version, mode: d.family === 'ways' ? 'ways' : 'lines', lines: d.lines ?? g.lines, set: Object.keys(d.symbols), wild: false, expand: false,
+    scatter: d.scatters?.[0]?.sym || null, freeSpins: false, buy: !!d.features.buy, tags: g.tags.filter(t => t !== 'buy') });
+}
 
 // Most played order for the Top 10 rail.
 export const TOP10 = ['royal-crown-40', 'blazing-sevens', 'candy-cascade', 'thunder-peak', '40-golden-bells', 'lucky-clover-link', 'desert-scroll', 'big-catch-reels', 'ruby-classic-15', 'cherry-inferno'];

@@ -46,7 +46,7 @@ function applyPub(j) {
   for (const g of GAMES) {
     const c = j.games?.[g.id]; if (!c) continue;
     g.enabled = c.enabled !== false; g.badge = c.badge ?? g.badge; g.order = c.order ?? 0; g.title = c.title || g.title;
-    g.minBet = c.minBet ?? 0.2; g.maxBet = c.maxBet ?? 100;
+    g.minBet = c.minBet ?? 0.2; g.maxBet = c.maxBet ?? 100; g.payout = c.payout ?? 100;
   }
   GAMES.sort((x, y) => (x.order ?? 0) - (y.order ?? 0));
 }

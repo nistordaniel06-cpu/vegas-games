@@ -66,7 +66,7 @@ A.player = async (req, b) => {
   const d = await getDoc('player', pid(b.id));
   if (!d) throw new Fail('Player not found.', 404);
   const [ev, aud] = await Promise.all([call('events', { username: pid(b.id), limit: 150 }), call('audit', { target: pid(b.id), limit: 50 })]);
-  return { account: publicAccount(d.data), events: ev, audit: aud };
+  return { account: { ...publicAccount(d.data), adminNotes: d.data.adminNotes || [] }, events: ev, audit: aud };
 };
 A.adjust = async (req, b) => {
   const adm = await who(req); need(adm, 'admin');

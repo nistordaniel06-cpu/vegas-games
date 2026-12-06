@@ -118,7 +118,7 @@ export const note = (a, text) => { a.notes = [{ at: now(), text, read: false }, 
 export function tierOf(s, points) { let t = s.vip[0]; for (const v of s.vip) if (points >= v.at) t = v; return t; }
 
 export function publicAccount(a) {
-  const { salt, pass, pin, credits, ...rest } = a;
+  const { salt, pass, pin, credits, rounds, adminNotes, ...rest } = a;   // never send staff notes or round cache to players
   return { ...rest, pin: !!pin, total: total(a) };
 }
 export function topupUsed(a, period) {

@@ -7,6 +7,8 @@ import { sfx } from './sound.js';
 import { I } from './icons.js';
 import { entry } from './registry.js';
 import { createReels } from './reels.js';
+import { RULES, playRound, stripsOf, kOf } from './v2/index.js';
+import { rulesSheet } from './v2/sheet.js';
 import { $$, esc, art, toast, modal, confirmBox, confetti, go } from './ui.js';
 
 const SPEED = { 1: 1, 2: .55, 3: .28 };
@@ -24,6 +26,9 @@ export function openGame(id, opts = {}) {
 
 function mount(g, opts) {
   const reels = buildReels(g), reg = entry(g), set = st.settings(), S = st.state();
+  const def = RULES[g.id];                                 // v2 rules for migrated titles, else original engine
+  const symName = s => (def?.symbols[s] || SYMBOL_NAMES[s] || s);
+  const hasBuy = def ? !!def.features.buy : g.buy, hasGamble = def ? !!def.features.gamble : true;
   const minBet = g.minBet ?? STAKES[0], maxBet = g.maxBet ?? STAKES[STAKES.length - 1];
   const ladder = STAKES.filter(v => v >= minBet && v <= maxBet);
   let mode = opts.demo || !st.me() ? 'demo' : 'real';
@@ -70,7 +75,7 @@ function mount(g, opts) {
     </div>
     <div class="spdrow">
       <div class="spdseg" role="group" aria-label="Spin speed"><button data-spd="2" aria-label="Fast">▸▸</button><button data-spd="3" aria-label="Turbo">▸▸|</button></div>
-      ${g.buy ? `<button class="buybtn" data-buy></button>` : ''}
+      ${hasBuy ? `<button class="buybtn" data-buy></button>` : ''}
     </div>
   </div>
   <footer class="util">
@@ -95,8 +100,8 @@ function mount(g, opts) {
   const reduced = () => set.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.__reelLog = [];
   const ctl = createReels(q('[data-reels]'), {
-    strips: reels, rows: 3, reduced,
-    symbol: s => ({ src: symSrc(s), alt: SYMBOL_NAMES[s] || s }),
+    strips: def ? stripsOf(def) : reels, rows: 3, reduced,
+    symbol: s => ({ src: symSrc(s), alt: symName(s) }),
     onStop: () => sfx.stop(),
     log: (type, r, col) => window.__reelLog.push({ t: Math.round(performance.now()), type, r, col })
   });
@@ -123,10 +128,13 @@ function mount(g, opts) {
     const show = () => {
       const w = all[i % all.length]; i++;
       $$('.sym', root).forEach(e => { e.classList.add('dim'); e.classList.remove('win'); });
+      $$('.sym.subst', root).forEach(e => e.classList.remove('subst'));
       w.cells.forEach(([r, row]) => { const e = cellEl(r, row); e?.classList.remove('dim'); e?.classList.add('win'); });
+      (w.subs || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('subst'));
       q('[data-lines]').innerHTML = w.line != null ? `<polyline vector-effect="non-scaling-stroke" points="${LINES[w.line].map((row, r) => `${(r + .5) * 100},${(row + .5) * 100}`).join(' ')}"/>` : '';
-      const name = (SYMBOL_NAMES[w.sym] || w.sym).replace(/ \(.*\)/, '');
-      q('[data-msg]').textContent = w.scatter ? `${w.count} × ${name} = ${st.fmt(w.amount)}` : w.ways ? `${w.count} × ${name} · ${w.ways} ways = ${st.fmt(w.amount)}` : `Line ${w.line + 1} · ${w.count} × ${name} = ${st.fmt(w.amount)}`;
+      const e = def && w.entry ? def.entries.find(x => x.id === w.entry) : null;
+      const name = (e?.name || symName(w.sym || w.entry)).replace(/ \(.*\)/, '');
+      q('[data-msg]').textContent = w.scatter || w.kind === 'scatter' ? `${w.count} × ${symName(w.sym).replace(/ \(.*\)/, '')} anywhere = ${st.fmt(w.amount)}` : w.ways ? `${w.count} × ${name} · ${w.ways} ways = ${st.fmt(w.amount)}` : `Line ${w.line + 1} · ${w.count} × ${name} = ${st.fmt(w.amount)}`;
     };
     show();
     if (all.length > 1) cycleTimer = setInterval(show, 1100);
@@ -192,17 +200,28 @@ function mount(g, opts) {
           if (S.guest.demo < stake) { S.guest.demo = 5000; toast('Demo balance refilled to €5,000.'); }
           S.guest.demo = st.round2(S.guest.demo - stake);
         }
-        res = localSpin(g, reels, stake, { mult: demoFeature ? FREE_SPINS.mult : 1 });
+        if (def && !demoFeature) {
+          const rd = playRound(g.id, stake, rng, { k: kOf(def) * (g.payout ?? 100) / 100 }), stp = rd.steps[rd.steps.length - 1];
+          res = { round: rd, grid: stp.grid, wins: stp.wins, scatter: null, expanded: [], total: rd.total, freeSpins: 0 };
+        } else res = localSpin(g, reels, stake, { mult: demoFeature ? FREE_SPINS.mult : 1 });
         S.guest.demo = st.round2(S.guest.demo + res.total);
         if (demoFeature) { demoFeature.done++; demoFeature.left--; demoFeature.win = st.round2(demoFeature.win + res.total); }
         if (res.freeSpins) { if (demoFeature) { demoFeature.left += res.freeSpins; demoFeature.total += res.freeSpins; } else demoFeature = { bet: stake, left: res.freeSpins, total: res.freeSpins, done: 0, win: 0 }; }
         res.featureEnd = null;
         if (demoFeature && demoFeature.left <= 0) { res.featureEnd = demoFeature.win; demoFeature = null; }
-        demoGamble = res.total > 0 && kind !== 'feature' && !res.freeSpins ? res.total : 0;
+        demoGamble = hasGamble && res.total > 0 && kind !== 'feature' && !res.freeSpins ? res.total : 0;
         st.save();
         setBal(before - (kind === 'paid' ? stake : 0));
       } else {
-        res = await st.api('spin', { game: g.id, bet, useFree: set.useFree }, { timeout: 20000 });
+        const nonce = (crypto.randomUUID?.() || String(Math.random()).slice(2) + Date.now()).replace(/[^\w-]/g, '');
+        try { res = await st.api('spin', { game: g.id, bet, useFree: set.useFree, nonce }, { timeout: 20000 }); }
+        catch (e) {
+          if (e.status) throw e;
+          // lost answer: ask whether the server recorded this exact round; never place another stake
+          const found = await st.api('round', { nonce }, { timeout: 8000 }).catch(() => null);
+          if (!found || found.missing) throw e;
+          res = found;
+        }
         if (!alive) return;                     // left the game: nothing to show
         stake = res.stake; kind = res.kind;
         setBal(st.total(res.account) - res.total - (res.jackpot?.amount || 0));
@@ -331,6 +350,7 @@ function mount(g, opts) {
     });
   }
   function info() {
+    if (def) return modal(g.title + ' · How to Play', rulesSheet(def, { stake: bet, minBet, maxBet, fmt: st.fmt, src: symSrc, jackpotName: JACKPOTS[g.jackpot].name, payout: g.payout ?? 100 }));
     const k = g.scale, unit = g.mode === 'ways' ? bet / 20 : bet / g.lines;
     const syms = [...g.set].sort((a, b) => (PAYS[b][5] || 0) - (PAYS[a][5] || 0));
     const pay = s => Object.entries(PAYS[s]).sort((a, b) => b[0] - a[0]).map(([n, v]) => `<tr><td>${n}×</td><td>${st.fmt(v * unit * k)}</td></tr>`).join('');
