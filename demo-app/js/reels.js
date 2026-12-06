@@ -21,7 +21,7 @@ export function createReels(container, { strips, rows = 3, symbol, onStop, reduc
     el.innerHTML = Array.from({ length: rows + 1 }, () => '<div class="sym"><img alt="" draggable="false"></div>').join('');
     return { r, el, reel: el.parentElement, strip, seq: new Map(), pos: 0, v: 0, mode: 'idle', lastP: null, dec: null, to: null, base: Math.floor(Math.random() * strip.length), done: null };
   });
-  let raf = 0, last = 0, startAt = 0, alive = true, profile = PROFILES[1], plan = null, hurried = false;
+  let raf = 0, last = 0, startAt = 0, alive = true, profile = PROFILES[1], plan = null, hurried = false, held = new Set();
   const cell = () => R[0].reel.clientHeight / rows;
 
   const sym = (x, k) => {
@@ -107,12 +107,13 @@ export function createReels(container, { strips, rows = 3, symbol, onStop, reduc
     draw,
     get running() { return R.some(x => x.mode !== 'idle'); },
     // Start travel at once (same frame), before any server answer.
-    start(speed) {
-      profile = PROFILES[speed] || PROFILES[1]; plan = null; hurried = false;
+    // held: reels that stay still (locked wilds, held reels during a respin)
+    start(speed, heldReels = []) {
+      profile = PROFILES[speed] || PROFILES[1]; plan = null; hurried = false; held = new Set(heldReels);
       startAt = performance.now();
       log?.('start');
-      if (reduced()) { R.forEach(x => x.reel.classList.add('dimspin')); return; }
-      R.forEach(x => { x.mode = 'run'; x.v = profile.v * .45; x.dec = null; x.to = null; x.pos += .08; paint(x); });
+      if (reduced()) { R.forEach(x => { if (!held.has(x.r)) x.reel.classList.add('dimspin'); }); return; }
+      R.forEach(x => { if (held.has(x.r)) return; x.mode = 'run'; x.v = profile.v * .45; x.dec = null; x.to = null; x.pos += .08; paint(x); });
       loop();
     },
     // Settle on an authoritative grid (or on the previous grid after an error).
@@ -121,20 +122,25 @@ export function createReels(container, { strips, rows = 3, symbol, onStop, reduc
       if (reduced()) {
         return new Promise(res => {
           R.forEach(x => x.reel.classList.remove('dimspin'));
-          grid.forEach((col, r) => setTimeout(() => {
+          const order = grid.map((_, r) => r).filter(r => !held.has(r));
+          if (!order.length) return res();
+          order.forEach((r, i) => setTimeout(() => {
             if (!alive) return;
+            const col = grid[r];
             const x = R[r]; x.seq.clear(); x.pos = 0; col.forEach((s, row) => x.seq.set(rows - 1 - row, s)); paint(x, true);
             x.reel.classList.remove('reveal'); void x.reel.offsetWidth; x.reel.classList.add('reveal');
             log?.('stop', r, col); onStop?.(r);
-            if (r === grid.length - 1) setTimeout(res, 160);
-          }, r * 70));
+            if (i === order.length - 1) setTimeout(res, 160);
+          }, i * 70));
         });
       }
       const pr = hurried ? QUICK : profile;
       const first = Math.max(now, hurried ? now : startAt + profile.minTravel);
-      plan = { grid, at: R.map((x, r) => first + r * pr.gap) };
-      const all = R.map(x => new Promise(res => { x.done = res; }));
-      R.forEach(x => { if (x.mode === 'idle') { x.mode = 'run'; x.v = profile.v * .45; x.to = null; } target(x, plan.at[x.r], pr.decel); });
+      const moving = R.filter(x => !held.has(x.r));
+      plan = { grid, at: R.map(() => 0) };
+      moving.forEach((x, i) => { plan.at[x.r] = first + i * pr.gap; });
+      const all = moving.map(x => new Promise(res => { x.done = res; }));
+      moving.forEach(x => { if (x.mode === 'idle') { x.mode = 'run'; x.v = profile.v * .45; x.to = null; } target(x, plan.at[x.r], pr.decel); });
       loop();
       return Promise.all(all);
     },

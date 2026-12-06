@@ -181,6 +181,58 @@ function mount(g, opts) {
     const buy = q('[data-buy]'); if (buy) { buy.disabled = locked; buy.innerHTML = `BUY BONUS <b>${st.fmt(g.buyCost * bet)}</b>`; }
   }
 
+  // ---------- multi-step rounds (v2) ----------
+  const overlay = (cells, cls) => cells.map(([r, row]) => {
+    const reel = q(`[data-strip="${r}"]`).parentElement, box = q('[data-reels]'), a = reel.getBoundingClientRect(), b = box.getBoundingClientRect();
+    const d = document.createElement('div'); d.className = 'heldcell ' + cls;
+    d.style.cssText = `left:${a.left - b.left}px;top:${a.top - b.top + row * a.height / 3}px;width:${a.width}px;height:${a.height / 3}px`;
+    d.innerHTML = `<img src="${symSrc(grid[r]?.[row] || 'cherry')}" alt="">`;
+    box.append(d); return d;
+  });
+  async function expand(reelsList) {
+    for (const r of reelsList) {
+      [...q(`[data-strip="${r}"]`).children].forEach(c => { c.dataset.s = def.wild; c.firstChild.src = symSrc(def.wild); });
+      q(`[data-strip="${r}"]`).parentElement.classList.add('exp'); sfx.coin();
+      await wait(420);
+    }
+  }
+  async function present(round, stake) {
+    let shownTotal = 0, flames = [];
+    const label = { respin: 'RESPIN', replay: 'FREE REPLAY' };
+    for (let i = 0; i < round.steps.length && alive; i++) {
+      const stp = round.steps[i];
+      if (i) {
+        clearLines();
+        (stp.heldReels || []).forEach(r => { if ((stp.expanded || []).includes(r)) q(`[data-strip="${r}"]`).parentElement.classList.add('exp'); });
+        q('[data-msg]').textContent = label[stp.type] || 'RESPIN';
+        const holds = stp.heldCells ? overlay(stp.heldCells, 'flame') : [];
+        flames.forEach(f => f.remove()); flames = [];
+        (stp.heldReels || []).forEach(r => q(`[data-strip="${r}"]`).parentElement.classList.add('held'));
+        await wait(450);
+        ctl.start(set.speed, stp.heldReels || []);
+        await ctl.land(stp.grid);
+        $$('.reel.held', root).forEach(e => e.classList.remove('held'));
+        holds.forEach(h => h.remove());
+        if (!alive) return;
+      } else {
+        await ctl.land(stp.grid);
+        if (!alive) return;
+      }
+      grid = stp.grid;
+      const fresh = (stp.expanded || []).filter(r => !(stp.heldReels || []).includes(r));
+      if (fresh.length) { q('[data-msg]').textContent = 'WILD REEL!'; await expand(fresh); }
+      shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
+      if (stp.total > 0) { sfx.win(stp.total >= stake * 10); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
+      if (stp.ignite) flames = overlay(stp.ignite, 'flame');
+      if (i < round.steps.length - 1) await wait(stp.total > 0 ? 1300 : 500);
+    }
+    flames.forEach(f => f.remove());
+    if (round.steps.length > 1) {
+      clearInterval(cycleTimer);
+      if (round.total > 0) { q('[data-msg]').textContent = `ROUND WIN ${st.fmt(round.total)}`; const last = round.steps[round.steps.length - 1]; if (last.wins.length) showWins({ wins: last.wins }); }
+    }
+  }
+
   // ---------- spin ----------
   const wait = ms => new Promise(r => setTimeout(r, ms));
   async function doSpin() {
@@ -240,17 +292,20 @@ function mount(g, opts) {
       }
       return;
     }
-    window.__reelLog.push({ t: Math.round(performance.now()), type: 'result', grid: res.grid, total: res.total });
+    window.__reelLog.push({ t: Math.round(performance.now()), type: 'result', grid: res.round ? res.round.steps[res.round.steps.length - 1].grid : res.grid, total: res.total });
     q('[data-msg]').textContent = feature() || kind === 'feature' ? 'FREE SPINS!' : 'GOOD LUCK!';
-    await settle(res.grid, res.expanded);
+    if (res.round) await present(res.round, stake);
+    else {
+      await settle(res.grid, res.expanded);
+      if (!alive) return;
+      if (res.total > 0) { sfx.win(res.total >= stake * 10); showWins(res); }
+    }
     if (!alive) return;
     busy = false;
     lastWin = res.total;
     setBal(mode === 'demo' ? S.guest.demo : st.total(acct()) - (res.jackpot?.amount || 0));
-    if (res.total > 0) {
-      sfx.win(res.total >= stake * 10); showWins(res);
-      if (res.total >= stake * 15) celebrate(res.total, stake);
-    } else if (!feature()) q('[data-msg]').textContent = 'PLACE YOUR STAKE';
+    if (res.total > 0) { if (res.total >= stake * 15) celebrate(res.total, stake); }
+    else if (!feature()) q('[data-msg]').textContent = 'PLACE YOUR STAKE';
     if (res.freeSpins) { sfx.jackpot(); toast(`${res.freeSpins} free spins! Wins x${FREE_SPINS.mult}.`); }
     if (res.missionsDone?.length) toast('Mission complete! Claim your reward in Missions.');
     if (res.jackpot) await jackpotWin(res.jackpot);

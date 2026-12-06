@@ -2,50 +2,92 @@
 export const CAL = {
  "blazing-sevens": {
   "k": 3.6777,
-  "exactRtp": 0.955,
-  "simRtp": 0.952,
-  "simRtpMinStake": 0.9655,
-  "hitRate": 0.1087,
-  "simSpins": 400000
+  "method": "exact",
+  "targetRtp": 0.955,
+  "simRtp": 0.9562,
+  "simRtpMinStake": 0.9653,
+  "hitRate": 0.109,
+  "simSpins": 300000
  },
  "lucky-lemons": {
   "k": 3.87851,
-  "exactRtp": 0.955,
-  "simRtp": 0.9584,
-  "simRtpMinStake": 0.9617,
-  "hitRate": 0.3003,
-  "simSpins": 400000
+  "method": "exact",
+  "targetRtp": 0.955,
+  "simRtp": 0.9604,
+  "simRtpMinStake": 0.9599,
+  "hitRate": 0.2997,
+  "simSpins": 300000
  },
  "ruby-classic-15": {
   "k": 0.89232,
-  "exactRtp": 0.955,
-  "simRtp": 0.9563,
-  "simRtpMinStake": 0.9603,
-  "hitRate": 0.6509,
-  "simSpins": 400000
+  "method": "exact",
+  "targetRtp": 0.955,
+  "simRtp": 0.9562,
+  "simRtpMinStake": 0.9598,
+  "hitRate": 0.6514,
+  "simSpins": 300000
  },
  "super-hot-20": {
   "k": 2.8781,
-  "exactRtp": 0.955,
-  "simRtp": 0.9525,
-  "simRtpMinStake": 0.9625,
-  "hitRate": 0.4286,
-  "simSpins": 400000
+  "method": "exact",
+  "targetRtp": 0.955,
+  "simRtp": 0.9511,
+  "simRtpMinStake": 0.9633,
+  "hitRate": 0.4294,
+  "simSpins": 300000
  },
  "hot-melon-5": {
   "k": 2.93505,
-  "exactRtp": 0.955,
-  "simRtp": 0.965,
-  "simRtpMinStake": 0.9461,
+  "method": "exact",
+  "targetRtp": 0.955,
+  "simRtp": 0.961,
+  "simRtpMinStake": 0.9423,
   "hitRate": 0.2077,
-  "simSpins": 400000
+  "simSpins": 300000
  },
  "crown-of-sevens": {
   "k": 3.08813,
-  "exactRtp": 0.955,
-  "simRtp": 0.964,
-  "simRtpMinStake": 0.9405,
-  "hitRate": 0.1993,
-  "simSpins": 400000
+  "method": "exact",
+  "targetRtp": 0.955,
+  "simRtp": 0.9729,
+  "simRtpMinStake": 0.9417,
+  "hitRate": 0.1999,
+  "simSpins": 300000
+ },
+ "royal-crown-40": {
+  "k": 0.72895,
+  "method": "simulated (1200000 rounds)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9421,
+  "simRtpMinStake": 0.9467,
+  "hitRate": 0.4841,
+  "simSpins": 300000
+ },
+ "star-burst-20": {
+  "k": 0.88218,
+  "method": "simulated (1200000 rounds)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9672,
+  "simRtpMinStake": 0.9502,
+  "hitRate": 0.3585,
+  "simSpins": 300000
+ },
+ "diamond-fortune": {
+  "k": 1.94125,
+  "method": "simulated (1200000 rounds)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9568,
+  "simRtpMinStake": 0.9474,
+  "hitRate": 0.2999,
+  "simSpins": 300000
+ },
+ "cherry-inferno": {
+  "k": 2.17121,
+  "method": "simulated (1200000 rounds)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9533,
+  "simRtpMinStake": 0.9479,
+  "hitRate": 0.214,
+  "simSpins": 300000
  }
 };

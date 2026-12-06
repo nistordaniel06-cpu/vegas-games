@@ -608,3 +608,9 @@ h1,h2,h3{margin:0;font-family:var(--fd);letter-spacing:.02em;font-weight:700}
 .mgrid span img{width:82%;height:82%}
 .mgrid span.on{background:#3a2a08;box-shadow:inset 0 0 0 2px #ffe58f}
 .mgrid span.gold{box-shadow:inset 0 0 0 3px #ffd34a,0 0 10px #ffd34a}
+
+.heldcell{position:absolute;z-index:4;display:grid;place-items:center;pointer-events:none;border-radius:8px}
+.heldcell img{width:84%;height:84%;filter:drop-shadow(0 4px 4px #000c)}
+.heldcell.flame{background:radial-gradient(circle at 50% 70%,#ff8a1c88,#ff3d0044 55%,transparent 75%);box-shadow:inset 0 0 0 2px #ffb347,0 0 18px #ff6a00;animation:flame .5s ease-in-out infinite alternate}
+@keyframes flame{to{box-shadow:inset 0 0 0 2px #ffd34a,0 0 28px #ff8a00}}
+.reel.held{box-shadow:inset 0 0 0 2px var(--tglow),0 0 16px var(--tglow)}
