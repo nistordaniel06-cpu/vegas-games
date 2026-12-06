@@ -1,0 +1,372 @@
+// Player API: POST /api/play { a: action, ...args } with "Authorization: Bearer <token>" once logged in.
+// Every Real-mode balance change happens here; the browser only shows results.
+import { buildReels, spin as engineSpin, gambleDraw, FREE_SPINS } from '../js/engine.js';
+import {
+  cors, body, Fail, send, hashPw, randHex, rand, safeEq, checkPw, newSession, readSession, endSession,
+  settings, gameFor, pools, poolUpdate, pid, total, debit, note, tierOf, publicAccount, topupUsed, applyPendingLimits,
+  events, getDoc, putDoc, update, round2, now, DAY, STAKES, TIERS
+} from './_core.js';
+
+const reelCache = new Map();
+const reelsOf = g => { if (!reelCache.has(g.id)) reelCache.set(g.id, buildReels(g)); return reelCache.get(g.id); };
+const dayKey = (t = now()) => new Date(t).toISOString().slice(0, 10);
+
+function newAccount(s, { username, email }) {
+  return {
+    username, email, display: username, dob: '', created: now(), status: 'active', blockReason: '',
+    cash: s.welcome.signupCash, bonus: s.welcome.signupBonus, freeSpins: 0, fsStake: s.welcome.fsStake, vip: 0,
+    favorites: [], missions: {}, wheel: { last: 0, streak: 0, lastDay: '' }, days: [], jpGames: [], credits: [],
+    limits: { daily: 0, weekly: 0, monthly: 0, pending: null }, reminder: 0, breakUntil: 0, excludedUntil: 0,
+    notes: [{ at: now(), text: `Welcome to Vegas Games! €${(s.welcome.signupCash + s.welcome.signupBonus).toFixed(2)} in virtual EUR are in your account.`, read: false }],
+    welcome: false, avatar: Math.floor(Math.random() * 6), feature: null, gamble: null, pendingWin: null, lastSeen: now(), adminNotes: []
+  };
+}
+
+async function me(req) {
+  const ses = await readSession(req, 'player');
+  if (!ses) throw new Fail('Please log in again.', 401);
+  return ses;
+}
+function playable(a, s) {
+  if (s.maintenance?.on) throw new Fail(s.maintenance.message || 'Maintenance in progress.', 503);
+  if (a.status === 'blocked') throw new Fail('Your account is blocked. Contact support.', 403);
+  if (a.excludedUntil > now()) throw new Fail('Your account is self-excluded.', 403);
+  if (a.breakUntil > now()) throw new Fail('You are on a break until ' + new Date(a.breakUntil).toUTCString() + '.', 403);
+}
+// Ends an unfinished gamble by paying it out.
+function settleGamble(a) {
+  if (a.gamble && a.gamble.amount > 0) { a.cash = round2(a.cash + a.gamble.amount); }
+  a.gamble = null; a.pendingWin = null;
+}
+
+function trackSpin(s, a, game, bet, win, freeSpin) {
+  const day = dayKey();
+  if (!a.days.includes(day)) a.days = [...a.days, day].slice(-60);
+  if (!a.jpGames.includes(game.id)) a.jpGames.push(game.id);
+  if (!freeSpin) a.vip = round2(a.vip + bet);
+  const done = [];
+  for (const m of s.missions) {
+    const st = a.missions[m.id];
+    if (!st || st.claimed || st.progress >= m.goal || now() > st.started + m.hours * 36e5) continue;
+    if (m.game && m.game !== game.id) continue;
+    if (m.type === 'spins' && (!m.min || bet >= m.min)) st.progress++;
+    if (m.type === 'wager' && !freeSpin) st.progress = round2(Math.min(m.goal, st.progress + bet));
+    if (m.type === 'bigwin' && win >= bet * 10) st.progress = 1;
+    if (m.type === 'days') { if (!st.days.includes(day)) st.days.push(day); st.progress = st.days.length; }
+    if (m.type === 'variety') { if (!st.seen.includes(game.id)) st.seen.push(game.id); st.progress = st.seen.length; }
+    if (st.progress >= m.goal) done.push(m);
+  }
+  done.forEach(m => note(a, `Mission complete: ${m.title}. Claim your reward in Missions.`));
+  return done.map(m => m.id);
+}
+function giveReward(a, r, why, ev) {
+  if (r.kind === 'bonus') { a.bonus = round2(a.bonus + r.value); note(a, `${why}: +€${r.value.toFixed(2)} bonus.`); ev.push({ kind: 'bonus', username: a.username, amount: r.value, meta: { why } }); }
+  if (r.kind === 'fs') { a.freeSpins += r.value; note(a, `${why}: +${r.value} free spins (€${a.fsStake.toFixed(2)} each).`); ev.push({ kind: 'bonus', username: a.username, amount: 0, meta: { why, freeSpins: r.value } }); }
+}
+
+const A = {};
+
+A.pub = async () => {
+  const s = await settings();
+  const games = Object.fromEntries(Object.entries(s.games).map(([id, c]) => [id, { enabled: c.enabled, badge: c.badge, order: c.order, minBet: c.minBet, maxBet: c.maxBet, title: c.title }]));
+  return { games, promos: s.promos.filter(p => p.enabled), wheel: s.wheel, missions: s.missions.filter(m => m.enabled), welcome: s.welcome, vip: s.vip, jackpots: s.jackpots, maintenance: s.maintenance, announcement: s.announcement, maxTopup: s.maxTopup, pools: await pools() };
+};
+A.pools = async () => ({ pools: await pools() });
+
+A.register = async (req, b) => {
+  const s = await settings();
+  if (s.maintenance?.on) throw new Fail(s.maintenance.message, 503);
+  const username = String(b.username || '').trim(), email = String(b.email || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Fail('Enter a valid email address.');
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) throw new Fail('Username: 3–20 letters, numbers or underscores.');
+  checkPw(b.password);
+  if (b.password !== b.confirm) throw new Fail('Passwords must match.');
+  if (!b.adult) throw new Fail('You must be 18 or older and accept the terms.');
+  const id = pid(username);
+  const dupe = await import('./_db.js').then(m => m.call('list', { col: 'player', q: email, limit: 20 }));
+  if (dupe.rows.some(r => String(r.data.email).toLowerCase() === email.toLowerCase())) throw new Fail('An account with this email already exists.');
+  const a = newAccount(s, { username, email });
+  a.salt = randHex(16); a.pass = await hashPw(b.password, a.salt);
+  try { await putDoc('player', id, a, { create: true }); } catch { throw new Fail('This username is taken.'); }
+  await events([{ kind: 'register', username: id }, { kind: 'bonus', username: id, amount: s.welcome.signupCash + s.welcome.signupBonus, meta: { why: 'Sign-up' } }]);
+  return { token: await newSession('player', id, 24 * 30), account: publicAccount(a) };
+};
+
+A.login = async (req, b) => {
+  const id = pid(b.username), d = await getDoc('player', id);
+  if (!d || !safeEq(await hashPw(String(b.password || ''), d.data.salt), d.data.pass)) throw new Fail('Wrong username or password.');
+  const a = d.data;
+  if (a.status === 'blocked') throw new Fail('This account is blocked' + (a.blockReason ? ': ' + a.blockReason : '.'), 403);
+  if (a.excludedUntil > now()) throw new Fail('This account is self-excluded until ' + new Date(a.excludedUntil).toLocaleDateString('en-GB') + '.', 403);
+  if (a.pin) {
+    if (!b.pin) throw new Fail('Enter your 6-digit login PIN.', 400, { needPin: true });
+    if (!safeEq(await hashPw(String(b.pin), a.salt + 'pin'), a.pin)) throw new Fail('Wrong PIN.', 400, { needPin: true });
+  }
+  await update('player', id, x => { x.lastSeen = now(); });
+  return { token: await newSession('player', id, 24 * 30), account: publicAccount(a) };
+};
+
+A.logout = async req => { const ses = await readSession(req, 'player'); if (ses) await endSession(ses.id); return { ok: true }; };
+
+A.me = async req => {
+  const ses = await me(req);
+  const r = await update('player', ses.u, a => { applyPendingLimits(a); a.lastSeen = now(); });
+  if (r.missing) throw new Fail('Please log in again.', 401);
+  if (r.data.status === 'blocked') throw new Fail('This account is blocked.', 401);
+  return { account: publicAccount(r.data) };
+};
+
+A.spin = async (req, b) => {
+  const ses = await me(req), s = await settings(), g = gameFor(s, b.game);
+  if (!g || !g.enabled) throw new Fail('This slot is not available right now.');
+  const reels = reelsOf(g);
+  let res, info, ev = [];
+  const r = await update('player', ses.u, a => {
+    playable(a, s); ev = [];
+    if (a.gamble || a.pendingWin) settleGamble(a);
+    let stake = Number(b.bet), kind = 'paid', mult = 1;
+    if (a.feature) {
+      if (a.feature.game !== g.id) throw new Fail(`Finish your free spins in ${gameFor(s, a.feature.game)?.title || 'the other slot'} first.`);
+      stake = a.feature.bet; kind = 'feature'; mult = FREE_SPINS.mult;
+    } else if (b.useFree && a.freeSpins > 0) { stake = a.fsStake || 0.2; kind = 'reward'; a.freeSpins--; }
+    else {
+      if (!STAKES.includes(stake) || stake < g.minBet || stake > g.maxBet) throw new Fail(`Stakes on this slot go from €${g.minBet.toFixed(2)} to €${g.maxBet.toFixed(2)}.`);
+      if (!debit(a, stake)) throw new Fail('Not enough balance. Add virtual EUR in your wallet.', 402);
+    }
+    res = engineSpin(g, reels, stake, { rand, mult });
+    const win = res.total;
+    a.cash = round2(a.cash + win);
+    let jp = null;
+    if (kind === 'paid' && s.jackpots[g.jackpot]?.enabled !== false && rand() < (0.0006 + stake * 0.0002) * (s.jackpotRate ?? 1)) {
+      let x = rand() * 100; jp = TIERS.find(t => (x -= { grand: 1, major: 6, minor: 23, mini: 70 }[t]) < 0) || 'mini';
+    }
+    if (a.feature) { a.feature.done++; a.feature.left--; a.feature.win = round2(a.feature.win + win); }
+    let featureEnd = null;
+    if (res.freeSpins) {
+      if (a.feature) { a.feature.left += res.freeSpins; a.feature.total += res.freeSpins; }
+      else a.feature = { game: g.id, bet: stake, left: res.freeSpins, total: res.freeSpins, done: 0, win: 0 };
+    }
+    if (a.feature && a.feature.left <= 0) { featureEnd = a.feature.win; a.feature = null; }
+    a.pendingWin = win > 0 && kind !== 'feature' && !res.freeSpins ? { amount: win, game: g.id } : null;
+    const done = trackSpin(s, a, g, stake, win, kind !== 'paid');
+    ev.push({ kind: 'spin', username: ses.u, game: g.id, stake: kind === 'paid' ? stake : 0, win, meta: kind === 'paid' ? {} : { free: kind } });
+    info = { stake, kind, win, jp, done, featureEnd };
+  });
+  const a = r.data;
+  // jackpot meters: contribution, and the drop if one hit
+  let jackpot = null;
+  if (info.kind === 'paid') {
+    const pr = await poolUpdate(p => {
+      const q = p[g.jackpot]; if (!q) return;
+      q.grand = round2(q.grand + info.stake * .004); q.major = round2(q.major + info.stake * .003); q.minor = round2(q.minor + info.stake * .002); q.mini = round2(q.mini + info.stake * .001);
+      if (info.jp) { jackpot = { tier: info.jp, amount: q[info.jp] }; q[info.jp] = s.jackpots[g.jackpot].seed[info.jp]; }
+    }).catch(() => null);
+    if (jackpot) {
+      const r2 = await update('player', ses.u, x => { x.cash = round2(x.cash + jackpot.amount); note(x, `You won the ${jackpot.tier.toUpperCase()} jackpot: €${jackpot.amount.toFixed(2)}!`); });
+      Object.assign(a, r2.data);
+      ev.push({ kind: 'jackpot', username: ses.u, game: g.id, amount: jackpot.amount, meta: { tier: jackpot.tier, group: g.jackpot } });
+    }
+    void pr;
+  }
+  await events(ev);
+  return { grid: res.grid, wins: res.wins, scatter: res.scatter, expanded: res.expanded, total: res.total, freeSpins: res.freeSpins,
+    stake: info.stake, kind: info.kind, featureEnd: info.featureEnd, jackpot, missionsDone: info.done, account: publicAccount(a) };
+};
+
+const RANKS = ['A', 'K', 'Q', 'J', '10'];
+A.gamble = async (req, b) => {
+  const ses = await me(req);
+  let out;
+  const r = await update('player', ses.u, a => {
+    if (b.step === 'start') {
+      if (!a.pendingWin) throw new Fail('There is no win to gamble.');
+      const amt = a.pendingWin.amount;
+      if (a.cash + 1e-9 < amt) { a.pendingWin = null; throw new Fail('This win can no longer be gambled.'); }
+      a.cash = round2(a.cash - amt); a.gamble = { amount: amt, left: 5, game: a.pendingWin.game, start: amt }; a.pendingWin = null;
+      out = { gamble: a.gamble };
+    } else if (b.step === 'pick') {
+      if (!a.gamble) throw new Fail('No gamble in progress.');
+      const color = gambleDraw(rand), suit = color === 'red' ? (rand() < .5 ? 'heart' : 'diamond') : (rand() < .5 ? 'spade' : 'club');
+      const card = { color, suit, rank: RANKS[Math.floor(rand() * RANKS.length)] };
+      const win = color === b.pick;
+      const before = a.gamble.amount;
+      if (win) { a.gamble.amount = round2(a.gamble.amount * 2); a.gamble.left--; }
+      out = { card, win, before, gamble: { ...a.gamble } };
+      if (!win) { out.gamble.amount = 0; a.gamble = null; }
+      else if (a.gamble.left <= 0) { a.cash = round2(a.cash + a.gamble.amount); out.collected = a.gamble.amount; a.gamble = null; }
+      out.ev = { kind: 'gamble', username: ses.u, game: out.gamble.game, stake: before, win: win ? before * 2 : 0 };
+    } else {
+      out = { collected: a.gamble?.amount || 0 };
+      settleGamble(a);
+    }
+  });
+  if (out.ev) { await events([out.ev]); delete out.ev; }
+  return { ...out, account: publicAccount(r.data) };
+};
+
+A.buy = async (req, b) => {
+  const ses = await me(req), s = await settings(), g = gameFor(s, b.game);
+  if (!g || !g.enabled || !g.buy) throw new Fail('Buy Bonus is not available on this slot.');
+  const bet = Number(b.bet);
+  if (!STAKES.includes(bet) || bet < g.minBet || bet > g.maxBet) throw new Fail('Choose a valid stake.');
+  const cost = round2(g.buyCost * bet);
+  const r = await update('player', ses.u, a => {
+    playable(a, s);
+    if (a.gamble || a.pendingWin) settleGamble(a);
+    if (a.feature) throw new Fail('Free spins are already running.');
+    if (!debit(a, cost)) throw new Fail('Not enough balance.', 402);
+    a.feature = { game: g.id, bet, left: FREE_SPINS.count, total: FREE_SPINS.count, done: 0, win: 0 };
+    a.vip = round2(a.vip + cost);
+  });
+  await events([{ kind: 'buy', username: ses.u, game: g.id, stake: cost, meta: { bet } }]);
+  return { account: publicAccount(r.data) };
+};
+
+A.credits = async (req, b) => {
+  const ses = await me(req), s = await settings(), amount = round2(b.amount);
+  if (!(amount >= 1 && amount <= s.maxTopup)) throw new Fail(`Choose between €1 and €${s.maxTopup.toLocaleString('en-US')}.`);
+  const r = await update('player', ses.u, a => {
+    if (a.status === 'blocked') throw new Fail('Your account is blocked.', 403);
+    applyPendingLimits(a);
+    for (const p of ['daily', 'weekly', 'monthly']) { const lim = a.limits[p]; if (lim && topupUsed(a, p) + amount > lim) throw new Fail(`This would go over your ${p} limit of €${lim.toFixed(2)}.`); }
+    a.cash = round2(a.cash + amount);
+    a.credits = [...(a.credits || []).filter(c => now() - c.at < 31 * DAY), { at: now(), amount }];
+  });
+  await events([{ kind: 'credit', username: ses.u, amount }]);
+  return { account: publicAccount(r.data) };
+};
+
+A.limits = async (req, b) => {
+  const ses = await me(req);
+  const r = await update('player', ses.u, a => {
+    const pending = {};
+    for (const p of ['daily', 'weekly', 'monthly']) {
+      const v = Math.max(0, Math.round(Number(b[p]) || 0)), cur = a.limits[p];
+      const lower = v !== 0 && (cur === 0 || v < cur);
+      if (lower || v === cur) a.limits[p] = v; else pending[p] = v;
+    }
+    a.limits.pending = Object.keys(pending).length ? { at: now() + DAY, ...pending } : null;
+    note(a, a.limits.pending ? 'Limit changes saved. Higher limits take effect in 24 hours.' : 'Your limits were updated.');
+  });
+  return { account: publicAccount(r.data) };
+};
+
+A.rg = async (req, b) => { // reminder, break, self-exclusion
+  const ses = await me(req);
+  const r = await update('player', ses.u, a => {
+    if (b.reminder != null) a.reminder = [0, 15, 30, 60].includes(+b.reminder) ? +b.reminder : 0;
+    if (b.breakDays) { if (![1, 7, 30].includes(+b.breakDays)) throw new Fail('Invalid break.'); a.breakUntil = now() + b.breakDays * DAY; note(a, 'Break started.'); }
+    if (b.excludeDays) { if (![182, 365].includes(+b.excludeDays)) throw new Fail('Invalid period.'); a.excludedUntil = now() + b.excludeDays * DAY; }
+  });
+  if (b.excludeDays) { const ses2 = await readSession(req, 'player'); if (ses2) await endSession(ses2.id); }
+  await events(b.excludeDays ? [{ kind: 'rg', username: ses.u, meta: { excludeDays: b.excludeDays } }] : b.breakDays ? [{ kind: 'rg', username: ses.u, meta: { breakDays: b.breakDays } }] : []);
+  return { account: publicAccount(r.data) };
+};
+
+A.wheel = async req => {
+  const ses = await me(req), s = await settings();
+  const segs = s.wheel.segments, cd = (s.wheel.cooldownHours || 24) * 36e5;
+  let out, ev = [];
+  const r = await update('player', ses.u, a => {
+    playable(a, s); ev = [];
+    if (a.wheel.last + cd > now()) throw new Fail('Your next free spin is not ready yet.');
+    let x = rand() * segs.reduce((t, w) => t + w.weight, 0), i = segs.findIndex(w => (x -= w.weight) < 0); if (i < 0) i = 0;
+    const w = segs[i], today = dayKey(), yday = dayKey(now() - DAY), tier = tierOf(s, a.vip);
+    a.wheel.streak = a.wheel.lastDay === yday ? Math.min(7, a.wheel.streak + 1) : a.wheel.lastDay === today ? a.wheel.streak : 1;
+    a.wheel.last = now(); a.wheel.lastDay = today;
+    out = { index: i, seg: w, mult: tier.mult };
+    if (w.kind === 'bonus') { out.value = w.value * tier.mult; giveReward(a, { kind: 'bonus', value: out.value }, 'Champion Wheel', ev); }
+    if (w.kind === 'fs') { out.value = w.value; giveReward(a, { kind: 'fs', value: w.value }, 'Champion Wheel', ev); }
+  });
+  ev.forEach(e => e.kind = 'wheel');
+  if (out.seg.kind === 'jackpot') {
+    let amount = 0;
+    await poolUpdate(p => { amount = p.clover?.mini || 250; if (p.clover) p.clover.mini = s.jackpots.clover.seed.mini; });
+    const r2 = await update('player', ses.u, a => { a.cash = round2(a.cash + amount); note(a, `Champion Wheel MINI jackpot: €${amount.toFixed(2)}!`); });
+    out.value = amount; Object.assign(r.data, r2.data);
+    ev.push({ kind: 'jackpot', username: ses.u, amount, meta: { tier: 'mini', group: 'clover', from: 'wheel' } });
+  }
+  await events(ev);
+  return { ...out, account: publicAccount(r.data) };
+};
+
+A.mission = async (req, b) => {
+  const ses = await me(req), s = await settings(), m = s.missions.find(x => x.id === b.id && x.enabled);
+  if (!m) throw new Fail('Mission not found.');
+  let ev = [];
+  const r = await update('player', ses.u, a => {
+    ev = [];
+    if (b.step === 'opt') { if (a.missions[m.id] && !a.missions[m.id].claimed) throw new Fail('You already joined this mission.'); a.missions[m.id] = { started: now(), progress: 0, seen: [], days: [] }; }
+    else {
+      const st = a.missions[m.id];
+      if (!st || st.claimed || st.progress < m.goal) throw new Fail('This mission is not complete yet.');
+      st.claimed = now(); giveReward(a, m.reward, 'Mission: ' + m.title, ev);
+    }
+  });
+  ev.forEach(e => e.kind = 'mission');
+  await events(ev);
+  return { account: publicAccount(r.data) };
+};
+
+A.welcome = async req => {
+  const ses = await me(req), s = await settings();
+  let ev = [];
+  const r = await update('player', ses.u, a => {
+    if (a.welcome) throw new Fail('You already claimed the welcome package.');
+    a.welcome = true; a.bonus = round2(a.bonus + s.welcome.bonus); a.freeSpins += s.welcome.freeSpins;
+    note(a, `Welcome package claimed: €${s.welcome.bonus.toFixed(2)} bonus and ${s.welcome.freeSpins} free spins.`);
+    ev = [{ kind: 'bonus', username: ses.u, amount: s.welcome.bonus, meta: { why: 'Welcome package', freeSpins: s.welcome.freeSpins } }];
+  });
+  await events(ev);
+  return { account: publicAccount(r.data) };
+};
+
+A.profile = async (req, b) => {
+  const ses = await me(req);
+  const r = await update('player', ses.u, a => {
+    if (b.email != null) { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(b.email).trim())) throw new Fail('Enter a valid email address.'); a.email = String(b.email).trim(); }
+    if (b.display != null) a.display = String(b.display).trim().slice(0, 24) || a.username;
+    if (b.dob != null) { if (b.dob && (now() - Date.parse(b.dob)) / (365.25 * DAY) < 18) throw new Fail('You must be 18 or older.'); a.dob = String(b.dob).slice(0, 10); }
+    if (b.avatar != null) a.avatar = Math.max(0, Math.min(7, Math.round(+b.avatar)));
+    if (b.fav) { const i = a.favorites.indexOf(b.fav); if (i >= 0) a.favorites.splice(i, 1); else a.favorites.unshift(String(b.fav)); }
+    if (b.notesRead) a.notes.forEach(n => n.read = true);
+  });
+  return { account: publicAccount(r.data) };
+};
+
+A.password = async (req, b) => {
+  const ses = await me(req), d = await getDoc('player', ses.u);
+  if (!safeEq(await hashPw(String(b.current || ''), d.data.salt), d.data.pass)) throw new Fail('Your current password is not correct.');
+  checkPw(b.next, 'New password');
+  const pass = await hashPw(b.next, d.data.salt);
+  await update('player', ses.u, a => { a.pass = pass; note(a, 'Your password was changed.'); });
+  return { ok: true };
+};
+
+A.pin = async (req, b) => {
+  const ses = await me(req), d = await getDoc('player', ses.u);
+  let pin = null;
+  if (b.pin != null) { if (!/^\d{6}$/.test(String(b.pin))) throw new Fail('The PIN must be 6 digits.'); pin = await hashPw(String(b.pin), d.data.salt + 'pin'); }
+  const r = await update('player', ses.u, a => { a.pin = pin; note(a, pin ? 'Two-step login PIN turned on.' : 'Two-step login PIN turned off.'); });
+  return { account: publicAccount(r.data) };
+};
+
+A.history = async (req, b) => {
+  const ses = await me(req);
+  const rows = await (await import('./_db.js')).call('events', { username: ses.u, kind: b.kind === 'spins' ? 'spin' : null, before: b.before || null, limit: 100 });
+  return { rows: b.kind === 'spins' ? rows : rows.filter(e => e.kind !== 'spin') };
+};
+
+export default async function handler(req, res) {
+  cors(req, res, '*');
+  if (req.method === 'OPTIONS') return send(res, 204, {});
+  try {
+    const b = req.method === 'GET' ? Object.fromEntries(new URL(req.url, 'http://x').searchParams) : await body(req);
+    const fn = A[b.a];
+    if (!fn) throw new Fail('Unknown action.', 404);
+    send(res, 200, await fn(req, b));
+  } catch (e) {
+    if (!(e instanceof Fail)) console.error(e);
+    send(res, e.status || 500, { error: e instanceof Fail ? e.message : 'Something went wrong. Please try again.', needPin: e.needPin || undefined });
+  }
+}

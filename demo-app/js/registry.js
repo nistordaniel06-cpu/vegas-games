@@ -1,0 +1,48 @@
+// SLOTS_REGISTRY: theme and artwork paths for every slot.
+// To use your own art for a slot, put the files in assets/slots/<gameId>/ and list them in
+// assets/slots/manifest.json (see assets/slots/README.md). Files not listed there are never
+// requested; the built-in CSS art is shown instead.
+import { GAMES } from './data.js';
+
+// Dark themed interiors. bg: game backdrop; reel: reel window; frame: frame tint; glow: payline glow.
+export const THEMES = {
+  crimson: { name: 'Crimson Velvet', bg: 'radial-gradient(80% 50% at 50% 28%,#7a0f16 0,#3a0509 45%,#120203 80%)', reel: 'radial-gradient(120% 90% at 50% 0,#3d0a0f,#1a0306 70%)', pattern: 'repeating-linear-gradient(45deg,#ffffff06 0 2px,transparent 2px 12px)', glow: '#ffd34a' },
+  ember: { name: 'Emerald Fire', bg: 'radial-gradient(80% 50% at 50% 28%,#0f5a2c 0,#06301a 45%,#020d06 80%)', reel: 'radial-gradient(120% 90% at 50% 100%,#5a1a04 0,#1d0b03 55%,#0a0502 100%)', pattern: 'radial-gradient(circle at 50% 120%,#ff6a0033,transparent 60%)', glow: '#ff9a3c' },
+  temple: { name: 'Golden Temple', bg: 'radial-gradient(80% 50% at 50% 28%,#6b4a12 0,#2e1c06 45%,#0d0803 80%)', reel: 'linear-gradient(#20160a,#0d0904)', pattern: 'repeating-linear-gradient(90deg,#f5b82e0d 0 1px,transparent 1px 22px),repeating-linear-gradient(0deg,#f5b82e0d 0 1px,transparent 1px 22px)', glow: '#ffe07d' },
+  olympus: { name: 'Olympus Sky', bg: 'radial-gradient(80% 50% at 50% 28%,#2a3fa0 0,#141b55 45%,#05071a 80%)', reel: 'radial-gradient(120% 90% at 50% 0,#1b2366,#080a24 70%)', pattern: 'radial-gradient(circle at 30% 20%,#9fd0ff22,transparent 40%)', glow: '#9fd0ff' },
+  reef: { name: 'Deep Reef', bg: 'radial-gradient(80% 50% at 50% 28%,#0b6f7a 0,#053640 45%,#010f14 80%)', reel: 'linear-gradient(#063540,#01141a)', pattern: 'radial-gradient(circle at 20% 80%,#7ff7ff1a,transparent 30%),radial-gradient(circle at 80% 30%,#7ff7ff14,transparent 25%)', glow: '#7ff7ff' },
+  candy: { name: 'Sugar Vegas', bg: 'radial-gradient(80% 50% at 50% 28%,#a3125e 0,#4b0730 45%,#14020c 80%)', reel: 'radial-gradient(120% 90% at 50% 0,#4b0a36,#1a0313 70%)', pattern: 'radial-gradient(circle at 25% 25%,#ffffff10 2px,transparent 3px)', glow: '#ff9ad5' },
+  neon: { name: 'Neon Night', bg: 'radial-gradient(80% 50% at 50% 28%,#4a1a8a 0,#1e0a40 45%,#07030f 80%)', reel: 'linear-gradient(#170833,#07030f)', pattern: 'repeating-linear-gradient(0deg,#b07aff0d 0 1px,transparent 1px 6px)', glow: '#d6a8ff' },
+  royal: { name: 'Royal Gold', bg: 'radial-gradient(80% 50% at 50% 28%,#8a5a0a 0,#3a2304 45%,#0f0902 80%)', reel: 'radial-gradient(120% 90% at 50% 0,#3a2304,#120a02 70%)', pattern: 'repeating-conic-gradient(from 0deg at 50% 0,#f5b82e08 0 6deg,transparent 6deg 12deg)', glow: '#ffe07d' }
+};
+
+const BY_ID = {
+  'royal-crown-40': 'crimson', 'crown-of-sevens': 'crimson', 'ruby-classic-15': 'crimson',
+  'blazing-sevens': 'ember', 'cherry-inferno': 'ember', 'super-hot-20': 'ember', 'hot-melon-5': 'ember', 'lucky-lemons': 'ember',
+  'desert-scroll': 'temple', 'treasure-vault': 'temple', 'golden-bell-deluxe': 'royal', '40-golden-bells': 'royal',
+  'thunder-peak': 'olympus', 'diamond-fortune': 'olympus', 'midnight-diamonds': 'olympus',
+  'big-catch-reels': 'reef', 'fruit-fiesta': 'reef', 'grape-escape': 'reef',
+  'candy-cascade': 'candy', 'neon-sevens': 'neon', 'vegas-nights-40': 'neon', 'star-burst-20': 'neon',
+  'lucky-clover-link': 'ember', 'clover-stacks': 'ember'
+};
+
+let available = new Set();
+export async function loadManifest() {
+  try { const r = await fetch('assets/slots/manifest.json', { cache: 'no-cache' }); if (r.ok) available = new Set((await r.json()).files || []); } catch {}
+}
+const has = p => available.has(p);
+
+export function entry(g) {
+  const base = `assets/slots/${g.id}/`;
+  const symbols = {};
+  for (const s of [...g.set, 'clover', 'star', 'dollar']) { const p = `${base}symbols/${s}.webp`; if (has(p)) symbols[s] = p; }
+  return {
+    theme: THEMES[BY_ID[g.id] || 'crimson'],
+    themeId: BY_ID[g.id] || 'crimson',
+    coverImage: has(base + 'cover.webp') ? base + 'cover.webp' : null,
+    reelBackground: has(base + 'reels.webp') ? base + 'reels.webp' : null,
+    background: has(base + 'background.webp') ? base + 'background.webp' : null,
+    symbolImages: symbols
+  };
+}
+export const SLOTS_REGISTRY = new Proxy({}, { get: (_, id) => { const g = GAMES.find(x => x.id === id); return g ? entry(g) : undefined; } });

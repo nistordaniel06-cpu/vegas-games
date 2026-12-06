@@ -37,5 +37,7 @@ export const I = {
   spin: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8a24 24 0 0 1 21 12.4l5-2.9V34H42l6.6-3.8A15 15 0 0 0 17 27H8A24 24 0 0 1 32 8zm-21 37.6L6 48.5V32h16l-6.6 3.8A15 15 0 0 0 47 37h9a24 24 0 0 1-45 8.6z"/></svg>',
   auto: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6a26 26 0 1 1-24.6 34.5l7.6-2.6A18 18 0 1 0 18 18.6L24 24H8V8l4.4 4.4A26 26 0 0 1 32 6z"/><path d="M26 22l16 10-16 10z"/></svg>',
   tray: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M28 6h8v26l9-9 5.6 5.6L32 47.2 13.4 28.6 19 23l9 9zM6 40h8v12h36V40h8v20H6z"/></svg>',
+  coins: '<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v4c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 10v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4M5 14v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4"/></svg>',
+  dice: s('<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/><circle cx="12" cy="12" r="1.3"/>'),
   chatFill: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H9l-5 4v-4a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><circle cx="7" cy="10" r="1.3" fill="#8a0f14"/><circle cx="10.5" cy="10" r="1.3" fill="#8a0f14"/><circle cx="14" cy="10" r="1.3" fill="#8a0f14"/></svg>'
 };

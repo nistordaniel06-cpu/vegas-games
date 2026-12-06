@@ -1,0 +1,134 @@
+// Shared server logic for the player API (play.js) and the admin API (admin.js).
+import crypto from 'node:crypto';
+import { GAMES, JACKPOTS, TIERS, VIP, WHEEL, MISSIONS, PROMOS, STAKES } from '../js/data.js';
+import { call, getDoc, putDoc, update, delDoc } from './_db.js';
+
+export const round2 = v => Math.round((Number(v) || 0) * 100) / 100;
+export const now = () => Date.now();
+export const DAY = 864e5;
+
+// ---------- HTTP ----------
+export function cors(req, res, origins) {
+  const o = req.headers.origin;
+  if (o && (origins === '*' || origins.includes(o))) { res.setHeader('Access-Control-Allow-Origin', o); res.setHeader('Vary', 'Origin'); }
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Cache-Control', 'no-store');
+}
+export async function body(req) {
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') { try { return JSON.parse(req.body); } catch { return {}; } }
+  const chunks = []; for await (const c of req) chunks.push(c);
+  try { return JSON.parse(Buffer.concat(chunks).toString() || '{}'); } catch { return {}; }
+}
+export class Fail extends Error { constructor(msg, status = 400, extra = {}) { super(msg); this.status = status; Object.assign(this, extra); } }
+export function send(res, status, obj) { res.statusCode = status; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(obj)); }
+
+// ---------- crypto ----------
+export const hashPw = (pw, salt) => new Promise((ok, no) => crypto.pbkdf2(pw, salt, 120000, 32, 'sha256', (e, k) => e ? no(e) : ok(k.toString('hex'))));
+export const randHex = n => crypto.randomBytes(n).toString('hex');
+export const rand = () => crypto.randomInt(0, 2 ** 32) / 2 ** 32;
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+export function safeEq(a, b) { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); }
+export const pwChecks = p => ({ len: p.length >= 8, num: /\d/.test(p), up: /[A-Z]/.test(p) });
+export function checkPw(p, label = 'Password') { const c = pwChecks(String(p || '')); if (!c.len || !c.num || !c.up) throw new Fail(`${label} needs 8+ characters, 1 number and 1 uppercase letter.`); }
+
+// ---------- sessions ----------
+export async function newSession(kind, user, hours) {
+  const token = randHex(32);
+  await putDoc('sess', sha(token), { kind, u: user, exp: now() + hours * 36e5 }, { create: true });
+  if (Math.random() < .05) call('expire_sessions').catch(() => {});
+  return token;
+}
+export async function readSession(req, kind) {
+  const m = /^Bearer\s+([a-f0-9]{64})$/i.exec(req.headers.authorization || '');
+  if (!m) return null;
+  const d = await getDoc('sess', sha(m[1]));
+  if (!d || d.data.kind !== kind || d.data.exp < now()) return null;
+  return { id: sha(m[1]), ...d.data };
+}
+export const endSession = id => delDoc('sess', id);
+export async function endAllSessions(kind, user) {
+  for (let off = 0; ; off += 500) {
+    const page = await call('list', { col: 'sess', q: '', limit: 500, offset: off });
+    for (const r of page.rows) if (r.data.kind === kind && r.data.u === user) await delDoc('sess', r.id);
+    if (page.rows.length < 500) break;
+  }
+}
+
+// ---------- settings ----------
+export function defaultSettings() {
+  return {
+    games: Object.fromEntries(GAMES.map((g, i) => [g.id, { enabled: true, badge: g.badge, order: i, minBet: STAKES[0], maxBet: STAKES[STAKES.length - 1], payout: 100, title: g.title }])),
+    promos: PROMOS.map(p => ({ ...p, enabled: true })),
+    wheel: { cooldownHours: 24, segments: WHEEL.map(w => ({ ...w })) },
+    missions: MISSIONS.map(m => ({ ...m, enabled: true })),
+    welcome: { signupCash: 1000, signupBonus: 250, bonus: 2500, freeSpins: 400, fsStake: 0.2 },
+    jackpots: Object.fromEntries(Object.entries(JACKPOTS).map(([k, j]) => [k, { name: j.name, seed: { ...j.seed }, enabled: true }])),
+    jackpotRate: 1,
+    vip: VIP.map(v => ({ ...v })),
+    maxTopup: 5000,
+    maintenance: { on: false, message: 'We are updating Vegas Games. Please come back soon.' },
+    announcement: ''
+  };
+}
+let cache = { at: 0, s: null };
+export async function settings(fresh) {
+  if (!fresh && cache.s && now() - cache.at < 15000) return cache.s;
+  const d = await getDoc('cfg', 'settings');
+  const def = defaultSettings();
+  const s = d ? { ...def, ...d.data, games: { ...def.games, ...d.data.games } } : def;
+  for (const id of Object.keys(def.games)) s.games[id] = { ...def.games[id], ...s.games[id] };
+  cache = { at: now(), s };
+  return s;
+}
+export async function saveSettings(mut) {
+  const r = await update('cfg', 'settings', s => { mut(s); }, { create: defaultSettings });
+  cache = { at: 0, s: null };
+  return r.data;
+}
+export function gameFor(s, id) {
+  const g = GAMES.find(x => x.id === id); if (!g) return null;
+  const c = s.games[id] || {};
+  return { ...g, title: c.title || g.title, badge: c.badge ?? g.badge, enabled: c.enabled !== false, minBet: c.minBet ?? STAKES[0], maxBet: c.maxBet ?? 100, payout: c.payout ?? 100, order: c.order ?? 0, scale: g.scale * (c.payout ?? 100) / 100 };
+}
+
+// ---------- jackpot pools ----------
+export async function pools() {
+  const d = await getDoc('cfg', 'pools');
+  if (d) return d.data;
+  const s = await settings();
+  return Object.fromEntries(Object.entries(s.jackpots).map(([k, j]) => [k, { ...j.seed }]));
+}
+export async function poolUpdate(fn) {
+  const s = await settings();
+  return update('cfg', 'pools', p => fn(p), { create: () => Object.fromEntries(Object.entries(s.jackpots).map(([k, j]) => [k, { ...j.seed }])) });
+}
+
+// ---------- players ----------
+export const pid = u => String(u || '').trim().toLowerCase();
+export const total = a => round2((a.cash || 0) + (a.bonus || 0));
+export function debit(a, amount) {
+  if (total(a) + 1e-9 < amount) return false;
+  const fromCash = Math.min(a.cash, amount);
+  a.cash = round2(a.cash - fromCash); a.bonus = round2(a.bonus - (amount - fromCash));
+  return true;
+}
+export const note = (a, text) => { a.notes = [{ at: now(), text, read: false }, ...(a.notes || [])].slice(0, 60); };
+export function tierOf(s, points) { let t = s.vip[0]; for (const v of s.vip) if (points >= v.at) t = v; return t; }
+
+export function publicAccount(a) {
+  const { salt, pass, pin, credits, ...rest } = a;
+  return { ...rest, pin: !!pin, total: total(a) };
+}
+export function topupUsed(a, period) {
+  const span = { daily: DAY, weekly: 7 * DAY, monthly: 30 * DAY }[period];
+  return round2((a.credits || []).filter(c => now() - c.at < span).reduce((s, c) => s + c.amount, 0));
+}
+export function applyPendingLimits(a) {
+  const p = a.limits?.pending;
+  if (p && now() >= p.at) { for (const k of ['daily', 'weekly', 'monthly']) if (k in p) a.limits[k] = p[k]; a.limits.pending = null; }
+}
+export const events = rows => call('events_add', { rows }).catch(e => console.error('events', e.message));
+export const audit = (adm, action, target, detail = {}) => call('audit_add', { admin: adm.username, role: adm.role, action, target, detail });
+export { call, getDoc, putDoc, update, delDoc, GAMES, TIERS, STAKES, MISSIONS, WHEEL };

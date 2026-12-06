@@ -1,6 +1,7 @@
 // Shared UI helpers: escaping, toasts, modals, game tiles, confetti.
 import { I } from './icons.js';
 import { favs } from './store.js';
+import { entry } from './registry.js';
 
 export const $ = (q, el = document) => el.querySelector(q);
 export const $$ = (q, el = document) => [...el.querySelectorAll(q)];
@@ -43,7 +44,12 @@ export function confirmBox(title, text, okLabel = 'Confirm') {
 }
 
 export function cover(g) {
-  return `<div class="cover" style="--c1:${g.colors[0]};--c2:${g.colors[1]}"><img src="${art(g.icon)}" alt="" loading="lazy"><span class="ttl">${esc(g.title)}</span>${g.badge ? `<span class="badge">${g.badge}</span>` : ''}</div>`;
+  const r = entry(g), sub = g.mode === 'ways' ? '243 WAYS' : g.lines + ' LINES';
+  if (r.coverImage) return `<div class="cover img"><img src="${r.coverImage}" alt="" loading="lazy">${g.badge ? `<span class="badge">${g.badge}</span>` : ''}</div>`;
+  return `<div class="cover t-${r.themeId}" style="--c1:${g.colors[0]};--c2:${g.colors[1]};--tbg:${r.theme.bg};--tpat:${r.theme.pattern};--tglow:${r.theme.glow}">
+    <span class="rays"></span><span class="glow"></span>
+    <img class="hero-sym" src="${art(g.icon)}" alt="" loading="lazy"><img class="side-sym l" src="${art(g.set[g.set.length - 1] === g.icon ? 'cherry' : g.set[g.set.length - 1])}" alt="" loading="lazy"><img class="side-sym r" src="${art(g.wild ? 'clover' : g.scatter || 'star')}" alt="" loading="lazy">
+    <span class="ttl">${esc(g.title)}</span><span class="sub">${sub}</span>${g.badge ? `<span class="badge">${g.badge}</span>` : ''}</div>`;
 }
 
 export function tile(g, opts = {}) {

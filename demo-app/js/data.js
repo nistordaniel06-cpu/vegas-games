@@ -73,7 +73,7 @@ export const JACKPOTS = {
 export const TIERS = ['grand', 'major', 'minor', 'mini'];
 export const TIER_ODDS = { grand: 1, major: 6, minor: 23, mini: 70 };
 
-export const STAKES = [0.2, 0.5, 1, 2, 5, 10];
+export const STAKES = [0.2, 0.4, 0.5, 1, 2, 5, 10, 20, 50, 100];
 
 export const VIP = [
   { id: 'amateur', name: 'Amateur', at: 0, mult: 1 },
@@ -86,18 +86,18 @@ export const VIP = [
 // Prize wheel. Bonus prizes are multiplied by the player's VIP tier.
 export const WHEEL = [
   { id: 'fs25', label: '25', sub: 'FREE SPINS', kind: 'fs', value: 25, color: 'black', weight: 26 },
-  { id: 'b100', label: '100', sub: 'BONUS CR', kind: 'bonus', value: 100, color: 'red', weight: 8 },
+  { id: 'b100', label: '€100', sub: 'BONUS', kind: 'bonus', value: 100, color: 'red', weight: 8 },
   { id: 'fs50', label: '50', sub: 'FREE SPINS', kind: 'fs', value: 50, color: 'gold', weight: 18 },
-  { id: 'b50', label: '50', sub: 'BONUS CR', kind: 'bonus', value: 50, color: 'black', weight: 16 },
+  { id: 'b50', label: '€50', sub: 'BONUS', kind: 'bonus', value: 50, color: 'black', weight: 16 },
   { id: 'fs100', label: '100', sub: 'FREE SPINS', kind: 'fs', value: 100, color: 'red', weight: 8 },
-  { id: 'b25', label: '25', sub: 'BONUS CR', kind: 'bonus', value: 25, color: 'gold', weight: 22 },
+  { id: 'b25', label: '€25', sub: 'BONUS', kind: 'bonus', value: 25, color: 'gold', weight: 22 },
   { id: 'jp', label: 'JACKPOT', sub: 'MINI', kind: 'jackpot', value: 0, color: 'black', weight: 2 }
 ];
 
 // Missions. type: spins (count spins), wager (credits wagered), bigwin (win >= 10x stake), days (days played), variety (different jackpot slots).
 export const MISSIONS = [
-  { id: 'blaze25', title: 'Blazing Sevens Challenge', text: 'Spin 25 times on Blazing Sevens (0.50 CR minimum stake)', icon: 'seven', type: 'spins', game: 'blazing-sevens', min: 0.5, goal: 25, reward: { kind: 'fs', value: 50 }, hours: 72 },
-  { id: 'crown50', title: 'Crown Jackpot Hunt', text: 'Wager 50 CR on Royal Crown 40', icon: 'crown', type: 'wager', game: 'royal-crown-40', goal: 50, reward: { kind: 'bonus', value: 25 }, hours: 24 },
+  { id: 'blaze25', title: 'Blazing Sevens Challenge', text: 'Spin 25 times on Blazing Sevens (€0.50 minimum stake)', icon: 'seven', type: 'spins', game: 'blazing-sevens', min: 0.5, goal: 25, reward: { kind: 'fs', value: 50 }, hours: 72 },
+  { id: 'crown50', title: 'Crown Jackpot Hunt', text: 'Wager €50 on Royal Crown 40', icon: 'crown', type: 'wager', game: 'royal-crown-40', goal: 50, reward: { kind: 'bonus', value: 25 }, hours: 24 },
   { id: 'streak7', title: 'Daily Spin Streak', text: 'Play on 7 different days', icon: 'star', type: 'days', goal: 7, reward: { kind: 'fs', value: 100 }, hours: 24 * 14 },
   { id: 'bigwin', title: 'Big Win Hunter', text: 'Land a win of 10x your stake or more on any slot', icon: 'dollar', type: 'bigwin', goal: 1, reward: { kind: 'bonus', value: 20 }, hours: 48 },
   { id: 'explorer', title: 'Jackpot Explorer', text: 'Play 3 different jackpot slots', icon: 'bell', type: 'variety', goal: 3, reward: { kind: 'fs', value: 30 }, hours: 72 },
@@ -105,9 +105,9 @@ export const MISSIONS = [
 ];
 
 export const PROMOS = [
-  { title: '2,500 CR', strong: 'SLOTS', line: 'WELCOME BONUS', extra: '+ 400', extraSub: 'FREE SPINS', cta: 'CLAIM NOW', action: 'welcome', art: 'seven' },
+  { title: '€2,500', strong: 'SLOTS', line: 'WELCOME BONUS', extra: '+ 400', extraSub: 'FREE SPINS', cta: 'CLAIM NOW', action: 'welcome', art: 'seven' },
   { title: '300', strong: 'FREE SPINS', line: '+ BONUS BUY FEATURE', extra: '', extraSub: '', cta: 'CLAIM BONUS', action: 'missions', art: 'clover' },
-  { title: 'VEGAS', strong: 'JACKPOT DROPS', line: '50,000 CR WEEKLY POOL', extra: '', extraSub: '', cta: 'PLAY JACKPOTS', action: 'jackpots', art: 'bell' }
+  { title: 'VEGAS', strong: 'JACKPOT DROPS', line: '€50,000 WEEKLY POOL', extra: '', extraSub: '', cta: 'PLAY JACKPOTS', action: 'jackpots', art: 'bell' }
 ];
 
 export const SYMBOL_NAMES = {
