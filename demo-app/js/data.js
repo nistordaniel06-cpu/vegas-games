@@ -1,0 +1,117 @@
+import { CAL } from './cal.js';
+// Catalog, jackpots, missions, wheel and VIP data for the Vegas Games demo.
+// All titles and studios are originals of this demo.
+
+const FRUITS = ['cherry', 'lemon', 'orange', 'plum', 'grapes', 'melon'];
+const CLASSIC = [...FRUITS, 'bell', 'seven'];
+const FULL = [...CLASSIC, 'crown', 'diamond'];
+
+export const STUDIOS = ['Vegas Games Studio', 'Crown Reels', 'Lucky Forge', 'Golden Arcade'];
+
+export const CATEGORIES = [
+  { id: 'all', name: 'All Slots' },
+  { id: 'classic', name: 'Classic Fruits' },
+  { id: 'buy', name: 'Buy Bonus' },
+  { id: 'ways', name: 'All Ways' },
+  { id: 'high', name: 'High Volatility' },
+  { id: 'fav', name: 'Favorites' }
+];
+
+// Quick filters shown as circles on the home page.
+export const QUICK = [
+  { id: 'all', name: 'Slots', icon: 'seven' },
+  { id: 'classic', name: 'Fruits', icon: 'cherry' },
+  { id: 'crown', name: 'Crown', icon: 'crown' },
+  { id: 'clover', name: 'Clover', icon: 'clover' },
+  { id: 'diamond', name: 'Diamond', icon: 'diamond' }
+];
+
+// scale: pay multiplier from scripts/calibrate.mjs (keeps every game at about the same return).
+// buyCost: Buy Bonus price as a multiple of the stake, from the same script.
+const G = (id, title, studio, o) => ({
+  id, title, studio, lines: 20, mode: 'lines', vol: 'med', set: CLASSIC, wild: false, expand: false, wildCount: 0,
+  scatter: 'star', scatterCount: 2, freeSpins: false, buy: false, jackpot: 'bells', tags: ['classic'],
+  badge: '', icon: 'seven', colors: ['#7a0b10', '#2a0204'], ...o,
+  scale: CAL[id]?.scale ?? 1, buyCost: CAL[id]?.buy ?? 0
+});
+
+export const GAMES = [
+  G('royal-crown-40', 'Royal Crown 40', 'Crown Reels', { lines: 40, set: FULL, icon: 'crown', colors: ['#c2410c', '#4a0d02'], jackpot: 'cards', scatter: 'dollar', scatterCount: 2, freeSpins: true, badge: 'HOT', tags: ['classic'] }),
+  G('blazing-sevens', 'Blazing Sevens', 'Vegas Games Studio', { lines: 5, set: CLASSIC, wild: true, expand: true, wildCount: 2, icon: 'seven', colors: ['#15803d', '#052e12'], jackpot: 'clover', badge: 'HOT', tags: ['classic'] }),
+  G('candy-cascade', 'Candy Cascade', 'Golden Arcade', { mode: 'ways', set: FULL, icon: 'diamond', colors: ['#db2777', '#3b0322'], jackpot: 'cards', scatter: 'dollar', freeSpins: true, buy: true, vol: 'high', badge: 'NEW', tags: ['buy', 'ways', 'high'] }),
+  G('thunder-peak', 'Thunder Peak', 'Lucky Forge', { mode: 'ways', set: FULL, icon: 'crown', colors: ['#6d28d9', '#1e0a45'], jackpot: 'cards', scatter: 'dollar', freeSpins: true, buy: true, vol: 'high', badge: 'NEW', tags: ['buy', 'ways', 'high'] }),
+  G('40-golden-bells', '40 Golden Bells', 'Vegas Games Studio', { lines: 40, set: [...CLASSIC, 'crown'], wild: true, expand: false, wildCount: 2, icon: 'bell', colors: ['#b91c1c', '#3d0507'], jackpot: 'bells', badge: 'HOT', tags: ['classic'] }),
+  G('lucky-clover-link', 'Lucky Clover Link', 'Lucky Forge', { lines: 20, set: FULL, wild: true, expand: true, wildCount: 2, icon: 'clover', colors: ['#16a34a', '#04260f'], jackpot: 'clover', scatter: 'dollar', freeSpins: true, badge: 'HOT', tags: ['classic'] }),
+  G('diamond-fortune', 'Diamond Fortune', 'Golden Arcade', { lines: 10, set: [...CLASSIC, 'diamond'], icon: 'diamond', colors: ['#0369a1', '#03203a'], jackpot: 'cards', tags: ['classic'] }),
+  G('cherry-inferno', 'Cherry Inferno', 'Crown Reels', { lines: 5, set: CLASSIC, wild: true, expand: true, wildCount: 2, icon: 'cherry', colors: ['#dc2626', '#450a0a'], jackpot: 'clover', vol: 'high', badge: 'HOT', tags: ['classic', 'high'] }),
+  G('desert-scroll', 'Desert Scroll', 'Lucky Forge', { lines: 10, set: FULL, scatter: 'dollar', freeSpins: true, buy: true, vol: 'high', icon: 'crown', colors: ['#a16207', '#2e1a02'], jackpot: 'cards', badge: 'HOT', tags: ['buy', 'high'] }),
+  G('big-catch-reels', 'Big Catch Reels', 'Golden Arcade', { lines: 10, set: FULL, scatter: 'dollar', freeSpins: true, buy: true, icon: 'dollar', colors: ['#0891b2', '#042f3a'], jackpot: 'bells', badge: 'NEW', tags: ['buy'] }),
+  G('ruby-classic-15', 'Ruby Classic 15', 'Vegas Games Studio', { lines: 15, set: CLASSIC, icon: 'seven', colors: ['#9f1239', '#30020f'], jackpot: 'bells', badge: 'HOT', tags: ['classic'] }),
+  G('fruit-fiesta', 'Fruit Fiesta', 'Golden Arcade', { mode: 'ways', set: CLASSIC, icon: 'melon', colors: ['#ea580c', '#3a1202'], jackpot: 'clover', badge: 'NEW', tags: ['classic', 'ways'] }),
+  G('super-hot-20', 'Super Hot 20', 'Crown Reels', { lines: 20, set: CLASSIC, icon: 'seven', colors: ['#b45309', '#3a1a02'], jackpot: 'bells', tags: ['classic'] }),
+  G('golden-bell-deluxe', 'Golden Bell Deluxe', 'Vegas Games Studio', { lines: 10, set: [...CLASSIC, 'crown'], icon: 'bell', colors: ['#ca8a04', '#3b2a02'], jackpot: 'bells', tags: ['classic'] }),
+  G('neon-sevens', 'Neon Sevens', 'Golden Arcade', { lines: 20, set: CLASSIC, wild: true, expand: false, wildCount: 2, icon: 'seven', colors: ['#c026d3', '#2e0533'], jackpot: 'clover', badge: 'NEW', tags: ['classic'] }),
+  G('clover-stacks', 'Clover Stacks', 'Lucky Forge', { lines: 40, set: FULL, wild: true, expand: true, wildCount: 1, icon: 'clover', colors: ['#65a30d', '#1a2e05'], jackpot: 'clover', scatter: 'dollar', freeSpins: true, buy: true, vol: 'high', tags: ['buy', 'high'] }),
+  G('crown-of-sevens', 'Crown of Sevens', 'Crown Reels', { lines: 5, set: [...CLASSIC, 'crown'], icon: 'crown', colors: ['#7c2d12', '#2a0d04'], jackpot: 'cards', tags: ['classic'] }),
+  G('midnight-diamonds', 'Midnight Diamonds', 'Golden Arcade', { mode: 'ways', set: FULL, scatter: 'dollar', freeSpins: true, icon: 'diamond', colors: ['#1e3a8a', '#050b24'], jackpot: 'cards', vol: 'high', tags: ['ways', 'high'] }),
+  G('lucky-lemons', 'Lucky Lemons', 'Vegas Games Studio', { lines: 10, set: CLASSIC, icon: 'lemon', colors: ['#ca8a04', '#2b2003'], jackpot: 'clover', vol: 'low', tags: ['classic'] }),
+  G('vegas-nights-40', 'Vegas Nights 40', 'Crown Reels', { lines: 40, set: FULL, scatter: 'dollar', freeSpins: true, icon: 'star', colors: ['#4338ca', '#0c0a2e'], jackpot: 'bells', badge: 'NEW', tags: [] }),
+  G('grape-escape', 'Grape Escape', 'Lucky Forge', { lines: 20, set: CLASSIC, icon: 'grapes', colors: ['#7e22ce', '#22053a'], jackpot: 'clover', vol: 'low', tags: ['classic'] }),
+  G('treasure-vault', 'Treasure Vault', 'Golden Arcade', { mode: 'ways', set: FULL, scatter: 'dollar', freeSpins: true, buy: true, icon: 'dollar', colors: ['#047857', '#022c22'], jackpot: 'cards', vol: 'high', tags: ['buy', 'ways', 'high'] }),
+  G('hot-melon-5', 'Hot Melon 5', 'Vegas Games Studio', { lines: 5, set: CLASSIC, icon: 'melon', colors: ['#be123c', '#3b0614'], jackpot: 'bells', vol: 'low', tags: ['classic'] }),
+  G('star-burst-20', 'Star Burst 20', 'Crown Reels', { lines: 20, set: FULL, wild: true, expand: false, wildCount: 2, icon: 'star', colors: ['#0f766e', '#022723'], jackpot: 'bells', tags: [] })
+];
+
+// Most played order for the Top 10 rail.
+export const TOP10 = ['royal-crown-40', 'blazing-sevens', 'candy-cascade', 'thunder-peak', '40-golden-bells', 'lucky-clover-link', 'desert-scroll', 'big-catch-reels', 'ruby-classic-15', 'cherry-inferno'];
+
+export const JACKPOTS = {
+  clover: { name: 'Lucky Clover Jackpot', icon: 'clover', seed: { grand: 150000, major: 25000, minor: 2500, mini: 250 } },
+  bells:  { name: 'Golden Bells Jackpot', icon: 'bell',   seed: { grand: 90000,  major: 12000, minor: 1500, mini: 150 } },
+  cards:  { name: 'Crown Cards Jackpot',  icon: 'crown',  seed: { grand: 200000, major: 30000, minor: 3000, mini: 300 } }
+};
+export const TIERS = ['grand', 'major', 'minor', 'mini'];
+export const TIER_ODDS = { grand: 1, major: 6, minor: 23, mini: 70 };
+
+export const STAKES = [0.2, 0.5, 1, 2, 5, 10];
+
+export const VIP = [
+  { id: 'amateur', name: 'Amateur', at: 0, mult: 1 },
+  { id: 'pro', name: 'Pro', at: 1000, mult: 3 },
+  { id: 'champion', name: 'Champion', at: 5000, mult: 10 },
+  { id: 'master', name: 'Master', at: 20000, mult: 25 },
+  { id: 'invincible', name: 'Invincible', at: 100000, mult: 52 }
+];
+
+// Prize wheel. Bonus prizes are multiplied by the player's VIP tier.
+export const WHEEL = [
+  { id: 'fs25', label: '25', sub: 'FREE SPINS', kind: 'fs', value: 25, color: 'black', weight: 26 },
+  { id: 'b100', label: '100', sub: 'BONUS CR', kind: 'bonus', value: 100, color: 'red', weight: 8 },
+  { id: 'fs50', label: '50', sub: 'FREE SPINS', kind: 'fs', value: 50, color: 'gold', weight: 18 },
+  { id: 'b50', label: '50', sub: 'BONUS CR', kind: 'bonus', value: 50, color: 'black', weight: 16 },
+  { id: 'fs100', label: '100', sub: 'FREE SPINS', kind: 'fs', value: 100, color: 'red', weight: 8 },
+  { id: 'b25', label: '25', sub: 'BONUS CR', kind: 'bonus', value: 25, color: 'gold', weight: 22 },
+  { id: 'jp', label: 'JACKPOT', sub: 'MINI', kind: 'jackpot', value: 0, color: 'black', weight: 2 }
+];
+
+// Missions. type: spins (count spins), wager (credits wagered), bigwin (win >= 10x stake), days (days played), variety (different jackpot slots).
+export const MISSIONS = [
+  { id: 'blaze25', title: 'Blazing Sevens Challenge', text: 'Spin 25 times on Blazing Sevens (0.50 CR minimum stake)', icon: 'seven', type: 'spins', game: 'blazing-sevens', min: 0.5, goal: 25, reward: { kind: 'fs', value: 50 }, hours: 72 },
+  { id: 'crown50', title: 'Crown Jackpot Hunt', text: 'Wager 50 CR on Royal Crown 40', icon: 'crown', type: 'wager', game: 'royal-crown-40', goal: 50, reward: { kind: 'bonus', value: 25 }, hours: 24 },
+  { id: 'streak7', title: 'Daily Spin Streak', text: 'Play on 7 different days', icon: 'star', type: 'days', goal: 7, reward: { kind: 'fs', value: 100 }, hours: 24 * 14 },
+  { id: 'bigwin', title: 'Big Win Hunter', text: 'Land a win of 10x your stake or more on any slot', icon: 'dollar', type: 'bigwin', goal: 1, reward: { kind: 'bonus', value: 20 }, hours: 48 },
+  { id: 'explorer', title: 'Jackpot Explorer', text: 'Play 3 different jackpot slots', icon: 'bell', type: 'variety', goal: 3, reward: { kind: 'fs', value: 30 }, hours: 72 },
+  { id: 'spin100', title: 'Century Spinner', text: 'Spin 100 times on any slot', icon: 'cherry', type: 'spins', goal: 100, reward: { kind: 'bonus', value: 50 }, hours: 24 * 7 }
+];
+
+export const PROMOS = [
+  { title: '2,500 CR', strong: 'SLOTS', line: 'WELCOME BONUS', extra: '+ 400', extraSub: 'FREE SPINS', cta: 'CLAIM NOW', action: 'welcome', art: 'seven' },
+  { title: '300', strong: 'FREE SPINS', line: '+ BONUS BUY FEATURE', extra: '', extraSub: '', cta: 'CLAIM BONUS', action: 'missions', art: 'clover' },
+  { title: 'VEGAS', strong: 'JACKPOT DROPS', line: '50,000 CR WEEKLY POOL', extra: '', extraSub: '', cta: 'PLAY JACKPOTS', action: 'jackpots', art: 'bell' }
+];
+
+export const SYMBOL_NAMES = {
+  cherry: 'Cherry', lemon: 'Lemon', orange: 'Orange', plum: 'Plum', grapes: 'Grapes', melon: 'Watermelon',
+  bell: 'Golden Bell', diamond: 'Diamond', crown: 'Crown', seven: 'Red 7', clover: 'Four-Leaf Clover (Wild)',
+  star: 'Star (Scatter)', dollar: 'Dollar (Scatter)'
+};

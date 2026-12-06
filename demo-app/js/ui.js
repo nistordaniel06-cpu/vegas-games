@@ -1,0 +1,75 @@
+// Shared UI helpers: escaping, toasts, modals, game tiles, confetti.
+import { I } from './icons.js';
+import { favs } from './store.js';
+
+export const $ = (q, el = document) => el.querySelector(q);
+export const $$ = (q, el = document) => [...el.querySelectorAll(q)];
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const art = s => `img/art/${s}.svg`;
+export const go = hash => { if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash; };
+
+export function toast(text, kind = '') {
+  let box = $('.toasts');
+  if (!box) { box = document.createElement('div'); box.className = 'toasts'; box.setAttribute('role', 'status'); document.body.append(box); }
+  const t = document.createElement('div');
+  t.className = 'toast ' + kind; t.textContent = text; box.append(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+let openModals = 0;
+export function modal(title, html, onMount, onClose) {
+  const wrap = document.createElement('div');
+  wrap.className = 'modal';
+  wrap.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-h"><h2>${esc(title)}</h2><button class="x" data-close aria-label="Close">${I.close.replace('<svg', '<svg width="26" height="26"')}</button></div><div class="sheet-b">${html}</div></div>`;
+  const prev = document.activeElement;
+  let closed = false;
+  const close = () => { if (closed) return; closed = true; wrap.remove(); openModals--; document.removeEventListener('keydown', onKey); prev?.focus?.(); onClose?.(); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  wrap.addEventListener('click', e => { if (e.target === wrap || e.target.closest('[data-close]')) close(); });
+  document.addEventListener('keydown', onKey);
+  document.body.append(wrap); openModals++;
+  onMount?.(wrap.querySelector('.sheet-b'), close);
+  wrap.querySelector('.x').focus();
+  return close;
+}
+
+export function confirmBox(title, text, okLabel = 'Confirm') {
+  return new Promise(res => {
+    let ok = false;
+    modal(title, `<p>${esc(text)}</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px"><button class="btn btn-dark" data-no>Cancel</button><button class="btn btn-red" data-yes>${esc(okLabel)}</button></div>`,
+      (b, close) => { b.querySelector('[data-no]').onclick = close; b.querySelector('[data-yes]').onclick = () => { ok = true; close(); }; },
+      () => res(ok));
+  });
+}
+
+export function cover(g) {
+  return `<div class="cover" style="--c1:${g.colors[0]};--c2:${g.colors[1]}"><img src="${art(g.icon)}" alt="" loading="lazy"><span class="ttl">${esc(g.title)}</span>${g.badge ? `<span class="badge">${g.badge}</span>` : ''}</div>`;
+}
+
+export function tile(g, opts = {}) {
+  const fav = favs().includes(g.id);
+  return `<div class="tile">
+    <a href="#/game/${g.id}" aria-label="Play ${esc(g.title)}">${cover(g)}</a>
+    <button class="fav" data-fav="${g.id}" aria-pressed="${fav}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${I.heartFill}</button>
+    <div class="name">${esc(g.title)}</div>
+    ${opts.acts ? `<div class="acts"><a class="btn btn-gold btn-sm" href="#/game/${g.id}">Play</a><a class="btn btn-ghost btn-sm" href="#/game/${g.id}?demo">Demo</a></div>` : ''}
+  </div>`;
+}
+
+export function confetti() {
+  const c = document.createElement('canvas'); c.className = 'confetti'; document.body.append(c);
+  const x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight;
+  const P = Array.from({ length: 160 }, () => ({ x: W / 2, y: H / 2, vx: (Math.random() - .5) * 14, vy: Math.random() * -14 - 4, s: 4 + Math.random() * 6, c: ['#F5B82E', '#FFE07D', '#B81D24', '#fff'][Math.floor(Math.random() * 4)], r: Math.random() * 6 }));
+  let t = 0;
+  (function f() {
+    x.clearRect(0, 0, W, H);
+    for (const p of P) { p.vy += .35; p.x += p.vx; p.y += p.vy; p.r += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }
+    if (++t < 150) requestAnimationFrame(f); else c.remove();
+  })();
+}
+
+export const timeLeft = ms => {
+  ms = Math.max(0, ms); const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4), s = Math.floor(ms % 6e4 / 1e3);
+  return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+};
+export const when = t => new Date(t).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
