@@ -27,11 +27,13 @@ export const total = a => round2((a?.cash || 0) + (a?.bonus || 0));
 
 // ---------- server ----------
 export class ApiError extends Error {}
-export async function api(a, args = {}) {
+export async function api(a, args = {}, opts = {}) {
   let r;
+  const ac = new AbortController(), to = opts.timeout ? setTimeout(() => ac.abort(), opts.timeout) : 0;
   try {
-    r = await fetch('/api/play', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(S.token ? { Authorization: 'Bearer ' + S.token } : {}) }, body: JSON.stringify({ a, ...args }) });
+    r = await fetch('/api/play', { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', ...(S.token ? { Authorization: 'Bearer ' + S.token } : {}) }, body: JSON.stringify({ a, ...args }) });
   } catch { throw new ApiError('No connection. Check your internet and try again.'); }
+  finally { clearTimeout(to); }
   let j = {}; try { j = await r.json(); } catch {}
   if (r.status === 401 && S.token) { S.token = null; S.account = null; save(); }
   if (!r.ok) { const e = new ApiError(j.error || 'Something went wrong.'); e.status = r.status; e.needPin = j.needPin; throw e; }

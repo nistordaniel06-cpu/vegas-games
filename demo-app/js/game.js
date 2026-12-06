@@ -6,6 +6,7 @@ import * as st from './store.js';
 import { sfx } from './sound.js';
 import { I } from './icons.js';
 import { entry } from './registry.js';
+import { createReels } from './reels.js';
 import { $$, esc, art, toast, modal, confirmBox, confetti, go } from './ui.js';
 
 const SPEED = { 1: 1, 2: .55, 3: .28 };
@@ -91,40 +92,20 @@ function mount(g, opts) {
   const gambleable = () => mode === 'demo' ? demoGamble : (acct()?.pendingWin?.game === g.id ? acct().pendingWin.amount : 0);
 
   // ---------- reels ----------
-  const symHTML = s => `<div class="sym" data-s="${s}"><img src="${symSrc(s)}" alt="${esc(SYMBOL_NAMES[s] || s)}" draggable="false"></div>`;
-  function drawStatic() {
-    root.style.setProperty('--cell', cellH() + 'px');
-    grid.forEach((col, r) => { const e = q(`[data-strip="${r}"]`); e.style.transition = 'none'; e.style.transform = 'translateY(0)'; e.innerHTML = col.map(symHTML).join(''); });
-  }
-  let quick = false;
-  function animate(next, expanded) {
-    clearLines();
-    const h = cellH(), f = quick ? .2 : SPEED[set.speed] || 1;
-    root.style.setProperty('--cell', h + 'px');
-    const ends = next.map((col, r) => {
-      const e = q(`[data-strip="${r}"]`), strip = reels[r], fill = 14 + r * 4;
-      const filler = Array.from({ length: fill }, () => strip[Math.floor(rng() * strip.length)]);
-      e.innerHTML = [...col, ...filler, ...grid[r]].map(symHTML).join('');
-      e.style.transition = 'none'; e.style.transform = `translateY(${-(fill + 3) * h}px)`; e.classList.add('blur');
-      e.getBoundingClientRect();
-      const dur = (600 + r * 220) * f;
-      e.style.transition = `transform ${dur}ms cubic-bezier(.25,.8,.3,1.08)`;
-      e.style.transform = 'translateY(0)';
-      return new Promise(res => { const t = setTimeout(res, dur + 40); e.addEventListener('transitionend', () => { clearTimeout(t); res(); }, { once: true }); })
-        .then(() => { if (!alive) return; sfx.stop(); e.classList.remove('blur'); e.innerHTML = col.map(symHTML).join(''); e.style.transition = 'none'; e.style.transform = 'translateY(0)'; e.parentElement.classList.add('land'); setTimeout(() => e.parentElement.classList.remove('land'), 260); });
-    });
+  const reduced = () => set.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.__reelLog = [];
+  const ctl = createReels(q('[data-reels]'), {
+    strips: reels, rows: 3, reduced,
+    symbol: s => ({ src: symSrc(s), alt: SYMBOL_NAMES[s] || s }),
+    onStop: () => sfx.stop(),
+    log: (type, r, col) => window.__reelLog.push({ t: Math.round(performance.now()), type, r, col })
+  });
+  const drawStatic = () => ctl.draw(grid);
+  async function settle(next, expanded) {
+    await ctl.land(next);
+    if (!alive) return;
     grid = next;
-    return Promise.all(ends).then(() => {
-      expanded.forEach(r => { const e = q(`[data-strip="${r}"]`); e.innerHTML = ['clover', 'clover', 'clover'].map(symHTML).join(''); e.parentElement.classList.add('exp'); });
-    });
-  }
-  function speedUp() {
-    quick = true;
-    $$('.strip', root).forEach(e => {
-      const m = getComputedStyle(e).transform; if (!m || m === 'none') return;
-      e.style.transition = 'none'; e.style.transform = m; e.getBoundingClientRect();
-      e.style.transition = 'transform 140ms ease-out'; e.style.transform = 'translateY(0)';
-    });
+    expanded.forEach(r => { [...q(`[data-strip="${r}"]`).children].forEach(c => { c.dataset.s = 'clover'; c.firstChild.src = symSrc('clover'); }); q(`[data-strip="${r}"]`).parentElement.classList.add('exp'); });
   }
 
   // ---------- win display ----------
@@ -134,7 +115,7 @@ function mount(g, opts) {
     $$('.sym', root).forEach(e => e.classList.remove('win', 'dim'));
     $$('.reel', root).forEach(e => e.classList.remove('exp'));
   }
-  const cellEl = (r, row) => q(`[data-strip="${r}"]`).children[row];
+  const cellEl = (r, row) => q(`[data-strip="${r}"]`).children[row + 1];
   function showWins(res) {
     const all = [...res.wins, ...(res.scatter ? [{ ...res.scatter, scatter: true }] : [])];
     if (!all.length) return;
@@ -174,7 +155,7 @@ function mount(g, opts) {
     q('[data-qbets]').innerHTML = ladder.slice(i, i + 5).map(v => `<button data-stake="${v}" aria-pressed="${v === bet}" ${locked ? 'disabled' : ''}><b>${v.toFixed(2)}</b><small>STAKE €</small></button>`).join('');
     const sp = q('[data-spin]'), stopping = busy || auto > 0;
     sp.classList.toggle('stop', stopping);
-    sp.innerHTML = stopping ? '<span>STOP</span>' : I.spin;
+    sp.innerHTML = stopping ? '<span class="stopsq" aria-hidden="true"></span>' : I.spin;
     sp.setAttribute('aria-label', busy ? 'Stop reels' : auto > 0 ? 'Stop autoplay' : 'Spin');
     q('[data-auto]').innerHTML = auto > 0 ? `<span class="autoN">${auto === Infinity ? '∞' : auto}</span>` : I.auto;
     const rb = q('[data-right]'), gm = gambleable() > 0 && !busy && !ft && auto === 0;
@@ -195,12 +176,13 @@ function mount(g, opts) {
   // ---------- spin ----------
   const wait = ms => new Promise(r => setTimeout(r, ms));
   async function doSpin() {
-    if (busy) { speedUp(); return; }
-    quick = false;
+    if (busy) { ctl.hurry(); return; }        // a second press only shortens this round
     const a = acct();
     if (mode === 'real' && !a) { go('#/auth?next=' + encodeURIComponent(location.hash)); return; }
-    busy = true; clearLines(); render();
-    const before = balance();
+    busy = true; clearLines();
+    const before = balance(), prev = grid;
+    ctl.start(set.speed); sfx.spin();         // reels travel from the first frame
+    render();
     let res, stake, kind;
     try {
       if (mode === 'demo') {
@@ -219,23 +201,29 @@ function mount(g, opts) {
         demoGamble = res.total > 0 && kind !== 'feature' && !res.freeSpins ? res.total : 0;
         st.save();
         setBal(before - (kind === 'paid' ? stake : 0));
-        sfx.spin();
       } else {
-        $$('.reel', root).forEach(e => e.classList.add('pending'));
-        sfx.spin();
-        res = await st.api('spin', { game: g.id, bet, useFree: set.useFree });
+        res = await st.api('spin', { game: g.id, bet, useFree: set.useFree }, { timeout: 20000 });
+        if (!alive) return;                     // left the game: nothing to show
         stake = res.stake; kind = res.kind;
-        $$('.reel', root).forEach(e => e.classList.remove('pending'));
         setBal(st.total(res.account) - res.total - (res.jackpot?.amount || 0));
       }
     } catch (e) {
-      $$('.reel', root).forEach(x => x.classList.remove('pending'));
-      busy = false; auto = 0; render(); toast(e.message, 'red');
-      if (e.status === 401) go('#/auth');
+      if (!alive) return;
+      // No authoritative result: settle back on the symbols already shown, never on invented ones.
+      await ctl.land(prev);
+      if (!alive) return;
+      busy = false; auto = 0; render();
+      if (e.status === 401) { toast(e.message, 'red'); go('#/auth'); return; }
+      if (e.status) toast(e.message, 'red');
+      else {
+        toast('Connection problem. If this spin was accepted, its result is in your game history.', 'red');
+        st.api('me').then(render).catch(() => {});
+      }
       return;
     }
+    window.__reelLog.push({ t: Math.round(performance.now()), type: 'result', grid: res.grid, total: res.total });
     q('[data-msg]').textContent = feature() || kind === 'feature' ? 'FREE SPINS!' : 'GOOD LUCK!';
-    await animate(res.grid, res.expanded);
+    await settle(res.grid, res.expanded);
     if (!alive) return;
     busy = false;
     lastWin = res.total;
@@ -412,11 +400,11 @@ function mount(g, opts) {
   const onKey = e => { if (e.code === 'Space' && !e.target.closest('input,textarea,.modal')) { e.preventDefault(); doSpin(); } };
   document.addEventListener('keydown', onKey);
   const unsub = st.onChange(() => { paintPools(); if (!busy) render(); });
-  const ro = new ResizeObserver(() => { if (!busy) drawStatic(); });
+  const ro = new ResizeObserver(() => { if (!ctl.running) drawStatic(); });
   ro.observe(q('[data-reels]'));
 
   drawStatic(); paintPools(); render();
   if (mode === 'real' && acct()?.freeSpins > 0 && set.useFree) toast(`You have ${acct().freeSpins} free spins. They are used first.`);
   if (feature()) setTimeout(() => alive && !busy && doSpin(), 900);
-  return { destroy() { alive = false; auto = 0; clearInterval(cycleTimer); unsub(); ro.disconnect(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
+  return { destroy() { alive = false; auto = 0; clearInterval(cycleTimer); unsub(); ro.disconnect(); ctl.destroy(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
 }

@@ -500,11 +500,6 @@ h1,h2,h3{margin:0;font-family:var(--fd);letter-spacing:.02em;font-weight:700}
 .sym.win img{animation:pulse .55s ease-in-out infinite alternate}
 .sym.win::before{content:"";position:absolute;inset:4%;border-radius:12px;border:2px solid var(--tglow);box-shadow:0 0 14px var(--tglow),inset 0 0 14px color-mix(in srgb,var(--tglow) 40%,transparent)}
 .sym.dim{opacity:.28;filter:saturate(.4)}
-.strip.blur .sym img{filter:blur(2px) brightness(1.1);transform:scaleY(1.12)}
-.reel.land .strip{animation:land .26s ease-out}
-@keyframes land{30%{transform:translateY(7px)}}
-.reel.pending .strip{animation:pend .18s linear infinite}
-@keyframes pend{50%{transform:translateY(5px);filter:blur(1.5px)}}
 .linesvg polyline{stroke:var(--tglow);stroke-width:5;filter:drop-shadow(0 0 6px var(--tglow)) drop-shadow(0 0 2px #000)}
 .status{max-width:900px}
 .status small{color:#fff8eb;font-size:12px}
@@ -581,3 +576,14 @@ h1,h2,h3{margin:0;font-family:var(--fd);letter-spacing:.02em;font-weight:700}
 }
 @media (max-height:860px) and (min-width:700px){.spinbtn{width:104px;height:104px}.rbtn{width:60px;height:60px}.qbets button{height:48px}.g-logo img{width:100px}.g-bar{height:38px}}
 .g-logo{min-width:150px}
+
+/* reel travel (js/reels.js): strip = buffer row + 3 visible rows, moved only by transform */
+.reel{contain:paint}
+.strip{top:0;height:calc(100% * 4 / 3);display:grid;grid-template-rows:repeat(4,1fr);transform:translate3d(0,-25%,0);backface-visibility:hidden}
+.strip .sym{height:auto;min-height:0}
+.reel.moving .sym img{filter:blur(1.6px) brightness(1.08) drop-shadow(0 4px 4px #000c);transform:scaleY(1.08)}
+.reel.dimspin .strip{opacity:.45;transition:opacity .15s}
+.reel.reveal .strip{animation:reveal .15s ease-out}
+@keyframes reveal{from{opacity:0}}
+.stopsq{display:block;width:32%;height:32%;border-radius:12%;background:#fff;box-shadow:0 2px 6px #000a}
+.spinbtn.stop{background:radial-gradient(circle at 45% 25%,#7a7674 0,#2a2827 35%,#060606 70%);background-clip:padding-box}
