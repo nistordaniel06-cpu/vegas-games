@@ -1,1 +1,28 @@
-{ "files": [] }
+{
+  "files": [
+    "assets/slots/royal-crown-40/cover.webp",
+    "assets/slots/blazing-sevens/cover.webp",
+    "assets/slots/candy-cascade/cover.webp",
+    "assets/slots/thunder-peak/cover.webp",
+    "assets/slots/40-golden-bells/cover.webp",
+    "assets/slots/lucky-clover-link/cover.webp",
+    "assets/slots/diamond-fortune/cover.webp",
+    "assets/slots/cherry-inferno/cover.webp",
+    "assets/slots/desert-scroll/cover.webp",
+    "assets/slots/big-catch-reels/cover.webp",
+    "assets/slots/ruby-classic-15/cover.webp",
+    "assets/slots/fruit-fiesta/cover.webp",
+    "assets/slots/super-hot-20/cover.webp",
+    "assets/slots/golden-bell-deluxe/cover.webp",
+    "assets/slots/neon-sevens/cover.webp",
+    "assets/slots/clover-stacks/cover.webp",
+    "assets/slots/crown-of-sevens/cover.webp",
+    "assets/slots/midnight-diamonds/cover.webp",
+    "assets/slots/lucky-lemons/cover.webp",
+    "assets/slots/vegas-nights-40/cover.webp",
+    "assets/slots/grape-escape/cover.webp",
+    "assets/slots/treasure-vault/cover.webp",
+    "assets/slots/hot-melon-5/cover.webp",
+    "assets/slots/star-burst-20/cover.webp"
+  ]
+}

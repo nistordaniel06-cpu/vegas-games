@@ -430,6 +430,12 @@ h1,h2,h3{margin:0;font-family:var(--fd);letter-spacing:.02em;font-weight:700}
 .cover .sub{position:absolute;z-index:2;left:0;right:0;bottom:7%;text-align:center;font:700 10px/1 var(--fd);letter-spacing:.14em;color:#fff8ebcc}
 .cover .badge{z-index:4;top:10px;left:10px;border-radius:999px;padding:3px 9px;box-shadow:0 2px 8px #0008}
 .cover.img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:none;left:0;top:0;filter:none}
+/* Keep the title legible on both bright and dark illustrations. */
+.cover.img{container-type:inline-size;border:1px solid #bc9456;background:#211811}
+.cover.img::after{z-index:2;background:linear-gradient(to bottom,transparent 45%,#11090555 63%,#100805ef 100%)}
+.cover.img .poster-title,.cover.img .poster-lines{position:absolute;z-index:3;inset-inline:5%;text-align:center}
+.poster-title{bottom:13%;font:900 clamp(14px,12cqi,27px)/.98 Georgia,serif;text-transform:uppercase;text-wrap:balance;color:#ffe4a0;text-shadow:0 2px 2px #351802,0 0 6px #241103}
+.poster-lines{bottom:5%;font:700 clamp(8px,5.4cqi,12px)/1 var(--fd);letter-spacing:.1em;color:#ffefcf}
 .tile a:hover .cover,.tile a:focus-visible .cover{transform:translateY(-3px);box-shadow:inset 0 0 0 2px #ffe58f,inset 0 0 0 4px #7a4a00,0 0 26px #f5b82e66,0 10px 24px #000a}
 .fav{z-index:5}
 .rail .tile{width:140px}@media (min-width:1024px){.rail .tile{width:180px}}
