@@ -614,3 +614,22 @@ h1,h2,h3{margin:0;font-family:var(--fd);letter-spacing:.02em;font-weight:700}
 .heldcell.flame{background:radial-gradient(circle at 50% 70%,#ff8a1c88,#ff3d0044 55%,transparent 75%);box-shadow:inset 0 0 0 2px #ffb347,0 0 18px #ff6a00;animation:flame .5s ease-in-out infinite alternate}
 @keyframes flame{to{box-shadow:inset 0 0 0 2px #ffd34a,0 0 28px #ff8a00}}
 .reel.held{box-shadow:inset 0 0 0 2px var(--tglow),0 0 16px var(--tglow)}
+
+/* hold & respin board */
+.heldcell.vlabel{background:none;box-shadow:none;align-content:end;padding-bottom:4%}
+.heldcell.vlabel b,.hb b{font:800 clamp(10px,2.8vw,15px)/1 var(--fd);color:#fff;background:#000c;border:1px solid #ffd34a;border-radius:6px;padding:2px 5px;font-variant-numeric:tabular-nums}
+.holdboard{position:absolute;inset:4px;z-index:5;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(3,1fr);gap:3px;background:#0a0706ee;border-radius:10px;animation:fade .3s}
+.hb{position:relative;display:grid;place-items:center;border-radius:8px;z-index:1}
+.hb.empty{background:#ffffff08;box-shadow:inset 0 0 0 1px #f5c04422}
+.hb.empty.shuffle{animation:shuf .12s linear infinite}
+@keyframes shuf{50%{background:#f5c04422}}
+.hb.on{background:radial-gradient(circle,#5a1a08,#1a0a05);box-shadow:inset 0 0 0 2px #ffd34a,0 0 12px #f5b82e66}
+.hb.on img{width:70%;height:70%;filter:drop-shadow(0 3px 3px #000)}
+.hb b{position:absolute;bottom:6%}
+.hb.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.hb.start{box-shadow:inset 0 0 0 3px #7ad12a,0 0 16px #7ad12a}
+.hb.lost{opacity:.35;filter:grayscale(1);animation:fadeout .9s forwards}
+@keyframes fadeout{to{opacity:0;transform:scale(.6)}}
+.holdboard.done .hb.on{animation:pulse .5s ease-in-out infinite alternate}
+.hblinks{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.hblinks line{stroke:#7ad12a;stroke-width:2.2;vector-effect:non-scaling-stroke;stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 4px #7ad12a)}

@@ -7,7 +7,7 @@ import { sfx } from './sound.js';
 import { I } from './icons.js';
 import { entry } from './registry.js';
 import { createReels } from './reels.js';
-import { RULES, playRound, stripsOf, kOf } from './v2/index.js';
+import { RULES, playRound, stripsOf, kOf, replayRound } from './v2/index.js';
 import { rulesSheet } from './v2/sheet.js';
 import { $$, esc, art, toast, modal, confirmBox, confetti, go } from './ui.js';
 
@@ -129,9 +129,10 @@ function mount(g, opts) {
       const w = all[i % all.length]; i++;
       $$('.sym', root).forEach(e => { e.classList.add('dim'); e.classList.remove('win'); });
       $$('.sym.subst', root).forEach(e => e.classList.remove('subst'));
-      w.cells.forEach(([r, row]) => { const e = cellEl(r, row); e?.classList.remove('dim'); e?.classList.add('win'); });
+      (w.cells || []).forEach(([r, row]) => { const e = cellEl(r, row); e?.classList.remove('dim'); e?.classList.add('win'); });
       (w.subs || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('subst'));
       q('[data-lines]').innerHTML = w.line != null ? `<polyline vector-effect="non-scaling-stroke" points="${LINES[w.line].map((row, r) => `${(r + .5) * 100},${(row + .5) * 100}`).join(' ')}"/>` : '';
+      if (w.kind === 'collect') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-lines]').innerHTML = ''; q('[data-msg]').textContent = `BONUS WIN ${st.fmt(w.amount)}`; return; }
       const e = def && w.entry ? def.entries.find(x => x.id === w.entry) : null;
       const name = (e?.name || symName(w.sym || w.entry)).replace(/ \(.*\)/, '');
       q('[data-msg]').textContent = w.scatter || w.kind === 'scatter' ? `${w.count} × ${symName(w.sym).replace(/ \(.*\)/, '')} anywhere = ${st.fmt(w.amount)}` : w.ways ? `${w.count} × ${name} · ${w.ways} ways = ${st.fmt(w.amount)}` : `Line ${w.line + 1} · ${w.count} × ${name} = ${st.fmt(w.amount)}`;
@@ -196,11 +197,72 @@ function mount(g, opts) {
       await wait(420);
     }
   }
+  // value labels on cells (value bells in the base game)
+  const valueLabels = (values, stake, k) => Object.entries(values || {}).map(([kk, v]) => {
+    const [r, row] = kk.split(',').map(Number), d = overlay([[r, row]], 'vlabel')[0];
+    d.innerHTML = `<b>${st.fmt(Math.round(v * stake * k * 100) / 100)}</b>`; return d;
+  });
+  // Hold & Respin board drawn over the reels
+  let board = null;
+  function holdBoard(stp, stake, k, tokenSym) {
+    if (!board) { board = document.createElement('div'); board.className = 'holdboard'; q('[data-reels]').append(board); }
+    const fresh = new Set((stp.fresh || []).map(c => c.join())), lost = new Set((stp.lost || []).map(c => c.join()));
+    let html = '';
+    for (let row = 0; row < 3; row++) for (let r = 0; r < 5; r++) {
+      const kk = r + ',' + row, v = stp.board[kk];
+      html += v != null ? `<div class="hb on ${fresh.has(kk) ? 'pop' : ''} ${stp.start && stp.start.join() === kk ? 'start' : ''}" style="grid-column:${r + 1};grid-row:${row + 1}"><img src="${symSrc(tokenSym)}" alt=""><b>${st.fmt(Math.round(v * stake * k * 100) / 100)}</b></div>`
+        : lost.has(kk) ? `<div class="hb lost" style="grid-column:${r + 1};grid-row:${row + 1}"><img src="${symSrc(tokenSym)}" alt=""></div>` : `<div class="hb empty" style="grid-column:${r + 1};grid-row:${row + 1}"></div>`;
+    }
+    if (stp.start) {   // connection lines between orthogonal neighbours in the clover group
+      let lines = '';
+      for (const kk of Object.keys(stp.board)) { const [r, row] = kk.split(',').map(Number); for (const [dx, dy] of [[1, 0], [0, 1]]) if (stp.board[(r + dx) + ',' + (row + dy)] != null) lines += `<line x1="${r * 20 + 10}" y1="${row * 33.3 + 16.6}" x2="${(r + dx) * 20 + 10}" y2="${(row + dy) * 33.3 + 16.6}"/>`; }
+      html += `<svg class="hblinks" viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>`;
+    }
+    board.innerHTML = html;
+  }
   async function present(round, stake) {
+    const k = kOf(def) * (g.payout ?? 100) / 100;
+    let labels = [];
+    const tokenSym = g.id === 'lucky-clover-link' ? 'clover-coin' : 'gbell';
     let shownTotal = 0, flames = [];
     const label = { respin: 'RESPIN', replay: 'FREE REPLAY' };
     for (let i = 0; i < round.steps.length && alive; i++) {
       const stp = round.steps[i];
+      labels.forEach(l => l.remove()); labels = [];
+      if (stp.type === 'hold') {
+        clearLines();
+        if (!board) { q('[data-msg]').textContent = g.id === 'lucky-clover-link' ? 'CLOVER LINK!' : 'HOLD & RESPIN!'; sfx.jackpot(); }
+        else { board.querySelectorAll('.hb.empty').forEach(e => e.classList.add('shuffle')); sfx.spin(); await wait(set.speed === 3 ? 250 : 550); }
+        holdBoard(stp, stake, k, tokenSym);
+        if (stp.fresh?.length) sfx.coin();
+        q('[data-msg]').textContent = `RESPINS LEFT ${stp.left}`;
+        await wait(stp.lost?.length ? 900 : 650);
+        continue;
+      }
+      if (stp.type === 'collect') {
+        holdBoard({ ...stp, fresh: [] }, stake, k, tokenSym);
+        board.classList.add('done');
+        shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
+        q('[data-msg]').textContent = `${stp.full ? 'FULL BOARD! ' : ''}BONUS WIN ${st.fmt(stp.total)}`; q('[data-win]').textContent = st.fmt(shownTotal);
+        sfx.win(true); await wait(1800);
+        board.remove(); board = null;
+        continue;
+      }
+      if (stp.type === 'feature') {
+        clearLines();
+        (stp.heldReels || []).forEach(r => q(`[data-strip="${r}"]`).parentElement.classList.add('exp'));
+        q('[data-msg]').textContent = `FEATURE SPIN ${stp.n}/${stp.of} · ${stp.heldReels.length} LOCKED`;
+        await wait(400);
+        ctl.start(set.speed, stp.heldReels || []);
+        await ctl.land(stp.grid);
+        if (!alive) return;
+        grid = stp.grid;
+        if (stp.newly?.length) { q('[data-msg]').textContent = 'STACK LOCKED!'; await expand(stp.newly); }
+        shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
+        if (stp.total > 0) { sfx.win(false); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
+        await wait(stp.total > 0 ? 1300 : 600);
+        continue;
+      }
       if (i) {
         clearLines();
         (stp.heldReels || []).forEach(r => { if ((stp.expanded || []).includes(r)) q(`[data-strip="${r}"]`).parentElement.classList.add('exp'); });
@@ -224,9 +286,12 @@ function mount(g, opts) {
       shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
       if (stp.total > 0) { sfx.win(stp.total >= stake * 10); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
       if (stp.ignite) flames = overlay(stp.ignite, 'flame');
+      if (stp.values) labels = valueLabels(stp.values, stake, k);
+      if (stp.trigger) { (stp.triggerCells || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = 'BONUS!'; sfx.jackpot(); await wait(1200); }
       if (i < round.steps.length - 1) await wait(stp.total > 0 ? 1300 : 500);
     }
     flames.forEach(f => f.remove());
+    setTimeout(() => labels.forEach(l => l.remove()), 2500);
     if (round.steps.length > 1) {
       clearInterval(cycleTimer);
       if (round.total > 0) { q('[data-msg]').textContent = `ROUND WIN ${st.fmt(round.total)}`; const last = round.steps[round.steps.length - 1]; if (last.wins.length) showWins({ wins: last.wins }); }
@@ -253,7 +318,9 @@ function mount(g, opts) {
           S.guest.demo = st.round2(S.guest.demo - stake);
         }
         if (def && !demoFeature) {
-          const rd = playRound(g.id, stake, rng, { k: kOf(def) * (g.payout ?? 100) / 100 }), stp = rd.steps[rd.steps.length - 1];
+          // test hook (Practice only): window.__vgFixture = { gameId: fixture } replays a rules fixture
+          const fxh = window.__vgFixture?.[g.id];
+          const rd = fxh ? replayRound(def, stake, fxh, kOf(def) * (g.payout ?? 100) / 100) : playRound(g.id, stake, rng, { k: kOf(def) * (g.payout ?? 100) / 100 }), stp = rd.steps[rd.steps.length - 1];
           res = { round: rd, grid: stp.grid, wins: stp.wins, scatter: null, expanded: [], total: rd.total, freeSpins: 0 };
         } else res = localSpin(g, reels, stake, { mult: demoFeature ? FREE_SPINS.mult : 1 });
         S.guest.demo = st.round2(S.guest.demo + res.total);

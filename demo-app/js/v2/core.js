@@ -26,6 +26,12 @@ export function buildStrips(def) {
     for (const ch of def.id + ':' + def.version + ':' + r) seed = (seed * 31 + ch.charCodeAt(0)) % 2147483647;
     seed = seed || 1;
     for (let i = strip.length - 1; i > 0; i--) { seed = seed * 16807 % 2147483647; const j = seed % (i + 1); [strip[i], strip[j]] = [strip[j], strip[i]]; }
+    // stacked symbols: regroup their copies into blocks (e.g. three clovers in a row)
+    for (const [sym, size] of Object.entries(def.stack || {})) {
+      const n = strip.filter(x => x === sym).length, rest = strip.filter(x => x !== sym), blocks = Math.floor(n / size);
+      for (let b = 0; b < blocks; b++) { const at = Math.floor((b + .5) * rest.length / blocks); rest.splice(at + b * size, 0, ...Array(size).fill(sym)); }
+      strip.splice(0, strip.length, ...rest);
+    }
     out.push(strip);
   }
   return out;

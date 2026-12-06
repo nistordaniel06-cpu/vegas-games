@@ -55,39 +55,72 @@ export const CAL = {
   "simSpins": 300000
  },
  "royal-crown-40": {
-  "k": 0.72895,
-  "method": "simulated (1200000 rounds)",
+  "k": 0.72973,
+  "method": "simulated (2400000 rounds)",
   "targetRtp": 0.955,
-  "simRtp": 0.9421,
+  "simRtp": 0.9424,
   "simRtpMinStake": 0.9467,
   "hitRate": 0.4841,
   "simSpins": 300000
  },
  "star-burst-20": {
-  "k": 0.88218,
-  "method": "simulated (1200000 rounds)",
+  "k": 0.87656,
+  "method": "simulated (2400000 rounds)",
   "targetRtp": 0.955,
-  "simRtp": 0.9672,
-  "simRtpMinStake": 0.9502,
+  "simRtp": 0.9641,
+  "simRtpMinStake": 0.9497,
   "hitRate": 0.3585,
   "simSpins": 300000
  },
  "diamond-fortune": {
-  "k": 1.94125,
-  "method": "simulated (1200000 rounds)",
+  "k": 1.94092,
+  "method": "simulated (2400000 rounds)",
   "targetRtp": 0.955,
-  "simRtp": 0.9568,
+  "simRtp": 0.9566,
   "simRtpMinStake": 0.9474,
   "hitRate": 0.2999,
   "simSpins": 300000
  },
  "cherry-inferno": {
-  "k": 2.17121,
-  "method": "simulated (1200000 rounds)",
+  "k": 2.16802,
+  "method": "simulated (2400000 rounds)",
   "targetRtp": 0.955,
-  "simRtp": 0.9533,
-  "simRtpMinStake": 0.9479,
+  "simRtp": 0.9526,
+  "simRtpMinStake": 0.9466,
   "hitRate": 0.214,
+  "simSpins": 300000
+ },
+ "40-golden-bells": {
+  "k": 2.67376,
+  "method": "simulated (2400000 rounds)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9804,
+  "simRtpMinStake": 0.9828,
+  "hitRate": 0.2656,
+  "featureEvery": 195,
+  "featureShareOfReturn": 0.615,
+  "simSpins": 300000
+ },
+ "lucky-clover-link": {
+  "k": 2.50919,
+  "method": "simulated (2400000 rounds)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9754,
+  "simRtpMinStake": 0.9847,
+  "hitRate": 0.2639,
+  "featureEvery": 223,
+  "featureShareOfReturn": 0.494,
+  "simSpins": 300000
+ },
+ "clover-stacks": {
+  "k": 4.75732,
+  "method": "simulated (2400000 rounds)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9753,
+  "simRtpMinStake": 0.9482,
+  "hitRate": 0.2264,
+  "featureEvery": 52,
+  "featureShareOfReturn": 0.307,
   "simSpins": 300000
  }
 };

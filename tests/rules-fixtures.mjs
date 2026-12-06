@@ -6,7 +6,7 @@ const ok = (game, name, cond, detail = '') => { cond ? pass++ : fail++; rows.pus
 for (const [id, def] of Object.entries(RULES)) {
   for (const fx of def.fixtures || []) {
     for (const stake of [0.2, 1, 100]) {
-      const r = replayRound(def, stake, fx.grids || [fx.grid]), last = r.steps[r.steps.length - 1];
+      const r = replayRound(def, stake, fx), last = r.steps[r.steps.length - 1];
       const stepsOk = r.steps.every(st => st.total === round2(st.wins.reduce((a, w) => a + w.amount, 0)));
       const totalOk = r.total === round2(r.steps.reduce((a, st) => a + st.total, 0));
       let expOk = true, detail = `steps ${r.steps.length} total €${r.total}`;
@@ -21,6 +21,13 @@ for (const [id, def] of Object.entries(RULES)) {
         if ('expanded' in e) expOk &&= JSON.stringify(last.expanded || []) === JSON.stringify(e.expanded);
         if ('held' in e) expOk &&= (last.heldCells || []).length === e.held;
         if ('linesWon' in e) expOk &&= r.steps[0].wins.length === e.linesWon;
+        const holds = r.steps.filter(x => x.type === 'hold'), col = r.steps.find(x => x.type === 'collect');
+        if ('holdSteps' in e) expOk &&= holds.length - (r.steps.some(x => x.start) ? 1 : 0) === e.holdSteps;
+        if ('collectMult' in e) expOk &&= col?.wins[0].mult === e.collectMult && col.total === round2(e.collectMult * stake * kOf(def));
+        if ('full' in e) expOk &&= col?.full === e.full;
+        if ('lost' in e) expOk &&= holds.reduce((a, h) => a + (h.lost?.length || 0), 0) === e.lost;
+        if ('lockedEnd' in e) expOk &&= JSON.stringify(last.expanded) === JSON.stringify(e.lockedEnd);
+        detail += ` holds ${holds.length} collect ${col?.wins[0].mult}`;
         detail += ` expanded ${JSON.stringify(last.expanded || [])} held ${(last.heldCells || []).length} lines ${r.steps[0].wins.length}`;
       }
       ok(id, `${fx.name} @€${stake}`, expOk && stepsOk && totalOk, detail);
@@ -29,7 +36,7 @@ for (const [id, def] of Object.entries(RULES)) {
   const st = stripsOf(def);
   const fs0 = await import('node:fs');
   ok(id, 'every symbol has art', Object.keys(def.symbols).every(s => fs0.existsSync(new URL(`../demo-app/img/art/${s}.svg`, import.meta.url))), Object.keys(def.symbols).filter(s => !fs0.existsSync(new URL(`../demo-app/img/art/${s}.svg`, import.meta.url))).join(','))
-  ok(id, 'strips contain every symbol of the rules sheet', Object.keys(def.symbols).every(s => st.some(x => x.includes(s))));
+  ok(id, 'strips contain every symbol of the rules sheet', Object.keys(def.symbols).filter(s => !(def.virtual || []).includes(s)).every(s => st.some(x => x.includes(s))));
 }
 console.log(`${pass}/${pass + fail} fixture checks passed`);
 import('node:fs').then(fs => fs.writeFileSync('/tmp/fixture-results.json', JSON.stringify(rows, null, 1)));
