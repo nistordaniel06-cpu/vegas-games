@@ -97,7 +97,7 @@ function render() {
     return;
   }
   (pages[p0] || home)();
-  wireAppCard(view); relinkPush();
+  wireAppCard(view); relinkPush(); maybeDaily();
   view.focus({ preventScroll: true });
   scrollTo(0, 0);
 }
@@ -583,3 +583,28 @@ function applyMotion() { document.documentElement.classList.toggle('reduced', st
 applyMotion();
 view.innerHTML = '<div class="boot"><img src="img/logo-sm.webp" alt="Vegas Games"></div>';
 Promise.all([st.init(), loadManifest()]).finally(render);
+
+// ---------- daily login bonus (signed-in players; once per UTC day, 7-day ladder) ----------
+const DAILY_DEF = [{ kind: 'bonus', value: 0.5 }, { kind: 'bonus', value: 1 }, { kind: 'fs', value: 5 }, { kind: 'bonus', value: 2 }, { kind: 'bonus', value: 3 }, { kind: 'fs', value: 15 }, { kind: 'bonus', value: 10 }];
+let dailyShown = false;
+function maybeDaily() {
+  const a = st.me(); if (!a || dailyShown || document.querySelector('.modal,.game')) return;
+  const today = new Date().toISOString().slice(0, 10), yday = new Date(Date.now() - 864e5).toISOString().slice(0, 10), d = a.daily || {};
+  if (d.lastDay === today) return;
+  try { if (sessionStorage.getItem('vg-daily') === today) return; sessionStorage.setItem('vg-daily', today); } catch {}
+  dailyShown = true;
+  const next = d.lastDay === yday ? (d.streak % 7) + 1 : 1;
+  const lbl = r => r.kind === 'fs' ? `${r.value} FS` : st.fmt(r.value);
+  const draw = (rw, cur, done) => `<div class="daily">${rw.map((r, i) => `<div class="dd ${i + 1 < cur || (done && i + 1 === cur) ? 'got' : ''} ${i + 1 === cur ? 'cur' : ''} ${i === 6 ? 'big' : ''}"><small>DAY ${i + 1}</small><img src="/img/sym/${r.kind === 'fs' ? 'star' : i === 6 ? 'crown' : 'dollar'}.webp" alt=""><b>${lbl(r)}</b></div>`).join('')}</div>`;
+  setTimeout(() => modal('Daily bonus', `<p class="muted" style="text-align:center;margin:0 0 10px">Come back every day: the prize grows up to day 7.</p><div data-d>${draw(DAILY_DEF, next, false)}</div><button class="btn btn-gold btn-block" data-claim>Collect day ${next}</button>`, (b, close) => {
+    st.api('daily', {}).then(j => { if (j.rewards) b.querySelector('[data-d]').innerHTML = draw(j.rewards, next, false); }).catch(() => {});
+    b.querySelector('[data-claim]').onclick = async e => {
+      e.target.disabled = true;
+      try {
+        const j = await st.api('daily', { step: 'claim' });
+        b.querySelector('[data-d]').innerHTML = draw(j.rewards, j.day, true);
+        confetti(); e.target.textContent = `+${lbl(j.reward)} added`; setTimeout(close, 1400);
+      } catch (err) { toast(err.message, 'red'); close(); }
+    };
+  }, null, { center: true, cls: 'dailybox' }), 700);
+}

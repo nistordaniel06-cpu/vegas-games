@@ -1,23 +1,101 @@
-// Small Web Audio effects; no audio files.
+// Casino-style sound and haptics, made in the browser with Web Audio (no audio files to download).
+// Every sound goes through one master bus with a compressor, so stacked effects stay punchy, not harsh.
 import { settings } from './store.js';
-let ctx = null;
-const ac = () => (ctx ??= new (window.AudioContext || window.webkitAudioContext)());
-function tone(freq, dur = .08, type = 'square', vol = .05, when = 0) {
-  if (!settings().sound) return;
-  try {
-    const c = ac(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime + when;
-    o.type = type; o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .02);
-  } catch {}
+let ctx = null, bus = null, noiseBuf = null;
+function ac() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .18;
+    bus = ctx.createGain(); bus.gain.value = .9; bus.connect(comp).connect(ctx.destination);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  return ctx;
 }
+const on = () => settings().sound !== false;
+// iOS and Android only allow audio after a touch: unlock on the first one
+['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, () => { try { if (on()) ac(); } catch {} }, { once: true, passive: true }));
+
+function osc(freq, { type = 'sine', when = 0, dur = .2, vol = .2, attack = .004, slide = 0, out } = {}) {
+  const c = ac(), t = c.currentTime + when, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * slide), t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(out || bus); o.start(t); o.stop(t + dur + .05);
+}
+function noise({ when = 0, dur = .1, vol = .2, type = 'bandpass', f = 2000, q = 1, f2 = 0 } = {}) {
+  const c = ac(), t = c.currentTime + when, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = noiseBuf; fl.type = type; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur); fl.Q.value = q;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(fl).connect(g).connect(bus); s.start(t); s.stop(t + dur + .02);
+}
+// a struck bell / coin: inharmonic partials that ring out
+function bell(freq, when = 0, vol = .12, dur = .9) {
+  [[1, 1], [2.76, .45], [5.4, .25], [8.9, .12]].forEach(([m, v]) => osc(freq * m, { when, dur: dur / Math.sqrt(m), vol: vol * v, type: 'sine', attack: .002 }));
+}
+const safe = f => (...a) => { if (!on()) return; try { f(...a); } catch {} };
+
+// ---------- haptics: Android vibrates; iOS 18+ Safari ticks through a hidden switch control ----------
+let iosSwitch = null;
+function iosTick() {
+  if (!iosSwitch) { const l = document.createElement('label'); l.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0;pointer-events:none'; l.innerHTML = '<input type="checkbox" switch>'; document.body.append(l); iosSwitch = l; }
+  iosSwitch.click();
+}
+export function haptic(kind = 'light') {
+  if (settings().haptics === false) return;
+  const pat = { light: 8, stop: 12, win: [18, 40, 18], big: [30, 50, 30, 50, 60], bonus: [40, 60, 40, 60, 120] }[kind] ?? 10;
+  try { if (navigator.vibrate) { navigator.vibrate(pat); return; } } catch {}
+  try { const n = Array.isArray(pat) ? Math.ceil(pat.length / 2) : 1; for (let i = 0; i < n; i++) setTimeout(iosTick, i * 90); } catch {}
+}
+
+let loopT = null, endT = null, stopIx = 0;
 export const sfx = {
-  click: () => tone(660, .04, 'triangle', .04),
-  spin: () => { for (let i = 0; i < 6; i++) tone(220 + i * 30, .05, 'sawtooth', .02, i * .05); },
-  stop: () => tone(140, .07, 'square', .05),
-  win: big => { const n = big ? [523, 659, 784, 1046, 1318] : [523, 659, 784]; n.forEach((f, i) => tone(f, .14, 'triangle', .06, i * .09)); },
-  lose: () => tone(180, .25, 'sawtooth', .04),
-  coin: () => tone(1318, .06, 'square', .03),
-  wheel: () => tone(900, .03, 'square', .03),
-  jackpot: () => [523, 659, 784, 1046, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, .18, 'triangle', .07, i * .12))
+  click: safe(() => { osc(1800, { type: 'triangle', dur: .035, vol: .06 }); }),
+  // lever pull: a short whoosh plus a rising chord, then a soft reel rattle until the reels stop
+  spin: safe(() => {
+    stopIx = 0;
+    noise({ dur: .32, vol: .18, f: 500, f2: 3500, q: .8 });
+    osc(196, { type: 'triangle', dur: .18, vol: .08, slide: 1.5 });
+    clearInterval(loopT); let n = 0;
+    loopT = setInterval(() => { if (!on() || ++n > 60) return clearInterval(loopT); noise({ dur: .03, vol: .035, f: 2600 + (n % 2) * 600, q: 4 }); }, 70);
+  }),
+  // each reel lands with a weighty thunk; later reels a touch higher
+  stop: safe(() => {
+    const k = stopIx++; clearTimeout(endT); endT = setTimeout(() => clearInterval(loopT), 480);
+    osc(120 + k * 9, { type: 'sine', dur: .16, vol: .32, slide: .55, attack: .002 });
+    noise({ dur: .05, vol: .16, type: 'lowpass', f: 1800 });
+    osc(900 + k * 60, { type: 'triangle', dur: .05, vol: .05 });
+    haptic('stop');
+  }),
+  allStopped: () => clearInterval(loopT),
+  // wins: bright bell arpeggios; bigger wins climb higher and ring longer
+  win: safe(big => {
+    clearInterval(loopT);
+    const n = big ? [523, 659, 784, 1046, 1318, 1568] : [784, 988, 1175];
+    n.forEach((f, i) => bell(f, i * (big ? .085 : .07), big ? .14 : .11, big ? 1.2 : .7));
+    if (big) [262, 330, 392].forEach(f => osc(f, { type: 'sawtooth', when: .1, dur: .9, vol: .03 }));
+    haptic(big ? 'big' : 'win');
+  }),
+  lose: safe(() => { osc(220, { type: 'triangle', dur: .35, vol: .1, slide: .6 }); }),
+  coin: safe(() => { bell(1975, 0, .08, .45); bell(2637, .05, .05, .35); }),
+  tick: safe(i => { bell(1568 + (i % 4) * 110, 0, .045, .18); }),
+  wheel: safe(() => { osc(1400, { type: 'square', dur: .02, vol: .03 }); }),
+  bonus: safe(() => {
+    clearInterval(loopT);
+    [392, 494, 587, 784, 988, 1175, 1568].forEach((f, i) => { bell(f, i * .09, .12, 1); osc(f / 2, { type: 'sawtooth', when: i * .09, dur: .25, vol: .025 }); });
+    noise({ when: .6, dur: 1.2, vol: .07, type: 'highpass', f: 6000 });
+    haptic('bonus');
+  }),
+  jackpot: safe(() => {
+    clearInterval(loopT);
+    [523, 659, 784, 1046, 784, 1046, 1318, 1568, 2093].forEach((f, i) => bell(f, i * .11, .14, 1.3));
+    [131, 165, 196].forEach(f => osc(f, { type: 'sawtooth', dur: 1.6, vol: .035, attack: .05 }));
+    haptic('bonus');
+  }),
+  // big-win fanfare under the coin shower
+  fanfare: safe(level => {
+    const base = level >= 3 ? 1.26 : level >= 2 ? 1.12 : 1;
+    [[523, 0], [659, .12], [784, .24], [1046, .4], [784, .62], [1046, .74], [1318, .9]].forEach(([f, t]) => { osc(f * base, { type: 'square', when: t, dur: .22, vol: .045 }); bell(f * base, t, .08, .8); });
+    [131, 196, 262].forEach(f => osc(f * base, { type: 'sawtooth', when: .4, dur: 1.8, vol: .03, attack: .1 }));
+    haptic('big');
+  })
 };

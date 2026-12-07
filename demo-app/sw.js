@@ -1,12 +1,20 @@
 // Vegas Games service worker: installable app, offline shell, push notifications.
-const CACHE = 'vg-shell-v1';
+const CACHE = 'vg-shell-v1', IMG = 'vg-img-v1';
 const SHELL = ['/', '/index.html', '/css/app.css', '/img/logo-sm.webp', '/img/icon-192.png', '/manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== IMG).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 // network first (always fresh code); the cached shell is only used offline. API calls are never cached.
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
+  // game art (symbols, frames, backgrounds): shown from the phone's cache at once, refreshed in the background
+  if (/^\/(assets|img)\/.*\.(webp|png|jpg)$/.test(u.pathname)) {
+    e.respondWith(caches.open(IMG).then(c => c.match(r).then(hit => {
+      const net = fetch(r).then(res => { if (res.ok) c.put(r, res.clone()); return res; }).catch(() => hit || Response.error());
+      return hit || net;
+    })));
+    return;
+  }
   e.respondWith(fetch(r).then(res => {
     if (res.ok && (r.mode === 'navigate' || SHELL.includes(u.pathname))) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r.mode === 'navigate' ? '/' : r, copy)); }
     return res;

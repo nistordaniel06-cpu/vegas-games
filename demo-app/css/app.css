@@ -777,3 +777,74 @@ ol.steps{display:grid;gap:10px;padding-left:20px;margin:4px 0 12px;line-height:1
 @media (min-width:700px){.top10 .item{flex-basis:calc((100% - 24px) / 5)}.top10 .rank{font-size:120px}}
 @media (min-width:1024px){.top10 .item{flex-basis:calc((100% - 30px) / 6)}.top10 .rank{font-size:150px}}
 .heldcell.vlabel b{position:absolute;left:50%;bottom:5%;transform:translateX(-50%)}
+
+/* gamble: the lower part keeps one fixed height in every phase, so nothing above it moves */
+.gamble .gzone{height:212px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;flex:none}
+.gamble .gzone .backgame.img{margin-top:6px;animation:gbin .35s ease-out both}
+.gamble .gzone .backgame.img img{aspect-ratio:720/187}
+.gamble .glost{animation:gbin .3s ease-out both}
+@keyframes gbin{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+
+/* compact controls for tall boards on phones: reels first */
+.game.compact .g-body{gap:5px;padding-top:4px;padding-bottom:4px;justify-content:space-between}
+.game.compact .qbets{padding-top:4px;gap:6px}
+.game.compact .qbets button{height:44px;border-radius:12px}
+.game.compact .qbets b{font-size:clamp(15px,4.2vw,19px)}
+.game.compact .qbets small{font-size:9px}
+.game.compact .spinbtn{width:clamp(84px,23vw,100px);height:clamp(84px,23vw,100px)}
+.game.compact .rbtn{width:clamp(50px,14vw,58px);height:clamp(50px,14vw,58px)}
+.game.compact .ctrl{gap:clamp(14px,6vw,32px)}
+.game.compact .spdseg button img{height:30px}
+.game.compact .status b{font-size:clamp(16px,4.6vw,20px)}
+.game.compact .jpill{height:26px}
+.game.compact .g-logo img{width:clamp(84px,22vw,120px)}
+.machine.framed{margin:calc(var(--mw) / var(--asp) * var(--T) * var(--ov,1)) auto calc(var(--mw) / var(--asp) * var(--B) * var(--ov,1))}
+.g-head{position:relative;z-index:6}
+
+/* daily bonus ladder */
+.daily{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.daily .dd{position:relative;border-radius:12px;padding:8px 4px 8px;text-align:center;background:linear-gradient(180deg,#2a2220,#0e0b0a);border:1.5px solid #ffffff22;display:grid;justify-items:center;gap:3px}
+.daily .dd small{font:800 10px/1 var(--fd);letter-spacing:.06em;color:#cfc6b8}
+.daily .dd img{width:34px;height:34px;object-fit:contain}
+.daily .dd b{font:800 13px/1 var(--fd);color:#fff}
+.daily .dd.big{grid-column:span 2;background:linear-gradient(180deg,#4a3410,#1a1208);border-color:#ffd34a88}
+.daily .dd.big img{width:46px;height:46px}
+.daily .dd.cur{border:2px solid #ffe58f;box-shadow:0 0 16px #f5b82e88;animation:ddpulse 1.4s ease-in-out infinite}
+.daily .dd.got{opacity:.55}.daily .dd.got::after{content:"✓";position:absolute;top:4px;right:6px;color:#7dff8a;font:900 14px/1 var(--f)}
+.daily .dd.cur.got{opacity:1;animation:none}
+@keyframes ddpulse{50%{box-shadow:0 0 26px #f5b82ecc}}
+
+/* big / mega / epic win */
+.bigwin2{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:radial-gradient(60% 45% at 50% 45%,#3a1a00cc,#000000ee);animation:fade .3s;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bigwin2.out{animation:bwout .45s forwards}
+@keyframes bwout{to{opacity:0}}
+.bigwin2 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.bw-in{position:relative;z-index:1;display:grid;justify-items:center;gap:10px;text-align:center;animation:bwpop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bwpop{from{transform:scale(.3);opacity:0}}
+.bw-rays{position:absolute;left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:repeating-conic-gradient(#ffd34a33 0 8deg,transparent 8deg 22deg);animation:bwspin 8s linear infinite;-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%);z-index:-1}
+@keyframes bwspin{to{transform:rotate(360deg)}}
+.bw-t{font:900 clamp(44px,13vw,72px)/.95 var(--fd);letter-spacing:.02em;background:linear-gradient(180deg,#fffbe0,#ffd34a 45%,#c27a0a 70%,#ffe58f);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1.5px #5a2a00;filter:drop-shadow(0 4px 0 #5a2a00) drop-shadow(0 0 24px #ffb02e);animation:bwpulse 1s ease-in-out infinite}
+.l2 .bw-t{background-image:linear-gradient(180deg,#fff,#ff9ad5 45%,#b0157a 70%,#ffd0f0);filter:drop-shadow(0 4px 0 #4a0030) drop-shadow(0 0 26px #ff4fb4)}
+.l3 .bw-t{background-image:linear-gradient(180deg,#fff,#9fe7ff 40%,#2a6dff 70%,#d8f4ff);filter:drop-shadow(0 4px 0 #001a4a) drop-shadow(0 0 30px #46a8ff)}
+@keyframes bwpulse{50%{transform:scale(1.06)}}
+.bw-n{font:800 clamp(34px,10vw,54px)/1 var(--fd);color:#fff;text-shadow:0 0 18px #ffd34a,0 3px 0 #000;font-variant-numeric:tabular-nums}
+.bigwin2 small{font:700 11px/1 var(--fd);letter-spacing:.14em;color:#ffffffaa;margin-top:8px}
+
+/* game loading screen */
+.gload{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:radial-gradient(60% 40% at 50% 42%,#4a1206,#0a0503 70%);transition:opacity .45s}
+.gload.out{opacity:0;pointer-events:none}
+.gl-in{display:grid;justify-items:center;gap:14px;width:min(78%,320px);text-align:center}
+.gl-logo{width:min(70%,220px);filter:drop-shadow(0 0 24px #f5b82e88);animation:glpulse 1.6s ease-in-out infinite}
+@keyframes glpulse{50%{transform:scale(1.05);filter:drop-shadow(0 0 36px #f5b82ecc)}}
+.gl-in b{font:800 20px/1.1 var(--fd);letter-spacing:.08em;text-transform:uppercase;background:linear-gradient(180deg,#fff7cf,#ffd34a 50%,#c98a18);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gl-bar{width:100%;height:10px;border-radius:99px;background:#ffffff14;border:1px solid #ffd34a55;overflow:hidden}
+.gl-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#c98a18,#ffe58f,#ffd34a);box-shadow:0 0 12px #ffd34a;transition:width .2s}
+.gl-in small{font:700 11px/1 var(--fd);letter-spacing:.16em;color:#ffe6a8}
+/* first-time tutorial */
+.gtut{position:absolute;inset:0;z-index:35}
+.gt-hole{position:absolute;border-radius:18px;box-shadow:0 0 0 9999px #000000c4,0 0 0 2px #ffd34a,0 0 24px #ffd34a;transition:all .3s;pointer-events:none}
+.gt-box{position:absolute;left:16px;right:16px;padding:14px 16px;border-radius:16px;background:linear-gradient(180deg,#2e2418,#120d08);border:1.5px solid #ffd34a99;box-shadow:0 10px 30px #000c;animation:gbin .3s ease-out}
+.gt-box small{font:700 11px/1 var(--fd);letter-spacing:.1em;color:#ffd34a}
+.gt-box b{display:block;font:800 19px/1.2 var(--fd);margin:4px 0}
+.gt-box p{margin:0 0 10px;color:#e8e0d4;font-size:14px;line-height:1.35}
+.gt-b{display:flex;justify-content:flex-end;gap:8px}

@@ -16,7 +16,7 @@ function newAccount(s, { username, email }) {
   return {
     username, email, display: username, dob: '', created: now(), status: 'active', blockReason: '',
     cash: s.welcome.signupCash, bonus: s.welcome.signupBonus, freeSpins: 0, fsStake: s.welcome.fsStake, vip: 0,
-    favorites: [], missions: {}, wheel: { last: 0, streak: 0, lastDay: '' }, days: [], jpGames: [], credits: [],
+    favorites: [], missions: {}, wheel: { last: 0, streak: 0, lastDay: '' }, daily: { lastDay: '', streak: 0 }, days: [], jpGames: [], credits: [],
     limits: { daily: 0, weekly: 0, monthly: 0, pending: null }, reminder: 0, breakUntil: 0, excludedUntil: 0,
     notes: [{ at: now(), text: `Welcome to Vegas Games! €${(s.welcome.signupCash + s.welcome.signupBonus).toFixed(2)} are in your account.`, read: false }],
     welcome: false, avatar: Math.floor(Math.random() * 6), feature: null, gamble: null, pendingWin: null, lastSeen: now(), adminNotes: []
@@ -340,6 +340,26 @@ A.wheel = async req => {
   }
   await events(ev);
   return { ...out, account: publicAccount(r.data) };
+};
+
+// Daily login bonus: one claim per UTC day; claiming on consecutive days climbs a 7-day ladder.
+const DAILY = [{ kind: 'bonus', value: 0.5 }, { kind: 'bonus', value: 1 }, { kind: 'fs', value: 5 }, { kind: 'bonus', value: 2 }, { kind: 'bonus', value: 3 }, { kind: 'fs', value: 15 }, { kind: 'bonus', value: 10 }];
+A.daily = async (req, b) => {
+  const ses = await me(req), s = await settings(), table = s.daily?.rewards?.length === 7 ? s.daily.rewards : DAILY;
+  if (s.daily?.enabled === false) throw new Fail('The daily bonus is switched off right now.');
+  if (b.step !== 'claim') return { rewards: table };
+  let ev = [], out;
+  const r = await update('player', ses.u, a => {
+    playable(a, s); ev = [];
+    const d = a.daily || { lastDay: '', streak: 0 }, today = dayKey(), yday = dayKey(now() - DAY);
+    if (d.lastDay === today) throw new Fail('You already collected today\'s bonus. Come back tomorrow.');
+    d.streak = d.lastDay === yday ? (d.streak % 7) + 1 : 1; d.lastDay = today; a.daily = d;
+    out = { day: d.streak, reward: table[d.streak - 1] };
+    giveReward(a, out.reward, `Daily bonus, day ${d.streak}`, ev);
+  });
+  ev.forEach(e => e.kind = 'bonus');
+  await events(ev);
+  return { ...out, rewards: table, account: publicAccount(r.data) };
 };
 
 A.mission = async (req, b) => {

@@ -149,15 +149,39 @@ function mount(g, opts) {
     show();
     if (all.length > 1) cycleTimer = setInterval(show, 1100);
   }
+  // Big win (20x stake and up): coins rain over the whole game while the amount counts up. Tap to skip.
   function celebrate(win, stake, title) {
-    const x = win / stake;
-    const o = document.createElement('div'); o.className = 'bigwin' + (x >= 40 ? ' mega' : '');
-    o.innerHTML = `<b>${title || (x >= 40 ? 'MEGA WIN' : 'BIG WIN')}</b><span data-count>€0.00</span>`;
-    q('.machine').append(o);
-    const t0 = performance.now(), dur = 1400;
-    (function step(t) { const p = Math.min(1, (t - t0) / dur), el = o.querySelector('[data-count]'); if (el) el.textContent = st.fmt(win * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); })(t0);
-    if (x >= 40) confetti();
-    setTimeout(() => o.remove(), 2600);
+    const x = win / stake, level = x >= 100 ? 3 : x >= 50 ? 2 : 1;
+    const name = title || ['', 'BIG WIN', 'MEGA WIN', 'EPIC WIN'][level];
+    const o = document.createElement('div'); o.className = `bigwin2 l${level}`;
+    o.innerHTML = `<canvas></canvas><div class="bw-in"><div class="bw-rays"></div><b class="bw-t">${name}</b><span class="bw-n num" data-count>${st.fmt(0)}</span><small>TAP TO CONTINUE</small></div>`;
+    root.append(o);
+    const cv = o.querySelector('canvas'), cx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+    const W = cv.width = root.clientWidth * dpr, H = cv.height = root.clientHeight * dpr;
+    const coin = new Image(); coin.src = '/img/ui/coin.webp';
+    const P = [], N = [0, 70, 110, 160][level], dur = reduced() ? 1200 : [0, 3200, 4600, 6000][level];
+    const add = () => P.push({ x: Math.random() * W, y: -40 * dpr - Math.random() * H * 1.3, vx: (Math.random() - .5) * 2 * dpr, vy: (2 + Math.random() * 4) * dpr, r: (14 + Math.random() * 16) * dpr, a: Math.random() * 6.28, va: .08 + Math.random() * .2 });
+    for (let i = 0; i < N; i++) add();
+    sfx.fanfare(level);
+    let done = false, counted = false, t0 = performance.now(), lastTick = 0;
+    return new Promise(resolve => {
+      const end = () => { if (done) return; done = true; o.querySelector('[data-count]').textContent = st.fmt(win); o.classList.add('out'); setTimeout(() => { o.remove(); resolve(); }, 450); };
+      o.addEventListener('click', () => { if (performance.now() - t0 > 350) end(); });
+      (function frame(t) {
+        const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 2.2);
+        const el = o.querySelector('[data-count]'); if (el && !done) el.textContent = st.fmt(Math.round(win * e * 100) / 100);
+        if (!done && t - lastTick > 90 && p < 1) { lastTick = t; sfx.tick(Math.floor(t / 90)); }
+        cx.clearRect(0, 0, W, H);
+        for (const c of P) {
+          c.vy += .18 * dpr; c.x += c.vx; c.y += c.vy; c.a += c.va;
+          if (c.y > H + 40 * dpr && p < .85) { Object.assign(c, { y: -40 * dpr, x: Math.random() * W, vy: (2 + Math.random() * 3) * dpr }); }
+          const sx = Math.abs(Math.cos(c.a));
+          if (coin.complete) { cx.save(); cx.translate(c.x, c.y); cx.scale(Math.max(.12, sx), 1); cx.drawImage(coin, -c.r, -c.r, c.r * 2, c.r * 2); cx.restore(); }
+        }
+        if (p >= 1 && !counted) { counted = true; sfx.coin(); setTimeout(end, 1100); }
+        if (o.isConnected) requestAnimationFrame(frame);
+      })(t0);
+    });
   }
 
   // ---------- header ----------
@@ -318,7 +342,7 @@ function mount(g, opts) {
   async function revealPick(sym) {          // Desert Scroll: the chosen animal is shown before the free spins
     const d = document.createElement('div'); d.className = 'pickreveal';
     d.innerHTML = `<small>CHOSEN SYMBOL</small><img src="${symSrc(sym)}" alt=""><b>${symName(sym)}</b><small>expands during the 8 free spins</small>`;
-    q('[data-reels]').append(d); sfx.jackpot(); await wait(set.speed === 3 ? 1200 : 2000); d.remove();
+    q('[data-reels]').append(d); sfx.bonus(); await wait(set.speed === 3 ? 1200 : 2000); d.remove();
   }
   async function present(round, stake) {
     const k = kOf(def) * (g.payout ?? 100) / 100;
@@ -331,7 +355,7 @@ function mount(g, opts) {
       labels.forEach(l => l.remove()); labels = [];
       if (stp.type === 'hold') {
         clearLines();
-        if (!board) { q('[data-msg]').textContent = g.id === 'lucky-clover-link' ? 'CLOVER LINK!' : 'HOLD & RESPIN!'; sfx.jackpot(); }
+        if (!board) { q('[data-msg]').textContent = g.id === 'lucky-clover-link' ? 'CLOVER LINK!' : 'HOLD & RESPIN!'; sfx.bonus(); }
         else { board.querySelectorAll('.hb.empty').forEach(e => e.classList.add('shuffle')); sfx.spin(); await wait(set.speed === 3 ? 250 : 550); }
         holdBoard(stp, stake, k, tokenSym);
         if (stp.fresh?.length) sfx.coin();
@@ -386,7 +410,7 @@ function mount(g, opts) {
         clearInterval(cycleTimer); clearLines(); meterPill(stp.meter);
         shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
         q('[data-msg]').textContent = `METER x${stp.meter} · ${st.fmt(stp.base)} → ${st.fmt(shownTotal)}`; q('[data-win]').textContent = st.fmt(shownTotal);
-        sfx.jackpot(); await wait(1600);
+        sfx.bonus(); await wait(1600);
         continue;
       }
       if (stp.type === 'feature') {
@@ -407,7 +431,7 @@ function mount(g, opts) {
           grid = stp.view; q('[data-msg]').textContent = 'MIRRORED DIAMONDS'; sfx.coin(); await wait(700);
         }
         if (stp.values) labels = valueLabels(stp.values, stake, k);
-        if (stp.captains?.length && Object.keys(stp.values || {}).length) { stp.captains.forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = stp.captains.length > 1 ? 'FISHERMEN COLLECT ONCE!' : 'FISHERMAN COLLECTS!'; sfx.jackpot(); await wait(800); }
+        if (stp.captains?.length && Object.keys(stp.values || {}).length) { stp.captains.forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = stp.captains.length > 1 ? 'FISHERMEN COLLECT ONCE!' : 'FISHERMAN COLLECTS!'; sfx.bonus(); await wait(800); }
         shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
         if (stp.total > 0) { sfx.win(false); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
         await wait(stp.total > 0 ? 1400 : 650);
@@ -439,7 +463,7 @@ function mount(g, opts) {
       if (stp.ignite) flames = overlay(stp.ignite, 'flame');
       if (stp.values) { labels = valueLabels(stp.values, stake, k, !!def.orb); if (def.orb && stp.meter) meterPill(stp.meter); }
       if (stp.vineStep) { q('[data-msg]').textContent = `VINE STEP ${stp.vine}/3`; sfx.coin(); await wait(700); }
-      if (stp.trigger) { (stp.triggerCells || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = 'BONUS!'; sfx.jackpot(); await wait(1200); if (stp.pick) await revealPick(stp.pick); }
+      if (stp.trigger) { (stp.triggerCells || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = 'BONUS!'; sfx.bonus(); await wait(1200); if (stp.pick) await revealPick(stp.pick); }
       if (i < round.steps.length - 1) await wait(stp.total > 0 ? 1300 : 500);
     }
     flames.forEach(f => f.remove());
@@ -534,12 +558,12 @@ function mount(g, opts) {
     busy = false;
     lastWin = res.total;
     setBal(mode === 'demo' ? S.guest.demo : st.total(acct()) - (res.jackpot?.amount || 0));
-    if (res.total > 0) { if (res.total >= stake * 15) celebrate(res.total, stake); }
+    if (res.total > 0) { if (res.total >= stake * 20 && alive) await celebrate(res.total, stake); }
     else if (!feature()) q('[data-msg]').textContent = 'PLACE YOUR STAKE';
-    if (res.freeSpins) { sfx.jackpot(); toast(`${res.freeSpins} free spins! Wins x${FREE_SPINS.mult}.`); }
+    if (res.freeSpins) { sfx.bonus(); toast(`${res.freeSpins} free spins! Wins x${FREE_SPINS.mult}.`); }
     if (res.missionsDone?.length) toast('Mission complete! Claim your reward in Missions.');
     if (res.jackpot) await jackpotWin(res.jackpot);
-    if (res.featureEnd != null) { await wait(500); celebrate(res.featureEnd, stake, 'FREE SPINS WIN'); }
+    if (res.featureEnd != null) { await wait(500); if (alive) await celebrate(res.featureEnd, stake, 'FREE SPINS WIN'); }
     render();
     if (feature()) { setTimeout(() => alive && !busy && doSpin(), 800 * (SPEED[set.speed] || 1)); return; }
     if (auto > 0) {
@@ -563,6 +587,7 @@ function mount(g, opts) {
     if (mode === 'real') { try { const j = await st.api('gamble', { step: 'start' }); amount = j.gamble.amount; left = j.gamble.left; } catch (e) { toast(e.message, 'red'); render(); return; } }
     else { S.guest.demo = st.round2(S.guest.demo - amount); demoGamble = 0; st.save(); }
     clearLines(); render(); setBal(balance());
+    { const pre = new Image(); pre.src = '/img/ui/back-to-game.webp'; }
     const o = document.createElement('div'); o.className = 'gamble'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Gamble x2');
     root.append(o);
     const cardFace = c => `<div class="cface ${c.color}"><span class="tl">${c.rank}<br>${SUIT_CH[c.suit]}</span><span class="mid"><img class="suitimg" src="/img/sym/suit-${c.suit}.webp" alt=""></span><span class="br">${c.rank}<br>${SUIT_CH[c.suit]}</span></div>`;
@@ -571,7 +596,7 @@ function mount(g, opts) {
       o.innerHTML = `<small class="gh">HISTORY</small>
       <div class="hist">${hist.slice(0, 6).map(c => `<span class="hc ${c.color}">${SUIT_CH[c.suit]}</span>`).join('')}</div>
       <div class="gcard ${card ? 'flip' : ''}"><div class="in"><div class="b"><img src="img/logo-sm.webp" alt=""></div><div class="f">${card ? cardFace(card) : ''}</div></div></div>
-      ${phase === 'lost' ? `<div class="glost"><span>YOU CHOSE ${card.pick.toUpperCase()}</span><b class="num">${st.fmt(card.lost)} LOST</b></div>
+      <div class="gzone">${phase === 'lost' ? `<div class="glost"><span>YOU CHOSE ${card.pick.toUpperCase()}</span><b class="num">${st.fmt(card.lost)} LOST</b></div>
         <button class="backgame img" data-back2 aria-label="Back to game"><img src="/img/ui/back-to-game.webp" alt="Back to game" draggable="false"></button>`
       : `<div class="gamts"><div><b class="num">${st.fmt(amount)}</b><small>${phase === 'won' ? 'WON' : 'CURRENT'}</small></div><div><b class="num">${st.fmt(amount * 2)}</b><small>${phase === 'won' ? 'NEXT' : 'IF CORRECT'}</small></div></div>
         <div class="gleft">${attempts(left)}</div>
@@ -579,7 +604,7 @@ function mount(g, opts) {
           <button class="rbtn gsuit" data-pick="black" aria-label="Black"><img class="suitimg" src="/img/sym/suit-spade.webp" alt=""></button>
           <button class="rbtn take" data-take aria-label="Collect">${I.tray}</button>
           <button class="rbtn gsuit red" data-pick="red" aria-label="Red"><img class="suitimg" src="/img/sym/suit-heart.webp" alt=""></button>
-        </div>`}
+        </div>`}</div>
       <div class="gfoot"><span>BALANCE: <b class="num">${st.fmt(balance())}</b></span><span>WIN: <b class="num">${st.fmt(phase === 'lost' ? 0 : amount)}</b></span></div>`;
     };
     const finish = collected => {
@@ -659,12 +684,14 @@ function mount(g, opts) {
   function settingsBox() {
     modal('Game settings', `
       <div class="row"><span>Sound effects</span><button class="switch" role="switch" data-s-sound aria-checked="${set.sound}"></button></div>
+      <div class="row"><span>Vibration</span><button class="switch" role="switch" data-s-hap aria-checked="${set.haptics !== false}"></button></div>
       <div class="row"><span>Spin speed</span><div style="display:flex;gap:6px">${[[1, 'Normal'], [2, 'Fast'], [3, 'Turbo']].map(([v, l]) => `<button class="chip" data-s-speed="${v}" aria-pressed="${set.speed === v}">${l}</button>`).join('')}</div></div>
       <div class="row"><span>Use free spins first</span><button class="switch" role="switch" data-s-free aria-checked="${set.useFree}"></button></div>
       <div class="row" style="border:0"><span>Stake</span><button class="btn btn-dark btn-sm" data-s-coins>${st.fmt(bet)} · change</button></div>`,
     (b, close) => b.addEventListener('click', e => {
       const t = e.target;
       if (t.closest('[data-s-sound]')) { set.sound = !set.sound; t.setAttribute('aria-checked', set.sound); }
+      if (t.closest('[data-s-hap]')) { set.haptics = set.haptics === false; t.setAttribute('aria-checked', set.haptics); }
       const sp = t.closest('[data-s-speed]'); if (sp) { set.speed = +sp.dataset.sSpeed; $$('[data-s-speed]', b).forEach(x => x.setAttribute('aria-pressed', String(x === sp))); }
       if (t.closest('[data-s-free]')) { set.useFree = !set.useFree; t.setAttribute('aria-checked', set.useFree); }
       if (t.closest('[data-s-coins]')) { close(); coins(); return; }
@@ -679,7 +706,7 @@ function mount(g, opts) {
       if (S.guest.demo < cost) { toast('Not enough demo balance.', 'red'); return; }
       S.guest.demo = st.round2(S.guest.demo - cost); demoGamble = 0; demoFeature = { bet, left: FREE_SPINS.count, total: FREE_SPINS.count, done: 0, win: 0 }; st.save();
     } else { try { await st.api('buy', { game: g.id, bet }); } catch (e) { toast(e.message, 'red'); return; } }
-    render(); sfx.jackpot(); setTimeout(doSpin, 500);
+    render(); sfx.bonus(); setTimeout(doSpin, 500);
   }
 
   // ---------- events ----------
@@ -717,12 +744,17 @@ function mount(g, opts) {
     const availH = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used - 4;
     const asp = COLS / (ROWS * 1.017), innerW = body.clientWidth - 16;
     let w;
-    if (FR) { const vt = 1 + (FR.it + FR.ib) / (1 - FR.it - FR.ib); w = Math.min(innerW - 22, 520, availH * asp / vt); }
+    // compact controls give tall boards (5–7 rows) back the height they need
+    const ov = root.classList.contains('compact') ? .62 : 1;   // frame top/bottom ornaments may overlap a little
+    if (FR) { const vt = 1 + ov * (FR.it + FR.ib) / (1 - FR.it - FR.ib); w = Math.min(innerW - 22, 520, availH * asp / vt); }
     else w = Math.min(innerW - 10, 560, (availH - 12) * asp);
     w = Math.max(150, Math.floor(w));
+    if (!root.classList.contains('compact') && w < (innerW - (FR ? 22 : 10)) * .93 && innerW < 700) {
+      root.classList.add('compact'); fitW = 0; return requestAnimationFrame(fit);
+    }
     if (Math.abs(w - fitW) < 2) return;
     fitW = w;
-    if (FR) m.style.setProperty('--mw', w + 'px');
+    if (FR) { m.style.setProperty('--mw', w + 'px'); m.style.setProperty('--ov', ov); }
     else { reels.style.width = w + 'px'; reels.style.margin = '0 auto'; }
   }
   const ro = new ResizeObserver(() => { fit(); if (!ctl.running) drawStatic(); });
@@ -730,6 +762,55 @@ function mount(g, opts) {
   fit();
 
   drawStatic(); paintPools(); render();
+  loadAndTeach();
+
+  // ---------- loading screen (first visit of this game in a session) and first-time tutorial ----------
+  async function loadAndTeach() {
+    const syms = new Set([...(def ? Object.keys(def.symbols) : []), ...grid.flat(), ...(def ? stripsOf(def) : reels).flat(2)].filter(x => typeof x === 'string'));
+    const srcs = [...[...syms].map(symSrc), reg.background, FR?.img, '/img/ui/coin.webp', '/img/ui/back-to-game.webp', 'img/ui/speed-fast-on.webp', 'img/ui/speed-turbo-on.webp'].filter(Boolean);
+    const auto = navigator.webdriver && !location.hash.includes('intro');   // automated checks skip the intro
+    let seen = auto; try { seen = seen || sessionStorage.getItem('vg-ld-' + g.id) === '1'; } catch {}
+    let ov = null;
+    if (!seen) {
+      ov = document.createElement('div'); ov.className = 'gload';
+      ov.innerHTML = `<div class="gl-in"><img class="gl-logo" src="img/logo-sm.webp" alt="Vegas Games"><b>${esc(g.title)}</b><div class="gl-bar"><i data-glp></i></div><small data-glt>LOADING 0%</small></div>`;
+      root.append(ov);
+    }
+    let n = 0; const t0 = performance.now();
+    const one = src => new Promise(res => { const im = new Image(); im.decoding = 'async'; im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(res); im.onerror = res; im.src = src; })
+      .then(() => { n++; if (ov) { const p = Math.round(n / srcs.length * 100); ov.querySelector('[data-glp]').style.width = p + '%'; ov.querySelector('[data-glt]').textContent = `LOADING ${p}%`; } });
+    await Promise.race([Promise.all(srcs.map(one)), wait(9000)]);
+    if (ov) {
+      await wait(Math.max(0, 1300 - (performance.now() - t0)));
+      try { sessionStorage.setItem('vg-ld-' + g.id, '1'); } catch {}
+      ov.classList.add('out'); setTimeout(() => ov.remove(), 450); await wait(300);
+    }
+    if (!alive) return;
+    let done = auto; try { done = done || localStorage.getItem('vg-tut') === '1'; } catch {}
+    if (!done && !busy) tutorial();
+  }
+  function tutorial() {
+    const steps = [
+      ['[data-qbets]', 'Choose your stake', 'Tap an amount. The stake is the cost of one spin.'],
+      ['[data-spin]', 'Spin', 'Tap to spin. Tap again while the reels turn to stop them sooner.'],
+      ['.spdseg', 'Fast and Turbo', 'Switch to quicker spins whenever you like.'],
+      ['[data-auto]', 'Autoplay', 'Let the game spin for you a set number of times.'],
+      ['[data-info]', 'Paytable and rules', 'See what every symbol pays and how the bonus works.']
+    ].filter(([sel]) => { const e = q(sel); return e && e.offsetParent; });
+    let i = 0;
+    const o = document.createElement('div'); o.className = 'gtut'; root.append(o);
+    const finish = () => { try { localStorage.setItem('vg-tut', '1'); } catch {} o.remove(); };
+    const show = () => {
+      if (i >= steps.length) return finish();
+      const [sel, title, text] = steps[i], r = q(sel).getBoundingClientRect(), R = root.getBoundingClientRect(), pad = 8;
+      const top = r.top - R.top - pad, h = r.height + pad * 2, below = top + h + 150 < R.height;
+      o.innerHTML = `<div class="gt-hole" style="left:${r.left - R.left - pad}px;top:${top}px;width:${r.width + pad * 2}px;height:${h}px"></div>
+        <div class="gt-box" style="${below ? `top:${top + h + 12}px` : `bottom:${R.height - top + 12}px`}"><small>${i + 1} / ${steps.length}</small><b>${title}</b><p>${text}</p>
+        <div class="gt-b"><button class="btn btn-ghost btn-sm" data-tskip>Skip</button><button class="btn btn-gold btn-sm" data-tnext>${i === steps.length - 1 ? 'Start playing' : 'Next'}</button></div></div>`;
+    };
+    o.addEventListener('click', e => { if (e.target.closest('[data-tskip]')) return finish(); if (e.target.closest('[data-tnext]')) { i++; sfx.click(); show(); } });
+    show();
+  }
   if (mode === 'real' && acct()?.freeSpins > 0 && set.useFree) toast(`You have ${acct().freeSpins} free spins. They are used first.`);
   if (feature()) setTimeout(() => alive && !busy && doSpin(), 900);
   // an open bonus (chest pick / vault) is restored exactly as it was left
@@ -739,12 +820,12 @@ function mount(g, opts) {
     if (!p) return;
     busy = true; auto = 0; render();
     grid = p.round.steps[0].grid; ctl.draw(grid);
-    q('[data-msg]').textContent = 'YOUR BONUS IS STILL OPEN'; sfx.jackpot();
+    q('[data-msg]').textContent = 'YOUR BONUS IS STILL OPEN'; sfx.bonus();
     await wait(700);
     const fin = await runPending(p.round, p.stake);
     if (!alive) return;
     busy = false;
-    if (fin) { lastWin = fin.total; q('[data-win]').textContent = st.fmt(fin.total); q('[data-msg]').textContent = `ROUND WIN ${st.fmt(fin.total)}`; if (fin.total >= p.stake * 15) celebrate(fin.total, p.stake); }
+    if (fin) { lastWin = fin.total; q('[data-win]').textContent = st.fmt(fin.total); q('[data-msg]').textContent = `ROUND WIN ${st.fmt(fin.total)}`; if (fin.total >= p.stake * 20) celebrate(fin.total, p.stake); }
     setBal(mode === 'demo' ? S.guest.demo : st.total(acct()));
     render();
   }
