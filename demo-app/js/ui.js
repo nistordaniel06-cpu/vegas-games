@@ -10,6 +10,13 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 const PAINTED = new Set(['seven', 'bell', 'melon', 'grapes', 'cherry', 'lemon', 'orange', 'plum', 'star', 'crown', 'clover', 'dollar', 'diamond', 'key', 'suit-heart', 'suit-diamond', 'suit-spade', 'suit-club']);
 export const art = s => PAINTED.has(s) ? `img/sym/${s}.webp` : `img/art/${s}.svg`;
 export const go = hash => { if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash; };
+// Same, but replaces the current history entry (used where going back to this entry would bounce
+// forward again, e.g. the sign-in page that forwards to `next`).
+export const goReplace = hash => { if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.replace(location.pathname + location.search + hash); };
+// Where "leave the game" goes: the last lobby page the player was on (never a game or the sign-in page).
+let lobbyHash = '#/';
+export const rememberLobby = h => { if (!/^#\/(game|auth)\b/.test(h)) lobbyHash = h || '#/'; };
+export const lobbyTarget = () => lobbyHash;
 
 export function toast(text, kind = '') {
   let box = $('.toasts');

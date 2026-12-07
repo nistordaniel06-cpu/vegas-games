@@ -4,7 +4,7 @@ import { CATEGORIES, QUICK, STUDIOS, TOP10, JACKPOTS, TIERS, GAMES } from './dat
 import * as st from './store.js';
 import { sfx } from './sound.js';
 import { I } from './icons.js';
-import { $, $$, esc, art, go, toast, modal, confirmBox, tile, confetti, timeLeft, when } from './ui.js';
+import { $, $$, esc, art, go, goReplace, rememberLobby, toast, modal, confirmBox, tile, confetti, timeLeft, when } from './ui.js';
 import { openGame, closeGame } from './game.js';
 import { loadManifest } from './registry.js';
 import { RULES } from './v2/index.js';
@@ -109,7 +109,8 @@ function render() {
   view.focus({ preventScroll: true });
   scrollTo(0, 0);
 }
-addEventListener('hashchange', render);
+addEventListener('hashchange', () => { rememberLobby(location.hash); render(); });
+rememberLobby(location.hash);
 initPWA();
 
 // ---------------- sign-in prompt for logged-out actions ----------------
@@ -123,7 +124,7 @@ function home() {
   const list = games(), promos = st.conf().promos || [];
   const newest = list.filter(g => g.badge === 'NEW');
   const popular = list.filter(g => g.badge === 'HOT').concat(list.filter(g => !g.badge)).slice(0, 12);
-  const jpTotal = () => Object.keys(JACKPOTS).map(k => `<span>${esc((st.conf().jackpots?.[k]?.name || JACKPOTS[k].name).toUpperCase())} · ${SUIT.grand} GRAND <b class="num" data-pool="${k}.grand">${st.fmt(st.pools()[k]?.grand)}</b></span>`).join('');
+  const jpTotal = () => Object.keys(JACKPOTS).map(k => `<span><i class="jn">${esc((st.conf().jackpots?.[k]?.name || JACKPOTS[k].name).toUpperCase())}</i> · ${SUIT.grand} <i class="jl">GRAND</i> <b class="num" data-pool="${k}.grand">${st.fmt(st.pools()[k]?.grand)}</b></span>`).join('');
   const top = TOP10.map(byId).filter(g => g && g.enabled !== false);
   view.innerHTML = `
   <section class="hero" aria-roledescription="carousel" aria-label="Promotions">
@@ -134,7 +135,7 @@ function home() {
       ${PROMO_BG[p.art] ? '' : `<img class="art" src="${art(p.art)}" alt="">`}</div>`).join('')}</div>
     <div class="hero-dots">${promos.map((_, i) => `<button data-dot="${i}" aria-label="Show promotion ${i + 1}"></button>`).join('')}</div>
   </section>
-  <div class="jtick" aria-label="Live jackpots"><div class="jtick-in">${jpTotal()}${jpTotal()}</div></div>
+  <div class="jtick jt2" aria-label="Live jackpots"><div class="jtick-v"><div class="jtick-in">${jpTotal()}${jpTotal()}</div></div></div>
   ${appCard('home')}
   <section class="sec"><nav class="quick qimg" aria-label="Shortcuts">${[...QUICK.map(c => [`#/slots?cat=${c.id}`, c.name, QICON[c.id]]), ['#/jackpots', 'Jackpots', 'jackpots'], ['#/missions', 'Missions', 'missions'], ['#/wheel', 'Wheel', 'wheel']].map(([h, n, ic]) => `<a href="${h}"><img src="/img/skin/cat-${ic}.webp" alt="" width="228" height="228" draggable="false"><span>${n}</span></a>`).join('')}</nav></section>
   <section class="sec"><div class="sec-h"><h2>Top 10 <span class="goldtext">Slots</span></h2><a href="#/slots">View all</a></div>
@@ -342,7 +343,7 @@ function vip() {
 
 // ---------------- auth ----------------
 function auth(q) {
-  if (st.me()) return go(q.get('next') || '#/menu');
+  if (st.me()) return goReplace(q.get('next') || '#/menu');   // replace: Back must not land here and bounce forward
   let tab = q.get('tab') === 'register' ? 'register' : 'login', needPin = false;
   const next = q.get('next') || '#/';
   const eye = id => `<button type="button" data-eye="${id}" aria-label="Show password">${I.eye}</button>`;
@@ -376,7 +377,7 @@ function auth(q) {
       try {
         if (tab === 'register') { await st.register({ email: f.email.value, username: f.username.value, password: f.password.value, confirm: f.confirm.value, adult: f.adult.checked }); toast('Account created. Welcome to Vegas Games!'); confetti(); }
         else { await st.login({ username: f.username.value, password: f.password.value, pin: f.pin?.value }); toast('Welcome back!'); }
-        go(next);
+        goReplace(next);
       } catch (err) {
         btn.disabled = false;
         if (err.needPin && !needPin) { needPin = true; const u = f.username.value, p = f.password.value; paint(); view.querySelector('[name=username]').value = u; $('#pw').value = p; $('#pin').focus(); }

@@ -10,7 +10,7 @@ import { createReels } from './reels.js';
 import { RULES, playRound, stripsOf, kOf, replayRound, resolveRound } from './v2/index.js';
 import { rulesSheet } from './v2/sheet.js';
 import { PANEL_ICON } from './panels.js';
-import { $$, esc, art, toast, modal, confirmBox, confetti, go } from './ui.js';
+import { $$, esc, art, toast, modal, confirmBox, confetti, go, goReplace, lobbyTarget } from './ui.js';
 
 const SPEED = { 1: 1, 2: .55, 3: .28 };
 const SUIT_OF = { grand: 'spade', major: 'diamond', minor: 'heart', mini: 'club' };
@@ -57,7 +57,7 @@ function mount(g, opts) {
   </div>
   <header class="g-head">
     <div class="jcol">${['grand', 'major'].map(t => `<div class="jpill ${t}" title="${t.toUpperCase()}"><span class="s">${SUIT[t]}</span><b data-jp="${t}">…</b></div>`).join('')}</div>
-    <div class="g-logo"><img src="img/logo-sm.webp" alt="Vegas Games"><h1>${esc(g.title)}</h1></div>
+    <div class="g-logo"><img src="img/logo-sm.webp" alt="Vegas Games" width="360" height="236"><h1>${esc(g.title)}</h1></div>
     <div class="jcol r">${['minor', 'mini'].map(t => `<div class="jpill ${t}" title="${t.toUpperCase()}"><b data-jp="${t}">…</b><span class="s">${SUIT[t]}</span></div>`).join('')}</div>
   </header>
   <div class="g-body">
@@ -216,19 +216,25 @@ function mount(g, opts) {
     if (!busy) setBal(balance());
     q('[data-win]').textContent = st.fmt(lastWin);
     const i = Math.max(0, Math.min(ladder.length - 5, ladder.indexOf(bet) - 2));
-    q('[data-qbets]').innerHTML = ladder.slice(i, i + 5).map(v => `<button data-stake="${v}" aria-pressed="${v === bet}" ${locked ? 'disabled' : ''}><b>${v.toFixed(2)}</b><small>STAKE €</small></button>`).join('');
+    // Controls are only rebuilt when what they show changes: render() also runs on every jackpot refresh
+    // (every 5 s), and recreating images there made them blink on iPhone.
+    const qb = q('[data-qbets]'), qk = ladder.slice(i, i + 5).join() + '|' + bet + '|' + locked;
+    if (qb.dataset.k !== qk) { qb.dataset.k = qk; qb.innerHTML = ladder.slice(i, i + 5).map(v => `<button data-stake="${v}" aria-pressed="${v === bet}" ${locked ? 'disabled' : ''}><b>${v.toFixed(2)}</b><small>STAKE €</small></button>`).join(''); }
     const sp = q('[data-spin]'), stopping = busy || auto > 0;
     sp.classList.toggle('stop', stopping);
     const spArt = stopping ? 'stop' : 'spin'; if (sp.dataset.art !== spArt) { sp.dataset.art = spArt; sp.innerHTML = SK(spArt); }
     sp.setAttribute('aria-label', busy ? 'Stop reels' : auto > 0 ? 'Stop autoplay' : 'Spin');
-    q('[data-auto]').innerHTML = SK('auto') + (auto > 0 ? `<span class="autoN">${auto === Infinity ? '∞' : auto}</span>` : '');
-    q('[data-auto]').classList.toggle('counting', auto > 0);
+    const ab = q('[data-auto]'), ak = auto > 0 ? (auto === Infinity ? '∞' : String(auto)) : '';
+    if (ab.dataset.k !== ak || !ab.firstElementChild) { ab.dataset.k = ak; if (!ab.querySelector('.skimg')) ab.innerHTML = SK('auto'); ab.querySelector('.autoN')?.remove(); if (ak) ab.insertAdjacentHTML('beforeend', `<span class="autoN">${ak}</span>`); }
+    ab.classList.toggle('counting', auto > 0);
     const rb = q('[data-right]'), gm = gambleable() > 0 && !busy && !ft && auto === 0 && !gambling;
     rb.classList.toggle('x2', gm);
     const rbArt = gm ? 'x2' : 'coins'; if (rb.dataset.art !== rbArt) { rb.dataset.art = rbArt; rb.innerHTML = SK(rbArt); }
     rb.setAttribute('aria-label', gm ? 'Gamble x2' : 'Choose stake');
     rb.disabled = !gm && locked;
-    q('[data-sound]').innerHTML = SK(set.sound ? 'g-sound' : 'g-mute'); q('[data-sound]').classList.toggle('muted', !set.sound);
+    const sb = q('[data-sound]'), sk = set.sound ? 'g-sound' : 'g-mute';
+    if (sb.dataset.art !== sk) { sb.dataset.art = sk; sb.innerHTML = SK(sk); }
+    sb.classList.toggle('muted', !set.sound);
     paintSpeed();
     const fsb = q('[data-fsbar]');
     fsb.className = 'fsbar'; fsb.hidden = !ft; if (ft) fsb.textContent = `FREE SPINS ${ft.done}/${ft.total} · x${FREE_SPINS.mult}`;
@@ -718,6 +724,12 @@ function mount(g, opts) {
     const pay = s => Object.entries(PAYS[s]).sort((a, b) => b[0] - a[0]).map(([n, v]) => `<tr><td>${n}×</td><td>${st.fmt(v * unit * k)}</td></tr>`).join('');
     modal(g.title + ' · Paytable', `<p class="muted">Pays in EUR for a stake of <b style="color:var(--ivory)">${st.fmt(bet)}</b>.</p><div class="paytbl">${syms.map(s => `<div><img src="${symSrc(s)}" alt=""><b>${SYMBOL_NAMES[s]}</b><table>${pay(s)}</table></div>`).join('')}</div>`, null, null, { vgp: true });
   }
+  // Leave the game: stop anything scheduled (autoplay, feature auto-spins) and go to the lobby page the
+  // player came from. A round already accepted by the server still settles once (doSpin checks `alive`).
+  function leave(to) {
+    auto = 0; clearInterval(cycleTimer);
+    goReplace(to || lobbyTarget());
+  }
   function settingsBox() {
     const seg = (attr, cur, items, label) => `<div class="seg3" role="radiogroup" aria-label="${label}">${items.map(([v, l]) => `<button type="button" role="radio" ${attr}="${v}" aria-checked="${cur === v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
     const row = (ic, label, ctl, col) => `<div class="srow${col ? ' col' : ''}"><span class="sic">${ic}</span><span class="slbl">${label}</span>${ctl}</div>`;
@@ -728,7 +740,8 @@ function mount(g, opts) {
       ${row(PANEL_ICON.motion, 'Motion', seg('data-s-motion', st.motionPref(), [['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']], 'Motion'), true)}
       ${row(PANEL_ICON.stake, 'Use free spins first', sw2('data-s-free', set.useFree, 'Use free spins first'))}
       ${row(PANEL_ICON.stake, `Stake<b class="sval">${st.fmt(bet)}</b>`, '<span class="fsdiv" aria-hidden="true"></span><button type="button" class="vbtn" data-s-coins>Change</button>')}
-    </div>`,
+    </div>
+    <nav class="sgo" aria-label="Leave the game">${[['#/', 'Lobby'], ['#/slots', 'All slots'], ['#/jackpots', 'Jackpots'], ['#/wheel', 'Wheel'], ['#/menu', 'My account']].map(([h, l]) => `<button type="button" class="vbtn" data-s-go="${h}">${l}</button>`).join('')}</nav>`,
     (b, close) => b.addEventListener('click', e => {
       const t = e.target;
       const segPick = (sel, el) => $$(sel, b).forEach(x => { const on = x === el; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); });
@@ -738,6 +751,7 @@ function mount(g, opts) {
       const mo = t.closest('[data-s-motion]'); if (mo) { set.motion = mo.dataset.sMotion; document.documentElement.classList.toggle('reduced', st.isReduced()); segPick('[data-s-motion]', mo); }
       if (t.closest('[data-s-free]')) set.useFree = !set.useFree;
       if (t.closest('[data-s-coins]')) { close(); coins(); return; }
+      const gt = t.closest('[data-s-go]'); if (gt) { close(); leave(gt.dataset.sGo); return; }
       st.save(); render();
     }), null, { vgp: true, cls: 'setbox' });
   }
@@ -755,7 +769,7 @@ function mount(g, opts) {
   // ---------- events ----------
   root.addEventListener('click', e => {
     const t = e.target;
-    if (t.closest('[data-home]')) { auto = 0; history.length > 1 ? history.back() : go('#/'); return; }
+    if (t.closest('[data-home]')) { leave(); return; }
     if (t.closest('[data-spin]')) { sfx.click(); if (auto > 0) { auto = 0; render(); if (!busy) return; } doSpin(); return; }
     if (t.closest('[data-auto]')) { sfx.click(); autoPick(); return; }
     if (t.closest('[data-right]')) { if (gambling) return; sfx.click(); if (gambleable() > 0 && !busy && !feature()) gamble(); else coins(); return; }
@@ -800,7 +814,10 @@ function mount(g, opts) {
     if (FR) { m.style.setProperty('--mw', w + 'px'); m.style.setProperty('--ov', ov); }
     else { reels.style.width = w + 'px'; reels.style.margin = '0 auto'; }
   }
-  const ro = new ResizeObserver(() => { fit(); if (!ctl.running) drawStatic(); });
+  // Redraw the board only when the reel box really changed size; a redraw in the middle of a win would
+  // put expanded wild reels back to their single symbols.
+  let roW = 0;
+  const ro = new ResizeObserver(() => { fit(); const w = Math.round(q('[data-reels]').getBoundingClientRect().width); if (w !== roW && !ctl.running && !busy) { roW = w; drawStatic(); } });
   ro.observe(q('[data-reels]')); ro.observe(q('.g-body'));
   fit();
 

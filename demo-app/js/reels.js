@@ -105,6 +105,7 @@ export function createReels(container, { strips, rows = 3, symbol, onStop, reduc
     if (v * T / D < kMin) T = kMin * D / v;
     x.dec = { from: x.pos, to: x.to, t0, T: T * 1000, k: v * T / D };
     x.mode = 'decel';
+    log?.('brake', x.r);
   }
 
   return {

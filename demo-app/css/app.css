@@ -1155,3 +1155,33 @@ body.chat-on{overflow:hidden}
 .cb input:checked::after{content:"";width:12px;height:7px;border-left:3px solid #fff3d6;border-bottom:3px solid #fff3d6;transform:translateY(-2px) rotate(-45deg)}
 .cb input:focus-visible{outline:2px solid #ffe58f;outline-offset:2px}
 .game .qbets small{white-space:nowrap}
+.setbox .sgo{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:14px}.setbox .sgo .vbtn{min-height:42px;width:100%}
+/* Round 13: stable stage — the logo keeps its box before it loads, and the win line text always has room for two lines */
+.game .g-logo img{height:auto;aspect-ratio:360/236}
+.game .status .msg{min-height:2.4em;display:grid;place-items:center;line-height:1.2}
+/* Round 13: alignment — Demo/Real on the stage axis whatever the side buttons measure; speed art centred in its (unchanged) tap area */
+.game .g-bar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:8px}
+.game .g-bar>.gb-ic{justify-self:start}
+.game .g-bar>.gb-dep{justify-self:end}
+.game .g-bar>.mode{justify-self:center}
+.game .spdseg{justify-content:center}
+.game .spdseg button{display:grid;place-items:center}
+/* stakes: amount and STAKE € centred on two lines, sized to the button; the tick is its own badge on the corner */
+.game .qbets button,.game .qbets button[aria-pressed=true],.game .qbets button:disabled[aria-pressed=true]{container-type:inline-size;padding:0 3px;gap:2px;align-content:center;justify-items:center;overflow:visible}
+.game .qbets button[aria-pressed=true],.game .qbets button:disabled[aria-pressed=true]{border-image:url(/img/skin/stake-sel2.webp) 46 fill / 13px stretch}
+.game .qbets b{font-size:clamp(11px,26cqw,22px);line-height:1;white-space:nowrap;max-width:100%}
+.game .qbets small{font-size:clamp(7.5px,15cqw,11px);line-height:1;white-space:nowrap;max-width:100%;letter-spacing:.04em}
+.game .qbets button[aria-pressed=true]::after{content:"";position:absolute;top:-7px;right:-6px;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#fff3b0,#f2c45a 45%,#b5822a);box-shadow:0 0 0 2px #2a0a10,0 2px 5px #000b;display:block}
+.game .qbets button[aria-pressed=true]::before{content:"";position:absolute;top:-1px;right:1px;width:7px;height:4px;border-left:2.5px solid #3a1406;border-bottom:2.5px solid #3a1406;transform:rotate(-45deg);z-index:1}
+/* Round 13: lobby jackpot bar in the gold marquee frame. The caps keep their proportions (nine-slice),
+   only the dark centre stretches; the text scrolls inside the centre and is cut before the side lights. */
+.jtick.jt2{--jt:42px;height:var(--jt);padding:0;border:0;border-radius:0;background:none;box-shadow:none;display:block;overflow:visible;
+  border-style:solid;border-image:url(/img/skin/jtick-frame.webp) 0 92 fill / 0 calc(var(--jt) * .9583) stretch;filter:drop-shadow(0 4px 10px #000a)}
+.jtick.jt2 .jtick-v{height:100%;margin:0 calc(var(--jt) * 1.02);overflow:hidden;display:flex;align-items:center;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent)}
+.jtick.jt2 .jtick-in{gap:0}
+.jtick.jt2 .jtick-in>span{margin-right:28px;display:inline-flex;align-items:center;gap:.3em;white-space:nowrap;color:#fff3d6}
+.jtick.jt2 i{font-style:normal}
+.jtick.jt2 .jn{color:#fff3d6}
+.jtick.jt2 .jl,.jtick.jt2 b{color:#ffd24a;text-shadow:0 0 8px #ffbf2e88,0 1px 0 #6a3a00}
+.jtick.jt2 .suitimg{width:1.05em;height:1.05em}
