@@ -424,104 +424,103 @@ function menu() {
 }
 const backHead = (title, to = '#/menu') => `<div class="backhead"><a href="${to}" aria-label="Back" class="bkimg"><img src="/img/header/inapoi.webp" alt="" draggable="false"></a><h1>${title}</h1></div>`;
 
-// ---------------- wallet: free play EUR, and deposits by transfer (persistent requests) ----------------
-const DEP_TAB = 'vg-wtab';
-let depState = null;   // last answer of dep (cashier settings, open request, recent requests)
+// ---------------- wallet / cashier: Deposit · Withdraw · My requests ----------------
+// Cash comes only from approved deposits (no free top-up). Withdrawable Cash, Bonus, play money and the amount
+// reserved for withdrawals are shown apart. Every +€ in the app opens this page.
+const DEP_TAB = 'vg-wtab2';
+let depState = null;   // answer of `dep`: cashier settings, open deposit, recent deposits and withdrawals, account
 const errText = e => {
   if (!e) return '';
   if (st.offline(e)) return t('d.offline');
   if (!e.code) return e.message;
   const p = { ...(e.p || {}) };
-  if (p.minCents != null) p.min = st.fmt(p.minCents / 100);
-  if (p.maxCents != null) p.max = st.fmt(p.maxCents / 100);
-  if (p.limCents != null) p.lim = st.fmt(p.limCents / 100);
+  const m = c => st.fmt(c / 100);
+  if (p.minCents != null) p.min = m(p.minCents);
+  if (p.maxCents != null) p.max = m(p.maxCents);
+  if (p.limCents != null) p.lim = m(p.limCents);
+  if (p.eligCents != null) p.elig = m(p.eligCents);
+  if (Array.isArray(p.cents)) p.list = p.cents.map(m).join(', ');
   if (p.period) p.period = t('p.' + p.period);
-  if (p.list) p.missing = p.list.map(k => t('miss.' + k)).join(', ');
+  if (Array.isArray(p.list) && e.code === 'no_method') p.missing = p.list.map(k => t('miss.' + k)).join(', ');
   if (p.s) p.state = t('s.' + p.s);
   const k = 'e.' + e.code; const out = t(k, p); return out === k ? e.message : out;
 };
-const stBadge = s => `<span class="dstate ds-${s}">${t('s.' + s)}</span>`;
-const histLabel = h => h.to === 'awaiting' ? t('h.created') : h.to === 'cancelled' ? t('h.cancelled') : h.to === 'review' ? (h.from === 'clarify' ? t('h.reply') : t('h.sent')) : t('h.' + h.to);
+const sKey = (x) => x.kind === 'wd' ? ({ pending: 's.pending', approved: 's.approvedWd', paid: 's.paid', rejected: 's.rejected' }[x.status] || 's.' + x.status) : 's.' + x.status;
+const stBadge = x => `<span class="dstate ds-${x.kind === 'wd' && x.status === 'approved' ? 'review' : x.status}">${t(sKey(x))}</span>`;
+const histLabel = (h, kind) => kind === 'wd' ? t({ pending: 'h.pending', approved: 'h.approvedWd', paid: 'h.paid', rejected: 'h.rejectedWd' }[h.to] || 'h.' + h.to)
+  : h.to === 'awaiting' ? t('h.created') : h.to === 'cancelled' ? t('h.cancelled') : h.to === 'review' ? (h.from === 'clarify' ? t('h.reply') : t('h.sent')) : t('h.' + h.to);
 const copyBtn = (v, label) => `<button class="btn btn-sm btn-dark cpy" data-copy="${esc(v)}" aria-label="${esc(t('d.copy') + ' ' + label)}">${t('d.copy')}</button>`;
+const ibanFmt = v => String(v || '').replace(/\s/g, '').toUpperCase().replace(/(.{4})/g, '$1 ').trim();
+const ibanMask = v => { const x = String(v || '').replace(/\s/g, '').toUpperCase(); return x.length > 8 ? `${x.slice(0, 4)} •••• ${x.slice(-4)}` : x; };
+const idem = k => { let v = sessionStorage.getItem(k); if (!v) { v = 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); sessionStorage.setItem(k, v); } return v; };
 
 function wallet() {
-  const a = st.me(), used = p => st.topupUsed(a, p), mx = st.conf().maxTopup || 5000;
-  let tab = sessionStorage.getItem(DEP_TAB) || 'free';
+  const a = st.me();
+  let tab = sessionStorage.getItem(DEP_TAB) || 'deposit';
   view.innerHTML = `<div class="narrow">${backHead(t('w.title'))}
-    <div class="card balcard"><span class="muted">${t('w.total')}</span><div class="big"><span class="goldtext num">${st.fmt(st.total(a))}</span></div><small class="muted">EUR</small>
-      <div class="split" style="margin-top:8px"><span>${t('w.cash')} <b class="num">${st.fmt(a.cash)}</b></span><span>${t('w.bonus')} <b class="num">${st.fmt(a.bonus)}</b></span></div>
-      <p class="muted" style="margin:10px 0 0;font-size:13px">${t('w.bonusAfter')} ${a.freeSpins ? t('w.freeSpins', { n: a.freeSpins }) : ''}</p></div>
-    <div class="card" data-addcard><h2 style="font-size:20px">${t('w.add')}</h2>
-      <div class="seg wtabs" role="tablist" data-wtabs hidden><button role="tab" data-wtab="free">${t('w.tabFree')}</button><button role="tab" data-wtab="transfer">${t('w.tabTransfer')}</button></div>
-      <div data-wfree>
-      <p class="muted" style="margin-top:4px">${t('w.freeIntro')}</p>
-      <div class="amounts">${[50, 100, 250, 500, 1000].map(v => `<button class="pill" data-amt="${v}">${st.fmt0(v)}</button>`).join('')}</div>
-      <label class="lbl" for="amt">${t('w.amount')}</label><input class="inp" id="amt" inputmode="decimal" value="100">
-      <div class="err" role="alert" data-err></div><button class="btn btn-gold btn-block" data-add>${t('w.add')}</button>
-      <p class="muted" style="font-size:13px;margin-bottom:0">${t('w.upTo', { max: st.fmt0(mx) })} ${t('w.today', { used: st.fmt(used('daily')) })}${a.limits.daily ? t('w.ofLimit', { lim: st.fmt(a.limits.daily) }) : ''}. <a href="#/account/limits" style="color:var(--gold-1)">${t('w.setLimits')}</a></p></div>
-      <div data-wtransfer hidden></div></div>
-    <div class="card" data-mydeps hidden></div>
-    <div class="card"><div class="sec-h" style="margin:0"><h2 style="font-size:20px">${t('w.recent')}</h2><a href="#/account/history">${t('w.all')}</a></div><div data-tx><div class="empty">…</div></div></div>
-    <p class="notice" data-wnotice>${t('w.playNotice')}</p></div>`;
-  $$('[data-amt]').forEach(b => b.onclick = () => { $('#amt').value = b.dataset.amt; $$('[data-amt]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
-  $('[data-add]').onclick = async e => {
-    const v = Number($('#amt').value.replace(',', '.'));
-    try { await busyBtn(e.currentTarget, () => st.api('credits', { amount: v })); sfx.coin(); toast(t('w.added', { amount: st.fmt(v) })); render(); }
-    catch (err) { $('[data-err]').textContent = errText(err); }
-  };
-  const showTab = () => {
-    $$('[data-wtab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.wtab === tab)));
-    $('[data-wfree]').hidden = tab !== 'free'; $('[data-wtransfer]').hidden = tab !== 'transfer';
-  };
-  $$('[data-wtab]').forEach(b => b.onclick = () => { tab = b.dataset.wtab; sessionStorage.setItem(DEP_TAB, tab); showTab(); });
-  showTab();
+    <div class="card balcard" data-balcard>${balCard(a)}</div>
+    <div class="seg ctabs" role="tablist" aria-label="${t('c.title')}">${[['deposit', 'c.tabDeposit'], ['withdraw', 'c.tabWithdraw'], ['mine', 'c.tabMine']].map(([k, l]) => `<button role="tab" data-ctab="${k}" aria-selected="${k === tab}">${t(l)}</button>`).join('')}</div>
+    <div class="card" data-cpanel><div class="empty">…</div></div>
+    <div class="card"><div class="sec-h" style="margin:0"><h2 style="font-size:20px">${t('w.recent')}</h2><a href="#/account/history">${t('w.all')}</a></div><div data-pend></div><div data-tx><div class="empty">…</div></div></div>
+    <p class="notice" data-wnotice hidden></p></div>`;
+  $$('[data-ctab]').forEach(b => b.onclick = () => { tab = b.dataset.ctab; sessionStorage.setItem(DEP_TAB, tab); $$('[data-ctab]').forEach(x => x.setAttribute('aria-selected', String(x === b))); paintCashier(); });
   st.api('history', { kind: 'tx' }).then(j => { const el = $('[data-tx]'); if (el) el.innerHTML = txTable(j.rows.slice(0, 8)); }).catch(() => { const el = $('[data-tx]'); if (el) el.innerHTML = `<div class="empty">${t('d.offline')}</div>`; });
   loadDeposits(true);
-  // a decision by the team shows up without a reload while the wallet is open
-  const iv = setInterval(() => { if (document.hidden || !$('[data-addcard]')) return; if (depState?.open && ['review', 'clarify'].includes(depState.open.status)) loadDeposits(false); }, 15000);
+  // a decision by the team shows up while the wallet is open
+  const iv = setInterval(() => { if (document.hidden || !$('[data-cpanel]')) return; const open = depState && ((depState.open && ['review', 'clarify'].includes(depState.open.status)) || (depState.withdrawals || []).some(w => ['pending', 'approved'].includes(w.status))); if (open) loadDeposits(false); }, 15000);
   later(() => clearInterval(iv));
+}
+function balCard(a) {
+  return `<span class="muted">${t('w.total')}</span><div class="big"><span class="goldtext num">${st.fmt(st.total(a))}</span></div><small class="muted">EUR</small>
+    <div class="cbal"><div><span>${t('c.available')}</span><b class="num">${st.fmt(a.eligible ?? 0)}</b><small>${t('c.availableSub')}</small></div>
+      <div><span>${t('w.bonus')}</span><b class="num">${st.fmt(a.bonus)}</b></div>
+      <div><span>🔒 ${t('c.reserved')}</span><b class="num">${st.fmt(a.reserved || 0)}</b></div></div>
+    ${a.playCash > 0 ? `<p class="playcash"><span>${t('c.play')}</span><b class="num">${st.fmt(a.playCash)}</b></p><p class="muted" style="font-size:12px;margin:2px 0 0">${t('c.playHint')}</p>` : ''}
+    <p class="muted" style="margin:10px 0 0;font-size:13px">${t('w.bonusAfter')} ${a.freeSpins ? t('w.freeSpins', { n: a.freeSpins }) : ''}</p>`;
 }
 
 async function loadDeposits(first) {
   try { depState = await st.api('dep', {}); }
-  catch (e) { if (first && $('[data-wtransfer]')) $('[data-wtransfer]').innerHTML = `<p class="err">${esc(errText(e))}</p><button class="btn btn-dark btn-sm" data-dretry>${t('d.refresh')}</button>`; $('[data-dretry]')?.addEventListener('click', () => loadDeposits(true)); return; }
-  paintDeposits();
+  catch (e) { const el = $('[data-cpanel]'); if (first && el) { el.innerHTML = `<p class="err">${esc(errText(e))}</p><button class="btn btn-dark btn-sm" data-dretry>${t('d.refresh')}</button>`; $('[data-dretry]')?.addEventListener('click', () => loadDeposits(true)); } return; }
+  paintCashier();
 }
 
-function paintDeposits() {
-  const el = $('[data-wtransfer]'); if (!el || !depState) return;
-  const c = depState.cashier, o = depState.open;
-  const on = c.enabled && (c.methods.length || Object.keys(c.missing).length);
-  $('[data-wtabs]').hidden = !on;
-  if (!on) { if (sessionStorage.getItem(DEP_TAB) === 'transfer') { $('[data-wfree]').hidden = false; el.hidden = true; } }
-  else if (c.test) $('[data-wnotice]').textContent = t('w.testNotice');
-  if (!on) return;
-  const test = c.test ? `<p class="notice red" style="margin:10px 0">${t('w.testNotice')}</p>` : '';
-  if (o) el.innerHTML = test + requestCard(o);
-  else {
-    const methods = ['bank', 'revolut'].filter(m => c[m] || c.missing[m]);
-    el.innerHTML = `${test}<p class="muted" style="margin-top:4px">${t('d.intro')}</p>
-      <div class="amounts">${c.presets.map(v => `<button class="pill" data-damt="${v}">${st.fmt0(v / 100)}</button>`).join('')}</div>
-      <label class="lbl" for="damt">${t('w.amount')}</label><input class="inp" id="damt" inputmode="decimal" value="${(c.presets[0] || c.minCents) / 100}" autocomplete="off">
-      <fieldset class="dmeth"><legend class="lbl">${t('d.method')}</legend>${methods.map((m, i) => `<label class="radio"><input type="radio" name="dm" value="${m}" ${i === 0 ? 'checked' : ''}><span>${t('d.m.' + m)}</span></label>`).join('')}</fieldset>
-      <p class="muted" style="font-size:13px">${t('d.limits', { min: st.fmt(c.minCents / 100), max: st.fmt(c.maxCents / 100) })} ${t('d.creditOnce')}</p>
-      <div class="err" role="alert" data-derr></div><button class="btn btn-gold btn-block" data-dcreate>${t('d.create')}</button>`;
-    $$('[data-damt]').forEach(b => b.onclick = () => { $('#damt').value = String(b.dataset.damt / 100); $$('[data-damt]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
-    $('[data-dcreate]').onclick = async e => {
-      const err = $('[data-derr]'); err.textContent = '';
-      const cents = toCents($('#damt').value), method = $('input[name=dm]:checked')?.value;
-      if (cents == null) { err.textContent = t('e.bad_amount'); return; }
-      if (cents < c.minCents) { err.textContent = t('e.below_min', { min: st.fmt(c.minCents / 100) }); return; }
-      if (cents > c.maxCents) { err.textContent = t('e.above_max', { max: st.fmt(c.maxCents / 100) }); return; }
-      if (method && c.missing[method]?.length) { err.textContent = t('e.no_method', { missing: c.missing[method].map(k => t('miss.' + k)).join(', ') }); return; }
-      // the same key is sent again after a lost answer, so a retry can't create a second request
-      let idem = sessionStorage.getItem('vg-dep-idem'); if (!idem) { idem = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); sessionStorage.setItem('vg-dep-idem', idem); }
-      try { depState = await busyBtn(e.currentTarget, () => st.api('dep', { step: 'create', cents, method, idem })); sessionStorage.removeItem('vg-dep-idem'); paintDeposits(); }
+function paintCashier() {
+  if (!depState || !$('[data-cpanel]')) return;
+  const a = depState.account || st.me(), c = depState.cashier;
+  $('[data-balcard]').innerHTML = balCard(a);
+  const note = $('[data-wnotice]'); note.hidden = !c.test && c.enabled; note.textContent = c.test ? t('w.testNotice') : c.enabled ? '' : t('e.dep_off');
+  const tab = sessionStorage.getItem(DEP_TAB) || 'deposit', el = $('[data-cpanel]');
+  if (tab === 'withdraw') paintWithdraw(el, a, c); else if (tab === 'mine') paintMine(el); else paintDeposit(el, c);
+  paintPending();
+}
+
+// ---- Deposit ----
+function paintDeposit(el, c) {
+  const o = depState.open;
+  const test = c.test ? `<p class="notice red" style="margin:0 0 10px">${t('w.testNotice')}</p>` : '';
+  if (!c.enabled) { el.innerHTML = `<p class="muted" style="margin:0">${t('e.dep_off')}</p>`; return; }
+  if (o) { el.innerHTML = test + requestCard(o); wireRequest(el); return; }
+  const methods = c.methods.length ? c.methods : [];
+  if (!methods.length) { el.innerHTML = `${test}<p class="err">${t('e.no_method', { missing: Object.values(c.missing).flat().map(k => t('miss.' + k)).join(', ') || '—' })}</p>`; return; }
+  let pick = c.presets[Math.min(1, c.presets.length - 1)] || c.presets[0], method = methods.includes('revolut') ? 'revolut' : methods[0];
+  const paint = () => {
+    el.innerHTML = `${test}<h3 class="clab">${t('c.package')}</h3>
+      <div class="pkgs" role="radiogroup" aria-label="${t('c.package')}">${c.presets.map(v => `<button role="radio" aria-checked="${v === pick}" data-pkg="${v}"><i class="coin" aria-hidden="true"></i><b class="num">${st.fmt0(v / 100)}</b></button>`).join('')}</div>
+      <h3 class="clab">${t('c.howPay')}</h3>
+      <div class="meths" role="radiogroup" aria-label="${t('c.howPay')}">${methods.map(m => `<button role="radio" aria-checked="${m === method}" data-meth="${m}"><span class="mic" aria-hidden="true">${m === 'bank' ? '🏛' : '↗'}</span><span><b>${m === 'bank' ? t('c.mBank') : t('c.mLink')}</b><small>${m === 'bank' ? t('c.mBankSub') : esc(c.revolut?.label || 'Revolut')}</small></span></button>`).join('')}</div>
+      <div class="csum"><div><span>${t('c.youPay')}</span><b class="num">${st.fmt(pick / 100)}</b></div><div><span>${t('c.youGet')}</span><b class="num">${st.fmt(pick / 100)}</b></div></div>
+      <div class="err" role="alert" data-derr></div><button class="btn btn-gold btn-block" data-dcreate>${t('c.createDep')}</button>
+      <p class="muted" style="font-size:13px;margin-bottom:0">${t('c.balanceAfter')}</p>`;
+    $$('[data-pkg]', el).forEach(b => b.onclick = () => { pick = +b.dataset.pkg; paint(); });
+    $$('[data-meth]', el).forEach(b => b.onclick = () => { method = b.dataset.meth; paint(); });
+    $('[data-dcreate]', el).onclick = async e => {
+      const err = $('[data-derr]', el); err.textContent = '';
+      try { depState = await busyBtn(e.currentTarget, () => st.api('dep', { step: 'create', cents: pick, method, idem: idem('vg-dep-idem') })); sessionStorage.removeItem('vg-dep-idem'); paintCashier(); }
       catch (x) { err.textContent = errText(x); }
     };
-  }
-  wireRequest(el);
-  paintMyDeps();
+  };
+  paint();
 }
 
 function requestCard(o) {
@@ -529,17 +528,19 @@ function requestCard(o) {
   const row = (k, v, copy) => v ? `<div class="drow"><span class="muted">${t(k)}</span><b class="num">${esc(v)}</b>${copy ? copyBtn(v, t(k)) : ''}</div>` : '';
   const pay = o.method === 'bank'
     ? row('d.beneficiary', tm.beneficiary, true) + row('d.iban', tm.iban, true) + row('d.bic', tm.bic, true) + row('d.bank', tm.bank)
-    : row('d.beneficiary', tm.beneficiary) + `<a class="btn btn-gold btn-block" href="${esc(tm.link)}" target="_blank" rel="noopener noreferrer">${t('d.payLink')} ↗</a>`;
+    : row('d.beneficiary', tm.beneficiary) + `<a class="btn btn-gold btn-block" href="${esc(tm.link)}" target="_blank" rel="noopener noreferrer">${esc(tm.label || t('d.payLink'))} ↗</a>`;
   const status = o.status;
-  return `<div class="dreq" data-dreq="${esc(o.id)}"><div class="dhead"><div><small class="muted">${t('d.request')}</small><div class="damt num">${amount}</div></div>${stBadge(status)}</div>
+  return `<div class="dreq" data-dreq="${esc(o.id)}"><div class="dhead"><div><small class="muted">${t('d.request')}</small><div class="damt num">${amount}</div></div>${stBadge(o)}</div>
+    ${row('c.exact', amount, false)}
     <div class="drow dref"><span class="muted">${t('d.reference')}</span><b class="num">${esc(o.id)}</b>${copyBtn(o.id, t('d.reference'))}</div>
     <p class="muted" style="font-size:13px;margin:4px 0 10px">${t('d.refHint')}</p>
     ${status === 'awaiting' || status === 'clarify' ? pay : ''}
     ${o.question && status === 'clarify' ? `<div class="notice" style="margin:10px 0"><b>${t('d.question')}:</b> ${esc(o.question)}</div><label class="lbl" for="drep">${t('d.reply')}</label><textarea class="inp" id="drep" maxlength="300" rows="3"></textarea>` : ''}
     <div class="err" role="alert" data-rerr></div>
-    ${status === 'awaiting' ? `<button class="btn btn-gold btn-block" data-dsent>${t('d.sent')}</button><button class="btn btn-ghost btn-block" data-dcancel style="margin-top:8px">${t('d.cancel')}</button>` : ''}
+    ${status === 'awaiting' ? `<button class="btn btn-gold btn-block" data-dsent>${t('c.sentPay')}</button><button class="btn btn-ghost btn-block" data-dcancel style="margin-top:8px">${t('d.cancel')}</button>` : ''}
     ${status === 'clarify' ? `<button class="btn btn-gold btn-block" data-dreply>${t('d.sendReply')}</button>` : ''}
-    ${status === 'review' ? `<p class="muted" style="font-size:13px">${t('d.creditOnce')}</p><button class="btn btn-dark btn-sm" data-drefresh>${t('d.refresh')}</button>` : ''}
+    <p class="cnote">${t('c.balanceAfter')}</p>
+    ${status === 'review' ? `<button class="btn btn-dark btn-sm" data-drefresh>${t('d.refresh')}</button>` : ''}
     <details class="dhist"><summary><img class="btnic" src="/img/btn/history.webp" alt="">${t('d.history')}</summary><ol>${(o.history || []).map(h => `<li><span>${histLabel(h)}</span><small class="muted">${dateTime(h.at)}</small>${h.note ? `<q>${esc(h.note)}</q>` : ''}</li>`).join('')}</ol>
       <p class="muted" style="font-size:12px">${t('d.terms')}: ${t('d.m.' + o.method)} · ${t('d.limits', { min: st.fmt((tm.minCents || 0) / 100), max: st.fmt((tm.maxCents || 0) / 100) })}</p></details></div>`;
 }
@@ -547,29 +548,85 @@ function requestCard(o) {
 function wireRequest(el) {
   const id = el.querySelector('[data-dreq]')?.dataset.dreq; if (!id) return;
   const err = el.querySelector('[data-rerr]');
-  const step = async (btn, args) => { err.textContent = ''; try { depState = await busyBtn(btn, () => st.api('dep', { id, ...args })); paintDeposits(); } catch (x) { err.textContent = errText(x); if (x.code === 'state' || x.status === 409) loadDeposits(false); } };
+  const step = async (btn, args) => { err.textContent = ''; try { depState = await busyBtn(btn, () => st.api('dep', { id, ...args })); paintCashier(); } catch (x) { err.textContent = errText(x); if (x.code === 'state' || x.status === 409) loadDeposits(false); } };
   el.querySelector('[data-dsent]')?.addEventListener('click', async e => {
     const o = depState.open, btn = e.currentTarget;
     let txt = '';
-    const ok = await new Promise(res => { let y = false; modal(t('d.sent'), `<p class="cbtext">${esc(t('d.sentConfirm', { amount: st.fmt(o.cents / 100), ref: o.id }))}</p><label class="lbl" for="dnote">${t('d.sentNote')}</label><textarea class="inp" id="dnote" maxlength="300" rows="2"></textarea><div class="cbbtns"><button class="btn btn-dark" data-no>${t('d.keep')}</button><button class="btn btn-gold" data-yes>${t('d.confirm')}</button></div>`,
+    const ok = await new Promise(res => { let y = false; modal(t('c.sentPay'), `<p class="cbtext">${esc(t('d.sentConfirm', { amount: st.fmt(o.cents / 100), ref: o.id }))}</p><label class="lbl" for="dnote">${t('d.sentNote')}</label><textarea class="inp" id="dnote" maxlength="300" rows="2"></textarea><div class="cbbtns"><button class="btn btn-dark" data-no>${t('d.keep')}</button><button class="btn btn-gold" data-yes>${t('d.confirm')}</button></div>`,
       (b, close) => { b.querySelector('[data-no]').onclick = close; b.querySelector('[data-yes]').onclick = () => { y = true; txt = b.querySelector('#dnote').value; close(); }; }, () => res(y), { center: true, cls: 'confirm' }); });
     if (ok) step(btn, { step: 'sent', note: txt });
   });
   el.querySelector('[data-dreply]')?.addEventListener('click', e => step(e.currentTarget, { step: 'sent', note: el.querySelector('#drep').value }));
   el.querySelector('[data-dcancel]')?.addEventListener('click', async e => { const btn = e.currentTarget; if (await confirmBox(t('d.cancel'), t('d.cancelConfirm'), t('d.confirm'))) step(btn, { step: 'cancel' }); });
   el.querySelector('[data-drefresh]')?.addEventListener('click', e => busyBtn(e.currentTarget, () => loadDeposits(false)));
-  el.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.dataset.copy.replace(/\s/g, b.dataset.copy.startsWith('VG-') ? '' : ' ')); toast(t('d.copied')); } catch { toast(b.dataset.copy); } }));
+  wireCopy(el);
+}
+const wireCopy = el => el.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => { const v = b.dataset.copy.startsWith('VG') ? b.dataset.copy : b.dataset.copy.replace(/\s/g, ''); try { await navigator.clipboard.writeText(v); toast(t('d.copied')); } catch { toast(v); } }));
+
+// ---- Withdraw ----
+function paintWithdraw(el, a, c) {
+  if (!c.wdOn) { el.innerHTML = `<p class="muted" style="margin:0">${t('e.wd_off')}</p>`; return; }
+  const pay = a.payout, elig = Math.floor((a.eligible || 0) * 100 + 1e-6), min = c.minWithdrawCents, bp = c.feeBp || 0;
+  const accForm = (h = '', i = '') => `<form data-payf class="payf"><label class="lbl" for="ph">${t('c.holder')}</label><input class="inp" id="ph" autocomplete="name" maxlength="70" value="${esc(h)}">
+      <label class="lbl" for="pi">IBAN</label><input class="inp num" id="pi" autocomplete="off" inputmode="text" maxlength="42" value="${esc(ibanFmt(i))}">
+      <p class="muted" style="font-size:12px">${t('c.payoutNote')}</p><div class="err" role="alert" data-perr></div><button class="btn btn-gold btn-block">${t('c.savePayout')}</button></form>`;
+  const accCard = pay ? `<div class="payacc"><div><small class="muted">${t('c.payoutAcc')}</small><b>${esc(pay.holder)}</b><b class="num">${esc(ibanFmt(pay.iban))}</b></div><button class="btn btn-dark btn-sm" data-pchange>${t('c.change')}</button></div>` : `<h3 class="clab">${t('c.setPayout')}</h3>${accForm()}`;
+  const body = elig < Math.max(1, min) ? `<div class="wempty"><span aria-hidden="true">↑</span><h3>${t('c.nothing')}</h3><p class="muted">${t('c.nothingSub')}</p><p class="muted">${t('c.eligible')}: <b class="num">${st.fmt(elig / 100)}</b> · ${t('c.minWd', { min: st.fmt(min / 100) })}</p></div>`
+    : pay ? `<div class="csum"><div><span>${t('c.eligible')}</span><b class="num">${st.fmt(elig / 100)}</b></div></div>
+      <label class="lbl" for="wamt">${t('c.wdAmount')}</label><input class="inp num" id="wamt" inputmode="decimal" autocomplete="off" value="${(Math.min(elig, Math.max(min, 1500)) / 100).toFixed(2).replace(/\.00$/, '')}">
+      <p class="muted" style="font-size:12px;margin:4px 0">${t('c.minWd', { min: st.fmt(min / 100) })}</p>
+      <div class="csum" data-wsum></div><div class="err" role="alert" data-werr></div><button class="btn btn-gold btn-block" data-wgo>${t('c.requestWd')}</button>` : '';
+  el.innerHTML = accCard + body;
+  const sum = () => { const cents = toCents($('#wamt', el)?.value); const box = $('[data-wsum]', el); if (!box) return; const fee = cents ? Math.round(cents * bp / 10000) : 0; box.innerHTML = `<div><span>${t('c.fee')} (${(bp / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })}%)</span><b class="num">${st.fmt(fee / 100)}</b></div><div><span>${t('c.net')}</span><b class="num">${cents ? st.fmt((cents - fee) / 100) : '—'}</b></div>`; };
+  $('#wamt', el)?.addEventListener('input', sum); sum();
+  const wireForm = f => f && (f.onsubmit = async e => {
+    e.preventDefault(); const err = $('[data-perr]', f); err.textContent = '';
+    try { await busyBtn(f.querySelector('button'), () => st.api('dep', { step: 'payout', holder: $('#ph', f).value, iban: $('#pi', f).value })); await loadDeposits(false); }
+    catch (x) { err.textContent = errText(x); }
+  });
+  wireForm($('[data-payf]', el));
+  $('[data-pchange]', el)?.addEventListener('click', () => { $('.payacc', el).outerHTML = accForm(pay.holder, pay.iban); wireForm($('[data-payf]', el)); });
+  $('[data-wgo]', el)?.addEventListener('click', async e => {
+    const err = $('[data-werr]', el); err.textContent = '';
+    const cents = toCents($('#wamt', el).value);
+    if (cents == null) { err.textContent = t('e.bad_amount'); return; }
+    if (cents < min) { err.textContent = t('e.wd_min', { min: st.fmt(min / 100) }); return; }
+    if (cents > elig) { err.textContent = t('e.insufficient', { elig: st.fmt(elig / 100) }); return; }
+    const fee = Math.round(cents * bp / 10000), btn = e.currentTarget;
+    if (!await confirmBox(t('c.requestWd'), t('c.wdConfirm', { amount: st.fmt(cents / 100), iban: ibanMask(pay.iban), net: st.fmt((cents - fee) / 100) }), t('d.confirm'))) return;
+    try { depState = await busyBtn(btn, () => st.api('dep', { step: 'withdraw', cents, idem: idem('vg-wd-idem') })); sessionStorage.removeItem('vg-wd-idem'); sessionStorage.setItem(DEP_TAB, 'mine'); $$('[data-ctab]').forEach(x => x.setAttribute('aria-selected', String(x.dataset.ctab === 'mine'))); paintCashier(); }
+    catch (x) { err.textContent = errText(x); if (x.status === 409) loadDeposits(false); }
+  });
 }
 
-function paintMyDeps() {
-  const box = $('[data-mydeps]'); if (!box || !depState) return;
-  const rows = (depState.recent || []).filter(x => x.id !== depState.open?.id);
-  box.hidden = !rows.length;
-  box.innerHTML = `<h2 style="font-size:20px">${t('d.myRequests')}</h2>${rows.map(x => `<details class="dmine"><summary><span class="num">${st.fmt(x.cents / 100)}</span><small class="muted">${esc(x.id)} · ${dateTime(x.created)}</small>${stBadge(x.status)}</summary>
-    ${x.reason ? `<p><b>${t('d.reason')}:</b> ${esc(x.reason)}</p>` : ''}<ol class="dhistl">${(x.history || []).map(h => `<li><span>${histLabel(h)}</span> <small class="muted">${dateTime(h.at)}</small>${h.note ? ` <q>${esc(h.note)}</q>` : ''}</li>`).join('')}</ol></details>`).join('')}`;
-  // the Cash balance on the page follows an approval
-  const a = depState.account; if (a) { const big = $('.balcard .big .num'); if (big) big.textContent = st.fmt(st.total(a)); }
+// ---- My requests ----
+let mineFilter = 'all';
+function paintMine(el) {
+  const all = [...(depState.recent || []).map(x => ({ ...x, kind: 'dep' })), ...(depState.withdrawals || [])].sort((x, y) => (y.updated || y.created) - (x.updated || x.created));
+  const rows = all.filter(x => mineFilter === 'all' || x.kind === mineFilter);
+  el.innerHTML = `<div class="seg cfil" role="tablist">${[['all', 'c.fAll'], ['dep', 'c.fDep'], ['wd', 'c.fWd']].map(([k, l]) => `<button role="tab" data-mf="${k}" aria-selected="${k === mineFilter}">${t(l)}</button>`).join('')}</div>
+    ${rows.length ? rows.map(x => `<details class="creq" ${x.id === depState.open?.id ? 'open' : ''}><summary><span class="cic ${x.kind}" aria-hidden="true">${x.kind === 'wd' ? '↑' : '↓'}</span>
+      <span class="cmid"><b>${t(x.kind === 'wd' ? 'c.withdrawal' : 'c.deposit')}</b><small class="num">${st.fmt(x.cents / 100)}${x.kind === 'wd' && x.feeCents ? ` · ${t('c.net2')} ${st.fmt(x.netCents / 100)}` : ''}</small><small class="muted">${dateTime(x.created)} · ${esc(x.id)}</small></span>${stBadge(x)}</summary>
+      <div class="cbody">${x.reason ? `<p><b>${t('d.reason')}:</b> ${esc(x.reason)}</p>` : ''}${x.question && x.status === 'clarify' ? `<p><b>${t('d.question')}:</b> ${esc(x.question)}</p>` : ''}
+      ${x.kind === 'wd' ? `<p class="muted" style="font-size:13px">${esc(x.dest?.holder || '')} · <span class="num">${esc(ibanMask(x.dest?.iban))}</span></p>` : ''}
+      <ol class="dhistl">${(x.history || []).map(h => `<li><span>${histLabel(h, x.kind)}</span> <small class="muted">${dateTime(h.at)}</small>${h.note ? ` <q>${esc(h.note)}</q>` : ''}</li>`).join('')}</ol>
+      ${x.kind === 'dep' && x.id === depState.open?.id ? `<button class="btn btn-dark btn-sm" data-goopen>${t('c.tabDeposit')} →</button>` : ''}</div></details>`).join('') : `<div class="empty">${t('c.none')}</div>`}`;
+  $$('[data-mf]', el).forEach(b => b.onclick = () => { mineFilter = b.dataset.mf; paintMine(el); });
+  $('[data-goopen]', el)?.addEventListener('click', () => { sessionStorage.setItem(DEP_TAB, 'deposit'); $$('[data-ctab]').forEach(x => x.setAttribute('aria-selected', String(x.dataset.ctab === 'deposit'))); paintCashier(); });
 }
+
+// Recent activity: open requests (not balance movements yet) above the completed movements
+function paintPending() {
+  const box = $('[data-pend]'); if (!box || !depState) return;
+  const open = [...(depState.open ? [{ ...depState.open, kind: 'dep' }] : []), ...(depState.withdrawals || []).filter(w => ['pending', 'approved'].includes(w.status))];
+  box.innerHTML = open.length ? `<ul class="pendl">${open.map(x => `<li><span class="ptag">${t('c.pendingTx')}</span><span>${t(x.kind === 'wd' ? 'c.withdrawal' : 'c.deposit')} · <span class="num">${esc(x.id)}</span><br><small class="muted">${t(sKey(x))}</small></span><b class="num">${x.kind === 'wd' ? '−' : '+'}${st.fmt(x.cents / 100)}</b></li>`).join('')}</ul>` : '';
+}
+
+const TXN = { credit: 'tx.credit', deposit: 'tx.deposit', withdrawal: 'c.withdrawal', bonus: 'Bonus', wheel: 'Champion Wheel', mission: 'Mission reward', jackpot: 'Jackpot', buy: 'Buy Bonus', gamble: 'Gamble x2', admin_adjust: 'Adjustment by Vegas Games', register: 'Account created', rg: 'Responsible play' };
+const txAmt = x => x.kind === 'buy' ? -x.stake : x.kind === 'gamble' ? (x.win - x.stake) : x.kind === 'withdrawal' ? -x.amount : +x.amount;
+const txNote = x => x.kind === 'deposit' ? x.meta?.dep || '' : x.kind === 'withdrawal' ? x.meta?.wd || '' : x.meta?.why || (x.meta?.freeSpins ? x.meta.freeSpins + ' free spins' : '') || (x.game ? byId(x.game)?.title || x.game : '') || (x.meta?.reason || '');
+const txName = x => { const k = TXN[x.kind]; return k ? (k.includes('.') ? t(k) : k) : x.kind; };
+const txTable = list => list.length ? `<table class="tbl"><thead><tr><th>${t('tx.when')}</th><th>${t('tx.type')}</th><th class="r">€</th></tr></thead><tbody>${list.map(x => { const v = txAmt(x); return `<tr><td>${dateTime(x.at)}</td><td>${esc(txName(x))} <span class="dtag">${t('c.doneTx')}</span>${txNote(x) ? `<br><span class="muted" style="font-size:12px">${esc(txNote(x))}</span>` : ''}</td><td class="r num" style="color:${v < 0 ? '#ff7a7a' : v > 0 ? 'var(--ok)' : 'inherit'}">${v ? (v > 0 ? '+' : '') + st.fmt(v) : '—'}</td></tr>`; }).join('')}</tbody></table>` : `<div class="empty">${t('w.noActivity')}</div>`;
 
 // ---------------- language ----------------
 function languagePage() {
@@ -578,11 +635,6 @@ function languagePage() {
     <p class="muted" style="font-size:13px;margin-bottom:0">${t('lang.partial')}</p></div></div>`;
   $$('[data-lang]').forEach(b => b.onclick = async () => { b.disabled = true; try { await st.saveLang(b.dataset.lang); toast(t('lang.saved')); render(); } catch (e) { toast(errText(e), 'red'); render(); } });
 }
-const TXN = { credit: 'tx.credit', deposit: 'tx.deposit', bonus: 'Bonus', wheel: 'Champion Wheel', mission: 'Mission reward', jackpot: 'Jackpot', buy: 'Buy Bonus', gamble: 'Gamble x2', admin_adjust: 'Adjustment by Vegas Games', register: 'Account created', rg: 'Responsible play' };
-const txAmt = x => x.kind === 'buy' ? -x.stake : x.kind === 'gamble' ? (x.win - x.stake) : +x.amount;
-const txNote = x => x.kind === 'deposit' ? x.meta?.dep || '' : x.meta?.why || (x.meta?.freeSpins ? x.meta.freeSpins + ' free spins' : '') || (x.game ? byId(x.game)?.title || x.game : '') || (x.meta?.reason || '');
-const txName = x => { const k = TXN[x.kind]; return k ? (k.startsWith('tx.') ? t(k) : k) : x.kind; };
-const txTable = list => list.length ? `<table class="tbl"><thead><tr><th>${t('tx.when')}</th><th>${t('tx.type')}</th><th class="r">€</th></tr></thead><tbody>${list.map(x => { const v = txAmt(x); return `<tr><td>${dateTime(x.at)}</td><td>${esc(txName(x))}${txNote(x) ? `<br><span class="muted" style="font-size:12px">${esc(txNote(x))}</span>` : ''}</td><td class="r num" style="color:${v < 0 ? '#ff7a7a' : v > 0 ? 'var(--ok)' : 'inherit'}">${v ? (v > 0 ? '+' : '') + st.fmt(v) : '—'}</td></tr>`; }).join('')}</tbody></table>` : `<div class="empty">${t('w.noActivity')}</div>`;
 
 function details() {
   const a = st.me();

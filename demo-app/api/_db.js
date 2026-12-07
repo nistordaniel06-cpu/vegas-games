@@ -58,20 +58,20 @@ function local(op, a) {
       const has = (o, e) => Object.entries(e || {}).every(([k, v]) => v && typeof v === 'object' ? has(o?.[k], v) : o?.[k] === v);   // jsonb @> for flat/nested objects
       let rows = Object.values(S.docs).filter(d => d.col === a.col && (!q || d.id.toLowerCase().includes(q) || String(d.data.email || '').toLowerCase().includes(q) || String(d.data.display || '').toLowerCase().includes(q) || String(d.data.username || '').toLowerCase().includes(q)) && has(d.data, a.eq));
       const bal = d => (d.data.cash || 0) + (d.data.bonus || 0);
-      rows.sort(a.sort === 'balance' ? (x, y) => bal(y) - bal(x) : a.sort === 'vip' ? (x, y) => (y.data.vip || 0) - (x.data.vip || 0) : a.sort === 'id' ? (x, y) => x.id.localeCompare(y.id) : a.sort === 'created' ? (x, y) => y.created_at.localeCompare(x.created_at) : (x, y) => y.updated_at.localeCompare(x.updated_at));
+      rows.sort(a.sort === 'balance' ? (x, y) => bal(y) - bal(x) : a.sort === 'vip' ? (x, y) => (y.data.vip || 0) - (x.data.vip || 0) : a.sort === 'id' ? (x, y) => x.id.localeCompare(y.id) : a.sort === 'created' ? (x, y) => y.created_at.localeCompare(x.created_at) : a.sort === 'oldest' ? (x, y) => x.created_at.localeCompare(y.created_at) : (x, y) => y.updated_at.localeCompare(x.updated_at));
       const off = a.offset || 0, lim = a.limit || 50;
       return { total: rows.length, rows: rows.slice(off, off + lim).map(d => ({ id: d.id, data: structuredClone(d.data), version: d.version, created_at: d.created_at, updated_at: d.updated_at })) };
     }
     case 'expire_sessions': for (const [key, d] of Object.entries(S.docs)) if (d.col === 'sess' && d.data.exp < Date.now()) delete S.docs[key]; persist(); return true;
     case 'events_add': for (const e of a.rows) S.events.push({ id: ++S.seq, at: iso(), stake: 0, win: 0, amount: 0, meta: {}, ...e }); persist(); return true;
-    case 'events': return S.events.filter(e => (!a.username || e.username === a.username) && (!a.kind || e.kind === a.kind) && (!a.game || e.game === a.game) && (!a.before || e.id < a.before)).slice(-(a.limit || 100)).reverse();
+    case 'events': return S.events.filter(e => (!a.username || e.username === a.username) && (!a.kind || e.kind === a.kind) && (!a.kinds || a.kinds.includes(e.kind)) && (!a.game || e.game === a.game) && (!a.before || e.id < a.before)).slice(-(a.limit || 100)).reverse();
     case 'report': {
       const from = a.from ? Date.parse(a.from) : Date.now() - 14 * 864e5, to = a.to ? Date.parse(a.to) : Date.now() + 1;
       const ev = S.events.filter(e => { const t = Date.parse(e.at); return t >= from && t < to; }), sp = ev.filter(e => e.kind === 'spin');
       const sum = (l, f) => l.reduce((s, e) => s + Number(e[f] || 0), 0), uniq = l => new Set(l.map(e => e.username)).size;
       const group = (l, f) => l.reduce((m, e) => ((m[f(e)] ||= []).push(e), m), {});
       return {
-        totals: { spins: sp.length, stake: sum(sp, 'stake'), win: sum(sp, 'win'), players: uniq(sp), credits: sum(ev.filter(e => e.kind === 'credit'), 'amount'), deposits: sum(ev.filter(e => e.kind === 'deposit'), 'amount'), bonus: sum(ev.filter(e => ['bonus', 'wheel', 'mission'].includes(e.kind)), 'amount'), jackpots: sum(ev.filter(e => e.kind === 'jackpot'), 'amount'), registrations: ev.filter(e => e.kind === 'register').length },
+        totals: { spins: sp.length, stake: sum(sp, 'stake'), win: sum(sp, 'win'), players: uniq(sp), credits: sum(ev.filter(e => e.kind === 'credit'), 'amount'), deposits: sum(ev.filter(e => e.kind === 'deposit'), 'amount'), withdrawals: sum(ev.filter(e => e.kind === 'withdrawal'), 'amount'), bonus: sum(ev.filter(e => ['bonus', 'wheel', 'mission'].includes(e.kind)), 'amount'), jackpots: sum(ev.filter(e => e.kind === 'jackpot'), 'amount'), registrations: ev.filter(e => e.kind === 'register').length },
         days: Object.entries(group(ev, e => e.at.slice(0, 10))).sort().map(([day, l]) => { const s = l.filter(e => e.kind === 'spin'); return { day, spins: s.length, stake: sum(s, 'stake'), win: sum(s, 'win'), players: uniq(s), registrations: l.filter(e => e.kind === 'register').length }; }),
         games: Object.entries(group(sp.filter(e => e.game), e => e.game)).map(([game, l]) => ({ game, spins: l.length, stake: sum(l, 'stake'), win: sum(l, 'win'), players: uniq(l) })).sort((x, y) => y.spins - x.spins),
         top_players: Object.entries(group(sp, e => e.username)).map(([username, l]) => ({ username, spins: l.length, stake: sum(l, 'stake'), win: sum(l, 'win') })).sort((x, y) => y.stake - x.stake).slice(0, 20),
@@ -94,7 +94,7 @@ function local(op, a) {
       const cents = Number(dep.cents); if (!(cents > 0)) throw new Refused('bad_amount');
       const pk = k('player', dep.username), P = S.docs[pk]; if (!P) throw new Refused('no_player');
       const pl = structuredClone(P.data);
-      if (nxt === 'approved') { S.payrefs[ref] = { dep: a.id, at: iso(), admin: a.admin }; pl.cash = Math.round((Number(pl.cash || 0) * 100) + cents) / 100; pl.credits = [...(pl.credits || []), { at: a.at, amount: cents / 100, dep: a.id }]; }
+      if (nxt === 'approved') { S.payrefs[ref] = { dep: a.id, at: iso(), admin: a.admin }; const c0 = Number(pl.cash || 0), r0 = Math.max(0, Math.min(Number(pl.real || 0), c0)); pl.real = Math.round(r0 * 100 + cents) / 100; pl.cash = Math.round((c0 * 100) + cents) / 100; pl.credits = [...(pl.credits || []), { at: a.at, amount: cents / 100, dep: a.id }]; }
       if ((nxt === 'approved' || nxt === 'rejected') && pl.depOpen === a.id) pl.depOpen = null;
       if (a.player_note) pl.notes = [a.player_note, ...(pl.notes || [])].slice(0, 60);
       P.data = pl; P.version++; P.updated_at = iso();
@@ -106,6 +106,47 @@ function local(op, a) {
       if (nxt === 'approved') S.events.push({ id: ++S.seq, at: iso(), kind: 'deposit', username: dep.username, game: null, stake: 0, win: 0, amount: cents / 100, meta: { dep: a.id, payRef: ref, admin: a.admin, cents } });
       S.audit.push({ id: ++S.seq, at: iso(), admin: a.admin, role: a.role, action: 'deposit_' + act, target: a.id, detail: { player: dep.username, from: st, to: nxt, cents, note: a.note || '', payRef: ref || null } });
       persist(); return { dep: structuredClone(dep), cash: pl.cash };
+    }
+    case 'wd_create': {
+      const pk = k('player', a.username), P = S.docs[pk]; if (!P) throw new Refused('no_player');
+      const W = S.docs[k('wd', a.id)];
+      if (W) { if (W.data.username !== a.username) throw new Refused('not_found'); return { wd: structuredClone(W.data), again: true, player: structuredClone(P.data) }; }
+      const pl = structuredClone(P.data); if (pl.status === 'blocked') throw new Refused('blocked');
+      const cents = Number(a.cents); if (!(cents > 0)) throw new Refused('bad_amount');
+      const c0 = Number(pl.cash || 0), r0 = Math.max(0, Math.min(Number(pl.real || 0), c0)), elig = Math.floor(r0 * 100 + 1e-6);
+      if (cents > elig) throw new Refused('insufficient', String(elig));
+      pl.cash = Math.round(c0 * 100 - cents) / 100; pl.real = Math.round(r0 * 100 - cents) / 100; pl.reserved = Math.round(Number(pl.reserved || 0) * 100 + cents) / 100;
+      P.data = pl; P.version++; P.updated_at = iso();
+      S.docs[k('wd', a.id)] = { col: 'wd', id: a.id, data: structuredClone(a.doc), version: 1, created_at: iso(), updated_at: iso() };
+      persist(); return { wd: structuredClone(a.doc), player: structuredClone(pl) };
+    }
+    case 'wd_decide': {
+      const D = S.docs[k('wd', a.id)]; if (!D) throw new Refused('not_found');
+      const w = structuredClone(D.data), st = w.status, act = a.action; let nxt, ref = '';
+      S.payrefs ||= {};
+      if (act === 'approve') { if (st !== 'pending') throw new Refused('state', st); nxt = 'approved'; }
+      else if (act === 'reject') { if (!['pending', 'approved'].includes(st)) throw new Refused('state', st); nxt = 'rejected'; }
+      else if (act === 'paid') {
+        if (st !== 'approved') throw new Refused('state', st);
+        ref = String(a.pay_ref || '').trim().toUpperCase(); if (!ref) throw new Refused('pay_ref_required');
+        if (S.payrefs['OUT:' + ref]) throw new Refused('pay_ref_used', S.payrefs['OUT:' + ref].dep.slice(2));
+        nxt = 'paid';
+      } else throw new Refused('bad_action');
+      const cents = Number(w.cents), P = S.docs[k('player', w.username)]; if (!P) throw new Refused('no_player');
+      const pl = structuredClone(P.data), res = Number(pl.reserved || 0);
+      if (nxt === 'rejected' || nxt === 'paid') { if (res * 100 + 1e-6 < cents) throw new Refused('reserve_mismatch'); pl.reserved = Math.round(res * 100 - cents) / 100; }
+      if (nxt === 'rejected') { const c0 = Number(pl.cash || 0), r0 = Math.max(0, Math.min(Number(pl.real || 0), c0)); pl.cash = Math.round(c0 * 100 + cents) / 100; pl.real = Math.round(r0 * 100 + cents) / 100; }
+      if (nxt === 'paid') S.payrefs['OUT:' + ref] = { dep: 'W:' + a.id, at: iso(), admin: a.admin };
+      if (a.player_note) pl.notes = [a.player_note, ...(pl.notes || [])].slice(0, 60);
+      P.data = pl; P.version++; P.updated_at = iso();
+      w.status = nxt; w.history = [...(w.history || []), { at: a.at, by: a.admin, role: a.role, from: st, to: nxt, note: a.note || '', payRef: ref || null }]; w.updated = a.at;
+      if (nxt === 'approved') Object.assign(w, { approvedBy: a.admin, approvedAt: a.at });
+      if (nxt === 'rejected') Object.assign(w, { reason: a.note, decidedBy: a.admin, decidedAt: a.at });
+      if (nxt === 'paid') Object.assign(w, { payRef: ref, paidBy: a.admin, paidAt: a.at });
+      D.data = w; D.version++; D.updated_at = iso();
+      if (nxt === 'paid') S.events.push({ id: ++S.seq, at: iso(), kind: 'withdrawal', username: w.username, game: null, stake: 0, win: 0, amount: cents / 100, meta: { wd: a.id, payRef: ref, admin: a.admin, cents, net: w.netCents, fee: w.feeCents } });
+      S.audit.push({ id: ++S.seq, at: iso(), admin: a.admin, role: a.role, action: 'withdrawal_' + act, target: a.id, detail: { player: w.username, from: st, to: nxt, cents, note: a.note || '', payRef: ref || null } });
+      persist(); return { wd: structuredClone(w), player: structuredClone(pl) };
     }
     case 'audit_add': S.audit.push({ id: ++S.seq, at: iso(), detail: {}, ...a }); persist(); return true;
     case 'audit': return S.audit.filter(t => (!a.admin || t.admin === a.admin) && (!a.target || t.target === a.target) && (!a.before || t.id < a.before)).slice(-(a.limit || 100)).reverse();

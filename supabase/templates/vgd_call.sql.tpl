@@ -76,6 +76,7 @@ declare
   v bigint; r jsonb; total bigint;
   d_from timestamptz; d_to timestamptz;
   dep jsonb; pl jsonb; st text; act text; nxt text; v_ref text := ''; other text; cents bigint; hist jsonb;
+  elig bigint; cash_n numeric; real_n numeric; res_n numeric;
 begin
   if p_secret is null or not exists (
     select 1 from __S__.config where name = 'secret_sha256' and value = encode(extensions.digest(p_secret, 'sha256'), 'hex')
@@ -129,6 +130,7 @@ begin
         case when a->>'sort' = 'vip' then (d.data->>'vip')::numeric end desc nulls last,
         case when a->>'sort' = 'id' then d.id end asc,
         case when a->>'sort' = 'created' then d.created_at end desc,
+        case when a->>'sort' = 'oldest' then d.created_at end asc,
         d.updated_at desc
       limit least(greatest(coalesce((a->>'limit')::int, 50), 1), 500) offset greatest(coalesce((a->>'offset')::int, 0), 0)
     ) s;
@@ -152,6 +154,7 @@ begin
       from __S__.events e
       where (a->>'username' is null or e.username = a->>'username')
         and (a->>'kind' is null or e.kind = a->>'kind')
+        and (a->'kinds' is null or e.kind in (select jsonb_array_elements_text(a->'kinds')))
         and (a->>'game' is null or e.game = a->>'game')
         and (a->>'before' is null or e.id < (a->>'before')::bigint)
       order by e.id desc
@@ -170,6 +173,7 @@ begin
           'players', count(distinct username) filter (where kind = 'spin'),
           'credits', coalesce(sum(amount) filter (where kind = 'credit'), 0),
           'deposits', coalesce(sum(amount) filter (where kind = 'deposit'), 0),
+          'withdrawals', coalesce(sum(amount) filter (where kind = 'withdrawal'), 0),
           'bonus', coalesce(sum(amount) filter (where kind in ('bonus', 'wheel', 'mission')), 0),
           'jackpots', coalesce(sum(amount) filter (where kind = 'jackpot'), 0),
           'registrations', count(*) filter (where kind = 'register'))
@@ -238,7 +242,10 @@ begin
     select d.data into pl from __S__.docs d where d.col = 'player' and d.id = dep->>'username' for update;
     if pl is null then raise exception 'vg:no_player'; end if;
     if nxt = 'approved' then
-      pl := jsonb_set(pl, '{cash}', to_jsonb(round(coalesce((pl->>'cash')::numeric, 0) + cents::numeric / 100, 2)));
+      -- the deposited amount is withdrawable Cash (0 <= real <= cash)
+      cash_n := coalesce((pl->>'cash')::numeric, 0); real_n := greatest(least(coalesce((pl->>'real')::numeric, 0), cash_n), 0);
+      pl := jsonb_set(pl, '{cash}', to_jsonb(round(cash_n + cents::numeric / 100, 2)));
+      pl := jsonb_set(pl, '{real}', to_jsonb(round(real_n + cents::numeric / 100, 2)));
       pl := jsonb_set(pl, '{credits}', coalesce(pl->'credits', '[]') || jsonb_build_array(jsonb_build_object('at', (a->>'at')::bigint, 'amount', cents::numeric / 100, 'dep', a->>'id')));
     end if;
     if nxt in ('approved', 'rejected') and pl->>'depOpen' = a->>'id' then pl := jsonb_set(pl, '{depOpen}', 'null'); end if;
@@ -261,6 +268,90 @@ begin
     insert into __S__.audit (admin, role, action, target, detail)
       values (a->>'admin', a->>'role', 'deposit_' || act, a->>'id', jsonb_build_object('player', dep->>'username', 'from', st, 'to', nxt, 'cents', cents, 'note', coalesce(a->>'note', ''), 'payRef', nullif(v_ref, '')));
     return jsonb_build_object('dep', dep, 'cash', pl->'cash');
+
+  elsif p_op = 'wd_create' then
+    -- a: id, username, cents, at, doc (the request as saved). In ONE transaction: player row locked,
+    -- withdrawable Cash checked, amount moved from Cash (and its eligible part) to reserved, request saved.
+    -- A retry with the same id returns the request already made and reserves nothing more.
+    select d.data into pl from __S__.docs d where d.col = 'player' and d.id = a->>'username' for update;
+    if pl is null then raise exception 'vg:no_player'; end if;
+    select d.data into dep from __S__.docs d where d.col = 'wd' and d.id = a->>'id';
+    if dep is not null then
+      if dep->>'username' <> a->>'username' then raise exception 'vg:not_found'; end if;
+      return jsonb_build_object('wd', dep, 'again', true, 'player', pl);
+    end if;
+    if pl->>'status' = 'blocked' then raise exception 'vg:blocked'; end if;
+    cents := (a->>'cents')::bigint;
+    if cents is null or cents <= 0 then raise exception 'vg:bad_amount'; end if;
+    cash_n := coalesce((pl->>'cash')::numeric, 0); real_n := greatest(least(coalesce((pl->>'real')::numeric, 0), cash_n), 0); res_n := coalesce((pl->>'reserved')::numeric, 0);
+    elig := floor(real_n * 100);
+    if cents > elig then raise exception 'vg:insufficient:%', elig; end if;
+    pl := jsonb_set(pl, '{cash}', to_jsonb(round(cash_n - cents::numeric / 100, 2)));
+    pl := jsonb_set(pl, '{real}', to_jsonb(round(real_n - cents::numeric / 100, 2)));
+    pl := jsonb_set(pl, '{reserved}', to_jsonb(round(res_n + cents::numeric / 100, 2)));
+    update __S__.docs set data = pl, version = version + 1, updated_at = now() where col = 'player' and id = a->>'username';
+    insert into __S__.docs (col, id, data) values ('wd', a->>'id', a->'doc');
+    return jsonb_build_object('wd', a->'doc', 'player', pl);
+
+  elsif p_op = 'wd_decide' then
+    -- a: id, action (approve | reject | paid), admin, role, note, pay_ref, at, player_note.
+    -- reject releases the reserve back to Cash once; paid clears the reserve once (Cash is not touched again).
+    select d.data into dep from __S__.docs d where d.col = 'wd' and d.id = a->>'id' for update;
+    if dep is null then raise exception 'vg:not_found'; end if;
+    st := dep->>'status'; act := a->>'action';
+    if act = 'approve' then
+      if st <> 'pending' then raise exception 'vg:state:%', st; end if;
+      nxt := 'approved';
+    elsif act = 'reject' then
+      if st not in ('pending', 'approved') then raise exception 'vg:state:%', st; end if;
+      nxt := 'rejected';
+    elsif act = 'paid' then
+      if st <> 'approved' then raise exception 'vg:state:%', st; end if;
+      v_ref := upper(btrim(coalesce(a->>'pay_ref', '')));
+      if v_ref = '' then raise exception 'vg:pay_ref_required'; end if;
+      begin
+        insert into __S__.payrefs (ref, dep_id, admin) values ('OUT:' || v_ref, 'W:' || (a->>'id'), coalesce(a->>'admin', '?'));
+      exception when unique_violation then
+        select substr(p.dep_id, 3) into other from __S__.payrefs p where p.ref = 'OUT:' || v_ref;
+        raise exception 'vg:pay_ref_used:%', coalesce(other, a->>'id');
+      end;
+      nxt := 'paid';
+    else
+      raise exception 'vg:bad_action';
+    end if;
+    cents := (dep->>'cents')::bigint;
+    select d.data into pl from __S__.docs d where d.col = 'player' and d.id = dep->>'username' for update;
+    if pl is null then raise exception 'vg:no_player'; end if;
+    res_n := coalesce((pl->>'reserved')::numeric, 0);
+    if nxt in ('rejected', 'paid') then
+      if res_n + 0.000001 < cents::numeric / 100 then raise exception 'vg:reserve_mismatch'; end if;
+      pl := jsonb_set(pl, '{reserved}', to_jsonb(round(res_n - cents::numeric / 100, 2)));
+    end if;
+    if nxt = 'rejected' then
+      cash_n := coalesce((pl->>'cash')::numeric, 0);
+      real_n := greatest(least(coalesce((pl->>'real')::numeric, 0), cash_n), 0);
+      pl := jsonb_set(pl, '{cash}', to_jsonb(round(cash_n + cents::numeric / 100, 2)));
+      pl := jsonb_set(pl, '{real}', to_jsonb(round(real_n + cents::numeric / 100, 2)));
+    end if;
+    if a ? 'player_note' then
+      pl := jsonb_set(pl, '{notes}', (select coalesce(jsonb_agg(e order by o), '[]') from jsonb_array_elements(jsonb_build_array(a->'player_note') || coalesce(pl->'notes', '[]')) with ordinality t(e, o) where o <= 60));
+    end if;
+    update __S__.docs set data = pl, version = version + 1, updated_at = now() where col = 'player' and id = dep->>'username';
+    hist := jsonb_build_object('at', (a->>'at')::bigint, 'by', a->>'admin', 'role', a->>'role', 'from', st, 'to', nxt, 'note', coalesce(a->>'note', ''), 'payRef', nullif(v_ref, ''));
+    dep := jsonb_set(dep, '{status}', to_jsonb(nxt));
+    dep := jsonb_set(dep, '{history}', coalesce(dep->'history', '[]') || jsonb_build_array(hist));
+    dep := jsonb_set(dep, '{updated}', a->'at');
+    if nxt = 'approved' then dep := dep || jsonb_build_object('approvedBy', a->>'admin', 'approvedAt', (a->>'at')::bigint); end if;
+    if nxt = 'rejected' then dep := dep || jsonb_build_object('reason', a->>'note', 'decidedBy', a->>'admin', 'decidedAt', (a->>'at')::bigint); end if;
+    if nxt = 'paid' then dep := dep || jsonb_build_object('payRef', v_ref, 'paidBy', a->>'admin', 'paidAt', (a->>'at')::bigint); end if;
+    update __S__.docs set data = dep, version = version + 1, updated_at = now() where col = 'wd' and id = a->>'id';
+    if nxt = 'paid' then
+      insert into __S__.events (kind, username, amount, meta)
+        values ('withdrawal', dep->>'username', cents::numeric / 100, jsonb_build_object('wd', a->>'id', 'payRef', v_ref, 'admin', a->>'admin', 'cents', cents, 'net', dep->'netCents', 'fee', dep->'feeCents'));
+    end if;
+    insert into __S__.audit (admin, role, action, target, detail)
+      values (a->>'admin', a->>'role', 'withdrawal_' || act, a->>'id', jsonb_build_object('player', dep->>'username', 'from', st, 'to', nxt, 'cents', cents, 'note', coalesce(a->>'note', ''), 'payRef', nullif(v_ref, '')));
+    return jsonb_build_object('wd', dep, 'player', pl);
   end if;
 
   raise exception 'unknown op %', p_op;

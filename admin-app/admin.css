@@ -197,3 +197,14 @@ label.lbl{display:block;font-weight:700;font-size:13px;margin:10px 0 4px;color:v
 .row.wrap{flex-wrap:wrap}
 .tabs button .navn{margin-left:6px;display:inline-block}
 @media (max-width:600px){.decide .btn{flex:1 1 100%;justify-content:flex-start}}
+/* ---- cashier v2 (r19) ---- */
+.cxtiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.cxtile{display:grid;justify-items:center;gap:6px;padding:14px 8px;border-radius:14px;border:1.5px solid var(--line,#ffffff22);background:#ffffff08;text-align:center;font-weight:800;color:var(--ivory,#fff);text-decoration:none;min-height:110px}
+.cxtile .ic{font-size:24px;color:var(--gold-1,#f5b82e);line-height:1}
+.cxtile b{min-width:42px;padding:4px 10px;border-radius:999px;background:#ffffff14;font-size:18px}
+.cxtile[aria-selected=true]{border-color:var(--gold-1,#f5b82e);background:#7a101a55}
+.cxtile:focus-visible{outline:2px solid var(--gold-1,#f5b82e);outline-offset:2px}
+.cxf{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.cxic{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#7a101a55;color:#ffb3b3;font-weight:900}
+.cxic.dep{color:var(--gold-2,#ffd77a)}
+@media (max-width:700px){.cxtiles{grid-template-columns:repeat(2,1fr)}.cxf{grid-template-columns:1fr 1fr}.cxf input{grid-column:1/-1}}

@@ -119,20 +119,35 @@ export async function poolUpdate(fn) {
 // ---------- players ----------
 export const pid = u => String(u || '').trim().toLowerCase();
 export const total = a => round2((a.cash || 0) + (a.bonus || 0));
+// Cash has two parts: `real` = money that came from approved deposits (and what it wins), which can be
+// withdrawn, and the rest = play money (free top-ups, signup and game rewards, old balances), which
+// can be played but not withdrawn. Invariant: 0 <= real <= cash. `reserved` = money held for withdrawal
+// requests: not playable, not withdrawable again. A stake is paid from Cash first (eligible part first),
+// then Bonus; a win goes back to the parts in the same proportion as the stake that produced it.
+export const eligible = a => Math.max(0, Math.min(round2(a.real || 0), round2(a.cash || 0)));
 export function debit(a, amount) {
   if (total(a) + 1e-9 < amount) return false;
-  const fromCash = Math.min(a.cash, amount);
+  const el = eligible(a), fromCash = Math.min(a.cash, amount), realUsed = Math.min(el, fromCash);
   a.cash = round2(a.cash - fromCash); a.bonus = round2(a.bonus - (amount - fromCash));
-  return true;
+  a.real = round2(el - realUsed);
+  return { fromCash, realUsed, share: amount > 0 ? realUsed / amount : 0 };
+}
+// pay a win into Cash; `share` (0..1) of it is eligible for withdrawal (rounded down to the cent)
+export function creditWin(a, win, share = 0) {
+  a.cash = round2((a.cash || 0) + win);
+  const r = Math.floor(win * Math.max(0, Math.min(1, share || 0)) * 100 + 1e-6) / 100;
+  if (r > 0) a.real = round2(Math.min((a.real || 0) + r, a.cash));
 }
 export const note = (a, text) => { a.notes = [{ at: now(), text, read: false }, ...(a.notes || [])].slice(0, 60); };
 export function tierOf(s, points) { let t = s.vip[0]; for (const v of s.vip) if (points >= v.at) t = v; return t; }
 
 export function publicAccount(a) {
-  const { salt, pass, pin, credits, rounds, adminNotes, pending, gambleLast, depIdem, ...rest } = a;   // never send staff notes or round cache to players
+  const { salt, pass, pin, credits, rounds, adminNotes, pending, gambleLast, depIdem, wdIdem, ...rest } = a;   // never send staff notes or round cache to players
   // open bonus rounds: the player sees the round so far, never what is still hidden (chest awards, vault seals)
   const open = Object.fromEntries(Object.entries(pending || {}).map(([gid, p]) => { const { hidden, ...round } = p.round; return [gid, { round, stake: p.stake, nonce: p.nonce }]; }));
-  return { ...rest, pending: open, pin: !!pin, total: total(a) };
+  // wallet parts: eligible (withdrawable Cash), play (Cash that can't be withdrawn), reserved (held for withdrawals)
+  const el = eligible(a);
+  return { ...rest, pending: open, pin: !!pin, total: total(a), eligible: el, playCash: round2((a.cash || 0) - el), reserved: round2(a.reserved || 0), payout: a.payout ? { holder: a.payout.holder, iban: a.payout.iban } : null };
 }
 export function topupUsed(a, period) {
   const span = { daily: DAY, weekly: 7 * DAY, monthly: 30 * DAY }[period];

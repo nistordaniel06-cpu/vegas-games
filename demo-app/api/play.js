@@ -4,7 +4,7 @@ import { buildReels, spin as engineSpin, gambleDraw, FREE_SPINS } from '../js/en
 import { RULES, playRound, kOf, resolveRound, publicRound } from '../js/v2/index.js';
 import {
   cors, body, Fail, send, hashPw, randHex, rand, safeEq, checkPw, newSession, readSession, endSession,
-  settings, playSettings, gameFor, pools, poolUpdate, pid, total, debit, note, tierOf, publicAccount, topupUsed, applyPendingLimits,
+  settings, playSettings, gameFor, pools, creditWin, eligible, poolUpdate, pid, total, debit, note, tierOf, publicAccount, topupUsed, applyPendingLimits,
   events, getDoc, putDoc, update, round2, now, DAY, STAKES, TIERS
 } from './_core.js';
 import { LANG_IDS } from '../js/i18n.js';
@@ -37,7 +37,7 @@ function playable(a, s) {
 }
 // Ends an unfinished gamble by paying it out.
 function settleGamble(a) {
-  if (a.gamble && a.gamble.amount > 0) { a.cash = round2(a.cash + a.gamble.amount); }
+  if (a.gamble && a.gamble.amount > 0) creditWin(a, a.gamble.amount, a.gamble.share || 0);
   a.gamble = null; a.pendingWin = null;
 }
 
@@ -133,7 +133,7 @@ A.spin = async (req, b) => {
     if (def && a.pending?.[g.id]) throw new Fail('Your bonus in this game is still open. Finish it first.', 409);
     if (a.gamble || a.pendingWin) settleGamble(a);
     let stake = Number(b.bet), kind = 'paid', mult = 1;
-    let gk = g;   // the game as this round pays it
+    let gk = g, share = 0;   // the game as this round pays it · share of the stake paid with withdrawable Cash
     if (a.feature) {
       if (a.feature.game !== g.id) throw new Fail(`Finish your free spins in ${gameFor(s, a.feature.game)?.title || 'the other slot'} first.`);
       stake = a.feature.bet; kind = 'feature'; mult = FREE_SPINS.mult;
@@ -141,7 +141,8 @@ A.spin = async (req, b) => {
     } else if (b.useFree && a.freeSpins > 0) { stake = a.fsStake || 0.2; kind = 'reward'; a.freeSpins--; }
     else {
       if (!STAKES.includes(stake) || stake < g.minBet || stake > g.maxBet) throw new Fail(`Stakes on this slot go from €${g.minBet.toFixed(2)} to €${g.maxBet.toFixed(2)}.`);
-      if (!debit(a, stake)) throw new Fail('Not enough balance. Add EUR in your wallet.', 402);
+      const d = debit(a, stake); if (!d) throw new Fail('Not enough balance. Deposit EUR in your wallet.', 402);
+      share = d.share;
     }
     if (def && kind !== 'feature') {
       // v2 rules: the round carries its exact steps and payout breakdown
@@ -149,13 +150,13 @@ A.spin = async (req, b) => {
       const k = kOf(def, choice) * (g.payout ?? 100) / 100, sk = String(stake);
       round = playRound(g.id, stake, rand, { k, choice, state: a.vstate?.[g.id]?.[sk] || null, paid: kind === 'paid' });
       if (round.nextState) { a.vstate ||= {}; (a.vstate[g.id] ||= {})[sk] = round.nextState; }
-      if (round.done === false) { a.pending ||= {}; a.pending[g.id] = { round, k, stake, kind, nonce: nonce || String(now()), at: now(), pf: g.payout, prv: g.payoutRev }; }
+      if (round.done === false) { a.pending ||= {}; a.pending[g.id] = { round, k, stake, kind, nonce: nonce || String(now()), at: now(), pf: g.payout, prv: g.payoutRev, share }; }
       const full = round; round = publicRound(round);
       const st = round.steps[round.steps.length - 1];
       res = { grid: st.grid, wins: st.wins, scatter: null, expanded: [], total: full.done === false ? 0 : round.total, freeSpins: 0 };
     } else res = engineSpin(gk, reels, stake, { rand, mult });   // original rules (and unfinished legacy free spins)
     const win = res.total;
-    a.cash = round2(a.cash + win);
+    creditWin(a, win, share);
     let jp = null;
     if (kind === 'paid' && s.jackpots[g.jackpot]?.enabled !== false && rand() < (0.0006 + stake * 0.0002) * (s.jackpotRate ?? 1)) {
       let x = rand() * 100; jp = TIERS.find(t => (x -= { grand: 1, major: 6, minor: 23, mini: 70 }[t]) < 0) || 'mini';
@@ -167,12 +168,12 @@ A.spin = async (req, b) => {
       else a.feature = { game: g.id, bet: stake, left: res.freeSpins, total: res.freeSpins, done: 0, win: 0, pf: g.payout, prv: g.payoutRev };
     }
     if (a.feature && a.feature.left <= 0) { featureEnd = a.feature.win; a.feature = null; }
-    a.pendingWin = win > 0 && kind !== 'feature' && !res.freeSpins && (!def || def.features.gamble) ? { amount: win, game: g.id, rid: nonce || ('r' + now().toString(36) + Math.random().toString(36).slice(2, 8)) } : null;
+    a.pendingWin = win > 0 && kind !== 'feature' && !res.freeSpins && (!def || def.features.gamble) ? { amount: win, game: g.id, rid: nonce || ('r' + now().toString(36) + Math.random().toString(36).slice(2, 8)), share } : null;
     const done = trackSpin(s, a, g, stake, win, kind !== 'paid');
     const meta = { ...(kind === 'paid' ? {} : { free: kind }), ...(nonce ? { nonce } : {}), pf: gk.payout, prv: gk.payoutRev };   // payout factor and its version used by this round
     if (round) Object.assign(meta, { rv: round.v, ...(round.done === false ? { pending: true } : {}), ...(round.choice != null ? { pair: round.choice } : {}), steps: round.steps.map(x => ({ type: x.type, grid: x.grid, stops: x.stops, wins: x.wins.map(w => ({ kind: w.kind, line: w.line, sym: w.sym, entry: w.entry, count: w.count, amount: w.amount })), total: x.total })) });
     ev.push({ kind: 'spin', username: ses.u, game: g.id, stake: kind === 'paid' ? stake : 0, win, meta });
-    info = { stake, kind, win, jp, done, featureEnd };
+    info = { stake, kind, win, jp, done, featureEnd, share };
     if (nonce) a.rounds = [{ nonce, res: { game: g.id, v2: !!round, round, grid: res.grid, wins: res.wins, scatter: res.scatter, expanded: res.expanded, total: res.total, freeSpins: res.freeSpins, stake, kind, featureEnd, jackpot: null, missionsDone: done } }, ...(a.rounds || [])].slice(0, 8);
   });
   if (r.replay) { const cur = await getDoc('player', ses.u); return { ...r.replay, replayed: true, account: publicAccount(cur.data) }; }
@@ -186,7 +187,7 @@ A.spin = async (req, b) => {
       if (info.jp) { jackpot = { tier: info.jp, amount: q[info.jp] }; q[info.jp] = s.jackpots[g.jackpot].seed[info.jp]; }
     }).catch(() => null);
     if (jackpot) {
-      const r2 = await update('player', ses.u, x => { x.cash = round2(x.cash + jackpot.amount); note(x, `You won the ${jackpot.tier.toUpperCase()} jackpot: €${jackpot.amount.toFixed(2)}!`); const rr = nonce && (x.rounds || []).find(y => y.nonce === nonce); if (rr) rr.res.jackpot = jackpot; });
+      const r2 = await update('player', ses.u, x => { creditWin(x, jackpot.amount, info.share); note(x, `You won the ${jackpot.tier.toUpperCase()} jackpot: €${jackpot.amount.toFixed(2)}!`); const rr = nonce && (x.rounds || []).find(y => y.nonce === nonce); if (rr) rr.res.jackpot = jackpot; });
       Object.assign(a, r2.data);
       ev.push({ kind: 'jackpot', username: ses.u, game: g.id, amount: jackpot.amount, meta: { tier: jackpot.tier, group: g.jackpot } });
     }
@@ -213,7 +214,9 @@ A.gamble = async (req, b) => {
       if (rid && a.pendingWin.rid && a.pendingWin.rid !== rid) throw new Fail('That win is from an earlier round and can no longer be gambled.', 409);
       const amt = a.pendingWin.amount;
       if (a.cash + 1e-9 < amt) { a.pendingWin = null; throw new Fail('This win can no longer be gambled.'); }
-      a.cash = round2(a.cash - amt); a.gamble = { amount: amt, left: 5, game: a.pendingWin.game, start: amt, rid: a.pendingWin.rid || rid }; a.pendingWin = null;
+      const realTaken = Math.min(eligible(a), Math.floor(amt * (a.pendingWin.share || 0) * 100 + 1e-6) / 100);
+      a.cash = round2(a.cash - amt); a.real = round2(Math.max(0, (a.real || 0) - realTaken));
+      a.gamble = { amount: amt, left: 5, game: a.pendingWin.game, start: amt, rid: a.pendingWin.rid || rid, share: amt > 0 ? realTaken / amt : 0 }; a.pendingWin = null;
       out = { gamble: a.gamble };
     } else if (sid && a.gambleLast?.sid === sid) {
       out = { ...a.gambleLast.out, again: true };
@@ -226,7 +229,7 @@ A.gamble = async (req, b) => {
       if (win) { a.gamble.amount = round2(a.gamble.amount * 2); a.gamble.left--; }
       out = { card, win, before, gamble: { ...a.gamble } };
       if (!win) { out.gamble.amount = 0; a.gamble = null; }
-      else if (a.gamble.left <= 0) { a.cash = round2(a.cash + a.gamble.amount); out.collected = a.gamble.amount; a.gamble = null; }
+      else if (a.gamble.left <= 0) { creditWin(a, a.gamble.amount, a.gamble.share || 0); out.collected = a.gamble.amount; a.gamble = null; }
       out.ev = { kind: 'gamble', username: ses.u, game: out.gamble.game, stake: before, win: win ? before * 2 : 0 };
       if (sid) a.gambleLast = { sid, rid: out.gamble.rid, out: { card, win, before, gamble: out.gamble, collected: out.collected } };
     } else {
@@ -252,9 +255,9 @@ A.choose = async (req, b) => {
     let next;
     try { next = resolveRound(g.id, p.round, b.choice, { k: p.k, rand }); } catch (e) { throw new Fail(e.message); }
     if (next.done) {
-      a.cash = round2(a.cash + next.total);
+      creditWin(a, next.total, p.share || 0);
       delete a.pending[g.id];
-      a.pendingWin = next.total > 0 && RULES[g.id].features.gamble ? { amount: next.total, game: g.id, rid: p.nonce } : null;   // Gamble x2 after a bonus round too
+      a.pendingWin = next.total > 0 && RULES[g.id].features.gamble ? { amount: next.total, game: g.id, rid: p.nonce, share: p.share || 0 } : null;   // Gamble x2 after a bonus round too
       const rr = (a.rounds || []).find(x => x.nonce === p.nonce); if (rr) Object.assign(rr.res, { round: next, total: next.total });
       ev = [{ kind: 'spin', username: ses.u, game: g.id, stake: 0, win: next.total, meta: { settles: p.nonce, rv: next.v, pf: p.pf, prv: p.prv, steps: next.steps.slice(1).map(x => ({ type: x.type, wins: (x.wins || []).map(w => ({ kind: w.kind, sym: w.sym, mult: w.mult, amount: w.amount })), total: x.total })) } }];
     } else p.round = next;
@@ -290,18 +293,11 @@ A.buy = async (req, b) => {
   return { account: publicAccount(r.data) };
 };
 
-A.credits = async (req, b) => {
-  const ses = await me(req), s = await settings(), amount = round2(b.amount);
-  if (!(amount >= 1 && amount <= s.maxTopup)) throw new Fail(`Choose between €1 and €${s.maxTopup.toLocaleString('en-US')}.`);
-  const r = await update('player', ses.u, a => {
-    if (a.status === 'blocked') throw new Fail('Your account is blocked.', 403);
-    applyPendingLimits(a);
-    for (const p of ['daily', 'weekly', 'monthly']) { const lim = a.limits[p]; if (lim && topupUsed(a, p) + amount > lim) throw new Fail(`This would go over your ${p} limit of €${lim.toFixed(2)}.`); }
-    a.cash = round2(a.cash + amount);
-    a.credits = [...(a.credits || []).filter(c => now() - c.at < 31 * DAY), { at: now(), amount }];
-  });
-  await events([{ kind: 'credit', username: ses.u, amount }]);
-  return { account: publicAccount(r.data) };
+// Free self top-up is gone: Cash comes only from approved deposits (and play). An older app that still
+// calls this gets a refusal and no balance change.
+A.credits = async req => {
+  await me(req);
+  throw new Fail('Adding EUR directly is no longer available. Create a deposit request in your wallet.', 410, { code: 'topup_gone' });
 };
 
 A.limits = async (req, b) => {
@@ -465,6 +461,8 @@ A.dep = async (req, b) => {
   if (b.step === 'create') out = await C.playerCreate(ses.u, b);
   else if (b.step === 'sent') out = await C.playerSent(ses.u, b);
   else if (b.step === 'cancel') out = await C.playerCancel(ses.u, b);
+  else if (b.step === 'payout') out = await C.playerPayout(ses.u, b);
+  else if (b.step === 'withdraw') out = await C.playerWithdraw(ses.u, b);
   else return C.playerGet(ses.u);
   return { ...out, ...(await C.playerGet(ses.u)) };
 };

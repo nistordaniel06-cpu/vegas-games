@@ -1,4 +1,7 @@
-// Deposits by transfer (IBAN or Revolut link), checked by hand in the admin panel.
+// Cashier: deposits by transfer (IBAN or payment link) and withdrawals, both checked by hand in the admin panel.
+// Withdrawals: only withdrawable Cash (from approved deposits and what it won) can be requested; the amount
+// is reserved in the same transaction that checks it (data op wd_create), so it can't be played or requested
+// twice. pending → approved (to pay) → paid (reserve cleared) · pending|approved → rejected (reserve back to Cash).
 // Money is in whole cents. A request saves its amount and the payment details and limits valid when it
 // was created; later changes to the cashier settings do not change open requests. States:
 //   awaiting (created, money not sent yet) → review (player says it was sent) → approved | clarify | rejected
@@ -6,7 +9,7 @@
 // Cash is credited only by the data op dep_decide (approve), in one transaction with the state change,
 // the payment-record reservation, the event and the audit row (see supabase/templates/vgd_call.sql.tpl).
 import crypto from 'node:crypto';
-import { Fail, getDoc, putDoc, update, call, now, DAY, round2, topupUsed, applyPendingLimits, publicAccount } from './_core.js';
+import { Fail, getDoc, putDoc, update, call, now, DAY, round2, topupUsed, applyPendingLimits, publicAccount, eligible } from './_core.js';
 import { PREVIEW, Refused } from './_db.js';
 import { t, moneyCents, pickLang } from '../js/i18n.js';
 
@@ -15,12 +18,13 @@ export const STATES = ['awaiting', 'review', 'clarify', 'approved', 'rejected', 
 
 // Preview only: clearly fake payment details so the whole flow can be tried without real money.
 const TEST_CFG = {
-  enabled: true, test: true, currency: 'EUR', minCents: 1000, maxCents: 100000, presets: [1000, 2000, 5000, 10000],
+  enabled: true, test: true, currency: 'EUR', minCents: 1000, maxCents: 100000, presets: [1000, 2500, 5000, 10000, 20000],
   bank: { on: true, beneficiary: 'VEGAS GAMES TEST SRL', iban: 'RO49AAAA1B31007593840000', bic: 'TESTROBU', bank: 'Test Bank (not real)' },
   revolut: { on: true, link: 'https://revolut.me/vegasgames-test', label: 'Revolut' },
+  wdOn: true, minWithdrawCents: 1000, feeBp: 0,
   hours: 'Test requests are checked by the Vegas Games team.', rev: 1
 };
-const OFF_CFG = { enabled: false, test: false, currency: 'EUR', minCents: 1000, maxCents: 100000, presets: [1000, 2000, 5000, 10000], bank: { on: false, beneficiary: '', iban: '', bic: '', bank: '' }, revolut: { on: false, link: '', label: 'Revolut' }, hours: '', rev: 0 };
+const OFF_CFG = { enabled: false, test: false, currency: 'EUR', minCents: 1000, maxCents: 100000, presets: [1000, 2500, 5000, 10000], bank: { on: false, beneficiary: '', iban: '', bic: '', bank: '' }, revolut: { on: false, link: '', label: 'Revolut' }, wdOn: false, minWithdrawCents: 1000, feeBp: 0, hours: '', rev: 0 };
 
 export async function cashierConfig() {
   const d = await getDoc('cfg', 'cashier');
@@ -52,9 +56,12 @@ export function publicCashier(cfg) {
     methods: methodsOn(cfg), missing: Object.fromEntries(['bank', 'revolut'].filter(m => cfg[m]?.on).map(m => [m, missing(cfg, m)])),
     bank: cfg.bank?.on ? { beneficiary: cfg.bank.beneficiary, iban: fmtIban(cfg.bank.iban), bic: cfg.bank.bic, bank: cfg.bank.bank } : null,
     revolut: cfg.revolut?.on ? { link: cfg.revolut.link, label: cfg.revolut.label || 'Revolut', beneficiary: cfg.bank?.beneficiary || '' } : null,
-    hours: cfg.hours || ''
+    hours: cfg.hours || '', wdOn: !!(cfg.enabled && cfg.wdOn), minWithdrawCents: cfg.minWithdrawCents, feeBp: cfg.feeBp || 0
   };
 }
+// IBAN shown in lists and notifications: country + check digits and the last 4 characters
+export const maskIban = v => { const s = String(v || '').replace(/\s/g, '').toUpperCase(); return s.length > 8 ? `${s.slice(0, 4)} •••• ${s.slice(-4)}` : s ? '••••' : ''; };
+export const feeOf = (cents, bp) => Math.round(cents * (bp || 0) / 10000);
 export const fmtIban = v => String(v || '').replace(/\s/g, '').toUpperCase().replace(/(.{4})/g, '$1 ').trim();
 
 // a request as its owner sees it (no staff names, no payment record)
@@ -77,7 +84,9 @@ export async function playerGet(u) {
   const rows = (await Promise.all(ids.map(id => getDoc('dep', id)))).map(x => x?.data).filter(x => x && x.username === u);
   let open = a.depOpen ? rows.find(r => r.id === a.depOpen) || (await getDoc('dep', a.depOpen))?.data : null;
   if (open && (open.username !== u || !OPEN.includes(open.status))) open = null;
-  return { cashier: publicCashier(cfg), open: playerView(open), recent: rows.map(playerView), account: publicAccount(a) };
+  const wids = (a.wds || []).slice(0, 10);
+  const wds = (await Promise.all(wids.map(id => getDoc('wd', id)))).map(x => x?.data).filter(x => x && x.username === u).map(wdView);
+  return { cashier: publicCashier(cfg), open: playerView(open), recent: rows.map(playerView), withdrawals: wds, account: publicAccount(a) };
 }
 
 export async function playerCreate(u, b) {
@@ -88,6 +97,7 @@ export async function playerCreate(u, b) {
   const miss = missing(cfg, method); if (miss.length) throw fail('no_method', { missing: miss.join(', '), list: miss });
   const cents = Number.isInteger(b.cents) ? b.cents : null;
   if (cents == null || cents <= 0) throw fail('bad_amount');
+  if (cfg.presets?.length && !cfg.presets.includes(cents)) throw fail('not_package', { list: cfg.presets.map(x => moneyCents(x, 'en')).join(', '), cents: cfg.presets });
   if (cents < cfg.minCents) throw fail('below_min', { min: moneyCents(cfg.minCents, 'en'), minCents: cfg.minCents });
   if (cents > cfg.maxCents) throw fail('above_max', { max: moneyCents(cfg.maxCents, 'en'), maxCents: cfg.maxCents });
   const idem = /^[\w-]{8,64}$/.test(b.idem || '') ? b.idem : null;
@@ -149,20 +159,108 @@ export async function playerCancel(u, b) {
   return { dep: playerView(same ? (await getDoc('dep', b.id)).data : r.data) };
 }
 
-// ---------- admin ----------
-export async function adminList({ status, q, offset }) {
-  const eq = STATES.includes(status) ? { status } : undefined;
-  const [page, ...counts] = await Promise.all([
-    call('list', { col: 'dep', q: String(q || '').slice(0, 40), eq, sort: 'updated', limit: 50, offset: +offset || 0 }),
-    ...['review', 'clarify', 'awaiting'].map(s => call('list', { col: 'dep', eq: { status: s }, limit: 1 }))
-  ]);
-  return { total: page.total, rows: page.rows.map(x => x.data), counts: { review: counts[0].total, clarify: counts[1].total, awaiting: counts[2].total } };
+// a withdrawal as its owner sees it (no staff names, no outgoing payment record)
+export function wdView(w) {
+  if (!w) return null;
+  const { paidBy, approvedBy, decidedBy, payRef, idem, ...rest } = w;
+  return { ...rest, kind: 'wd', history: (w.history || []).map(h => ({ at: h.at, from: h.from, to: h.to, who: h.by === w.username ? 'you' : 'team', note: h.to === 'rejected' ? h.note : '' })) };
 }
-export async function adminGet(id) {
-  const d = await getDoc('dep', String(id || '').slice(0, 20)); if (!d) throw fail('not_found', {}, 404);
+// the account that receives withdrawals; a change applies to new requests only (open ones keep theirs)
+export async function playerPayout(u, b) {
+  const holder = String(b.holder || '').trim().replace(/\s+/g, ' ').slice(0, 70), iban = String(b.iban || '').replace(/\s/g, '').toUpperCase();
+  if (holder.length < 3) throw fail('payout_holder');
+  if (!ibanOk(iban)) throw fail('payout_iban');
+  await update('player', u, a => { a.payout = { holder, iban, updated: now() }; });
+  return { ok: true };
+}
+const wdId = (u, idem) => 'VW-' + Array.from(crypto.createHash('sha256').update(u + '|' + (idem || crypto.randomBytes(8).toString('hex'))).digest().subarray(0, 7), x => ALPH[x % 32]).join('');
+export async function playerWithdraw(u, b) {
+  const cfg = await cashierConfig();
+  if (!cfg.enabled || !cfg.wdOn) throw fail('wd_off');
+  const d = await getDoc('player', u); if (!d) throw fail('not_found', {}, 404);
+  const a = d.data;
+  if (a.status === 'blocked') throw fail('blocked', {}, 403);
+  if (!a.payout?.iban) throw fail('payout_missing');
+  const cents = Number.isInteger(b.cents) ? b.cents : null;
+  if (cents == null || cents <= 0) throw fail('bad_amount');
+  if (cents < cfg.minWithdrawCents) throw fail('wd_min', { min: moneyCents(cfg.minWithdrawCents, 'en'), minCents: cfg.minWithdrawCents });
+  const fee = feeOf(cents, cfg.feeBp), net = cents - fee;
+  if (net <= 0) throw fail('bad_amount');
+  const idem = /^[\w-]{8,64}$/.test(b.idem || '') ? b.idem : null, id = wdId(u, idem), at = now();
+  const doc = { id, kind: 'wd', username: u, cents, feeCents: fee, netCents: net, feeBp: cfg.feeBp || 0, currency: 'EUR', status: 'pending', created: at, updated: at,
+    dest: { holder: a.payout.holder, iban: a.payout.iban }, terms: { minWithdrawCents: cfg.minWithdrawCents, feeBp: cfg.feeBp || 0, rev: cfg.rev || 0, test: !!cfg.test }, idem,
+    history: [{ at, by: u, role: 'player', from: null, to: 'pending', note: '' }] };
+  let out;
+  try { out = await call('wd_create', { id, username: u, cents, at, doc }); }
+  catch (e) {
+    if (e instanceof Refused && e.code === 'insufficient') throw fail('insufficient', { elig: moneyCents(Number(e.detail), 'en'), eligCents: Number(e.detail) }, 409);
+    if (e instanceof Refused && e.code === 'blocked') throw fail('blocked', {}, 403);
+    throw e;
+  }
+  if (!out.again) {
+    await update('player', u, x => { x.wds = [id, ...(x.wds || []).filter(y => y !== id)].slice(0, 30); });
+    import('./_support.js').then(S => S.adminNotify('admin', { title: 'Withdrawal to approve', body: `${u} · ${id} · €${(cents / 100).toFixed(2)}`, url: `#/cashier/wd/${id}`, ref: 'wd-' + id })).catch(() => {});
+  }
+  return { wd: wdView(out.wd), again: !!out.again };
+}
+
+// ---------- admin ----------
+// The four cashier lists: deposits to check, withdrawals to approve, approved withdrawals to pay, history.
+// Open lists are oldest first; history is newest first and filters by type, state, period and search.
+export async function adminCounts() {
+  const n = (col, status) => call('list', { col, eq: { status }, limit: 1 }).then(r => r.total);
+  const [dep, depClarify, wdPending, wdApproved, hd, hw] = await Promise.all([n('dep', 'review'), n('dep', 'clarify'), n('wd', 'pending'), n('wd', 'approved'), call('list', { col: 'dep', limit: 1 }), call('list', { col: 'wd', limit: 1 })]);
+  return { deposits: dep, clarify: depClarify, withdrawals: wdPending, toPay: wdApproved, history: hd.total + hw.total };
+}
+export async function adminList({ list = 'deposits', status, type, q, period, offset }, canBank) {
+  const mask = r => canBank ? r : { ...r, dest: r.dest ? { ...r.dest, iban: maskIban(r.dest.iban) } : r.dest };
+  const one = (col, eq, sort) => call('list', { col, q: String(q || '').slice(0, 40), eq, sort, limit: 200, offset: +offset || 0 }).then(r => r.rows.map(x => ({ ...x.data, kind: col })));
+  let rows;
+  if (list === 'deposits') rows = await one('dep', { status: 'review' }, 'oldest');
+  else if (list === 'withdrawals') rows = await one('wd', { status: 'pending' }, 'oldest');
+  else if (list === 'topay') rows = await one('wd', { status: 'approved' }, 'oldest');
+  else {
+    const st = typeof status === 'string' && /^[a-z]{3,12}$/.test(status) ? { status } : undefined;
+    const [d, w] = await Promise.all([type === 'wd' ? [] : one('dep', st), type === 'dep' ? [] : one('wd', st)]);
+    const since = { '7d': 7, '30d': 30, '90d': 90 }[period];
+    rows = [...d, ...w].filter(r => !since || r.updated >= now() - since * DAY).sort((x, y) => y.updated - x.updated);
+  }
+  return { rows: rows.map(mask).map(r => ({ ...r, terms: r.terms ? { ...r.terms, iban: r.terms.iban && !canBank ? maskIban(r.terms.iban) : r.terms.iban } : r.terms })), counts: await adminCounts() };
+}
+export async function adminGet(id, canBank, kind = 'dep') {
+  const col = kind === 'wd' ? 'wd' : 'dep';
+  const d = await getDoc(col, String(id || '').slice(0, 20)); if (!d) throw fail('not_found', {}, 404);
   const p = await getDoc('player', d.data.username);
   const aud = await call('audit', { target: d.data.id, limit: 50 });
-  return { dep: d.data, player: p ? { username: p.data.username, display: p.data.display, cash: p.data.cash, bonus: p.data.bonus, status: p.data.status || 'active', lang: p.data.lang || 'en' } : null, audit: aud };
+  const doc = { ...d.data, kind: col };
+  if (!canBank && doc.dest) doc.dest = { ...doc.dest, iban: maskIban(doc.dest.iban) };
+  if (!canBank && doc.terms?.iban) doc.terms = { ...doc.terms, iban: maskIban(doc.terms.iban) };
+  return { dep: doc, player: p ? { username: p.data.username, display: p.data.display, cash: p.data.cash, bonus: p.data.bonus, eligible: eligible(p.data), reserved: round2(p.data.reserved || 0), status: p.data.status || 'active', lang: p.data.lang || 'en' } : null, audit: aud };
+}
+export async function adminWdDecide(adm, b) {
+  const action = ['approve', 'reject', 'paid'].includes(b.action) ? b.action : null;
+  if (!action) throw new Fail('Choose approve, reject or paid.');
+  const text = String(b.note || '').trim().slice(0, 300);
+  if (action === 'reject' && !text) throw new Fail('Write the reason for the rejection.', 400, { code: 'note_needed' });
+  const payRef = String(b.payRef || '').trim().slice(0, 60);
+  if (action === 'paid' && payRef.length < 4) throw new Fail('Enter the reference of the transfer you made.', 400, { code: 'pay_ref_required' });
+  const cur = await getDoc('wd', String(b.id || '').slice(0, 20)); if (!cur) throw fail('not_found', {}, 404);
+  const w = cur.data, pl = await getDoc('player', w.username), L = pickLang(pl?.data.lang);
+  const nxt = { approve: 'approved', reject: 'rejected', paid: 'paid' }[action];
+  const p = { ref: w.id, amount: moneyCents(w.cents, L), net: moneyCents(w.netCents, L), iban: maskIban(w.dest?.iban), note: text };
+  const pnote = note(t('n.wd_' + nxt, p, L), 'n.wd_' + nxt, { ref: w.id, cents: w.cents, note: text });
+  let out;
+  try { out = await call('wd_decide', { id: w.id, action, admin: adm.username, role: adm.role, note: text, pay_ref: payRef, at: now(), player_note: pnote }); }
+  catch (e) {
+    if (e instanceof Refused) {
+      if (e.code === 'state') { const last = (await getDoc('wd', w.id))?.data?.history?.at(-1); throw new Fail(`Already ${e.detail}${last?.by ? ' by ' + last.by : ''}. Nothing was changed.`, 409, { code: 'state', p: { state: e.detail, by: last?.by } }); }
+      if (e.code === 'pay_ref_used') throw new Fail(`This transfer reference was already used for ${e.detail}.`, 409, { code: 'pay_ref_used', p: { other: e.detail } });
+      throw new Fail('This request can\'t be changed (' + e.code + ').', 409, { code: e.code });
+    }
+    throw e;
+  }
+  import('./_push.js').then(P => P.notifyUser(w.username, { title: t('n.wdTitle_' + nxt, {}, L), body: pnote.text.slice(0, 180), url: '/#/wallet', tag: 'wd-' + w.id })).catch(() => {});
+  return { wd: out.wd };
 }
 export async function adminDecide(adm, b) {
   const action = ['approve', 'clarify', 'reject'].includes(b.action) ? b.action : null;
@@ -202,8 +300,11 @@ export function cleanConfig(v, cur) {
     presets: (Array.isArray(v.presets) ? v.presets : []).slice(0, 6).map(x => cents(x, 'Quick amount')),
     bank: { on: !!v.bank?.on, beneficiary: String(v.bank?.beneficiary || '').trim().slice(0, 70), iban: String(v.bank?.iban || '').replace(/\s/g, '').toUpperCase().slice(0, 34), bic: String(v.bank?.bic || '').trim().toUpperCase().slice(0, 11), bank: String(v.bank?.bank || '').trim().slice(0, 60) },
     revolut: { on: !!v.revolut?.on, link: String(v.revolut?.link || '').trim().slice(0, 120), label: String(v.revolut?.label || 'Revolut').trim().slice(0, 30) },
+    wdOn: !!v.wdOn, minWithdrawCents: cents(v.minWithdrawCents ?? 1000, 'Minimum withdrawal'),
+    feeBp: (() => { const f = Math.round(Number(v.feeBp ?? 0)); if (!(f >= 0 && f <= 2000)) throw new Fail('Withdrawal fee must be between 0% and 20%.'); return f; })(),
     hours: String(v.hours || '').trim().slice(0, 160), rev: (cur.rev || 0) + 1
   };
+  if (!out.presets.length) throw new Fail('Add at least one deposit package.');
   if (out.maxCents < out.minCents) throw new Fail('Maximum must be at least the minimum.');
   if (out.bank.on && out.bank.iban && !ibanOk(out.bank.iban)) throw new Fail('This IBAN is not valid (check digits).');
   if (out.revolut.on && out.revolut.link && !linkOk(out.revolut.link)) throw new Fail('Use a Revolut link like https://revolut.me/yourname.');

@@ -97,7 +97,7 @@ async function logout() {
 
 // ---------------- shell ----------------
 const NAV = [
-  ['dashboard', 'Dashboard', '▦', 'support'], ['support', 'Support inbox', '💬', 'support'], ['alerts', 'Alerts', '⚠', 'support'], ['notifications', 'Notifications', '🔔', 'support'], ['players', 'Players', '👤', 'support'], ['deposits', 'Deposits', '🏦', 'support'], ['activity', 'Activity', '⚡', 'support'], ['reports', 'Reports', '📈', 'support'],
+  ['dashboard', 'Dashboard', '▦', 'support'], ['support', 'Support inbox', '💬', 'support'], ['alerts', 'Alerts', '⚠', 'support'], ['notifications', 'Notifications', '🔔', 'support'], ['players', 'Players', '👤', 'support'], ['cashier', 'Cashier', '🏦', 'support'], ['activity', 'Activity', '⚡', 'support'], ['reports', 'Reports', '📈', 'support'],
   ['games', 'Games', '🎰', 'admin'], ['promos', 'Promotions', '🎁', 'admin'], ['wheel', 'Champion Wheel', '🎡', 'admin'], ['missions', 'Missions', '🏅', 'admin'],
   ['jackpots', 'Jackpots', '♠', 'admin'], ['vip', 'VIP tiers', '👑', 'admin'], ['messages', 'Messages', '✉', 'support'], ['audit', 'Audit log', '🧾', 'admin'],
   ['admins', 'Admins', '🛡', 'owner'], ['settings', 'Settings', '⚙', 'support']
@@ -107,7 +107,7 @@ function shell(title) {
   const page = (location.hash.slice(2).split('/')[0]) || 'dashboard';
   app.innerHTML = `<div class="shell"><nav class="side" aria-label="Admin">
     <a href="${CASINO}" target="_blank" rel="noopener" style="min-height:auto;padding:0;display:block"><img class="logo" src="img/logo-sm.webp" alt="Vegas Games"></a><div class="tag">ADMIN PANEL</div>${PV || LOCAL ? `<div class="pvtag">${t('shell.preview')}</div>` : ''}
-    ${NAV.filter(n => can(n[3])).map(([id, , ic]) => `<a href="#/${id}" ${page === id ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span>${navName(id)}${id === 'support' || id === 'alerts' || id === 'deposits' ? `<span class="navn" data-navn="${id}" hidden></span>` : ''}</a>`).join('')}
+    ${NAV.filter(n => can(n[3])).map(([id, , ic]) => `<a href="#/${id}" ${page === id ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span>${navName(id)}${id === 'support' || id === 'alerts' || id === 'cashier' ? `<span class="navn" data-navn="${id}" hidden></span>` : ''}</a>`).join('')}
     <div class="sp"></div><div class="me">${t('shell.signed')} <b>${esc(me.username)}</b><br><span class="badge b-gold">${me.role.toUpperCase()}</span> <button class="btn btn-sm btn-dark" data-out style="margin-left:6px">${t('shell.logout')}</button></div></nav>
     <div class="main"><header class="topbar"><button class="menu-btn" data-menu aria-label="Menu">☰</button><h1>${esc(title)}</h1><span class="grow"></span><a class="btn btn-sm btn-ghost" href="${CASINO}" target="_blank" rel="noopener">${t('shell.open')}</a></header>
     <div class="content" id="c"><div class="empty">Loading…</div></div></div></div>`;
@@ -122,8 +122,9 @@ async function render() {
   if (!token) { const h = location.hash; if (h && h !== '#/' && h !== '#/dashboard') sessionStorage.setItem('vga-next', h); return loginView(); }
   if (!me) { try { me = (await api('me')).admin; applyLang(); } catch { return loginView(); } }
   if (me.mustChange) return changePwView();
-  const [p0, p1] = location.hash.slice(2).split('/');
-  const pages = { dashboard, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), deposits: () => p1 ? depositPage(decodeURIComponent(p1)) : depositsPage(), activity, reports, games, promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
+  const [p0, p1, p2] = location.hash.slice(2).split('/');
+  if (p0 === 'deposits') return location.replace('#/cashier' + (p1 ? '/dep/' + p1 : ''));   // older links
+  const pages = { dashboard, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), cashier: () => p1 && p2 ? cashierItem(p1 === 'wd' ? 'wd' : 'dep', decodeURIComponent(p2)) : cashierPage(p1), activity, reports, games, promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
   const page = pages[p0] ? p0 : 'dashboard';
   const need = NAV.find(n => n[0] === page)?.[3] || 'support';
   if (!can(need)) { location.hash = '#/dashboard'; return; }
@@ -187,7 +188,7 @@ async function player(id) {
   <div class="card"><div class="ph"><span class="av" style="background:${AV[a.avatar % 8]}">${esc((a.display || a.username).slice(0, 2).toUpperCase())}</span><div class="grow"><h2>${esc(a.display)} <span class="muted" style="font-size:15px">@${esc(a.username)}</span></h2>
     <div class="muted">${esc(a.email)} · joined ${when(a.created)} · last seen ${when(a.lastSeen)} · ${status(a)} ${a.pin ? '<span class="badge b-gold">2-STEP PIN</span>' : ''}</div>${a.blockReason ? `<div class="bad">Block reason: ${esc(a.blockReason)}</div>` : ''}</div>
     <div class="row">${can('admin') ? `<button class="btn btn-gold btn-sm" data-adj>${t('b.adjust')}</button>${a.status === 'blocked' ? '<button class="btn btn-dark btn-sm" data-unblock>Unblock</button>' : '<button class="btn btn-red btn-sm" data-block>Block</button>'}<button class="btn btn-dark btn-sm" data-reset>Reset password</button>` : ''}<button class="btn btn-dark btn-sm" data-msg>Message</button>${can('owner') ? '<button class="btn btn-dark btn-sm bad" data-del>Delete</button>' : ''}</div></div>
-    <div class="bal"><div class="kpi"><small>Cash</small><b class="num">${eur(a.cash)}</b></div><div class="kpi"><small>Bonus</small><b class="num">${eur(a.bonus)}</b></div><div class="kpi"><small>Free spins</small><b class="num">${int(a.freeSpins)}</b><span class="muted">at ${eur(a.fsStake)}</span></div><div class="kpi"><small>VIP points</small><b class="num">${int(a.vip)}</b></div></div></div>
+    <div class="bal"><div class="kpi"><small>Cash</small><b class="num">${eur(a.cash)}</b><span class="muted">${t('cx.eligible')}: ${eur(Math.max(0, Math.min(a.real || 0, a.cash || 0)))}</span>${(a.cash || 0) - Math.max(0, Math.min(a.real || 0, a.cash || 0)) > 0.004 ? `<span class="badge b-red" title="${esc(t('cx.unverified'))}">⚑ ${eur((a.cash || 0) - Math.max(0, Math.min(a.real || 0, a.cash || 0)))}</span>` : ''}</div><div class="kpi"><small>🔒 ${t('cx.reserved')}</small><b class="num">${eur(a.reserved || 0)}</b></div><div class="kpi"><small>Bonus</small><b class="num">${eur(a.bonus)}</b></div><div class="kpi"><small>Free spins</small><b class="num">${int(a.freeSpins)}</b><span class="muted">at ${eur(a.fsStake)}</span></div><div class="kpi"><small>VIP points</small><b class="num">${int(a.vip)}</b></div></div></div>
   <div class="grid2"><div class="card"><h2>Responsible play</h2><table><tbody>
     <tr><td>Top-up limits (day / week / month)</td><td class="r">${['daily', 'weekly', 'monthly'].map(k => a.limits[k] ? eur(a.limits[k]) : 'none').join(' / ')}</td></tr>
     <tr><td>Reality check</td><td class="r">${a.reminder ? a.reminder + ' min' : 'off'}</td></tr>
@@ -435,64 +436,87 @@ async function settings() {
 }
 
 
-// ---------------- deposits by transfer ----------------
-const DSTATES = ['review', 'clarify', 'awaiting', 'approved', 'rejected', 'cancelled'];
-const dState = st => `<span class="dstate ds-${st}">${t('s.' + st)}</span>`;
-const depTable = (rows, showUser = true) => rows.length ? `<div class="tblwrap"><table><thead><tr><th>${t('dep.col.when')}</th><th>${t('dep.col.ref')}</th>${showUser ? `<th>${t('dep.col.player')}</th>` : ''}<th>${t('dep.col.method')}</th><th>${t('dep.col.status')}</th><th class="r">${t('dep.col.amount')}</th></tr></thead><tbody>
-  ${rows.map(d => `<tr class="link" data-go="#/deposits/${encodeURIComponent(d.id)}"><td>${when(d.updated)}</td><td><a href="#/deposits/${encodeURIComponent(d.id)}"><b class="num">${esc(d.id)}</b></a></td>${showUser ? `<td>${esc(d.username)}</td>` : ''}<td>${t('m.' + d.method)}${d.terms?.test ? ' <span class="badge b-red">TEST</span>' : ''}</td><td>${dState(d.status)}</td><td class="r num"><b>${eur(d.cents / 100)}</b></td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${t('dep.none')}</div>`;
-let dq = { status: 'review', q: '' };
-async function depositsPage() {
-  const c = shell(navName('deposits'));
-  c.innerHTML = `<div class="notice" style="margin-bottom:12px">${t('dep.intro')}</div>
-    <div class="card"><div class="row wrap" style="gap:8px;margin-bottom:10px"><div class="tabs" role="tablist" data-dtabs>${[...DSTATES, 'all'].map(k => `<button role="tab" data-ds="${k}" aria-selected="${dq.status === k}">${k === 'all' ? t('dep.filter.all') : t('s.' + k)} <span class="navn" data-dn="${k}" hidden></span></button>`).join('')}</div>
-    <input class="inp grow" type="search" data-dq placeholder="${esc(t('dep.search'))}" value="${esc(dq.q)}" aria-label="${esc(t('dep.search'))}"></div><div data-dlist><div class="empty">…</div></div></div>
+// ---------------- cashier: deposits to check · withdrawals to approve · approved to pay · history ----------------
+const DSTATES = ['review', 'clarify', 'awaiting', 'approved', 'rejected', 'cancelled', 'pending', 'paid'];
+const sKey = d => d.kind === 'wd' && d.status === 'approved' ? 's.approvedWd' : 's.' + d.status;
+const dState = d => `<span class="dstate ds-${d.kind === 'wd' && d.status === 'approved' ? 'review' : d.status}">${t(sKey(d))}</span>`;
+const itemLink = d => `#/cashier/${d.kind === 'wd' ? 'wd' : 'dep'}/${encodeURIComponent(d.id)}`;
+const depTable = (rows, showUser = true) => rows.length ? `<div class="tblwrap"><table><thead><tr><th></th><th>${t('dep.col.ref')}</th>${showUser ? `<th>${t('dep.col.player')}</th>` : ''}<th>${t('dep.col.method')} / ${t('cx.dest')}</th><th>${t('dep.col.status')}</th><th>${t('dep.col.created')}</th><th class="r">${t('dep.col.amount')}</th></tr></thead><tbody>
+  ${rows.map(d => `<tr class="link" data-go="${itemLink(d)}"><td><span class="cxic ${d.kind}" title="${t(d.kind === 'wd' ? 'cx.wd' : 'cx.dep')}">${d.kind === 'wd' ? '↑' : '↓'}</span></td><td><a href="${itemLink(d)}"><b class="num">${esc(d.id)}</b></a></td>${showUser ? `<td><a href="#/players/${encodeURIComponent(d.username)}">${esc(d.username)}</a></td>` : ''}<td>${d.kind === 'wd' ? `<span class="num">${esc(d.dest?.iban || '')}</span>` : t('m.' + d.method)}${d.terms?.test ? ' <span class="badge b-red">TEST</span>' : ''}</td><td>${dState(d)}</td><td>${when(d.created)}</td><td class="r num"><b>${eur(d.cents / 100)}</b>${d.kind === 'wd' && d.feeCents ? `<div class="muted">${t('cx.net')}: ${eur(d.netCents / 100)}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${t('cx.nothing')}</div>`;
+const CXL = [['deposits', 'cx.deposits', '↓'], ['withdrawals', 'cx.withdrawals', '↑'], ['topay', 'cx.topay', '€'], ['history', 'cx.history', '🕘']];
+let cq = { q: '', type: '', status: '', period: '' };
+async function cashierPage(list) {
+  list = CXL.some(x => x[0] === list) ? list : 'deposits';
+  const c = shell(navName('cashier'));
+  c.innerHTML = `<p class="muted" style="margin:0 0 12px">${t('cx.intro')}</p>
+    <div class="cxtiles" role="tablist">${CXL.map(([k, l, ic]) => `<a role="tab" href="#/cashier/${k}" aria-selected="${k === list}" class="cxtile"><span class="ic" aria-hidden="true">${ic}</span><span>${t(l)}</span><b class="num" data-cxn="${k}">…</b></a>`).join('')}</div>
+    <div class="card">${list === 'history' ? `<div class="cxf"><input class="inp" type="search" data-cq placeholder="${esc(t('dep.search'))}" value="${esc(cq.q)}" aria-label="${esc(t('dep.search'))}">
+      <select class="inp" data-cf="type" aria-label="${t('cx.type')}"><option value="">${t('cx.type')}</option><option value="dep">${t('cx.dep')}</option><option value="wd">${t('cx.wd')}</option></select>
+      <select class="inp" data-cf="status" aria-label="${t('cx.state')}"><option value="">${t('cx.state')}</option>${DSTATES.map(x => `<option value="${x}">${t('s.' + x)}</option>`).join('')}</select>
+      <select class="inp" data-cf="period" aria-label="${t('cx.period')}"><option value="">${t('cx.period')}</option>${['7d', '30d', '90d'].map(x => `<option value="${x}">${t('cx.' + x)}</option>`).join('')}</select></div>` : ''}
+      <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">${t(CXL.find(x => x[0] === list)[1])} <span class="muted" data-cxtotal></span></h2><span class="muted">${list === 'history' ? t('cx.newest') : t('cx.oldest')}</span></div>
+      <div data-dlist><div class="empty">…</div></div></div>
     ${can('admin') ? `<div class="card" data-cfg><h2>${t('dep.settings')}</h2><div class="empty">…</div></div>` : ''}`;
+  $$('[data-cf]').forEach(sel => { sel.value = cq[sel.dataset.cf]; sel.onchange = () => { cq[sel.dataset.cf] = sel.value; load().catch(e => toast(e.message, 'red')); }; });
   const load = async () => {
-    const j = await api('deposits', { status: dq.status === 'all' ? null : dq.status, q: dq.q });
-    $('[data-dlist]').innerHTML = depTable(j.rows);
-    for (const k of ['review', 'clarify', 'awaiting']) { const e = $(`[data-dn="${k}"]`); if (e) { e.hidden = !j.counts[k]; e.textContent = j.counts[k]; } }
+    const j = await api('deposits', { list, ...(list === 'history' ? cq : {}) });
+    $('[data-dlist]').innerHTML = depTable(j.rows); $('[data-cxtotal]').textContent = `(${j.rows.length})`;
+    const n = { deposits: j.counts.deposits, withdrawals: j.counts.withdrawals, topay: j.counts.toPay, history: j.counts.history };
+    for (const k in n) { const e = $(`[data-cxn="${k}"]`); if (e) e.textContent = n[k]; }
   };
-  $$('[data-ds]').forEach(b => b.onclick = () => { dq.status = b.dataset.ds; $$('[data-ds]').forEach(x => x.setAttribute('aria-selected', String(x === b))); load().catch(e => toast(e.message, 'red')); });
-  let qt = 0; $('[data-dq]').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { dq.q = e.target.value.trim(); load().catch(x => toast(x.message, 'red')); }, 300); };
+  let qt = 0; $('[data-cq]')?.addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { cq.q = e.target.value.trim(); load().catch(x => toast(x.message, 'red')); }, 300); });
   await load();
   liveT = setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 20000);
   if (can('admin')) cashierCard($('[data-cfg]'));
 }
 
-async function depositPage(id) {
-  const c = shell(navName('deposits'));
+async function cashierItem(kind, id) {
+  const c = shell(navName('cashier'));
   const paint = async () => {
-    const j = await api('deposit', { id }), d = j.dep, p = j.player, tm = d.terms || {};
-    const canDecide = can('admin'), open = ['awaiting', 'review', 'clarify'].includes(d.status);
+    const j = await api('deposit', { id, kind }), d = j.dep, p = j.player, tm = d.terms || {};
+    const canDecide = can('admin'), wd = d.kind === 'wd';
+    const open = wd ? ['pending', 'approved'].includes(d.status) : ['awaiting', 'review', 'clarify'].includes(d.status);
     const row = (k, v) => v ? `<tr><td class="muted">${k}</td><td>${v}</td></tr>` : '';
-    c.innerHTML = `<a class="btn btn-sm btn-dark" href="#/deposits">${t('b.back')}</a>
-    <div class="grid2" style="margin-top:10px"><div class="card"><div class="row" style="justify-content:space-between"><h2 class="num" style="margin:0">${esc(d.id)}</h2>${dState(d.status)}</div>
+    const btn = (act, cls, img, label) => `<button class="btn ${cls} btn-ic" data-act="${act}"><img src="img/btn/${img}.webp" alt="">${label}</button>`;
+    const actions = !canDecide ? `<p class="muted">${t('dep.readonly')}</p>` : !open ? '' : wd
+      ? (d.status === 'pending' ? btn('approve', 'btn-ok', 'approve', t('cx.approveWd')) + btn('reject', 'btn-red', 'reject', t('dep.reject')) : btn('paid', 'btn-ok', 'approve', t('cx.paid')) + btn('reject', 'btn-red', 'reject', t('dep.reject')))
+      : (d.status === 'review' ? btn('approve', 'btn-ok', 'approve', t('dep.approve')) + btn('clarify', 'btn-warn', 'clarify', t('dep.clarify')) : `<p class="muted">${t('dep.waitPlayer')}</p>`) + btn('reject', 'btn-red', 'reject', t('dep.reject'));
+    c.innerHTML = `<a class="btn btn-sm btn-dark" href="#/cashier/${wd ? (d.status === 'approved' ? 'topay' : 'withdrawals') : 'deposits'}">← ${navName('cashier')}</a>
+    <div class="grid2" style="margin-top:10px"><div class="card"><div class="row" style="justify-content:space-between"><h2 class="num" style="margin:0"><span class="cxic ${d.kind}">${wd ? '↑' : '↓'}</span> ${esc(d.id)}</h2>${dState(d)}</div>
       <div class="depamt num">${eur(d.cents / 100)}</div>
       <table><tbody>${row(t('dep.col.player'), `<a href="#/players/${encodeURIComponent(d.username)}">${esc(d.username)}</a>${p?.status === 'blocked' ? ' <span class="badge b-red">BLOCKED</span>' : ''}`)}
-        ${row(t('dep.col.currency'), 'EUR')}${row(t('dep.col.method'), t('m.' + d.method) + (tm.test ? ' <span class="badge b-red">TEST</span>' : ''))}
-        ${row(t('dep.col.created'), when(d.created))}${row(t('dep.col.sent'), d.sentAt ? when(d.sentAt) : '')}${row(t('dep.col.decided'), d.decidedAt ? `${when(d.decidedAt)} · ${esc(d.decidedBy || '')}` : '')}
+        ${row(t('dep.col.currency'), 'EUR')}${wd ? row(t('cx.fee'), eur((d.feeCents || 0) / 100)) + row(t('cx.net'), `<b>${eur(d.netCents / 100)}</b>`) + row(t('cx.dest'), `${esc(d.dest?.holder || '')}<br><b class="num">${esc(d.dest?.iban || '')}</b>`) : row(t('dep.col.method'), t('m.' + d.method))}
+        ${tm.test ? row('', '<span class="badge b-red">TEST</span>') : ''}
+        ${row(t('dep.col.created'), when(d.created))}${row(t('dep.col.sent'), d.sentAt ? when(d.sentAt) : '')}${row(t('dep.col.decided'), d.decidedAt ? `${when(d.decidedAt)} · ${esc(d.decidedBy || '')}` : d.paidAt ? `${when(d.paidAt)} · ${esc(d.paidBy || '')}` : d.approvedAt ? `${when(d.approvedAt)} · ${esc(d.approvedBy || '')}` : '')}
         ${row(t('dep.col.payref'), d.payRef ? `<b class="num">${esc(d.payRef)}</b>` : '')}${row(t('dep.playerNote'), d.playerNote ? esc(d.playerNote) : '')}
-        ${row(t('dep.balance'), p ? `Cash <b class="num">${eur(p.cash)}</b> · Bonus <b class="num">${eur(p.bonus)}</b>` : '—')}</tbody></table>
-      <details style="margin-top:8px"><summary class="muted">${t('dep.terms')}</summary><table><tbody>${['beneficiary', 'iban', 'bic', 'bank', 'link', 'label'].map(k => tm[k] ? row(k.toUpperCase(), esc(tm[k])) : '').join('')}${row('Min / Max', `${eur((tm.minCents || 0) / 100)} / ${eur((tm.maxCents || 0) / 100)}`)}${row('Settings version', String(tm.rev ?? '—'))}</tbody></table></details>
-      <div class="decide" data-decide>${canDecide ? (open ? `
-        ${d.status === 'review' ? `<button class="btn btn-ok btn-ic" data-act="approve"><img src="img/btn/approve.webp" alt="">${t('dep.approve')}</button><button class="btn btn-warn btn-ic" data-act="clarify"><img src="img/btn/clarify.webp" alt="">${t('dep.clarify')}</button>` : `<p class="muted">${t('dep.waitPlayer')}</p>`}
-        <button class="btn btn-red btn-ic" data-act="reject"><img src="img/btn/reject.webp" alt="">${t('dep.reject')}</button>` : '') : `<p class="muted">${t('dep.readonly')}</p>`}</div></div>
-      <div class="card"><h2 class="h-ic"><img src="img/btn/history.webp" alt="">${t('b.history')}</h2><ol class="dtl">${(d.history || []).map(h => `<li><div><b>${h.from ? t('s.' + h.from) + ' → ' : ''}${t('s.' + h.to)}</b> <span class="muted">${when(h.at)} · ${esc(h.by)}${h.role ? ' (' + esc(h.role) + ')' : ''}</span></div>${h.note ? `<q>${esc(h.note)}</q>` : ''}${h.payRef ? `<div class="muted">${t('dep.col.payref')}: <b class="num">${esc(h.payRef)}</b></div>` : ''}</li>`).join('')}</ol>
+        ${row(t('dep.balance'), p ? `Cash <b class="num">${eur(p.cash)}</b> · ${t('cx.eligible')} <b class="num">${eur(p.eligible)}</b> · 🔒 <b class="num">${eur(p.reserved)}</b> · Bonus <b class="num">${eur(p.bonus)}</b>` : '—')}</tbody></table>
+      <details style="margin-top:8px"><summary class="muted">${t('dep.terms')}</summary><table><tbody>${['beneficiary', 'iban', 'bic', 'bank', 'link', 'label'].map(k => tm[k] ? row(k.toUpperCase(), esc(tm[k])) : '').join('')}${tm.minCents ? row('Min / Max', `${eur(tm.minCents / 100)} / ${eur(tm.maxCents / 100)}`) : ''}${tm.minWithdrawCents ? row(t('cx.minWd'), eur(tm.minWithdrawCents / 100)) : ''}${tm.feeBp != null ? row(t('cx.feePct'), (tm.feeBp / 100) + '%') : ''}${row('Settings version', String(tm.rev ?? '—'))}</tbody></table></details>
+      <div class="decide">${actions}</div></div>
+      <div class="card"><h2 class="h-ic"><img src="img/btn/history.webp" alt="">${t('b.history')}</h2><ol class="dtl">${(d.history || []).map(h => `<li><div><b>${h.from ? t(sKey({ kind: d.kind, status: h.from })) + ' → ' : ''}${t(sKey({ kind: d.kind, status: h.to }))}</b> <span class="muted">${when(h.at)} · ${esc(h.by)}${h.role ? ' (' + esc(h.role) + ')' : ''}</span></div>${h.note ? `<q>${esc(h.note)}</q>` : ''}${h.payRef ? `<div class="muted">${t('dep.col.payref')}: <b class="num">${esc(h.payRef)}</b></div>` : ''}</li>`).join('')}</ol>
         <h2 style="margin-top:14px">${t('dep.audit')}</h2>${auditTable(j.audit)}</div></div>`;
-    $$('[data-act]', c).forEach(b => b.onclick = () => decide(b.dataset.act, d, b));
+    $$('[data-act]', c).forEach(b => b.onclick = () => decide(b.dataset.act, d));
   };
-  const decide = (act, d, btn) => {
-    const amount = eur(d.cents / 100);
-    const body = act === 'approve' ? `<p>${esc(t('dep.approveText', { amount, player: d.username, ref: d.id }))}</p><label class="lbl" for="pref">${t('dep.payRef')}</label><input class="inp" id="pref" data-v maxlength="60" autocomplete="off">`
-      : act === 'clarify' ? `<p class="muted">${t('dep.clarifyText')}</p><label class="lbl" for="pq">${t('dep.question')}</label><textarea class="inp" id="pq" data-v rows="3" maxlength="300"></textarea>`
-      : `<p class="muted">${t('dep.rejectText')}</p><label class="lbl" for="pr">${t('dep.reason')}</label><textarea class="inp" id="pr" data-v rows="3" maxlength="300"></textarea>`;
-    const title = { approve: t('dep.approveTitle'), clarify: t('dep.clarify'), reject: t('dep.reject') }[act];
-    modal(title, `${body}<div class="err" role="alert" data-err></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-dark" data-x>${t('b.cancel')}</button><button class="btn ${act === 'approve' ? 'btn-ok' : act === 'clarify' ? 'btn-warn' : 'btn-red'} btn-ic" data-ok><img src="img/btn/${act}.webp" alt="">${t('b.confirm')}</button></div>`, (b, close) => {
-      setTimeout(() => $('[data-v]', b)?.focus(), 50);
+  const decide = (act, d) => {
+    const wd = d.kind === 'wd', amount = eur(d.cents / 100);
+    const field = (id, label, area) => `<label class="lbl" for="${id}">${label}</label>${area ? `<textarea class="inp" id="${id}" data-v rows="3" maxlength="300"></textarea>` : `<input class="inp" id="${id}" data-v maxlength="60" autocomplete="off">`}`;
+    const body = wd
+      ? act === 'approve' ? `<p>${esc(t('cx.approveWdText'))}</p><p><b>${eur(d.netCents / 100)}</b> → ${esc(d.dest?.holder || '')} · <span class="num">${esc(d.dest?.iban || '')}</span></p>`
+        : act === 'paid' ? `<p>${esc(t('cx.paidText'))}</p><p><b>${eur(d.netCents / 100)}</b> → <span class="num">${esc(d.dest?.iban || '')}</span></p>${field('pref', t('cx.transferRef'))}`
+        : `<p class="muted">${t('cx.rejectWdText')}</p>${field('pr', t('dep.reason'), true)}`
+      : act === 'approve' ? `<p>${esc(t('dep.approveText', { amount, player: d.username, ref: d.id }))}</p>${field('pref', t('dep.payRef'))}`
+        : act === 'clarify' ? `<p class="muted">${t('dep.clarifyText')}</p>${field('pq', t('dep.question'), true)}`
+        : `<p class="muted">${t('dep.rejectText')}</p>${field('pr', t('dep.reason'), true)}`;
+    const title = wd ? { approve: t('cx.approveWd'), paid: t('cx.paid'), reject: t('dep.reject') }[act] : { approve: t('dep.approveTitle'), clarify: t('dep.clarify'), reject: t('dep.reject') }[act];
+    const img = act === 'paid' ? 'approve' : act;
+    modal(title, `${body}<div class="err" role="alert" data-err></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-dark" data-x>${t('b.cancel')}</button><button class="btn ${act === 'reject' ? 'btn-red' : act === 'clarify' ? 'btn-warn' : 'btn-ok'} btn-ic" data-ok><img src="img/btn/${img}.webp" alt="">${t('b.confirm')}</button></div>`, (b, close) => {
+      setTimeout(() => ($('[data-v]', b) || $('[data-ok]', b))?.focus(), 50);
       $('[data-ok]', b).onclick = async e => {
-        const v = $('[data-v]', b).value.trim(), go = e.currentTarget; go.disabled = true; go.setAttribute('aria-busy', 'true'); $('[data-err]', b).textContent = '';
-        try { await api('depDecide', { id: d.id, action: act, ...(act === 'approve' ? { payRef: v } : { note: v }) }); close(); toast(t('dep.done.' + { approve: 'approved', clarify: 'clarify', reject: 'rejected' }[act])); paintNav(); await paint(); }
-        catch (x) { $('[data-err]', b).textContent = x.message; if (x.status === 409) paint().catch(() => {}); }
+        const v = $('[data-v]', b)?.value.trim() || '', go = e.currentTarget; go.disabled = true; go.setAttribute('aria-busy', 'true'); $('[data-err]', b).textContent = '';
+        try {
+          if (wd) await api('wdDecide', { id: d.id, action: act, ...(act === 'paid' ? { payRef: v } : { note: v }) });
+          else await api('depDecide', { id: d.id, action: act, ...(act === 'approve' ? { payRef: v } : { note: v }) });
+          close(); toast(wd ? t('cx.done.' + { approve: 'approved', paid: 'paid', reject: 'rejected' }[act]) : t('dep.done.' + { approve: 'approved', clarify: 'clarify', reject: 'rejected' }[act])); paintNav(); await paint();
+        } catch (x) { $('[data-err]', b).textContent = x.message; if (x.status === 409) paint().catch(() => {}); }
         finally { go.disabled = false; go.removeAttribute('aria-busy'); }
       };
     });
@@ -504,21 +528,23 @@ async function depositPage(id) {
 async function cashierCard(box) {
   const j = await api('cashier'), cf = j.config, own = can('owner'), dis = own ? '' : 'disabled';
   const sw = (k, v, label) => `<label class="row"><button type="button" class="switch" role="switch" data-sw="${k}" aria-checked="${!!v}" ${dis} aria-label="${esc(label)}"></button>${esc(label)}</label>`;
+  const inp = (k, label, v, extra = '') => `<div><label class="lbl" for="cf-${k}">${label}</label><input class="inp" id="cf-${k}" data-c="${k}" value="${esc(v)}" ${dis} ${extra}></div>`;
   box.innerHTML = `<h2>${t('dep.settings')}</h2><p class="muted">${t('dep.settingsIntro')}</p>
     ${Object.entries(j.missing).filter(([m, l]) => cf[m]?.on && l.length).map(([m, l]) => `<div class="notice red" style="margin-bottom:8px">${t('dep.missing', { method: t('m.' + m), list: l.join(', ') })}</div>`).join('')}
-    <div class="row wrap" style="gap:16px">${sw('enabled', cf.enabled, t('dep.enabled'))}${sw('test', cf.test, t('dep.testMode'))}</div>
-    <div class="form" style="margin-top:10px"><div><label class="lbl">Min (€)</label><input class="inp" data-c="min" inputmode="decimal" value="${cf.minCents / 100}" ${dis}></div><div><label class="lbl">Max (€)</label><input class="inp" data-c="max" inputmode="decimal" value="${cf.maxCents / 100}" ${dis}></div>
-      <div><label class="lbl">Quick amounts (€)</label><input class="inp" data-c="presets" value="${cf.presets.map(x => x / 100).join(', ')}" ${dis}></div><div><label class="lbl">Note to players</label><input class="inp" data-c="hours" maxlength="160" value="${esc(cf.hours)}" ${dis}></div></div>
+    <div class="row wrap" style="gap:16px">${sw('enabled', cf.enabled, t('dep.enabled'))}${sw('wdOn', cf.wdOn, t('cx.wdOn'))}${sw('test', cf.test, t('dep.testMode'))}</div>
     <h3 style="margin:14px 0 6px">${t('m.bank')}</h3>${sw('bank.on', cf.bank.on, t('m.bank'))}
-    <div class="form"><div><label class="lbl">Beneficiary</label><input class="inp" data-c="bank.beneficiary" value="${esc(cf.bank.beneficiary)}" maxlength="70" ${dis}></div><div><label class="lbl">IBAN</label><input class="inp" data-c="bank.iban" value="${esc(cf.bank.iban)}" maxlength="42" ${dis}></div>
-      <div><label class="lbl">BIC / SWIFT</label><input class="inp" data-c="bank.bic" value="${esc(cf.bank.bic)}" maxlength="11" ${dis}></div><div><label class="lbl">Bank</label><input class="inp" data-c="bank.bank" value="${esc(cf.bank.bank)}" maxlength="60" ${dis}></div></div>
-    <h3 style="margin:14px 0 6px">Revolut</h3>${sw('revolut.on', cf.revolut.on, 'Revolut')}
-    <div class="form"><div><label class="lbl">Link (https://revolut.me/…)</label><input class="inp" data-c="revolut.link" value="${esc(cf.revolut.link)}" maxlength="120" ${dis}></div><div><label class="lbl">Label</label><input class="inp" data-c="revolut.label" value="${esc(cf.revolut.label)}" maxlength="30" ${dis}></div></div>
+    <div class="form">${inp('bank.beneficiary', t('cx.beneficiary'), cf.bank.beneficiary, 'maxlength="70"')}${inp('bank.iban', 'IBAN', cf.bank.iban, 'maxlength="42"')}${inp('bank.bic', 'BIC / SWIFT', cf.bank.bic, 'maxlength="11"')}${inp('bank.bank', t('cx.bank'), cf.bank.bank, 'maxlength="60"')}</div>
+    <h3 style="margin:14px 0 6px">${t('cx.link')}</h3>${sw('revolut.on', cf.revolut.on, t('cx.link'))}
+    <div class="form">${inp('revolut.link', 'https://revolut.me/…', cf.revolut.link, 'maxlength="120"')}${inp('revolut.label', t('cx.linkLabel'), cf.revolut.label, 'maxlength="30"')}</div>
+    <h3 style="margin:14px 0 6px">€</h3>
+    <div class="form">${inp('presets', t('cx.packages'), cf.presets.map(x => x / 100).join(', '))}${inp('min', 'Min (€)', cf.minCents / 100, 'inputmode="decimal"')}${inp('max', 'Max (€)', cf.maxCents / 100, 'inputmode="decimal"')}
+      ${inp('minWd', t('cx.minWd'), (cf.minWithdrawCents ?? 1000) / 100, 'inputmode="decimal"')}${inp('fee', t('cx.feePct'), (cf.feeBp || 0) / 100, 'inputmode="decimal"')}${inp('hours', 'Note to players', cf.hours, 'maxlength="160"')}</div>
     ${own ? `<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-gold" data-csave>${t('b.save')}</button></div>` : ''}`;
   $$('[data-sw]', box).forEach(b => b.onclick = () => b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')));
   $('[data-csave]', box)?.addEventListener('click', e => busy(e.target, async () => {
-    const v = k => $(`[data-c="${k}"]`, box).value, on = k => $(`[data-sw="${k}"]`, box).getAttribute('aria-checked') === 'true', cents = x => Math.round(Number(String(x).replace(',', '.')) * 100);
-    await api('cashierSave', { config: { enabled: on('enabled'), test: on('test'), minCents: cents(v('min')), maxCents: cents(v('max')), presets: v('presets').split(/[;\s]+|,\s+/).filter(Boolean).map(cents), hours: v('hours'),
+    const v = k => $(`[data-c="${k}"]`, box).value, on = k => $(`[data-sw="${k}"]`, box).getAttribute('aria-checked') === 'true', num = x => Number(String(x).replace(',', '.')), cents = x => Math.round(num(x) * 100);
+    await api('cashierSave', { config: { enabled: on('enabled'), wdOn: on('wdOn'), test: on('test'), minCents: cents(v('min')), maxCents: cents(v('max')), presets: v('presets').split(/[;\s]+|,\s*/).filter(Boolean).map(cents), hours: v('hours'),
+      minWithdrawCents: cents(v('minWd')), feeBp: Math.round(num(v('fee')) * 100),
       bank: { on: on('bank.on'), beneficiary: v('bank.beneficiary'), iban: v('bank.iban'), bic: v('bank.bic'), bank: v('bank.bank') }, revolut: { on: on('revolut.on'), link: v('revolut.link'), label: v('revolut.label') } } });
     toast(t('dep.saved')); cashierCard(box);
   }));
@@ -532,7 +558,7 @@ async function paintNav() {
   try {
     const [ib, al, dc] = await Promise.all([api('inbox', { filter: 'all' }), api('alerts'), api('depCount').catch(() => ({ review: 0 }))]);
     const set = (id, n) => { const e = $(`[data-navn="${id}"]`); if (e) { e.hidden = !n; e.textContent = n; } };
-    const na = al.rows.filter(a => a.status === 'new').length; set('support', ib.counts.unread); set('alerts', na); set('deposits', dc.review); $('[data-menu]')?.classList.toggle('dot', !!(ib.counts.unread + na + dc.review));
+    const na = al.rows.filter(a => a.status === 'new').length; set('support', ib.counts.unread); set('alerts', na); set('cashier', dc.review); $('[data-menu]')?.classList.toggle('dot', !!(ib.counts.unread + na + dc.review));
   } catch {}
   navT = setTimeout(paintNav, 20000);
 }

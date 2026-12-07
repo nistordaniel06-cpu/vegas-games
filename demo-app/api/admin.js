@@ -75,11 +75,13 @@ A.players = async (req, b) => {
   return { total: r.total, rows: r.rows.map(x => { const a = x.data; return { id: x.id, username: a.username, email: a.email, display: a.display, cash: a.cash, bonus: a.bonus, total: total(a), freeSpins: a.freeSpins, vip: a.vip, status: a.status || 'active', created: a.created, lastSeen: a.lastSeen, excludedUntil: a.excludedUntil, breakUntil: a.breakUntil }; }) };
 };
 A.player = async (req, b) => {
-  await who(req);
+  const adm = await who(req);
   const d = await getDoc('player', pid(b.id));
   if (!d) throw new Fail('Player not found.', 404);
   const [ev, aud] = await Promise.all([call('events', { username: pid(b.id), limit: 150 }), call('audit', { target: pid(b.id), limit: 50 })]);
-  return { account: { ...publicAccount(d.data), adminNotes: d.data.adminNotes || [] }, events: ev, audit: aud };
+  const acc = { ...publicAccount(d.data), adminNotes: d.data.adminNotes || [] };
+  if (acc.payout && !canBank(adm)) acc.payout = { ...acc.payout, iban: (await import('./_cashier.js')).maskIban(acc.payout.iban) };   // bank details only for payment roles
+  return { account: acc, events: ev, audit: aud };
 };
 // Send a notification to every subscribed device (promotions, bonuses, news). Admin or owner.
 A.broadcast = async (req, b) => {
@@ -107,6 +109,7 @@ A.adjust = async (req, b) => {
     const next = field === 'freeSpins' ? a.freeSpins + delta : round2(a[field] + delta);
     if (next < 0) throw new Fail('The balance can\'t go below zero.');
     a[field] = next;
+    if (field === 'cash' && (a.real || 0) > a.cash) a.real = a.cash;   // an adjustment adds play money only; a removal can't leave more withdrawable than Cash
     if (b.notify) note(a, `${delta >= 0 ? 'Added' : 'Removed'} by Vegas Games: ${field === 'freeSpins' ? Math.abs(delta) + ' free spins' : '€' + Math.abs(delta).toFixed(2) + (field === 'bonus' ? ' bonus' : '')}. ${reason}`);
   });
   if (r.missing) throw new Fail('Player not found.', 404);
@@ -259,10 +262,17 @@ A.audit = async (req, b) => { const adm = await who(req); need(adm, 'admin'); re
 // ---------- deposits by transfer ----------
 // support: read only · admin and owner: decide · owner: payment details and limits
 const CASH = () => import('./_cashier.js');
-A.deposits = async (req, b) => { await who(req); const C = await CASH(); return C.adminList({ status: b.status, q: b.q, offset: b.offset }); };
-A.depCount = async req => { await who(req); const r = await call('list', { col: 'dep', eq: { status: 'review' }, limit: 1 }); return { review: r.total }; };
-A.deposit = async (req, b) => { await who(req); const C = await CASH(); return C.adminGet(b.id); };
-A.playerDeposits = async (req, b) => { await who(req); const r = await call('list', { col: 'dep', eq: { username: pid(b.id) }, sort: 'updated', limit: 50 }); return { rows: r.rows.map(x => x.data) }; };
+const canBank = adm => RANK[adm.role] >= RANK.admin;   // full IBANs only for the roles that process payments
+A.deposits = async (req, b) => { const adm = await who(req); const C = await CASH(); return C.adminList({ list: b.list, status: b.status, type: b.type, q: b.q, period: b.period, offset: b.offset }, canBank(adm)); };
+A.depCount = async req => { await who(req); const C = await CASH(); const c = await C.adminCounts(); return { ...c, review: c.deposits + c.withdrawals + c.toPay }; };
+A.deposit = async (req, b) => { const adm = await who(req); const C = await CASH(); return C.adminGet(b.id, canBank(adm), b.kind); };
+A.playerDeposits = async (req, b) => {
+  const adm = await who(req), C = await CASH();
+  const [d, w] = await Promise.all([call('list', { col: 'dep', eq: { username: pid(b.id) }, sort: 'updated', limit: 50 }), call('list', { col: 'wd', eq: { username: pid(b.id) }, sort: 'updated', limit: 50 })]);
+  const rows = [...d.rows.map(x => ({ ...x.data, kind: 'dep' })), ...w.rows.map(x => ({ ...x.data, kind: 'wd', dest: canBank(adm) ? x.data.dest : { ...x.data.dest, iban: C.maskIban(x.data.dest?.iban) } }))].sort((x, y) => y.updated - x.updated);
+  return { rows };
+};
+A.wdDecide = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const C = await CASH(); return C.adminWdDecide(adm, b); };
 A.depDecide = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const C = await CASH(); return C.adminDecide(adm, b); };
 A.cashier = async req => { const adm = await who(req); need(adm, 'admin'); const C = await CASH(); const cfg = await C.cashierConfig(); return { config: cfg, methods: C.methodsOn(cfg), missing: { bank: C.missing(cfg, 'bank'), revolut: C.missing(cfg, 'revolut') }, preview: PREVIEW }; };
 A.cashierSave = async (req, b) => { const adm = await who(req); need(adm, 'owner'); const C = await CASH(); const val = await C.saveConfig(b.config || {}); await audit(adm, 'cashier_settings', 'cashier', { value: { ...val, bank: { ...val.bank, iban: val.bank.iban ? '…' + val.bank.iban.slice(-4) : '' } } }); return A.cashier(req); };
