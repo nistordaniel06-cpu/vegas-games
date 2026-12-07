@@ -10,11 +10,12 @@ export function miniGrid(def, grid, cells = [], subs = [], src) {
 }
 
 export function rulesSheet(def, { stake, minBet, maxBet, fmt, src, jackpotName, payout = 100 }) {
-  const k = kOf(def) * payout / 100, lineBet = stake / def.lines;
+  const k = kOf(def) * payout / 100, perStake = def.payBasis === 'stake', lineBet = perStake ? stake : stake / def.lines;
+  const range = (cs, i) => i === 0 ? `${cs[0]}+` : cs[i] + 1 === cs[i - 1] ? `${cs[i]}` : `${cs[i]}–${cs[i - 1] - 1}`;
   const entries = def.entries.map(e => {
     const counts = Object.keys(e.pays).map(Number).sort((a, b) => b - a);
     const icons = [...new Set([...e.set, ...(e.subs || [])])].slice(0, 3).map(s => `<img src="${src(s)}" alt="">`).join('');
-    return `<div class="pt"><div class="pt-i">${icons}</div><b>${esc(e.name || def.symbols[e.id] || e.id)}</b>${e.lines ? `<small>Line ${e.lines.map(l => l + 1).join(', ')} only</small>` : ''}<table>${counts.map(c => `<tr><td>${c}×</td><td class="num">${fmt(Math.round(lineBet * e.pays[c] * k * 100) / 100)}</td></tr>`).join('')}</table></div>`;
+    return `<div class="pt"><div class="pt-i">${icons}</div><b>${esc(e.name || def.symbols[e.id] || e.id)}</b>${e.lines ? `<small>Line ${e.lines.map(l => l + 1).join(', ')} only</small>` : ''}<table>${counts.map((c, i) => `<tr><td>${perStake ? range(counts, i) : c + '×'}</td><td class="num">${fmt(Math.round(lineBet * e.pays[c] * k * 100) / 100)}</td></tr>`).join('')}</table></div>`;
   }).join('');
   const scat = (def.scatters || []).map(sc => `<div class="pt"><div class="pt-i"><img src="${src(sc.sym)}" alt=""></div><b>${esc(sc.name)}</b><small>anywhere · × total stake</small><table>${Object.keys(sc.pays).map(Number).sort((a, b) => b - a).map(c => `<tr><td>${c}×</td><td class="num">${fmt(Math.round(stake * sc.pays[c] * k * 100) / 100)}</td></tr>`).join('')}</table></div>`).join('');
   const mins = def.entries.map(e => Math.min(...Object.keys(e.pays).map(Number)));
@@ -27,21 +28,24 @@ export function rulesSheet(def, { stake, minBet, maxBet, fmt, src, jackpotName, 
     const r = replayRound(def, stake, fx, k), ename = id => esc(def.entries.find(e => e.id === id)?.name || def.symbols[id] || id);
     const wline = (x) => x.kind === 'line' ? `Line ${x.line + 1}: ${x.count} × ${ename(x.entry)} = ${x.mult} × line bet ${fmt(lineBet)} = <b>${fmt(x.amount)}</b>`
       : x.kind === 'scatter' ? `${x.count} × ${esc(def.symbols[x.sym])} anywhere = ${x.mult} × stake = <b>${fmt(x.amount)}</b>`
+      : x.kind === 'anywhere' ? `${x.count} × ${ename(x.entry)} anywhere = ${x.mult} × stake = <b>${fmt(x.amount)}</b>`
+      : x.kind === 'cluster' ? `Cluster of ${x.count} × ${ename(x.entry)} = ${x.mult} × stake = <b>${fmt(x.amount)}</b>`
+      : x.kind === 'meter' ? `Chain total ${fmt(x.base)} × meter ${x.mult} = ${fmt(Math.round((x.base + x.amount) * 100) / 100)} (adds <b>${fmt(x.amount)}</b>)`
       : `${x.count} tokens worth ${x.mult} × stake = <b>${fmt(x.amount)}</b>`;
     const parts = r.steps.map((st, i) => {
       const cells = st.wins.flatMap(x => x.cells || []), subs = st.wins.flatMap(x => x.subs || []);
-      const head = { spin: 'Spin', respin: 'Respin', replay: 'Free replay', hold: 'Hold & Respin', collect: 'Settlement', feature: `Feature spin ${st.n}/${st.of}` }[st.type] || st.type;
+      const head = { spin: 'Spin', respin: 'Respin', replay: 'Free replay', hold: 'Hold & Respin', collect: 'Settlement', feature: `Feature spin ${st.n}/${st.of}`, tumble: `Tumble ${st.n}`, meter: 'Meter' }[st.type] || st.type;
       if (st.type === 'hold') return `<li>${head}${st.start && i === 1 ? ' starts' : ''}: ${Object.keys(st.board).length} locked, ${st.fresh?.length || 0} new${st.lost?.length ? `, ${st.lost.length} not connected (lost)` : ''}, respins left ${st.left}</li>`;
-      if (st.type === 'collect') return `<li>${head}: ${st.wins.map(wline).join('')}</li>`;
-      return `<li>${head}${st.expanded?.length ? ` (wild reels ${st.expanded.map(x => x + 1).join(', ')})` : ''}${st.heldReels?.length ? ` (held reels ${st.heldReels.map(x => x + 1).join(', ')})` : ''}${st.heldCells ? ` (${st.heldCells.length} cherries held)` : ''}${st.trigger ? ' — feature triggered' : ''}:${miniGrid(def, st.view || st.grid, cells, subs, src)}${st.wins.length ? '<ul>' + st.wins.map(x => `<li>${wline(x)}</li>`).join('') + '</ul>' : ' no win'}</li>`;
+      if (st.type === 'collect' || st.type === 'meter') return `<li>${head}: ${st.wins.map(wline).join('')}</li>`;
+      return `<li>${head}${st.expanded?.length ? ` (wild reels ${st.expanded.map(x => x + 1).join(', ')})` : ''}${st.heldReels?.length ? ` (held reels ${st.heldReels.map(x => x + 1).join(', ')})` : ''}${st.heldCells ? ` (${st.heldCells.length} cherries held)` : ''}${st.trigger ? ' — feature triggered' : ''}${st.values && Object.keys(st.values).length ? ` (orbs ${Object.values(st.values).map(v => 'x' + v).join(', ')}, meter x${st.meter})` : ''}:${miniGrid(def, st.view || st.grid, cells, subs, src)}${st.wins.length ? '<ul>' + st.wins.map(x => `<li>${wline(x)}</li>`).join('') + '</ul>' : ' no win'}</li>`;
     });
     example = `<h3>Worked example</h3><p class="muted">${esc(fx.name)}, replayed by the game engine at a stake of ${fmt(stake)}:</p><ol class="muted ex">${parts.join('')}</ol><p>Round total: <b>${fmt(r.total)}</b></p>`;
   }
   const lines = !def.lines ? '' : `<h3>Paylines (${def.lines})</h3><div class="lines-g">${LINES.slice(0, def.lines).map((l, i) => `<figure><svg viewBox="0 0 52 32">${[0, 1, 2, 3, 4].map(r => [0, 1, 2].map(row => `<rect x="${1 + r * 10}" y="${1 + row * 10}" width="9" height="9" rx="1.5" fill="${l[r] === row ? '#F5B82E' : '#2a2018'}"/>`).join('')).join('')}</svg>Line ${i + 1}</figure>`).join('')}</div>`;
   return `<div class="sheet2">
-    <p class="muted">${def.board.reels} reels × ${def.board.rows} rows · ${def.lines} fixed lines · rules version ${def.version}</p>
-    <h3>How to bet</h3><p>Choose a stake from ${fmt(minBet)} to ${fmt(maxBet)} with the stake buttons or the coins drawer, then press Spin. The stake covers all ${def.lines} lines; the line bet is the stake ÷ ${def.lines} (${fmt(lineBet)} now).</p>
-    <h3>How you win</h3><p>Line wins pay left to right, starting on reel 1, for matching symbols on adjacent reels along a played line. Most symbols need ${minAll === 2 ? 3 : minAll} in a row${twoPay.length ? `; ${esc(twoPay.join(' and '))} also pay${twoPay.length === 1 ? 's' : ''} for 2` : ''}. Each line pays only its highest award once; wins on different lines are added.${def.scatters ? ' Scatter wins are paid separately and added to line wins.' : ''}</p>
+    <p class="muted">${def.board.reels} reels × ${def.board.rows} rows · ${def.lines ? `${def.lines} fixed lines` : def.ways ? `${def.ways} ways` : def.label.split('· ')[1]?.toLowerCase() || ''} · rules version ${def.version}</p>
+    <h3>How to bet</h3><p>Choose a stake from ${fmt(minBet)} to ${fmt(maxBet)} with the stake buttons or the coins drawer, then press Spin. ${def.lines ? `The stake covers all ${def.lines} lines; the line bet is the stake ÷ ${def.lines} (${fmt(lineBet)} now).` : 'Every award below is shown for your current stake.'}</p>
+    <h3>How you win</h3>${def.howWin ? `<p>${esc(def.howWin)}</p>` : `<p>Line wins pay left to right, starting on reel 1, for matching symbols on adjacent reels along a played line. Most symbols need ${minAll === 2 ? 3 : minAll} in a row${twoPay.length ? `; ${esc(twoPay.join(' and '))} also pay${twoPay.length === 1 ? 's' : ''} for 2` : ''}. Each line pays only its highest award once; wins on different lines are added.${def.scatters ? ' Scatter wins are paid separately and added to line wins.' : ''}</p>`}
     <h3>Feature</h3><p>${esc(def.feature)}</p><p class="muted">${esc(def.ending)}</p>
     <h3>Paytable at ${fmt(stake)}</h3><div class="ptgrid">${entries}${scat}</div>
     ${example}

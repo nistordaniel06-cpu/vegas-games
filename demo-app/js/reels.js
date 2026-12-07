@@ -18,6 +18,7 @@ const QUICK = { gap: 35, decel: 160 };                  // after Stop
 export function createReels(container, { strips, rows = 3, symbol, onStop, reduced, log }) {
   const R = strips.map((strip, r) => {
     const el = container.querySelector(`[data-strip="${r}"]`);
+    el.style.height = `calc(100% * ${rows + 1} / ${rows})`; el.style.gridTemplateRows = `repeat(${rows + 1},1fr)`;
     el.innerHTML = Array.from({ length: rows + 1 }, () => '<div class="sym"><img alt="" draggable="false"></div>').join('');
     return { r, el, reel: el.parentElement, strip, seq: new Map(), pos: 0, v: 0, mode: 'idle', lastP: null, dec: null, to: null, base: Math.floor(Math.random() * strip.length), done: null };
   });

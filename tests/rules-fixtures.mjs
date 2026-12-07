@@ -27,6 +27,9 @@ for (const [id, def] of Object.entries(RULES)) {
         if ('full' in e) expOk &&= col?.full === e.full;
         if ('lost' in e) expOk &&= holds.reduce((a, h) => a + (h.lost?.length || 0), 0) === e.lost;
         if ('lockedEnd' in e) expOk &&= JSON.stringify(last.expanded) === JSON.stringify(e.lockedEnd);
+        if ('tumbles' in e) expOk &&= r.steps.filter(x => x.type === 'tumble').length === e.tumbles;
+        if ('meter' in e) expOk &&= last.meter === e.meter && (r.steps.some(x => x.type === 'meter') ? r.total === round2(round2(r.steps.filter(x => x.type !== 'meter').reduce((a, x) => a + x.total, 0)) * e.meter) : true);
+        if ('wins' in e) { const got = r.steps.flatMap(x => x.wins).filter(w => w.kind !== 'meter').map(w => ({ anywhere: 'A', cluster: 'C', line: 'L', scatter: 'S' })[w.kind] + ':' + (w.sym || w.entry) + ':' + w.count).sort(); expOk &&= JSON.stringify(got) === JSON.stringify([...e.wins].sort()); detail += ` wins ${got.join(',')}`; }
         detail += ` holds ${holds.length} collect ${col?.wins[0].mult}`;
         detail += ` expanded ${JSON.stringify(last.expanded || [])} held ${(last.heldCells || []).length} lines ${r.steps[0].wins.length}`;
       }

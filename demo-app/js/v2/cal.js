@@ -122,5 +122,38 @@ export const CAL = {
   "featureEvery": 52,
   "featureShareOfReturn": 0.307,
   "simSpins": 300000
+ },
+ "candy-cascade": {
+  "k": 2.0445,
+  "method": "simulated (480000 rounds)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9458,
+  "simRtpMinStake": 0.9785,
+  "hitRate": 0.2434,
+  "featureEvery": 4,
+  "featureShareOfReturn": 1,
+  "simSpins": 60000
+ },
+ "thunder-peak": {
+  "k": 0.29141,
+  "method": "simulated (480000 rounds)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9577,
+  "simRtpMinStake": 0.9729,
+  "hitRate": 0.3976,
+  "featureEvery": 3,
+  "featureShareOfReturn": 1,
+  "simSpins": 60000
+ },
+ "fruit-fiesta": {
+  "k": 4.71584,
+  "method": "simulated (480000 rounds)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9443,
+  "simRtpMinStake": 0.9477,
+  "hitRate": 0.3278,
+  "featureEvery": 3,
+  "featureShareOfReturn": 1,
+  "simSpins": 60000
  }
 };

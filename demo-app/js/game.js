@@ -36,13 +36,14 @@ function mount(g, opts) {
   if (!ladder.includes(bet)) bet = ladder[0];
   let busy = false, auto = 0, lastWin = 0, alive = true, cycleTimer = 0;
   let demoGamble = 0, demoFeature = null;
-  let grid = reels.map(strip => [0, 1, 2].map(k => strip[k]));
+  const COLS = def?.board.reels ?? 5, ROWS = def?.board.rows ?? 3;
+  let grid = (def ? stripsOf(def) : reels).map(strip => Array.from({ length: ROWS }, (_, k) => strip[k]));
   const symSrc = s => reg.symbolImages[s] || art(s);
 
   const root = document.createElement('section');
   root.className = 'game theme-' + reg.themeId;
   root.setAttribute('aria-label', g.title);
-  root.style.cssText = `--tbg:${reg.theme.bg};--treel:${reg.theme.reel};--tpat:${reg.theme.pattern};--tglow:${reg.theme.glow}`;
+  root.style.cssText = `--cols:${COLS};--rows:${ROWS};--tbg:${reg.theme.bg};--treel:${reg.theme.reel};--tpat:${reg.theme.pattern};--tglow:${reg.theme.glow}`;
   if (reg.background) root.style.setProperty('--tbgimg', `url(${reg.background})`);
   root.innerHTML = `
   <div class="g-bar">
@@ -58,8 +59,8 @@ function mount(g, opts) {
   <div class="g-body">
     <div class="machine">
       <div class="fsbar" data-fsbar hidden></div>
-      <div class="reels" data-reels ${reg.reelBackground ? `style="background-image:url(${reg.reelBackground})"` : ''}>${[0, 1, 2, 3, 4].map(r => `<div class="reel"><div class="strip" data-strip="${r}"></div></div>`).join('')}</div>
-      <svg class="linesvg" viewBox="0 0 500 300" preserveAspectRatio="none" data-lines></svg>
+      <div class="reels ${ROWS > 3 ? 'tall' : ''}" data-reels style="aspect-ratio:${COLS}/${(ROWS * 1.017).toFixed(3)};${reg.reelBackground ? `background-image:url(${reg.reelBackground})` : ''}">${Array.from({ length: COLS }, (_, i) => i).map(r => `<div class="reel"><div class="strip" data-strip="${r}"></div></div>`).join('')}</div>
+      <svg class="linesvg" viewBox="0 0 ${COLS * 100} ${ROWS * 100}" preserveAspectRatio="none" data-lines></svg>
     </div>
     <div class="status" aria-live="polite">
       <div><small>BALANCE</small><b data-bal>…</b></div>
@@ -87,7 +88,7 @@ function mount(g, opts) {
   document.body.append(root);
   document.body.style.overflow = 'hidden';
   const q = s => root.querySelector(s);
-  const cellH = () => q('.reel').clientHeight / 3;
+  const cellH = () => q('.reel').clientHeight / ROWS;
 
   // ---------- balance ----------
   const acct = () => st.me();
@@ -100,7 +101,7 @@ function mount(g, opts) {
   const reduced = () => set.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.__reelLog = [];
   const ctl = createReels(q('[data-reels]'), {
-    strips: def ? stripsOf(def) : reels, rows: 3, reduced,
+    strips: def ? stripsOf(def) : reels, rows: ROWS, reduced,
     symbol: s => ({ src: symSrc(s), alt: symName(s) }),
     onStop: () => sfx.stop(),
     log: (type, r, col) => window.__reelLog.push({ t: Math.round(performance.now()), type, r, col })
@@ -132,6 +133,8 @@ function mount(g, opts) {
       (w.cells || []).forEach(([r, row]) => { const e = cellEl(r, row); e?.classList.remove('dim'); e?.classList.add('win'); });
       (w.subs || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('subst'));
       q('[data-lines]').innerHTML = w.line != null ? `<polyline vector-effect="non-scaling-stroke" points="${LINES[w.line].map((row, r) => `${(r + .5) * 100},${(row + .5) * 100}`).join(' ')}"/>` : '';
+      if (w.kind === 'meter') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-msg]').textContent = `METER x${w.mult} · ${st.fmt(w.base)} → ${st.fmt(Math.round((w.base + w.amount) * 100) / 100)}`; return; }
+      if (w.kind === 'anywhere' || w.kind === 'cluster') { const nm = symName(w.sym).replace(/ \(.*\)/, ''); q('[data-msg]').textContent = w.kind === 'cluster' ? `Cluster of ${w.count} × ${nm} = ${st.fmt(w.amount)}` : `${w.count} × ${nm} anywhere = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'collect') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-lines]').innerHTML = ''; q('[data-msg]').textContent = `BONUS WIN ${st.fmt(w.amount)}`; return; }
       const e = def && w.entry ? def.entries.find(x => x.id === w.entry) : null;
       const name = (e?.name || symName(w.sym || w.entry)).replace(/ \(.*\)/, '');
@@ -175,7 +178,7 @@ function mount(g, opts) {
     q('[data-sound]').innerHTML = set.sound ? I.sound : I.mute;
     $$('[data-spd]', root).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.spd === set.speed)));
     const fsb = q('[data-fsbar]');
-    fsb.hidden = !ft; if (ft) fsb.textContent = `FREE SPINS ${ft.done}/${ft.total} · x${FREE_SPINS.mult}`;
+    fsb.className = 'fsbar'; fsb.hidden = !ft; if (ft) fsb.textContent = `FREE SPINS ${ft.done}/${ft.total} · x${FREE_SPINS.mult}`;
     const haveFree = mode === 'real' && a && a.freeSpins > 0 && !ft;
     q('[data-fsuse]').hidden = !haveFree;
     if (haveFree) { q('[data-fstext]').textContent = `🎁 ${a.freeSpins} free spins at ${st.fmt(a.fsStake || .2)} · use first`; q('[data-usefree]').setAttribute('aria-checked', String(set.useFree)); }
@@ -186,7 +189,7 @@ function mount(g, opts) {
   const overlay = (cells, cls) => cells.map(([r, row]) => {
     const reel = q(`[data-strip="${r}"]`).parentElement, box = q('[data-reels]'), a = reel.getBoundingClientRect(), b = box.getBoundingClientRect();
     const d = document.createElement('div'); d.className = 'heldcell ' + cls;
-    d.style.cssText = `left:${a.left - b.left}px;top:${a.top - b.top + row * a.height / 3}px;width:${a.width}px;height:${a.height / 3}px`;
+    d.style.cssText = `left:${a.left - b.left}px;top:${a.top - b.top + row * a.height / ROWS}px;width:${a.width}px;height:${a.height / ROWS}px`;
     d.innerHTML = `<img src="${symSrc(grid[r]?.[row] || 'cherry')}" alt="">`;
     box.append(d); return d;
   });
@@ -198,9 +201,10 @@ function mount(g, opts) {
     }
   }
   // value labels on cells (value bells in the base game)
-  const valueLabels = (values, stake, k) => Object.entries(values || {}).map(([kk, v]) => {
+  const meterPill = m => { const f = q('[data-fsbar]'); f.hidden = false; f.className = 'fsbar meterpill'; f.textContent = `⚡ METER x${m}`; void f.offsetWidth; f.classList.add('bump'); };
+  const valueLabels = (values, stake, k, orb) => Object.entries(values || {}).map(([kk, v]) => {
     const [r, row] = kk.split(',').map(Number), d = overlay([[r, row]], 'vlabel')[0];
-    d.innerHTML = `<b>${st.fmt(Math.round(v * stake * k * 100) / 100)}</b>`; return d;
+    if (orb) { d.classList.add('orbx'); d.innerHTML = `<b>x${v}</b>`; } else d.innerHTML = `<b>${st.fmt(Math.round(v * stake * k * 100) / 100)}</b>`; return d;
   });
   // Hold & Respin board drawn over the reels
   let board = null;
@@ -248,6 +252,36 @@ function mount(g, opts) {
         board.remove(); board = null;
         continue;
       }
+      if (stp.type === 'tumble') {
+        // winners leave, the rest fall, new symbols drop in from the top; then this screen is paid
+        clearInterval(cycleTimer); q('[data-lines]').innerHTML = '';
+        $$('.sym', root).forEach(e => e.classList.remove('dim', 'win'));
+        (stp.removed || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('gone'));
+        labels.forEach(l => l.remove()); labels = [];
+        await wait(set.speed === 3 ? 200 : 340);
+        if (!alive) return;
+        ctl.draw(stp.grid); grid = stp.grid; $$('.sym.gone', root).forEach(e => e.classList.remove('gone'));
+        const rmBy = {}; (stp.removed || []).forEach(([r, row]) => { (rmBy[r] ||= []).push(row); });
+        for (const [r, rows] of Object.entries(rmBy)) {
+          const low = Math.max(...rows), n = stp.drops[r];
+          for (let row = 0; row <= low; row++) { const e = cellEl(+r, row); if (!e) continue; e.classList.remove('fall'); void e.offsetWidth; e.style.setProperty('--dy', row < n ? n : rows.filter(x => x > row).length || n); e.classList.add('fall'); }
+        }
+        sfx.spin(); await wait(set.speed === 3 ? 220 : 380);
+        $$('.sym.fall', root).forEach(e => e.classList.remove('fall'));
+        q('[data-msg]').textContent = `TUMBLE ${stp.n}`;
+        if (stp.values) { labels = valueLabels(stp.values, stake, k, true); if (stp.meter !== round.steps[i - 1]?.meter) meterPill(stp.meter); }
+        shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
+        if (stp.total > 0) { sfx.win(false); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
+        await wait(stp.total > 0 ? 1200 : 450);
+        continue;
+      }
+      if (stp.type === 'meter') {
+        clearInterval(cycleTimer); clearLines(); meterPill(stp.meter);
+        shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
+        q('[data-msg]').textContent = `METER x${stp.meter} · ${st.fmt(stp.base)} → ${st.fmt(shownTotal)}`; q('[data-win]').textContent = st.fmt(shownTotal);
+        sfx.jackpot(); await wait(1600);
+        continue;
+      }
       if (stp.type === 'feature') {
         clearLines();
         (stp.heldReels || []).forEach(r => q(`[data-strip="${r}"]`).parentElement.classList.add('exp'));
@@ -286,7 +320,7 @@ function mount(g, opts) {
       shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
       if (stp.total > 0) { sfx.win(stp.total >= stake * 10); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
       if (stp.ignite) flames = overlay(stp.ignite, 'flame');
-      if (stp.values) labels = valueLabels(stp.values, stake, k);
+      if (stp.values) { labels = valueLabels(stp.values, stake, k, !!def.orb); if (def.orb && stp.meter) meterPill(stp.meter); }
       if (stp.trigger) { (stp.triggerCells || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = 'BONUS!'; sfx.jackpot(); await wait(1200); }
       if (i < round.steps.length - 1) await wait(stp.total > 0 ? 1300 : 500);
     }
