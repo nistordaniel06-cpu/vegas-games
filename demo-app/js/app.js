@@ -96,6 +96,7 @@ function render() {
   const { parts, q } = parse(), [p0, p1] = parts;
   if (p0 !== 'game') closeGame();
   shell();
+  document.querySelector('.app > .main')?.classList.toggle('lobbybg', !p0);   // patterned background on the lobby only
   if (q.get?.('chat') === '1' || /[?&]chat=1/.test(location.hash)) setTimeout(openChat, 300);
   const need = () => { if (!st.me()) { go('#/auth?next=' + encodeURIComponent(location.hash)); return true; } };
   const pages = {

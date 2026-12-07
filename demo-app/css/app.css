@@ -1260,3 +1260,7 @@ html.fx-nowin .sym.win::before,html.fx-nowin [data-lines]{display:none}
 .langlist button[aria-checked=true]::after{content:"✓";margin-left:auto;color:var(--gold-1)}
 .langlist button:disabled{opacity:.6}
 .notice.red{border-color:#ff6b6b55;background:#ff6b6b12;color:#ffd0d0}
+
+/* ---- lobby: repeating symbol pattern behind the sections (r19) ---- */
+.main.lobbybg{min-height:100dvh;background-color:#0A0806;background-image:url(/img/skin/lobby-tile.webp);background-repeat:repeat;background-position:top center;background-attachment:scroll;background-size:300px auto}
+@media (min-width:900px){.main.lobbybg{background-size:440px auto}}
