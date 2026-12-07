@@ -6,7 +6,7 @@ import {
   call, getDoc, putDoc, update, delDoc, round2, now, GAMES, TIERS, STAKES
 } from './_core.js';
 
-const ORIGINS = (process.env.ADMIN_ORIGINS || 'https://vegas-games-admin.vercel.app,http://localhost:8766').split(',');
+const ORIGINS = (process.env.ADMIN_ORIGINS || 'https://vegas-games-admin.vercel.app,https://vegasgames-admin.vercel.app,http://localhost:8766').split(',');
 const RANK = { support: 1, admin: 2, owner: 3 };
 const need = (adm, role) => { if (RANK[adm.role] < RANK[role]) throw new Fail('Your role can\'t do this.', 403); };
 const num = (v, min, max, label) => { const n = Number(v); if (!Number.isFinite(n) || n < min || n > max) throw new Fail(`${label} must be between ${min} and ${max}.`); return n; };

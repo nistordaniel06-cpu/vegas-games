@@ -1,6 +1,8 @@
 // Vegas Games admin panel. Talks to the casino's admin API; the session token lives in sessionStorage.
-const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? `http://${location.hostname}:8765/api/admin` : 'https://vegas-games-demo.vercel.app/api/admin';
-const CASINO = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? `http://${location.hostname}:8765/` : 'https://vegas-games-demo.vercel.app/';
+// the new panel (vegasgames-admin) talks to the new site (vegasgames); the old panel keeps the old one
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), NEW = location.hostname === 'vegasgames-admin.vercel.app';
+const CASINO = LOCAL ? `http://${location.hostname}:8765/` : NEW ? 'https://vegasgames.vercel.app/' : 'https://vegas-games-demo.vercel.app/';
+const API = CASINO + 'api/admin';
 const app = document.getElementById('app');
 const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
