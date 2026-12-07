@@ -61,7 +61,7 @@ for (const [w, h] of [[360, 800], [393, 873]]) {
     await p.emulateMedia({ reducedMotion: 'reduce' }); await p.evaluate(() => window.__reelLog.length = 0);
     await p.click('[data-spin]'); await waitIdle(p);
     const r2 = await lastResult(p), v2 = await visible(p), l2 = await p.evaluate(() => window.__reelLog.filter(e => e.type === 'stop').map(e => e.t));
-    ok(`${tag} reduced motion: short reveal, correct symbols`, JSON.stringify(v2) === JSON.stringify(r2.grid) && l2[4] - l2[0] < 400, `${l2[4] - l2[0]} ms`);
+    ok(`${tag} reduced motion: reels travel (round 11), stop left to right on the correct symbols`, JSON.stringify(v2) === JSON.stringify(r2.grid) && l2[4] - l2[0] > 300 && l2.every((t, i) => !i || t >= l2[i - 1]), `${l2[4] - l2[0]} ms from first to last stop`);
     ok(`${tag} practice: no page errors`, errs.length === 0, errs.join('; '));
     await ctx.close();
   }

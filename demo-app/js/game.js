@@ -37,7 +37,7 @@ function mount(g, opts) {
   let bet = Number(localStorage.getItem('vg-bet')) || ladder[0];
   if (!ladder.includes(bet)) bet = ladder[0];
   let busy = false, auto = 0, lastWin = 0, alive = true, cycleTimer = 0;
-  let demoGamble = 0, demoFeature = null;
+  let demoGamble = 0, demoFeature = null, gambling = false;
   const COLS = def?.board.reels ?? 5, ROWS = def?.board.rows ?? 3, FR = reg.frame;
   let grid = (def ? stripsOf(def) : reels).map(strip => Array.from({ length: ROWS }, (_, k) => strip[k]));
   const symSrc = s => reg.symbolImages[s] || art(s);
@@ -219,7 +219,7 @@ function mount(g, opts) {
     sp.innerHTML = stopping ? '<span class="stopsq" aria-hidden="true"></span>' : I.spin;
     sp.setAttribute('aria-label', busy ? 'Stop reels' : auto > 0 ? 'Stop autoplay' : 'Spin');
     q('[data-auto]').innerHTML = auto > 0 ? `<span class="autoN">${auto === Infinity ? '∞' : auto}</span>` : I.auto;
-    const rb = q('[data-right]'), gm = gambleable() > 0 && !busy && !ft && auto === 0;
+    const rb = q('[data-right]'), gm = gambleable() > 0 && !busy && !ft && auto === 0 && !gambling;
     rb.classList.toggle('x2', gm);
     rb.innerHTML = gm ? '<span>x2</span>' : I.coins;
     rb.setAttribute('aria-label', gm ? 'Gamble x2' : 'Choose stake');
@@ -497,6 +497,7 @@ function mount(g, opts) {
   // ---------- spin ----------
   const wait = ms => new Promise(r => setTimeout(r, ms));
   async function doSpin() {
+    if (gambling) return;                     // the gamble screen owns the round until it closes
     if (busy) { ctl.hurry(); return; }        // a second press only shortens this round
     const a = acct();
     if (mode === 'real' && !a) { go('#/auth?next=' + encodeURIComponent(location.hash)); return; }
@@ -600,11 +601,25 @@ function mount(g, opts) {
   }
 
   // ---------- gamble x2 ----------
+  // One gamble at a time: the x2 button is locked from the first tap until the screen closes, and every
+  // request carries the round it belongs to (rid) and its own step id (sid). A repeated tap or a retry after
+  // a lost answer gets the same answer back from the server, so each step counts once.
+  const sidOf = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  async function gcall(args) {
+    try { return await st.api('gamble', args, { timeout: 12000 }); }
+    catch (e) { if (e.status) throw e; return st.api('gamble', args, { timeout: 12000 }); }   // lost answer: same ids, safe to ask again
+  }
   async function gamble() {
-    let amount = gambleable(); if (!amount || busy) return;
+    let amount = gambleable(); if (!amount || busy || gambling) return;
+    gambling = true; render();
+    const rid = mode === 'real' ? acct()?.pendingWin?.rid || null : null;
     let left = 5, waiting = false, hist = [];
     try { hist = JSON.parse(localStorage.getItem('vg-ghist') || '[]'); } catch {}
-    if (mode === 'real') { try { const j = await st.api('gamble', { step: 'start' }); amount = j.gamble.amount; left = j.gamble.left; } catch (e) { toast(e.message, 'red'); render(); return; } }
+    if (mode === 'real') {
+      try { const j = await gcall({ step: 'start', rid }); amount = j.gamble.amount; left = j.gamble.left; }
+      catch (e) { gambling = false; if (alive) { toast(e.message, 'red'); st.api('me').then(() => alive && !busy && render()).catch(() => {}); render(); } return; }
+      if (!alive) { gambling = false; return; }
+    }
     else { S.guest.demo = st.round2(S.guest.demo - amount); demoGamble = 0; st.save(); }
     clearLines(); render(); setBal(balance());
     { const pre = new Image(); pre.src = '/img/ui/back-to-game.webp'; }
@@ -630,7 +645,7 @@ function mount(g, opts) {
     const finish = collected => {
       if (mode === 'demo') { if (collected > 0) S.guest.demo = st.round2(S.guest.demo + collected); st.save(); }
       if (collected > 0) sfx.coin();
-      lastWin = collected; o.remove(); render();
+      lastWin = collected; o.remove(); gambling = false; render();
       q('[data-msg]').textContent = collected > 0 ? `COLLECTED ${st.fmt(collected)}` : 'PLACE YOUR STAKE';
     };
     o.addEventListener('click', async e => {
@@ -638,15 +653,18 @@ function mount(g, opts) {
       if (waiting) return;
       if (e.target.closest('[data-take]')) {
         waiting = true;
-        if (mode === 'real') { try { await st.api('gamble', { step: 'collect' }); } catch (err) { toast(err.message, 'red'); } }
+        if (mode === 'real') {
+          try { const j = await gcall({ step: 'collect', rid, sid: sidOf() }); amount = j.collected ?? amount; }
+          catch (err) { toast(err.message, 'red'); await st.api('me').catch(() => {}); return finish(0); }
+        }
         return finish(amount);
       }
       const p = e.target.closest('[data-pick]'); if (!p) return;
       waiting = true; paint('pick');
       let card, won;
       if (mode === 'real') {
-        try { const j = await st.api('gamble', { step: 'pick', pick: p.dataset.pick }); card = j.card; won = j.win; if (won) { amount = j.gamble.amount; left = j.gamble.left; } }
-        catch (err) { toast(err.message, 'red'); o.remove(); render(); return; }
+        try { const j = await gcall({ step: 'pick', pick: p.dataset.pick, rid, sid: sidOf() }); card = j.card; won = j.win; if (won) { amount = j.gamble.amount; left = j.gamble.left; } }
+        catch (err) { toast(err.message, 'red'); o.remove(); gambling = false; await st.api('me').catch(() => {}); render(); return; }
       } else {
         const color = gambleDraw(); card = { color, suit: color === 'red' ? (rng() < .5 ? 'heart' : 'diamond') : (rng() < .5 ? 'spade' : 'club'), rank: ['A', 'K', 'Q', 'J', '10'][Math.floor(rng() * 5)] };
         won = color === p.dataset.pick; if (won) { amount = st.round2(amount * 2); left--; }
@@ -736,7 +754,7 @@ function mount(g, opts) {
     if (t.closest('[data-home]')) { auto = 0; history.length > 1 ? history.back() : go('#/'); return; }
     if (t.closest('[data-spin]')) { sfx.click(); if (auto > 0) { auto = 0; render(); if (!busy) return; } doSpin(); return; }
     if (t.closest('[data-auto]')) { sfx.click(); autoPick(); return; }
-    if (t.closest('[data-right]')) { sfx.click(); if (gambleable() > 0 && !busy && !feature()) gamble(); else coins(); return; }
+    if (t.closest('[data-right]')) { if (gambling) return; sfx.click(); if (gambleable() > 0 && !busy && !feature()) gamble(); else coins(); return; }
     const sb = t.closest('[data-stake]'); if (sb && !sb.disabled) { bet = +sb.dataset.stake; localStorage.setItem('vg-bet', bet); sfx.click(); render(); return; }
     const mb = t.closest('[data-mode]');
     if (mb && !busy && !feature()) {

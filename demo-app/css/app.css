@@ -588,7 +588,6 @@ h1,h2,h3{margin:0;font-family:var(--fd);letter-spacing:.02em;font-weight:700}
 .strip{top:0;height:calc(100% * 4 / 3);display:grid;grid-template-rows:repeat(4,1fr);transform:translate3d(0,-25%,0);backface-visibility:hidden}
 .strip .sym{height:auto;min-height:0}
 .reel.moving .sym img{filter:blur(1.6px) brightness(1.08) drop-shadow(0 4px 4px #000c);transform:scaleY(1.08)}
-.reel.dimspin .strip{opacity:.45;transition:opacity .15s}
 .reel.reveal .strip{animation:reveal .15s ease-out}
 @keyframes reveal{from{opacity:0}}
 .stopsq{display:block;width:32%;height:32%;border-radius:12%;background:#fff;box-shadow:0 2px 6px #000a}

@@ -14,6 +14,9 @@ export const PROFILES = {
   3: { v: 28, minTravel: 150, gap: 55, decel: 170 }     // turbo
 };
 const QUICK = { gap: 35, decel: 160 };                  // after Stop
+// Reduced Motion keeps the bands travelling vertically (a spin must read as a spin) but slower,
+// without motion blur; stop order and stop times are the same as Standard.
+const CALM = .6;
 
 export function createReels(container, { strips, rows = 3, symbol, onStop, reduced, log }) {
   const R = strips.map((strip, r) => {
@@ -22,7 +25,7 @@ export function createReels(container, { strips, rows = 3, symbol, onStop, reduc
     el.innerHTML = Array.from({ length: rows + 1 }, () => '<div class="sym"><img alt="" draggable="false"></div>').join('');
     return { r, el, reel: el.parentElement, strip, seq: new Map(), pos: 0, v: 0, mode: 'idle', lastP: null, dec: null, to: null, base: Math.floor(Math.random() * strip.length), done: null };
   });
-  let raf = 0, last = 0, startAt = 0, alive = true, profile = PROFILES[1], plan = null, hurried = false, held = new Set();
+  let raf = 0, last = 0, startAt = 0, alive = true, profile = PROFILES[1], plan = null, hurried = false, held = new Set(), calm = false;
   const cell = () => R[0].reel.clientHeight / rows;
 
   const sym = (x, k) => {
@@ -40,7 +43,7 @@ export function createReels(container, { strips, rows = 3, symbol, onStop, reduc
       for (const k of x.seq.keys()) if (k < p - 2) x.seq.delete(k);
     }
     x.el.style.transform = `translate3d(0,${((f - 1) * h).toFixed(2)}px,0)`;
-    x.reel.classList.toggle('moving', x.mode === 'run' || (x.mode === 'decel' && x.v > 6));
+    x.reel.classList.toggle('moving', !calm && (x.mode === 'run' || (x.mode === 'decel' && x.v > 6)));
   }
 
   // Show a column set without motion (top..bottom per reel).
@@ -113,28 +116,14 @@ export function createReels(container, { strips, rows = 3, symbol, onStop, reduc
       profile = PROFILES[speed] || PROFILES[1]; plan = null; hurried = false; held = new Set(heldReels);
       startAt = performance.now();
       log?.('start');
-      if (reduced()) { R.forEach(x => { if (!held.has(x.r)) x.reel.classList.add('dimspin'); }); return; }
+      calm = !!reduced?.();
+      if (calm) profile = { ...profile, v: profile.v * CALM };   // Reduced Motion: same travel and stop timing, slower bands, no blur
       R.forEach(x => { if (held.has(x.r)) return; x.mode = 'run'; x.v = profile.v * .45; x.dec = null; x.to = null; x.pos += .08; paint(x); });
       loop();
     },
     // Settle on an authoritative grid (or on the previous grid after an error).
     land(grid) {
       const now = performance.now();
-      if (reduced()) {
-        return new Promise(res => {
-          R.forEach(x => x.reel.classList.remove('dimspin'));
-          const order = grid.map((_, r) => r).filter(r => !held.has(r));
-          if (!order.length) return res();
-          order.forEach((r, i) => setTimeout(() => {
-            if (!alive) return;
-            const col = grid[r];
-            const x = R[r]; x.seq.clear(); x.pos = 0; col.forEach((s, row) => x.seq.set(rows - 1 - row, s)); paint(x, true);
-            x.reel.classList.remove('reveal'); void x.reel.offsetWidth; x.reel.classList.add('reveal');
-            log?.('stop', r, col); onStop?.(r);
-            if (i === order.length - 1) setTimeout(res, 160);
-          }, i * 70));
-        });
-      }
       const pr = hurried ? QUICK : profile;
       const first = Math.max(now, hurried ? now : startAt + profile.minTravel);
       const moving = R.filter(x => !held.has(x.r));

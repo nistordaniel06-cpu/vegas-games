@@ -164,7 +164,7 @@ A.spin = async (req, b) => {
       else a.feature = { game: g.id, bet: stake, left: res.freeSpins, total: res.freeSpins, done: 0, win: 0 };
     }
     if (a.feature && a.feature.left <= 0) { featureEnd = a.feature.win; a.feature = null; }
-    a.pendingWin = win > 0 && kind !== 'feature' && !res.freeSpins && (!def || def.features.gamble) ? { amount: win, game: g.id } : null;
+    a.pendingWin = win > 0 && kind !== 'feature' && !res.freeSpins && (!def || def.features.gamble) ? { amount: win, game: g.id, rid: nonce || ('r' + now().toString(36) + Math.random().toString(36).slice(2, 8)) } : null;
     const done = trackSpin(s, a, g, stake, win, kind !== 'paid');
     const meta = { ...(kind === 'paid' ? {} : { free: kind }), ...(nonce ? { nonce } : {}) };
     if (round) Object.assign(meta, { rv: round.v, ...(round.done === false ? { pending: true } : {}), ...(round.choice != null ? { pair: round.choice } : {}), steps: round.steps.map(x => ({ type: x.type, grid: x.grid, stops: x.stops, wins: x.wins.map(w => ({ kind: w.kind, line: w.line, sym: w.sym, entry: w.entry, count: w.count, amount: w.amount })), total: x.total })) });
@@ -201,14 +201,21 @@ A.gamble = async (req, b) => {
   const ses = await me(req);
   let out;
   const r = await update('player', ses.u, a => {
+    // Every step is tied to the round it belongs to (rid) and carries its own id, so a repeated tap or a
+    // retried request returns the answer already given instead of acting twice or reporting a stale error.
+    const rid = typeof b.rid === 'string' ? b.rid.slice(0, 80) : null, sid = typeof b.sid === 'string' ? b.sid.slice(0, 80) : null;
     if (b.step === 'start') {
-      if (!a.pendingWin) throw new Fail('There is no win to gamble.');
+      if (rid && a.gamble?.rid === rid) { out = { gamble: a.gamble, again: true }; return; }
+      if (!a.pendingWin) throw new Fail(rid && a.gambleLast?.rid === rid ? 'This win has already been gambled.' : 'There is no win to gamble.', 409);
+      if (rid && a.pendingWin.rid && a.pendingWin.rid !== rid) throw new Fail('That win is from an earlier round and can no longer be gambled.', 409);
       const amt = a.pendingWin.amount;
       if (a.cash + 1e-9 < amt) { a.pendingWin = null; throw new Fail('This win can no longer be gambled.'); }
-      a.cash = round2(a.cash - amt); a.gamble = { amount: amt, left: 5, game: a.pendingWin.game, start: amt }; a.pendingWin = null;
+      a.cash = round2(a.cash - amt); a.gamble = { amount: amt, left: 5, game: a.pendingWin.game, start: amt, rid: a.pendingWin.rid || rid }; a.pendingWin = null;
       out = { gamble: a.gamble };
+    } else if (sid && a.gambleLast?.sid === sid) {
+      out = { ...a.gambleLast.out, again: true };
     } else if (b.step === 'pick') {
-      if (!a.gamble) throw new Fail('No gamble in progress.');
+      if (!a.gamble) throw new Fail('No gamble in progress.', 409);
       const color = gambleDraw(rand), suit = color === 'red' ? (rand() < .5 ? 'heart' : 'diamond') : (rand() < .5 ? 'spade' : 'club');
       const card = { color, suit, rank: RANKS[Math.floor(rand() * RANKS.length)] };
       const win = color === b.pick;
@@ -218,8 +225,10 @@ A.gamble = async (req, b) => {
       if (!win) { out.gamble.amount = 0; a.gamble = null; }
       else if (a.gamble.left <= 0) { a.cash = round2(a.cash + a.gamble.amount); out.collected = a.gamble.amount; a.gamble = null; }
       out.ev = { kind: 'gamble', username: ses.u, game: out.gamble.game, stake: before, win: win ? before * 2 : 0 };
+      if (sid) a.gambleLast = { sid, rid: out.gamble.rid, out: { card, win, before, gamble: out.gamble, collected: out.collected } };
     } else {
       out = { collected: a.gamble?.amount || 0 };
+      if (sid) a.gambleLast = { sid, rid: a.gamble?.rid, out: { collected: out.collected } };
       settleGamble(a);
     }
   });
@@ -242,7 +251,7 @@ A.choose = async (req, b) => {
     if (next.done) {
       a.cash = round2(a.cash + next.total);
       delete a.pending[g.id];
-      a.pendingWin = next.total > 0 && RULES[g.id].features.gamble ? { amount: next.total, game: g.id } : null;   // Gamble x2 after a bonus round too
+      a.pendingWin = next.total > 0 && RULES[g.id].features.gamble ? { amount: next.total, game: g.id, rid: p.nonce } : null;   // Gamble x2 after a bonus round too
       const rr = (a.rounds || []).find(x => x.nonce === p.nonce); if (rr) Object.assign(rr.res, { round: next, total: next.total });
       ev = [{ kind: 'spin', username: ses.u, game: g.id, stake: 0, win: next.total, meta: { settles: p.nonce, rv: next.v, steps: next.steps.slice(1).map(x => ({ type: x.type, wins: (x.wins || []).map(w => ({ kind: w.kind, sym: w.sym, mult: w.mult, amount: w.amount })), total: x.total })) } }];
     } else p.round = next;

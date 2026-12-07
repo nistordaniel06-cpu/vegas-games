@@ -25,12 +25,12 @@ async function spinMeasure(p) {
   return { windows: new Set(s.filter(x => x.t > t0).map(x => x.w)).size, dim: s.some(x => x.dim), stops: stops.map(e => [e.reel ?? e.r ?? e.a, Math.round(e.t - start.t)]), total: stops.length ? Math.round(stops[stops.length - 1].t - start.t) : 0, firstMove: first ? Math.round(first.t - t0) : null, res, vis: await visible(p) };
 }
 
-// 1) reproduce: iPhone with Reduce Motion on, no explicit choice → System → short reveal (what the video shows)
+// 1) iPhone with Reduce Motion on, no explicit choice → System → reels still travel (round 11: calmer, no blur)
 {
   const ctx = await b.newContext(iphone); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(U + '#/game/royal-crown-40?demo'); await p.waitForTimeout(1500);
   const m = await spinMeasure(p);
-  ok('iPhone+ReduceMotion, default (System): no rolling, columns just swap (the iOS video)', m.windows <= 2 && m.total < 500, `dim=${m.dim}, ${m.windows} windows on reel 1, last stop ${m.total} ms`);
+  ok('iPhone+ReduceMotion, default (System): bands travel vertically, not dimmed', !m.dim && m.windows >= 6 && m.total > 1200, `dim=${m.dim}, ${m.windows} windows on reel 1, last stop ${m.total} ms`);
   ok('default preference is System', (await p.evaluate(k => JSON.parse(localStorage.getItem(k)).settings.motion, KEY)) === 'system');
   // choose Standard in the game settings
   await p.tap('[data-settings]'); await p.waitForTimeout(300); await p.tap('[data-s-motion="standard"]'); await p.waitForTimeout(150); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
@@ -71,10 +71,10 @@ async function spinMeasure(p) {
   await p.goto(U + '#/game/fruit-fiesta?demo'); await p.waitForTimeout(1500);
   const ff = await spinMeasure(p);
   ok('Standard: 7×7 Fruit Fiesta rolls and lands on its result', !ff.dim && ff.windows >= 5 && JSON.stringify(ff.vis) === JSON.stringify(ff.res.grid), `${ff.windows} windows`);
-  // explicit Reduced keeps the short reveal on purpose
+  // explicit Reduced: same vertical travel, calmer
   await p.tap('[data-settings]'); await p.waitForTimeout(300); await p.tap('[data-s-motion="reduced"]'); await p.waitForTimeout(150); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   const rd = await spinMeasure(p);
-  ok('Reduced: short reveal on purpose, correct symbols', rd.windows <= 2 && rd.total < 600 && JSON.stringify(rd.vis) === JSON.stringify(rd.res.grid), `reveal ends ${rd.total} ms`);
+  ok('Reduced: vertical travel, lands on the result', !rd.dim && rd.windows >= 6 && JSON.stringify(rd.vis) === JSON.stringify(rd.res.grid), `${rd.windows} windows, last stop ${rd.total} ms`);
   ok('no page errors (iPhone run)', errs.length === 0, errs.join('; '));
   await ctx.close();
 }
