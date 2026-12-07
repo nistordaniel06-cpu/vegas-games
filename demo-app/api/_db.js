@@ -9,6 +9,10 @@ const BASE = process.env.VGD_SUPABASE_URL, KEY = process.env.VGD_SUPABASE_KEY, S
 const RPC = /^vgd(_pv)?_call$/.test(process.env.VGD_RPC || '') ? process.env.VGD_RPC : 'vgd_call';
 export const PREVIEW = process.env.VGD_ENV === 'preview';
 if (PREVIEW && BASE && RPC !== 'vgd_pv_call') throw new Error('Preview must use the test data function (VGD_RPC=vgd_pv_call).');
+// a Vercel preview of any other branch than the live ones (reel-motion → vegasgames, main → old domains) never
+// touches production data: without its branch variables (VGD_RPC=vgd_pv_call) it refuses to start
+const LIVE_BRANCHES = ['reel-motion', 'main'];
+if (process.env.VERCEL_ENV === 'preview' && !LIVE_BRANCHES.includes(process.env.VERCEL_GIT_COMMIT_REF || '') && RPC !== 'vgd_pv_call') throw new Error('This preview branch has no test-data settings yet (VGD_RPC=vgd_pv_call).');
 export const REMOTE = !!(BASE && KEY && SECRET);
 
 export class Conflict extends Error { constructor(m = 'precondition failed') { super(m); this.name = 'Conflict'; } }
@@ -51,6 +55,10 @@ function local(op, a) {
       else if (d) { d.data = a.data; d.version++; d.updated_at = iso(); }
       else S.docs[key] = { col: a.col, id: a.id, data: a.data, version: 1, created_at: iso(), updated_at: iso() };
       persist(); return S.docs[key].version;
+    }
+    case 'put_many': {   // all or nothing, like the SQL op
+      for (const x of a.docs) { const d = S.docs[k(x.col, x.id)]; if (x.if_version != null) { if (!d || d.version !== x.if_version) throw new Conflict(); } else if (d) throw new Conflict('already exists'); }
+      return a.docs.map(x => { const key = k(x.col, x.id), d = S.docs[key]; if (d) { d.data = x.data; d.version++; d.updated_at = iso(); } else S.docs[key] = { col: x.col, id: x.id, data: x.data, version: 1, created_at: iso(), updated_at: iso() }; persist(); return S.docs[key].version; });
     }
     case 'del': delete S.docs[k(a.col, a.id)]; persist(); return true;
     case 'list': {
@@ -160,6 +168,19 @@ export const getDoc = (col, id) => call('get', { col, id });
 export const putDoc = (col, id, data, opts = {}) => call('put', { col, id, data, ...opts });
 export const delDoc = (col, id) => call('del', { col, id });
 
+// Several documents read, changed and written together (all or nothing). keys: [[col, id], …];
+// fn(datas[]) mutates (null = missing; return { create: [i…] } is implied by a non-null value for a missing doc).
+export async function updateMany(keys, fn) {
+  for (let i = 0; i < 8; i++) {
+    const ds = await Promise.all(keys.map(([c, id]) => getDoc(c, id)));
+    const datas = ds.map(d => d ? d.data : null);
+    const out = await fn(datas);
+    if (out && out.abort) return out;
+    const docs = keys.map(([col, id], j) => datas[j] == null ? null : ({ col, id, data: datas[j], ...(ds[j] ? { if_version: ds[j].version } : { create: true }) })).filter(Boolean);
+    try { await call('put_many', { docs }); return { datas, out }; } catch (e) { if (!(e instanceof Conflict)) throw e; }
+  }
+  throw new Error('Busy, please try again.');
+}
 // Read-modify-write with optimistic concurrency. fn(data) mutates and may return a value.
 export async function update(col, id, fn, { create } = {}) {
   for (let i = 0; i < 6; i++) {

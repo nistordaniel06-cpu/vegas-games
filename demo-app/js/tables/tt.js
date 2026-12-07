@@ -1,0 +1,99 @@
+// Table games texts in English and Romanian (the platform language selector picks one; other languages
+// fall back to English). {x} placeholders are filled by tt(key, { x }).
+import { lang } from '../i18n.js';
+const T = {
+  'cat': ['Table Games', 'Jocuri de masă'],
+  'bj': ['Blackjack', 'Blackjack'], 'rl': ['European Roulette', 'Ruletă europeană'], 'pk': ['Texas Hold’em', 'Texas Hold’em'],
+  'bj.sub': ['Dealer stands on 17', 'Dealerul stă la 17'], 'rl.sub': ['Single zero', 'Un singur zero'], 'pk.sub': ['No-Limit · 6 seats', 'No-Limit · 6 locuri'],
+  'back': ['Back', 'Înapoi'], 'rules': ['Rules', 'Reguli'], 'sound': ['Sound', 'Sunet'], 'history': ['History', 'Istoric'], 'demo': ['Demo', 'Demo'],
+  'demoBal': ['Demo credits', 'Credite Demo'], 'refill': ['Refill to €1,000', 'Reîncarcă la 1.000 €'], 'refilled': ['Demo credits refilled.', 'Creditele Demo au fost reîncărcate.'],
+  'signin': ['Sign in to play table games.', 'Autentifică-te ca să joci la mese.'], 'signinBtn': ['Sign In', 'Autentificare'],
+  'demoNote': ['Table games use Demo credits in this version: your Cash, Bonus and reserved amounts are not used.', 'În această versiune jocurile de masă folosesc credite Demo: Cash-ul, Bonusul și sumele rezervate nu sunt folosite.'],
+  'closed': ['This game is closed right now.', 'Jocul este închis momentan.'],
+  'offline': ['No connection. Nothing was changed; try again.', 'Fără conexiune. Nu s-a schimbat nimic; încearcă din nou.'],
+  'net': ['Net', 'Net'], 'stake': ['Stake', 'Miză'], 'returned': ['Returned', 'Restituit'], 'result': ['Result', 'Rezultat'], 'none': ['No rounds yet.', 'Nicio rundă încă.'],
+  // blackjack
+  'bet': ['Bet', 'Miză'], 'deal': ['Deal', 'Împarte'], 'clear': ['Clear', 'Șterge'], 'hit': ['Hit', 'Carte'], 'stand': ['Stand', 'Stai'], 'double': ['Double', 'Dublează'], 'split': ['Split', 'Împarte perechea'],
+  'again': ['Same bet', 'Aceeași miză'], 'newBet': ['New bet', 'Miză nouă'], 'dealer': ['Dealer', 'Dealer'], 'hand': ['Hand {n}', 'Mâna {n}'], 'active': ['Playing', 'În joc'],
+  'r.blackjack': ['Blackjack!', 'Blackjack!'], 'r.win': ['Win', 'Câștig'], 'r.push': ['Push', 'Egalitate'], 'r.lose': ['Lose', 'Pierdere'], 'r.bust': ['Bust', 'Peste 21'],
+  'placeBet': ['Choose chips, then Deal', 'Alege fișele, apoi Împarte'], 'resumed': ['Your hand is back on the table.', 'Mâna ta a fost readusă pe masă.'],
+  // roulette
+  'outside': ['Outside', 'Exterior'], 'numbers': ['Numbers', 'Numere'], 'spin': ['Spin', 'Rotește'], 'undo': ['Undo', 'Anulează'], 'place': ['Place your bets', 'Plasați pariurile'],
+  'total': ['Total bet', 'Total mizat'], 'red': ['Red', 'Roșu'], 'black': ['Black', 'Negru'], 'even': ['Even', 'Par'], 'odd': ['Odd', 'Impar'], 'low': ['1–18', '1–18'], 'high': ['19–36', '19–36'],
+  'd1': ['1st 12', 'Prima 12'], 'd2': ['2nd 12', 'A doua 12'], 'd3': ['3rd 12', 'A treia 12'], 'c1': ['Col 1', 'Col 1'], 'c2': ['Col 2', 'Col 2'], 'c3': ['Col 3', 'Col 3'],
+  'm.straight': ['Number', 'Număr'], 'm.split': ['Split', 'Două'], 'm.street': ['Street', 'Trei'], 'm.corner': ['Corner', 'Patru'], 'm.line': ['Line', 'Șase'],
+  'h.split': ['Tap two neighbouring numbers', 'Atinge două numere vecine'], 'h.corner': ['Tap two diagonal numbers', 'Atinge două numere pe diagonală'], 'h.street': ['Tap a number: its row of 3', 'Atinge un număr: rândul lui de 3'], 'h.line': ['Tap a number: its row and the next (6)', 'Atinge un număr: rândul lui și următorul (6)'], 'h.straight': ['Tap a number', 'Atinge un număr'],
+  'won': ['Won {x}', 'Câștig {x}'], 'lost': ['No win', 'Fără câștig'], 'zero': ['Zero', 'Zero'], 'noBets': ['Place a chip first.', 'Pune întâi o fișă.'],
+  // poker
+  'tables': ['Tables', 'Mese'], 'blinds': ['Blinds', 'Blinduri'], 'buyin': ['Buy-in', 'Buy-in'], 'seated': ['{n}/6 seated', '{n}/6 ocupate'], 'open': ['Open', 'Deschide'],
+  'sit': ['Sit', 'Ia loc'], 'sitHere': ['Take this seat', 'Ia acest loc'], 'join': ['Sit down', 'Ia loc'], 'leave': ['Leave table', 'Părăsește masa'], 'leaveQ': ['Leave the table?', 'Părăsești masa?'],
+  'leaveText': ['If a hand is running, your hand is folded (an all-in stays in). The chips left go back to your Demo credits once your stack is final.', 'Dacă se joacă o mână, mâna ta se abandonează (un all-in rămâne în joc). Fișele rămase revin în creditele Demo când stackul este final.'],
+  'fold': ['Fold', 'Pas'], 'check': ['Check', 'Check'], 'call': ['Call {x}', 'Plătește {x}'], 'betBtn': ['Bet', 'Pariază'], 'raise': ['Raise', 'Mărește'], 'allin': ['All-in', 'All-in'],
+  'betTo': ['Bet {x}', 'Pariază {x}'], 'raiseTo': ['Raise to {x}', 'Mărește la {x}'], 'confirm': ['Confirm', 'Confirmă'], 'cancel': ['Cancel', 'Renunță'], 'min': ['Min', 'Min'], 'halfPot': ['½ Pot', '½ Pot'], 'potBtn': ['Pot', 'Pot'],
+  'pot': ['Pot', 'Pot'], 'you': ['You', 'Tu'], 'wallet': ['Wallet', 'Portofel'], 'atTable': ['At the table', 'La masă'], 'waiting': ['Waiting for players…', 'Se așteaptă jucători…'], 'nextHand': ['Next hand soon', 'Mâna următoare în curând'],
+  'yourTurn': ['Your turn', 'E rândul tău'], 'show': ['Show cards', 'Arată cărțile'], 'sitIn': ['I’m back', 'Revin la joc'], 'sitOut': ['Sitting out', 'Pauză'], 'away': ['Away', 'Absent'],
+  'folded': ['Folded', 'Pas'], 'wins': ['{n} wins {x}', '{n} câștigă {x}'], 'split2': ['Split pot', 'Pot împărțit'],
+  'l.fold': ['{n} folds', '{n} dă pas'], 'l.check': ['{n} checks', '{n} face check'], 'l.call': ['{n} calls', '{n} plătește'], 'l.bet': ['{n} bets {x}', '{n} pariază {x}'], 'l.raise': ['{n} raises to {x}', '{n} mărește la {x}'], 'l.allin': ['{n} is all-in {x}', '{n} intră all-in {x}'],
+  'l.join': ['{n} sits down', '{n} ia loc'], 'l.left': ['{n} leaves', '{n} pleacă'], 'l.timeout': ['Time ran out', 'Timpul a expirat'], 'l.return': ['{x} returned (uncalled)', '{x} returnat (neplătit)'],
+  'hands': { en: ['High card', 'Pair', 'Two pair', 'Three of a kind', 'Straight', 'Flush', 'Full house', 'Four of a kind', 'Straight flush'], ro: ['Carte mare', 'Pereche', 'Două perechi', 'Trei de un fel', 'Chintă', 'Culoare', 'Full house', 'Careu', 'Chintă de culoare'] },
+  'buyQ': ['Buy-in for {t}', 'Buy-in la {t}'], 'buyHelp': ['Chips at the table are apart from your wallet until you leave.', 'Fișele de la masă sunt separate de portofel până pleci.'],
+  'seatTaken': ['Someone just took that seat.', 'Cineva tocmai a ocupat acel loc.'], 'reconnected': ['Reconnected: same seat, same cards.', 'Reconectat: același loc, aceleași cărți.']
+};
+export const L = () => lang() === 'ro' ? 1 : 0;
+export function tt(key, p = {}) { const v = T[key]; let s = Array.isArray(v) ? (v[L()] ?? v[0]) : key; for (const [k, x] of Object.entries(p)) s = s.replaceAll('{' + k + '}', x); return s; }
+export const handName = (en) => { const i = T.hands.en.indexOf(en); return i >= 0 && L() ? T.hands.ro[i] : en; };
+
+// Rules shown in each game (EN / RO). Amounts follow the table's live settings.
+export function rulesHtml(game, s = {}) {
+  const ro = L() === 1, eur = c => (c / 100).toLocaleString(ro ? 'ro-RO' : 'en-GB', { style: 'currency', currency: 'EUR' });
+  const demo = `<p class="tg-note">${tt('demoNote')}</p>`;
+  if (game === 'blackjack') return ro ? `${demo}
+    <h3>Masa</h3><ul><li>Șase pachete în sabot; sabotul se reamestecă după 75% din cărți.</li><li>Asul valorează 1 sau 11. Figurile valorează 10.</li><li>Dealerul primește o carte cu fața în jos și se oprește la orice 17, inclusiv soft 17.</li>
+    <li>Când cartea vizibilă a dealerului este as sau valorează 10, dealerul verifică blackjackul înaintea deciziilor tale. Nu se oferă asigurare.</li></ul>
+    <h3>Plăți</h3><ul><li>Blackjack natural (primele două cărți = 21): <b>3:2</b>. La 10 € primești înapoi 25 € în total (10 € miza + 15 € câștig).</li><li>Câștig obișnuit: <b>1:1</b>. Egalitate: miza se restituie.</li><li>Blackjack la dealer și la tine: egalitate.</li></ul>
+    <h3>Decizii</h3><ul><li><b>Carte</b> (Hit) și <b>Stai</b> (Stand).</li><li><b>Dublează</b>: pe primele două cărți ale unei mâini, cu încă o miză egală; primești exact o carte.</li>
+    <li><b>Împarte perechea</b> (Split): o singură dată, pentru două cărți de același rang; a doua mână primește o miză egală. Ași împărțiți: câte o singură carte fiecărei mâini. 21 după split se plătește 1:1 (nu ca blackjack).</li></ul>
+    <h3>Limite</h3><p>Miză între ${eur(s.min || 100)} și ${eur(s.max || 50000)}, în euro întregi, ca plata 3:2 să fie exactă în cenți.</p>
+    <p class="muted">Serverul păstrează sabotul și cartea ascunsă. Dacă închizi pagina, regăsești aceeași mână, aceeași miză și aceeași decizie.</p>`
+    : `${demo}
+    <h3>The table</h3><ul><li>Six decks in the shoe; a fresh shoe after 75% has been dealt.</li><li>Aces count 1 or 11. Picture cards count 10.</li><li>The dealer has one card face down and stands on every 17, soft 17 included.</li>
+    <li>With an ace or a ten-value card showing, the dealer checks for blackjack before you decide. No insurance is offered.</li></ul>
+    <h3>Payouts</h3><ul><li>Natural blackjack (first two cards = 21): <b>3:2</b>. A €10 stake returns €25 in total (€10 stake + €15 win).</li><li>Ordinary win: <b>1:1</b>. Push (tie): your stake is returned.</li><li>Blackjack for both you and the dealer: push.</li></ul>
+    <h3>Decisions</h3><ul><li><b>Hit</b> and <b>Stand</b>.</li><li><b>Double</b>: on the first two cards of a hand, one more equal stake and exactly one card.</li>
+    <li><b>Split</b>: once, for two cards of the same rank; the second hand takes an equal stake. Split aces get one card each. 21 after a split pays 1:1 (not as blackjack).</li></ul>
+    <h3>Limits</h3><p>Stakes from ${eur(s.min || 100)} to ${eur(s.max || 50000)}, in whole euros, so 3:2 pays exact cents.</p>
+    <p class="muted">The server keeps the shoe and the hidden card. If you close the page you come back to the same hand, stake and decision.</p>`;
+  if (game === 'roulette') return ro ? `${demo}
+    <h3>Roata</h3><p>Ruletă europeană cu 37 de buzunare: 0 (verde) și 1–36 (18 roșii, 18 negre). Fiecare buzunar are aceeași șansă: 1 din 37.</p>
+    <h3>Plăți nete</h3><table class="tg-pay"><tr><td>Număr (1)</td><td>35:1</td></tr><tr><td>Două numere (split)</td><td>17:1</td></tr><tr><td>Trei numere (rând)</td><td>11:1</td></tr><tr><td>Patru numere (colț, 0-1-2-3)</td><td>8:1</td></tr><tr><td>Șase numere (două rânduri)</td><td>5:1</td></tr><tr><td>Duzină / coloană</td><td>2:1</td></tr><tr><td>Roșu/negru, par/impar, 1–18/19–36</td><td>1:1</td></tr></table>
+    <p><b>Premiu vs total restituit:</b> „35:1” înseamnă un premiu de 35 de ori miza; primești înapoi și miza. Exemplu: 5 € pe roșu și 1 € pe 17. Iese 17 (negru): roșu pierde 5 €, 17 aduce 35 € premiu + 1 € miza = 36 € restituiți. Ai mizat 6 €, deci rezultatul net este +30 €.</p>
+    <p><b>Zero:</b> toate pariurile exterioare (roșu/negru, par/impar, 1–18/19–36, duzini, coloane) pierd. Pariurile pe 0 și combinațiile cu 0 câștigă.</p>
+    <h3>Limite</h3><p>Fișe în euro întregi; total pe rotire între ${eur(s.min || 100)} și ${eur(s.maxTotal || 50000)}.</p>`
+    : `${demo}
+    <h3>The wheel</h3><p>European roulette with 37 pockets: 0 (green) and 1–36 (18 red, 18 black). Every pocket has the same chance: 1 in 37.</p>
+    <h3>Net payouts</h3><table class="tg-pay"><tr><td>Number (1)</td><td>35:1</td></tr><tr><td>Split (2)</td><td>17:1</td></tr><tr><td>Street (3)</td><td>11:1</td></tr><tr><td>Corner (4, or 0-1-2-3)</td><td>8:1</td></tr><tr><td>Line (6)</td><td>5:1</td></tr><tr><td>Dozen / column</td><td>2:1</td></tr><tr><td>Red/black, even/odd, 1–18/19–36</td><td>1:1</td></tr></table>
+    <p><b>Prize vs total returned:</b> “35:1” is a prize of 35 times the stake; your stake comes back as well. Example: €5 on red and €1 on 17. 17 (black) wins: red loses €5, 17 brings €35 prize + €1 stake = €36 returned. You staked €6, so the round's net result is +€30.</p>
+    <p><b>Zero:</b> every outside bet (red/black, even/odd, 1–18/19–36, dozens, columns) loses. Bets on 0 and combinations with 0 win.</p>
+    <h3>Limits</h3><p>Chips in whole euros; total per spin from ${eur(s.min || 100)} to ${eur(s.maxTotal || 50000)}.</p>`;
+  // poker
+  return ro ? `${demo}
+    <h3>Masa</h3><ul><li>Texas Hold’em No-Limit, 2–6 jucători. Blinduri ${s.sb ? eur(s.sb) + ' / ' + eur(s.bb) : 'afișate la masă'}; buy-in ${s.minBuy ? eur(s.minBuy) + ' – ' + eur(s.maxBuy) : 'afișat la masă'}.</li>
+    <li><b>Comision (rake): 0%</b> în această versiune.</li><li>Butonul de dealer se mută cu un loc după fiecare mână. Small blind și big blind sunt la stânga butonului. La doi jucători (heads-up), butonul pune small blind și vorbește primul preflop, iar după flop vorbește primul big blind.</li>
+    <li>Un jucător nou primește cărți de la mâna următoare.</li></ul>
+    <h3>Pariuri</h3><ul><li>Raise minim = ultimul pariu sau raise complet (minim big blind). Poți intra oricând all-in.</li><li>Un all-in mai mic decât un raise complet nu redeschide pariurile pentru cei care au vorbit deja: ei pot doar plăti sau da pas.</li>
+    <li>Partea neplătită a unui pariu se returnează.</li></ul>
+    <h3>Poturi și egalități</h3><ul><li>Poturile laterale se formează din sumele puse de jucătorii all-in. Fiecare pot se dă celei mai bune mâini dintre jucătorii eligibili.</li>
+    <li>La egalitate potul se împarte; cenții care nu se pot împărți se dau câte unul câștigătorilor, începând cu primul loc din stânga butonului.</li><li>La showdown se întorc toate mâinile rămase. „Arată cărțile” (opțional) apare numai după încheierea mâinii.</li></ul>
+    <h3>Timp, ieșire, reconectare</h3><ul><li>Ai ${s.turnSec || 20} secunde pe decizie. La expirare: check dacă se poate, altfel pas. După două expirări la rând intri în pauză (nu primești cărți) până apeși „Revin la joc”.</li>
+    <li>Dacă pierzi conexiunea, locul și cărțile rămân; reîncarcă pagina ca să revii.</li><li>Dacă pleci în timpul unei mâini, mâna ta se abandonează (un all-in rămâne în joc). Fișele rămase revin o singură dată în creditele Demo, imediat ce stackul este final.</li></ul>`
+    : `${demo}
+    <h3>The table</h3><ul><li>Texas Hold’em No-Limit, 2–6 players. Blinds ${s.sb ? eur(s.sb) + ' / ' + eur(s.bb) : 'shown at the table'}; buy-in ${s.minBuy ? eur(s.minBuy) + ' – ' + eur(s.maxBuy) : 'shown at the table'}.</li>
+    <li><b>Rake: 0%</b> in this version.</li><li>The dealer button moves one seat after every hand. Small and big blind sit left of the button. With two players (heads-up) the button posts the small blind and acts first before the flop; after the flop the big blind acts first.</li>
+    <li>A new player is dealt in from the next hand.</li></ul>
+    <h3>Betting</h3><ul><li>The minimum raise is the size of the last full bet or raise (at least the big blind). You can go all-in at any time.</li><li>An all-in smaller than a full raise does not reopen the betting for players who already acted: they can only call or fold.</li>
+    <li>The uncalled part of a bet is returned.</li></ul>
+    <h3>Pots and ties</h3><ul><li>Side pots are made from what all-in players put in. Each pot goes to the best hand among the players who can win it.</li>
+    <li>Tied hands split the pot; cents that can’t be split go one each to the winners, starting with the first seat left of the button.</li><li>At showdown every remaining hand is turned up. “Show cards” (optional) appears only after the hand is over.</li></ul>
+    <h3>Time, leaving, reconnecting</h3><ul><li>You have ${s.turnSec || 20} seconds per decision. When time runs out: check if possible, otherwise fold. After two in a row you sit out (no cards) until you tap “I’m back”.</li>
+    <li>If you lose the connection your seat and cards stay; reload the page to come back.</li><li>If you leave during a hand your hand is folded (an all-in stays in). The chips left go back to your Demo credits once, as soon as your stack is final.</li></ul>`;
+}

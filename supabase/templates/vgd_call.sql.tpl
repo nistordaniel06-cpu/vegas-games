@@ -76,7 +76,7 @@ declare
   v bigint; r jsonb; total bigint;
   d_from timestamptz; d_to timestamptz;
   dep jsonb; pl jsonb; st text; act text; nxt text; v_ref text := ''; other text; cents bigint; hist jsonb;
-  elig bigint; cash_n numeric; real_n numeric; res_n numeric;
+  elig bigint; cash_n numeric; real_n numeric; res_n numeric; pm jsonb;
 begin
   if p_secret is null or not exists (
     select 1 from __S__.config where name = 'secret_sha256' and value = encode(extensions.digest(p_secret, 'sha256'), 'hex')
@@ -104,6 +104,25 @@ begin
         returning version into v;
     end if;
     return to_jsonb(v);
+
+  elsif p_op = 'put_many' then
+    -- a: docs [{col, id, data, if_version | create}]. All writes or none (one transaction): used by the
+    -- table games to move chips between a player's wallet and a poker table in one step.
+    r := '[]';
+    for pm in select value from jsonb_array_elements(a->'docs') loop
+      v := null;
+      if pm ? 'if_version' and pm->'if_version' <> 'null'::jsonb then
+        update __S__.docs set data = pm->'data', version = version + 1, updated_at = now()
+          where col = pm->>'col' and id = pm->>'id' and version = (pm->>'if_version')::bigint returning version into v;
+        if v is null then raise exception 'precondition failed' using errcode = 'P0001'; end if;
+      else
+        insert into __S__.docs (col, id, data) values (pm->>'col', pm->>'id', pm->'data')
+          on conflict (col, id) do nothing returning version into v;
+        if v is null then raise exception 'already exists' using errcode = 'P0001'; end if;
+      end if;
+      r := r || to_jsonb(v);
+    end loop;
+    return r;
 
   elsif p_op = 'del' then
     delete from __S__.docs where col = a->>'col' and id = a->>'id';

@@ -98,7 +98,7 @@ async function logout() {
 // ---------------- shell ----------------
 const NAV = [
   ['dashboard', 'Dashboard', '▦', 'support'], ['support', 'Support inbox', '💬', 'support'], ['alerts', 'Alerts', '⚠', 'support'], ['notifications', 'Notifications', '🔔', 'support'], ['players', 'Players', '👤', 'support'], ['cashier', 'Cashier', '🏦', 'support'], ['activity', 'Activity', '⚡', 'support'], ['reports', 'Reports', '📈', 'support'],
-  ['games', 'Games', '🎰', 'admin'], ['promos', 'Promotions', '🎁', 'admin'], ['wheel', 'Champion Wheel', '🎡', 'admin'], ['missions', 'Missions', '🏅', 'admin'],
+  ['games', 'Games', '🎰', 'admin'], ['tables', 'Table games', '🃏', 'support'], ['promos', 'Promotions', '🎁', 'admin'], ['wheel', 'Champion Wheel', '🎡', 'admin'], ['missions', 'Missions', '🏅', 'admin'],
   ['jackpots', 'Jackpots', '♠', 'admin'], ['vip', 'VIP tiers', '👑', 'admin'], ['messages', 'Messages', '✉', 'support'], ['audit', 'Audit log', '🧾', 'admin'],
   ['admins', 'Admins', '🛡', 'owner'], ['settings', 'Settings', '⚙', 'support']
 ];
@@ -124,7 +124,7 @@ async function render() {
   if (me.mustChange) return changePwView();
   const [p0, p1, p2] = location.hash.slice(2).split('/');
   if (p0 === 'deposits') return location.replace('#/cashier' + (p1 ? '/dep/' + p1 : ''));   // older links
-  const pages = { dashboard, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), cashier: () => p1 && p2 ? cashierItem(p1 === 'wd' ? 'wd' : 'dep', decodeURIComponent(p2)) : cashierPage(p1), activity, reports, games, promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
+  const pages = { dashboard, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), cashier: () => p1 && p2 ? cashierItem(p1 === 'wd' ? 'wd' : 'dep', decodeURIComponent(p2)) : cashierPage(p1), activity, reports, games, tables: () => tablesPage(p1 || 'settings'), promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
   const page = pages[p0] ? p0 : 'dashboard';
   const need = NAV.find(n => n[0] === page)?.[3] || 'support';
   if (!can(need)) { location.hash = '#/dashboard'; return; }
@@ -682,3 +682,61 @@ async function deviceCard(el) {
 }
 
 render();
+
+// ---------------- table games: Blackjack, European roulette, Texas Hold'em ----------------
+// Settings (on/off, stake limits, poker blinds and buy-ins), live poker tables, rounds, chip movements.
+// A round keeps the rules it started with; a poker table takes new settings between hands.
+async function tablesPage(tab) {
+  const c = shell(navName('tables'));
+  const ro = lang() === 'ro', L = (en, r) => ro ? r : en, cents = v => eur((Number(v) || 0) / 100);
+  const tabs = [['settings', L('Settings', 'Setări')], ['live', L('Poker tables', 'Mese de poker')], ['rounds', L('Rounds', 'Runde')], ['ops', L('Operations', 'Operațiuni')]];
+  c.innerHTML = `<div class="notice" style="margin-bottom:12px">${L('Table games run on Demo credits in this version (each player has a separate Demo balance). Cash, Bonus and reserved amounts are not used. The slots Payout factor does not apply here.', 'Jocurile de masă folosesc credite Demo în această versiune (fiecare jucător are un sold Demo separat). Cash, Bonus și sumele rezervate nu sunt folosite. Payout factor de la sloturi nu se aplică aici.')}</div>
+    <div class="seg" style="margin-bottom:12px">${tabs.map(([k, l]) => `<a class="btn btn-sm ${k === tab ? 'btn-gold' : 'btn-dark'}" href="#/tables/${k}">${l}</a>`).join(' ')}</div><div data-tb></div>`;
+  const box = $('[data-tb]');
+  if (tab === 'settings') {
+    const { settings: s } = await api('tables');
+    const sw = (k, on) => `<button class="switch" role="switch" data-sw="${k}" aria-checked="${!!on}"></button>`;
+    const e = v => (v / 100).toFixed(2);
+    box.innerHTML = `<div class="grid2">
+      <div class="card"><h2>Blackjack</h2><div class="row"><label class="grow">${L('Open to players', 'Deschis jucătorilor')}</label>${sw('bj', s.blackjack.on)}</div>
+        <div class="form"><div><label class="lbl">${L('Min stake (€, whole euros)', 'Miză minimă (€, euro întregi)')}</label><input class="inp" data-f="bjMin" type="number" min="1" step="1" value="${e(s.blackjack.min)}"></div>
+        <div><label class="lbl">${L('Max stake (€)', 'Miză maximă (€)')}</label><input class="inp" data-f="bjMax" type="number" min="1" step="1" value="${e(s.blackjack.max)}"></div></div>
+        <p class="muted">${L('Six decks · dealer stands on all 17 · peek · natural 3:2 · one split · double on any two cards.', 'Șase pachete · dealerul stă la orice 17 · verificare blackjack · natural 3:2 · un split · dublare pe primele două cărți.')}</p></div>
+      <div class="card"><h2>${L('European roulette', 'Ruletă europeană')}</h2><div class="row"><label class="grow">${L('Open to players', 'Deschis jucătorilor')}</label>${sw('rl', s.roulette.on)}</div>
+        <div class="form"><div><label class="lbl">${L('Min total per spin (€)', 'Total minim pe rotire (€)')}</label><input class="inp" data-f="rlMin" type="number" min="1" step="1" value="${e(s.roulette.min)}"></div>
+        <div><label class="lbl">${L('Max total per spin (€)', 'Total maxim pe rotire (€)')}</label><input class="inp" data-f="rlMax" type="number" min="1" step="1" value="${e(s.roulette.maxTotal)}"></div></div>
+        <p class="muted">${L('Single zero, 37 pockets, standard payouts (35:1 … 1:1).', 'Un singur zero, 37 de buzunare, plăți standard (35:1 … 1:1).')}</p></div></div>
+      <div class="card" style="margin-top:12px"><div class="row"><h2 class="grow">Texas Hold’em No-Limit</h2><label>${L('Open', 'Deschis')}</label>${sw('pk', s.poker.on)}</div>
+        <p class="muted">${L('Rake 0% in this version. New blinds and buy-ins apply from the next hand.', 'Comision 0% în această versiune. Blindurile și buy-in-urile noi se aplică de la mâna următoare.')}</p>
+        <div class="tblwrap"><table><thead><tr><th>${L('On', 'Activ')}</th><th>Id</th><th>${L('Name', 'Nume')}</th><th>SB €</th><th>BB €</th><th>${L('Min buy-in €', 'Buy-in min €')}</th><th>${L('Max buy-in €', 'Buy-in max €')}</th><th>${L('Turn (s)', 'Tură (s)')}</th></tr></thead><tbody>
+        ${s.poker.tables.map(t => `<tr data-pt><td>${sw('t', t.on)}</td><td><input class="inp sm" style="width:60px" data-k="id" value="${esc(t.id)}"></td><td><input class="inp sm" data-k="name" value="${esc(t.name)}"></td>
+          ${[['sb', t.sb], ['bb', t.bb], ['minBuy', t.minBuy], ['maxBuy', t.maxBuy]].map(([k, v]) => `<td><input class="inp sm" style="width:84px" type="number" step="0.01" data-k="${k}" value="${e(v)}"></td>`).join('')}
+          <td><input class="inp sm" style="width:60px" type="number" min="10" max="60" data-k="turnSec" value="${t.turnSec}"></td></tr>`).join('')}
+        </tbody></table></div></div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px">${can('admin') ? `<button class="btn btn-gold" data-save>${L('Save', 'Salvează')}</button>` : `<span class="muted">${L('Admins can change these settings.', 'Adminii pot schimba aceste setări.')}</span>`}</div>`;
+    $$('[data-sw]', box).forEach(b => b.onclick = () => b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')));
+    const on = k => $(`[data-sw="${k}"]`, box).getAttribute('aria-checked') === 'true', f = k => Math.round(+$(`[data-f="${k}"]`, box).value * 100);
+    $('[data-save]', box)?.addEventListener('click', ev => busy(ev.currentTarget, async () => {
+      const tables = $$('[data-pt]', box).map(r => { const g = k => $(`[data-k="${k}"]`, r).value; return { on: $('[data-sw="t"]', r).getAttribute('aria-checked') === 'true', id: g('id'), name: g('name'), sb: Math.round(+g('sb') * 100), bb: Math.round(+g('bb') * 100), minBuy: Math.round(+g('minBuy') * 100), maxBuy: Math.round(+g('maxBuy') * 100), turnSec: +g('turnSec') }; });
+      await api('tablesSave', { settings: { blackjack: { on: on('bj'), min: f('bjMin'), max: f('bjMax') }, roulette: { on: on('rl'), min: f('rlMin'), maxTotal: f('rlMax') }, poker: { on: on('pk'), tables } } });
+      toast(L('Saved. Rounds in progress keep the rules they started with.', 'Salvat. Rundele în curs păstrează regulile cu care au început.'));
+    }));
+  } else if (tab === 'live') {
+    const { live } = await api('tables');
+    box.innerHTML = live.map(t => `<div class="card" style="margin-bottom:10px"><div class="row"><h2 class="grow">${esc(t.name)} <span class="muted">(${esc(t.id)})</span></h2><span class="muted">${cents(t.sb)} / ${cents(t.bb)} · ${t.on ? L('open', 'deschisă') : L('closed', 'închisă')}</span></div>
+      <p>${t.hand ? `${L('Hand', 'Mâna')} #${t.hand.no} · ${esc(t.hand.id)} · ${esc(t.hand.street)} · ${L('pot', 'pot')} ${cents(t.hand.pot)}${t.hand.ended ? ' · ' + L('ended', 'încheiată') : ''}` : L('No hand running.', 'Nicio mână în desfășurare.')}</p>
+      <div class="tblwrap"><table><thead><tr><th>${L('Seat', 'Loc')}</th><th>${L('Player', 'Jucător')}</th><th>${L('Stack', 'Stack')}</th></tr></thead><tbody>${(t.seats || []).map((x, i) => x ? `<tr><td>${i + 1}</td><td><a href="#/players/${encodeURIComponent(x.u)}">${esc(x.u)}</a>${x.sitOut ? ' · ' + L('sitting out', 'pauză') : ''}</td><td>${cents(x.stack)}</td></tr>` : '').join('') || `<tr><td colspan="3" class="muted">${L('Empty', 'Goală')}</td></tr>`}</tbody></table></div>
+      <p class="muted">${L('Hole cards are never shown here.', 'Cărțile private nu apar aici.')}</p></div>`).join('');
+  } else {
+    const isR = tab === 'rounds';
+    box.innerHTML = `<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><input class="inp" style="max-width:200px" data-u placeholder="${L('Player', 'Jucător')}">${isR ? `<select class="inp" style="max-width:180px" data-g><option value="">${L('All games', 'Toate jocurile')}</option><option value="blackjack">Blackjack</option><option value="roulette">${L('Roulette', 'Ruletă')}</option><option value="poker">Poker</option></select>` : ''}<button class="btn btn-dark btn-sm" data-go>${L('Show', 'Afișează')}</button></div><div data-rows style="margin-top:10px"></div></div>`;
+    const load = async () => {
+      const j = await api(isR ? 'tableRounds' : 'tableOps', { username: $('[data-u]', box).value.trim() || null, game: $('[data-g]', box)?.value || null });
+      const kind = { pk_in: L('Poker buy-in', 'Buy-in poker'), pk_out: L('Poker cash-out', 'Retur poker'), tdemo: L('Demo refill', 'Reîncărcare Demo') };
+      $('[data-rows]', box).innerHTML = j.rows.length ? `<div class="tblwrap"><table><thead><tr><th>${L('When', 'Când')}</th><th>${L('Player', 'Jucător')}</th>${isR ? `<th>${L('Game', 'Joc')}</th><th>${L('Round', 'Rundă')}</th><th>${L('Stake', 'Miză')}</th><th>${L('Returned', 'Restituit')}</th><th>Net</th><th>${L('Detail', 'Detalii')}</th>` : `<th>${L('Operation', 'Operațiune')}</th><th>${L('Table', 'Masă')}</th><th>${L('Amount', 'Sumă')}</th><th>ID</th>`}</tr></thead><tbody>
+        ${j.rows.map(r => isR ? `<tr><td>${dateTime(r.at)}</td><td><a href="#/players/${encodeURIComponent(r.username)}">${esc(r.username)}</a></td><td>${esc(r.game)}</td><td>${esc(r.meta?.round || '')}${r.meta?.table ? ' · ' + esc(r.meta.table) : ''}</td><td>${eur(r.stake)}</td><td>${eur(r.win)}</td><td>${eur(r.win - r.stake)}</td><td class="muted" style="font-size:12px">${r.game === 'roulette' ? L('ball ', 'bila ') + r.meta?.n : r.game === 'blackjack' ? esc((r.meta?.hands || []).map(h => h.cards.join(' ') + ' ' + h.result).join(' | ') + ' · D ' + (r.meta?.dealer || []).join(' ')) : L('seat ', 'loc ') + ((r.meta?.seat ?? 0) + 1)}</td></tr>`
+          : `<tr><td>${dateTime(r.at)}</td><td><a href="#/players/${encodeURIComponent(r.username)}">${esc(r.username)}</a></td><td>${kind[r.kind] || esc(r.kind)}${r.meta?.why ? ' · ' + esc(r.meta.why) : ''}</td><td>${esc(r.meta?.table || '—')}</td><td>${eur(r.amount)}</td><td class="muted">${esc(r.meta?.tid || '')}</td></tr>`).join('')}</tbody></table></div>` : `<p class="muted">${L('Nothing yet.', 'Nimic încă.')}</p>`;
+    };
+    $('[data-go]', box).onclick = load; await load();
+  }
+}

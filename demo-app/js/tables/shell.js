@@ -1,0 +1,91 @@
+// Table games: the full-screen table (Vegas header, the game, bottom bar Back / Rules / History / Sound),
+// cards drawn in code, the API and the Demo wallet chip. Layers: decor (CSS) → cards/wheel → chips → text → controls.
+import * as st from '../store.js';
+import { esc, toast, modal, go, lobbyTarget } from '../ui.js';
+import { sfx } from '../sound.js';
+import { money } from '../i18n.js';
+import { tt, rulesHtml } from './tt.js';
+
+export const eur = c => money((Number(c) || 0) / 100);
+export class TErr extends Error { constructor(m, status, code) { super(m); this.status = status; this.code = code; } }
+export async function tapi(a, args = {}) {
+  const S = st.state();
+  let r;
+  try { r = await fetch('/api/table', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(S.token ? { Authorization: 'Bearer ' + S.token } : {}) }, body: JSON.stringify({ a, ...args }) }); }
+  catch { throw new TErr(tt('offline'), 0, 'offline'); }
+  let j = {}; try { j = await r.json(); } catch {}
+  if (!r.ok) throw new TErr(j.error || tt('offline'), r.status, j.code);
+  return j;
+}
+export const uid = () => (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/-/g, '').slice(0, 20);
+const SUIT = { s: '♠', h: '♥', d: '♦', c: '♣' };
+export const rankTxt = r => r === 'T' ? '10' : r;
+// a playing card: face (rank + suit in the corners, a large suit in the middle) or the ruby back
+export function cardHtml(c, opts = {}) {
+  const cls = `pc${opts.cls ? ' ' + opts.cls : ''}`;
+  if (!c) return `<div class="${cls} pcback" aria-label="Hidden card"><span class="pcb"></span></div>`;
+  const red = c[1] === 'h' || c[1] === 'd', r = rankTxt(c[0]), s = SUIT[c[1]];
+  return `<div class="${cls} ${red ? 'red' : 'blk'}" aria-label="${r}${s}"><span class="pcr">${r}<i>${s}</i></span><span class="pcm">${'JQK'.includes(c[0]) ? `<b>${r}</b>` : s}</span><span class="pcr b">${r}<i>${s}</i></span></div>`;
+}
+// a chip with its value printed on it
+export const CHIP_COL = { 100: 'w', 500: 'r', 1000: 'b', 2500: 'g', 10000: 'k' };
+export const chipHtml = (c, extra = '') => { const l = c >= 100 ? '€' + c / 100 : eur(c); return `<span class="tchip c-${CHIP_COL[c] || 'r'} ${extra}${l.length > 3 ? ' l4' : ''}"><b>${l}</b></span>`; };
+
+let current = null;
+export function closeTable() { current?.destroy(); current = null; }
+export async function openTable(game, q) {
+  closeTable();
+  const root = document.createElement('section');
+  root.className = 'tg tg-' + game;
+  root.setAttribute('aria-label', tt(game === 'blackjack' ? 'bj' : game === 'roulette' ? 'rl' : 'pk'));
+  root.innerHTML = `<header class="tg-top">
+      <a class="tg-logo" href="#/" aria-label="Vegas Games lobby"><img src="img/logo-sm.webp" alt="Vegas Games" draggable="false"></a>
+      <span class="tg-pill" title="${esc(tt('demoBal'))}">${tt('demo')}</span>
+      <button class="tg-wal" data-walbtn aria-label="${esc(tt('demoBal'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 6.5A2.5 2.5 0 0 1 5.5 4H18v2H5.5a.5.5 0 0 0 0 1H20a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5.5A2.5 2.5 0 0 1 3 17.5v-11Zm14 6.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"/></svg><b data-bal>…</b></button>
+      <a class="tg-plus" href="#/wallet" aria-label="Add EUR (cashier)">+ €</a>
+    </header>
+    <div class="tg-stage" data-stage></div>
+    <nav class="tg-foot" aria-label="Table">
+      <button data-back><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg><span>${tt('back')}</span></button>
+      <button data-rules><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4"/></svg><span>${tt('rules')}</span></button>
+      <button data-hist><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4M12 8v4l3 2"/></svg><span>${tt('history')}</span></button>
+      <button data-snd aria-pressed="${st.settings().sound !== false}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path data-wave fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>${tt('sound')}</span></button>
+    </nav>`;
+  document.body.append(root); document.documentElement.classList.add('tg-open');
+  const ctx = { root, game, q, stage: root.querySelector('[data-stage]'), rules: {}, alive: true, timers: new Set(), onDestroy: [] };
+  ctx.later = (f, ms) => { const t = setTimeout(() => { ctx.timers.delete(t); if (ctx.alive) f(); }, ms); ctx.timers.add(t); return t; };
+  ctx.setBal = c => { root.querySelector('[data-bal]').textContent = eur(c); ctx.demo = c; };
+  ctx.err = e => { if (e.status === 401) { askSignIn(ctx); return; } toast(e.message || tt('offline'), 'red'); };
+  root.querySelector('[data-back]').onclick = () => { sfx.click(); go(lobbyTarget()); };
+  root.querySelector('[data-rules]').onclick = () => modal(tt('rules') + ' · ' + root.getAttribute('aria-label'), `<div class="tg-rules">${rulesHtml(game, ctx.rules)}</div>`, null, null, { vgp: true });
+  root.querySelector('[data-hist]').onclick = () => showHistory(ctx);
+  root.querySelector('[data-walbtn]').onclick = () => walletSheet(ctx);
+  const snd = root.querySelector('[data-snd]');
+  snd.onclick = () => { const s = st.settings(); s.sound = s.sound === false; st.save(); snd.setAttribute('aria-pressed', String(s.sound !== false)); };
+  current = { destroy() { ctx.alive = false; ctx.timers.forEach(clearTimeout); ctx.onDestroy.forEach(f => { try { f(); } catch {} }); root.remove(); document.documentElement.classList.remove('tg-open'); } };
+  if (!st.me()) return askSignIn(ctx);
+  const mod = game === 'blackjack' ? await import('./blackjack.js') : game === 'roulette' ? await import('./roulette.js') : await import('./poker.js');
+  if (!ctx.alive) return;
+  try { await mod.mount(ctx); } catch (e) { ctx.err(e); }
+  if (q?.has?.('rules')) root.querySelector('[data-rules]').click();
+}
+function askSignIn(ctx) {
+  ctx.stage.innerHTML = `<div class="tg-gate"><p>${tt('signin')}</p><a class="btn btn-gold" href="#/auth?next=${encodeURIComponent(location.hash)}">${tt('signinBtn')}</a></div>`;
+}
+async function showHistory(ctx) {
+  let rows = [];
+  try { rows = (await tapi('state', { game: ctx.game })).hist || []; } catch (e) { return ctx.err(e); }
+  const name = { blackjack: tt('bj'), roulette: tt('rl'), poker: tt('pk') };
+  const html = rows.length ? `<table class="tg-hist"><thead><tr><th>#</th><th>${tt('stake')}</th><th>${tt('returned')}</th><th>${tt('net')}</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${esc(r.id)}</b><br><small>${new Date(r.at).toLocaleTimeString()}${r.detail?.n != null ? ' · ' + r.detail.n : ''}</small></td><td>${eur(r.stake)}</td><td>${eur(r.back)}</td><td class="${r.net > 0 ? 'up' : r.net < 0 ? 'down' : ''}">${r.net > 0 ? '+' : ''}${eur(r.net)}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">${tt('none')}</p>`;
+  modal(tt('history') + ' · ' + name[ctx.game], `<div class="tg-rules">${html}</div>`, null, null, { vgp: true });
+}
+async function walletSheet(ctx) {
+  let w; try { w = await tapi('state'); } catch (e) { return ctx.err(e); }
+  ctx.setBal(w.demo);
+  modal(tt('demoBal'), `<div class="tg-rules"><p class="tg-big">${eur(w.demo)}</p><p>${tt('demoNote')}</p>${w.canRefill ? `<button class="btn btn-gold btn-block" data-refill>${tt('refill')}</button>` : ''}</div>`, (b, close) => {
+    b.querySelector('[data-refill]')?.addEventListener('click', async () => { try { const r = await tapi('refill'); ctx.setBal(r.demo); toast(tt('refilled')); close(); ctx.onRefill?.(r); } catch (e) { ctx.err(e); } });
+  }, null, { vgp: true });
+}
+export function onVisible(ctx, f) { const h = () => { if (document.visibilityState === 'visible') f(); }; document.addEventListener('visibilitychange', h); ctx.onDestroy.push(() => document.removeEventListener('visibilitychange', h)); }
+export const reduced = () => st.isReduced();
+export { sfx, toast, esc, tt, st };

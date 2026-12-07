@@ -7,6 +7,8 @@ import { CATEGORIES, QUICK, STUDIOS, TOP10, JACKPOTS, TIERS, GAMES } from './dat
 import * as st from './store.js';
 import { sfx } from './sound.js';
 import { I } from './icons.js';
+import { openTable, closeTable } from './tables/shell.js';
+import { tt as ttT } from './tables/tt.js';
 import { $, $$, esc, art, go, goReplace, rememberLobby, toast, modal, confirmBox, tile, confetti, timeLeft, when } from './ui.js';
 import { openGame, closeGame } from './game.js';
 import { loadManifest } from './registry.js';
@@ -95,6 +97,7 @@ function render() {
   cleanup.forEach(f => f()); cleanup = [];
   const { parts, q } = parse(), [p0, p1] = parts;
   if (p0 !== 'game') closeGame();
+  if (p0 !== 'table') closeTable();
   shell();
   document.querySelector('.app > .main')?.classList.toggle('lobbybg', !p0);   // patterned background on the lobby only
   if (q.get?.('chat') === '1' || /[?&]chat=1/.test(location.hash)) setTimeout(openChat, 300);
@@ -105,6 +108,11 @@ function render() {
     account: () => p1 === 'language' ? languagePage() : need() || ({ details, verification, security, history: historyPage, limits }[p1] || menu)(),
     page: () => info(p1)
   };
+  if (p0 === 'table') {                                    // Blackjack, roulette, poker: full-screen table over the lobby
+    if (!view.querySelector('.grid,.hero')) home();
+    openTable(['blackjack', 'roulette', 'poker'].includes(p1) ? p1 : 'blackjack', q);
+    return;
+  }
   if (p0 === 'game') {
     if (!view.querySelector('.grid,.hero')) slots(new URLSearchParams());
     openGame(p1, { demo: q.has('demo') });
@@ -163,6 +171,7 @@ function home() {
   <section class="sec"><nav class="quick qimg" aria-label="Shortcuts">${[...QUICK.map(c => [`#/slots?cat=${c.id}`, c.name, QICON[c.id]]), ['#/jackpots', 'Jackpots', 'jackpots'], ['#/missions', 'Missions', 'missions'], ['#/wheel', 'Wheel', 'wheel']].map(([h, n, ic]) => `<a href="${h}"><img src="/img/skin/cat-${ic}.webp" alt="" width="228" height="228" draggable="false"><span>${n}</span></a>`).join('')}</nav></section>
   <section class="sec"><div class="sec-h"><h2>Top 10 <span class="goldtext">Slots</span></h2><a href="#/slots">View all</a></div>
     <div class="rail top10">${top.map((g, i) => `<div class="item"><span class="rank" aria-hidden="true">${i + 1}</span>${tile(g)}</div>`).join('')}</div></section>
+  <section class="sec tgsec"><div class="sec-h"><h2>${ttT('cat')}</h2></div><div class="rail tgrail">${[['blackjack', 'bj', '3:2 · 6 decks'], ['roulette', 'rl', '0 · 37'], ['poker', 'pk', 'No-Limit · 2–6']].map(([id, k, sub]) => `<div class="tile tg-tile"><a href="#/table/${id}" aria-label="${esc(ttT(k))}"><div class="cover img"><img src="/assets/tables/${id}-cover.webp" alt="" loading="lazy" decoding="async"><span class="poster-title">${esc(ttT(k))}</span><span class="poster-lines">${sub}</span><span class="badge">DEMO</span></div></a><div class="name">${esc(ttT(k))}</div><a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a></div>`).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Popular slots</h2><a href="#/slots">View all</a></div><div class="grid">${popular.map(g => tile(g)).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Studios</h2></div><div class="studios">${STUDIOS.map(s => `<a href="#/slots?studio=${encodeURIComponent(s)}">${s}</a>`).join('')}</div></section>
   ${newest.length ? `<section class="sec"><div class="sec-h"><h2>New <span class="goldtext">releases</span></h2><a href="#/slots">View all</a></div><div class="rail">${newest.map(g => tile(g)).join('')}</div></section>` : ''}

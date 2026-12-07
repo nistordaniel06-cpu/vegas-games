@@ -1,0 +1,54 @@
+// Table games API: POST /api/table { a, ...args } with the player's Bearer token (same login as /api/play).
+// Blackjack and roulette rounds and poker seats are decided and stored here; see _tables.js and _poker.js.
+import { cors, body, Fail, send, readSession, getDoc, settings, now } from './_core.js';
+import * as TB from './_tables.js';
+import * as PK from './_poker.js';
+
+async function who(req) {
+  const ses = await readSession(req, 'player');
+  if (!ses) throw new Fail('Please sign in to play table games.', 401, { code: 'auth' });
+  const p = (await getDoc('player', ses.u))?.data;
+  if (!p) throw new Fail('Please sign in again.', 401, { code: 'auth' });
+  const s = await settings();
+  if (s.maintenance?.on) throw new Fail(s.maintenance.message || 'Maintenance in progress.', 503);
+  if (p.status === 'blocked') throw new Fail('Your account is blocked. Contact support.', 403);
+  if (p.excludedUntil > now()) throw new Fail('Your account is self-excluded.', 403);
+  if (p.breakUntil > now()) throw new Fail('You are on a break.', 403);
+  return { u: ses.u, prof: { name: String(p.display || ses.u).slice(0, 16), av: p.avatar || 0, pic: !!p.portrait } };
+}
+const pub = s => ({ wallet: s.wallet, blackjack: s.blackjack, roulette: s.roulette, poker: { on: s.poker.on, rake: 0 } });
+
+const A = {};
+A.state = async (req, b) => {
+  const { u } = await who(req);
+  const [s, d] = await Promise.all([TB.tableSettings(), getDoc('tg', u)]);
+  const g = TB.tgOf(d?.data);
+  return { settings: pub(s), ...TB.walletView(g), bj: TB.bjView(g.bj), rl: TB.rlView(g.rl), hist: (g.hist || []).filter(h => !b.game || h.game === b.game).slice(0, 20) };
+};
+A.refill = async req => { const { u } = await who(req); return TB.refill(u); };
+A.bjDeal = async (req, b) => { const { u } = await who(req); return TB.bjDeal(u, b); };
+A.bjAct = async (req, b) => { const { u } = await who(req); return TB.bjAct(u, b); };
+A.rlSpin = async (req, b) => { const { u } = await who(req); return TB.rlSpin(u, b); };
+A.pkLobby = async req => { const { u } = await who(req); return PK.lobby(u); };
+const tid = b => String(b.table || '').replace(/[^a-z0-9]/gi, '').slice(0, 8);
+const withWallet = async (u, v) => ({ table: v, ...TB.walletView(TB.tgOf((await getDoc('tg', u))?.data)) });
+A.pkState = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.state(u, tid(b))); };
+A.pkJoin = async (req, b) => { const { u, prof } = await who(req); return withWallet(u, await PK.join(u, prof, tid(b), b)); };
+A.pkAct = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.action(u, tid(b), b)); };
+A.pkLeave = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.leave(u, tid(b))); };
+A.pkSitIn = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.sitIn(u, tid(b))); };
+A.pkShow = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.show(u, tid(b))); };
+
+export default async function handler(req, res) {
+  cors(req, res, '*');
+  if (req.method === 'OPTIONS') return send(res, 204, {});
+  try {
+    const b = req.method === 'GET' ? Object.fromEntries(new URL(req.url, 'http://x').searchParams) : await body(req);
+    const fn = A[b.a];
+    if (!fn) throw new Fail('Unknown action.', 404);
+    send(res, 200, await fn(req, b));
+  } catch (e) {
+    if (!(e instanceof Fail)) console.error(e);
+    send(res, e.status || 500, { error: e instanceof Fail ? e.message : 'Something went wrong. Please try again.', code: e instanceof Fail ? e.code : undefined });
+  }
+}

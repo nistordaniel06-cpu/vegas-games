@@ -257,6 +257,33 @@ A.setPool = async (req, b) => {
   await audit(adm, 'set_pool', b.group + '.' + b.tier, { value });
   return { pools: await pools() };
 };
+// ---------- table games (Blackjack, roulette, poker): settings, live poker tables, rounds and chip movements ----------
+A.tables = async req => {
+  await who(req);
+  const TB = await import('./_tables.js'), PK = await import('./_poker.js');
+  return { settings: await TB.tableSettings(true), live: await PK.adminTables() };
+};
+A.tablesSave = async (req, b) => {
+  const adm = await who(req); need(adm, 'admin');
+  const TB = await import('./_tables.js');
+  const cur = await TB.tableSettings(true), val = TB.cleanTables(b.settings || {}, cur);
+  await update('cfg', 'tables', d => { Object.keys(d).forEach(k => delete d[k]); Object.assign(d, val); }, { create: () => ({}) });
+  TB.dropCache();
+  await audit(adm, 'tables_settings', 'tables', { before: cur, after: val });
+  return { settings: val };
+};
+// rounds: one row per Blackjack / roulette round and per player per poker hand
+A.tableRounds = async (req, b) => {
+  await who(req);
+  const rows = await call('events', { username: b.username ? pid(b.username) : null, kind: 'table', game: ['blackjack', 'roulette', 'poker'].includes(b.game) ? b.game : null, before: b.before || null, limit: 200 });
+  return { rows };
+};
+// operations: Demo refills, poker buy-ins and cash-outs, plus the settings changes made in the panel
+A.tableOps = async (req, b) => {
+  await who(req);
+  const rows = await call('events', { username: b.username ? pid(b.username) : null, kinds: ['pk_in', 'pk_out', 'tdemo'], before: b.before || null, limit: 200 });
+  return { rows };
+};
 A.audit = async (req, b) => { const adm = await who(req); need(adm, 'admin'); return { rows: await call('audit', { admin: b.admin || null, target: b.target || null, before: b.before || null, limit: 200 }) }; };
 
 // ---------- deposits by transfer ----------

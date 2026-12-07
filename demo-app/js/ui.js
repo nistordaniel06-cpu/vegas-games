@@ -15,7 +15,7 @@ export const go = hash => { if (location.hash === hash) window.dispatchEvent(new
 export const goReplace = hash => { if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.replace(location.pathname + location.search + hash); };
 // Where "leave the game" goes: the last lobby page the player was on (never a game or the sign-in page).
 let lobbyHash = '#/';
-export const rememberLobby = h => { if (!/^#\/(game|auth)\b/.test(h)) lobbyHash = h || '#/'; };
+export const rememberLobby = h => { if (!/^#\/(game|auth|table)\b/.test(h)) lobbyHash = h || '#/'; };
 export const lobbyTarget = () => lobbyHash;
 
 export function toast(text, kind = '') {
