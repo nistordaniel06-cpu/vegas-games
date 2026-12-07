@@ -33,8 +33,14 @@ export function createReels(container, { strips, rows = 3, symbol, onStop, reduc
     return x.seq.get(k);
   };
   function paint(x, force) {
-    const p = Math.floor(x.pos + 1e-9), f = x.pos - p, h = cell();
+    const p = Math.floor(x.pos + 1e-9), f = x.pos - p, h = cell(), fx = window.__vgFx || {};
     if (force || p !== x.lastP) {
+      // One step down = the cell that just left the window at the bottom is moved up into the hidden buffer row and
+      // only that cell gets a new picture. The cells in view keep their own <img> and source, so when the strip
+      // lands nothing in view changes picture. (Rewriting every cell's source on each step let iPhone show the old
+      // pictures at the new position for a few frames at the stop: the top cell briefly showed the middle symbol.)
+      const step = p - x.lastP;
+      if (!force && !fx.oldSwap && step > 0 && step <= rows) for (let j = 0; j < step; j++) x.el.insertBefore(x.el.lastElementChild, x.el.firstElementChild);
       x.lastP = p;
       [...x.el.children].forEach((c, i) => {           // child 0 = buffer row above the window
         const s = sym(x, p + rows - i);
@@ -48,7 +54,6 @@ export function createReels(container, { strips, rows = 3, symbol, onStop, reduc
     // Motion look (stretch/blur) only while travelling at full speed. It used to follow the speed during the
     // stop (on above 6 cells/s), and the per-frame speed crossed that line back and forth, so the symbol
     // changed size from frame to frame just before it landed. ?fx=1 → "old stop" brings that back to compare.
-    const fx = window.__vgFx || {};
     const moving = !calm && (x.mode === 'run' || (!!fx.oldStop && x.mode === 'decel' && x.v > 6));   // strictly boolean: toggle(name, undefined) flips
     if (x.reel.classList.contains('moving') !== moving) x.reel.classList.toggle('moving', moving);
   }
