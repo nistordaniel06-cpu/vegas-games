@@ -1208,3 +1208,9 @@ body.chat-on{overflow:hidden}
 .build{font:600 11px/1.3 var(--fb,system-ui);color:#8d826e;text-align:center;margin:10px 0 0;letter-spacing:.02em}
 .vgdiag{position:fixed;left:4px;right:4px;top:calc(env(safe-area-inset-top) + 2px);z-index:99999;font:600 10px/1.35 ui-monospace,Menlo,monospace;color:#9fff9f;background:#000c;border:1px solid #3a8a3a;border-radius:6px;padding:4px 6px;pointer-events:auto;white-space:normal;word-break:break-all}
 .vgdiag button{font:700 11px system-ui;padding:3px 8px;margin-top:3px;border-radius:5px;border:1px solid #3a8a3a;background:#0a2a0a;color:#cfffcf}
+/* Round 15: the "shadow" when the reels settle. Non-winning symbols used opacity .28 plus a desaturate
+   filter, switched on in the frame after the last reel stopped (−62 % brightness on iPhone). Now one
+   effect only, milder, faded in after the board is still; removed at once when the next spin starts. */
+.sym.dim{opacity:.6;filter:none;transition:opacity .22s ease-out}
+.sym{transition:none}
+@media (prefers-reduced-motion:reduce){.sym.dim{transition:none}}

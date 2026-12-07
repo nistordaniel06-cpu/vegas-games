@@ -135,9 +135,11 @@ function mount(g, opts) {
     let i = 0;
     const show = () => {
       const w = all[i % all.length]; i++;
-      $$('.sym', root).forEach(e => { e.classList.add('dim'); e.classList.remove('win'); });
+      // Each cell changes class only when its role changes (win <-> dim), so the background keeps its
+      // brightness while the paying lines take turns, and no fade restarts on cells that stay dimmed.
+      const on = new Set((w.cells || []).map(([r, row]) => cellEl(r, row)).filter(Boolean));
+      $$('.sym', root).forEach(e => { const win = on.has(e); if (e.classList.contains('win') !== win) e.classList.toggle('win', win); if (e.classList.contains('dim') === win) e.classList.toggle('dim', !win); });
       $$('.sym.subst', root).forEach(e => e.classList.remove('subst'));
-      (w.cells || []).forEach(([r, row]) => { const e = cellEl(r, row); e?.classList.remove('dim'); e?.classList.add('win'); });
       (w.subs || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('subst'));
       q('[data-lines]').innerHTML = w.line != null ? `<polyline vector-effect="non-scaling-stroke" points="${LINES[w.line].map((row, r) => `${(r + .5) * 100},${(row + .5) * 100}`).join(' ')}"/>` : '';
       if (w.kind === 'meter') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-msg]').textContent = `METER x${w.mult} · ${st.fmt(w.base)} → ${st.fmt(Math.round((w.base + w.amount) * 100) / 100)}`; return; }
@@ -150,8 +152,9 @@ function mount(g, opts) {
       const name = (e?.name || symName(w.sym || w.entry)).replace(/ \(.*\)/, '');
       q('[data-msg]').textContent = w.scatter || w.kind === 'scatter' ? `${w.count} × ${symName(w.sym).replace(/ \(.*\)/, '')} anywhere = ${st.fmt(w.amount)}` : w.ways ? `${w.count} × ${name} · ${w.ways} ways = ${st.fmt(w.amount)}` : `Line ${w.line + 1} · ${w.count} × ${name} = ${st.fmt(w.amount)}`;
     };
-    show();
-    if (all.length > 1) cycleTimer = setInterval(show, 1100);
+    // Highlight once, after the last reel is aligned and its first still frame has been drawn clear.
+    clearInterval(cycleTimer);
+    cycleTimer = setTimeout(() => { show(); if (all.length > 1) cycleTimer = setInterval(show, 1100); }, 34);
   }
   // Big win (20x stake and up): coins rain over the whole game while the amount counts up. Tap to skip.
   function celebrate(win, stake, title) {
