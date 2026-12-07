@@ -7,7 +7,7 @@ import { sfx } from './sound.js';
 import { I } from './icons.js';
 import { entry } from './registry.js';
 import { createReels } from './reels.js';
-import { RULES, playRound, stripsOf, kOf, replayRound } from './v2/index.js';
+import { RULES, playRound, stripsOf, kOf, replayRound, resolveRound } from './v2/index.js';
 import { rulesSheet } from './v2/sheet.js';
 import { $$, esc, art, toast, modal, confirmBox, confetti, go } from './ui.js';
 
@@ -67,6 +67,7 @@ function mount(g, opts) {
       <div class="msg" data-msg>PLACE YOUR STAKE</div>
       <div class="r"><small>LAST WIN</small><b data-win>€0.00</b></div>
     </div>
+    <div class="gx" data-gx hidden></div>
     <div class="fsuse" data-fsuse hidden><span data-fstext></span><button class="switch" role="switch" data-usefree aria-label="Use free spins first"></button></div>
     <div class="qbets" role="group" aria-label="Stake" data-qbets></div>
     <div class="ctrl">
@@ -134,6 +135,9 @@ function mount(g, opts) {
       (w.subs || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('subst'));
       q('[data-lines]').innerHTML = w.line != null ? `<polyline vector-effect="non-scaling-stroke" points="${LINES[w.line].map((row, r) => `${(r + .5) * 100},${(row + .5) * 100}`).join(' ')}"/>` : '';
       if (w.kind === 'meter') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-msg]').textContent = `METER x${w.mult} · ${st.fmt(w.base)} → ${st.fmt(Math.round((w.base + w.amount) * 100) / 100)}`; return; }
+      if (w.kind === 'tour' || w.kind === 'chest' || w.kind === 'pair') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-msg]').textContent = `BONUS WIN ${st.fmt(w.amount)}`; return; }
+      if (w.kind === 'expand') { q('[data-msg]').textContent = `${symName(w.sym).toUpperCase()} on ${w.count} reels · all lines = ${st.fmt(w.amount)}`; return; }
+      if (w.kind === 'catch') { q('[data-msg]').textContent = `${w.count} fish collected = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'anywhere' || w.kind === 'cluster') { const nm = symName(w.sym).replace(/ \(.*\)/, ''); q('[data-msg]').textContent = w.kind === 'cluster' ? `Cluster of ${w.count} × ${nm} = ${st.fmt(w.amount)}` : `${w.count} × ${nm} anywhere = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'collect') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-lines]').innerHTML = ''; q('[data-msg]').textContent = `BONUS WIN ${st.fmt(w.amount)}`; return; }
       const e = def && w.entry ? def.entries.find(x => x.id === w.entry) : null;
@@ -182,7 +186,90 @@ function mount(g, opts) {
     const haveFree = mode === 'real' && a && a.freeSpins > 0 && !ft;
     q('[data-fsuse]').hidden = !haveFree;
     if (haveFree) { q('[data-fstext]').textContent = `🎁 ${a.freeSpins} free spins at ${st.fmt(a.fsStake || .2)} · use first`; q('[data-usefree]').setAttribute('aria-checked', String(set.useFree)); }
+    renderGx();
     const buy = q('[data-buy]'); if (buy) { buy.disabled = locked; buy.innerHTML = `BUY BONUS <b>${st.fmt(g.buyCost * bet)}</b>`; }
+  }
+
+  // ---------- per-game extras: Neon Sevens reel pair, Grape Escape vine ----------
+  const pairOf = () => { const p = set.neonPair?.[g.id]; return [0, 1, 2, 3].includes(p) ? p : 1; };
+  const vineOf = () => { const sk = String(bet); return (mode === 'demo' ? S.guest.vstate?.[g.id]?.[sk] : acct()?.vstate?.[g.id]?.[sk])?.vine || 0; };
+  function renderGx() {
+    const gx = q('[data-gx]'); if (!def) return;
+    if (def.choices) {
+      gx.hidden = false; const p = pairOf();
+      gx.innerHTML = `<span class="gxl">LINK REELS</span>${def.choices.map(c => `<button class="gxb ${c === p ? 'on' : ''}" data-pair="${c}" ${busy ? 'disabled' : ''} aria-pressed="${c === p}">${c + 1}–${c + 2}</button>`).join('')}`;
+      $$('.reel', root).forEach((e, r) => e.classList.toggle('linked', r === p || r === p + 1));
+    } else if (def.stateful) {
+      gx.hidden = false; const v = vineOf();
+      gx.innerHTML = `<span class="gxl">VINE AT ${st.fmt(bet)}</span><span class="vine">${[0, 1, 2].map(i => `<i class="${i < v ? 'on' : ''}"></i>`).join('')}</span><span class="gxl">${v}/3 · 3 = REPLAY WITH WILD REEL 3</span>`;
+    }
+  }
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-pair]'); if (!b || busy) return;
+    set.neonPair = { ...(set.neonPair || {}), [g.id]: +b.dataset.pair }; st.save(); sfx.click?.(); render();
+  });
+
+  // ---------- open bonus: chest pick / vault (the player chooses; the server already fixed the outcome) ----------
+  let chooser = null;
+  function askChoice(round, stake, k) {
+    return new Promise(resolve => {
+      if (!chooser) { chooser = document.createElement('div'); chooser.className = 'pickboard'; q('[data-reels]').append(chooser); }
+      const pd = round.pending;
+      if (pd.kind === 'chests') {
+        q('[data-msg]').textContent = 'PICK ONE CHEST';
+        chooser.innerHTML = `<p>Each chest already holds an award. Open one:</p><div class="chests">${[0, 1, 2].map(i => `<button class="chest" data-choose="${i}" aria-label="Open chest ${i + 1}"><img src="${symSrc('v-chest')}" alt=""><span>CHEST ${i + 1}</span></button>`).join('')}</div>`;
+      } else {
+        const opened = pd.revealed || {};
+        q('[data-msg]').textContent = Object.keys(opened).length ? 'OPEN ANOTHER TOKEN' : 'OPEN A TOKEN';
+        chooser.innerHTML = `<p>Open tokens until two seals match. Pairs pay: ${Object.entries(def.pairPays).map(([c, m]) => `${symName(c).replace(' Seal', '')} ${st.fmt(Math.round(stake * m * k * 100) / 100)}`).join(' · ')}</p><div class="vault">${Array.from({ length: 9 }, (_, i) => opened[i] ? `<span class="tok open"><img src="${symSrc(opened[i])}" alt="${symName(opened[i])}"></span>` : `<button class="tok" data-choose="${i}" aria-label="Open token ${i + 1}"><img src="${symSrc('key')}" alt=""></button>`).join('')}</div>`;
+      }
+      chooser.querySelectorAll('[data-choose]').forEach(b => b.onclick = () => { chooser.querySelectorAll('button').forEach(x => x.disabled = true); b.classList.add('chosen'); resolve(+b.dataset.choose); });
+    });
+  }
+  async function showChoice(stp, stake, k) {
+    if (stp.type === 'pick') {
+      const bs = chooser.querySelectorAll('.chest');
+      bs.forEach((b, i) => { b.classList.add('open'); b.querySelector('span').textContent = st.fmt(Math.round(stake * stp.awards[i] * k * 100) / 100); if (i === stp.chosen) b.classList.add('chosen'); else b.classList.add('other'); });
+      q('[data-msg]').textContent = `CHEST ${stp.chosen + 1} · ${st.fmt(stp.total)}`; sfx.jackpot(); await wait(2200);
+    } else if (stp.type === 'reveal') {
+      const t = chooser.querySelectorAll('.vault > *')[stp.at];
+      if (t) { t.outerHTML = `<span class="tok open pop"><img src="${symSrc(stp.color)}" alt=""></span>`; }
+      sfx.coin(); await wait(500);
+      if (stp.wins.length) {
+        const all = chooser.querySelectorAll('.vault > *');
+        stp.wins[0].cells.forEach(i => all[i]?.classList.add('pair'));
+        (stp.board || []).forEach((c, i) => { if (!stp.revealed[i] && all[i]) all[i].outerHTML = `<span class="tok open ghost"><img src="${symSrc(c)}" alt=""></span>`; });
+        q('[data-msg]').textContent = `${symName(stp.color).toUpperCase()} PAIR · ${st.fmt(stp.total)}`; sfx.jackpot(); await wait(2400);
+      }
+    }
+  }
+  // Runs (or resumes) an open bonus until it is settled. Returns the finished round, or null if left/failed.
+  async function runPending(round, stake) {
+    const k = kOf(def) * (g.payout ?? 100) / 100;
+    while (round && round.done === false && alive) {
+      const choice = await askChoice(round, stake, k);
+      if (!alive) return null;
+      let next;
+      if (mode === 'demo') {
+        const p = S.guest.pending?.[g.id]; if (!p) return null;
+        next = resolveRound(g.id, p.round, choice, { k });
+        if (next.done) { delete S.guest.pending[g.id]; S.guest.demo = st.round2(S.guest.demo + next.total); } else p.round = next;
+        st.save();
+      } else {
+        try {
+          const x = await st.api('choose', { game: g.id, choice, at: round.steps.length }, { timeout: 15000 });
+          if (x.missing) { toast('This bonus was already settled. Check your game history.'); return null; }
+          next = x.round;
+        } catch (e) {
+          toast(e.status ? e.message : 'Connection problem. Your bonus is saved; open this game again to continue.', 'red');
+          chooser?.remove(); chooser = null; return null;
+        }
+      }
+      for (const stp of next.steps.slice(round.steps.length)) await showChoice(stp, stake, k);
+      round = next;
+    }
+    chooser?.remove(); chooser = null;
+    return round;
   }
 
   // ---------- multi-step rounds (v2) ----------
@@ -193,9 +280,9 @@ function mount(g, opts) {
     d.innerHTML = `<img src="${symSrc(grid[r]?.[row] || 'cherry')}" alt="">`;
     box.append(d); return d;
   });
-  async function expand(reelsList) {
+  async function expand(reelsList, sym = def.wild) {
     for (const r of reelsList) {
-      [...q(`[data-strip="${r}"]`).children].forEach(c => { c.dataset.s = def.wild; c.firstChild.src = symSrc(def.wild); });
+      [...q(`[data-strip="${r}"]`).children].forEach(c => { c.dataset.s = sym; c.firstChild.src = symSrc(sym); });
       q(`[data-strip="${r}"]`).parentElement.classList.add('exp'); sfx.coin();
       await wait(420);
     }
@@ -223,6 +310,11 @@ function mount(g, opts) {
       html += `<svg class="hblinks" viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>`;
     }
     board.innerHTML = html;
+  }
+  async function revealPick(sym) {          // Desert Scroll: the chosen animal is shown before the free spins
+    const d = document.createElement('div'); d.className = 'pickreveal';
+    d.innerHTML = `<small>CHOSEN SYMBOL</small><img src="${symSrc(sym)}" alt=""><b>${symName(sym)}</b><small>expands during the 8 free spins</small>`;
+    q('[data-reels]').append(d); sfx.jackpot(); await wait(set.speed === 3 ? 1200 : 2000); d.remove();
   }
   async function present(round, stake) {
     const k = kOf(def) * (g.payout ?? 100) / 100;
@@ -275,6 +367,17 @@ function mount(g, opts) {
         await wait(stp.total > 0 ? 1200 : 450);
         continue;
       }
+      if (stp.type === 'tour') {
+        clearLines(); labels.forEach(l => l.remove()); labels = [];
+        let card = q('.tourcard'); if (!card) { card = document.createElement('div'); card.className = 'tourcard'; q('[data-reels]').append(card); }
+        card.innerHTML = `<small>CITY TOUR · STOP ${stp.n} OF ${stp.of}</small><img src="${symSrc(stp.landmark)}" alt=""><b>${symName(stp.landmark)}</b><span class="aw">${st.fmt(stp.total)}</span><small>SUBTOTAL ${st.fmt(stp.subtotal)}</small>`;
+        card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+        shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
+        q('[data-msg]').textContent = `STOP ${stp.n} · ${st.fmt(stp.total)}`; q('[data-win]').textContent = st.fmt(shownTotal);
+        sfx.coin(); await wait(set.speed === 3 ? 1100 : 1800);
+        if (stp.n === stp.of) { q('[data-msg]').textContent = `TOUR WIN ${st.fmt(stp.subtotal)}`; await wait(1200); card.remove(); }
+        continue;
+      }
       if (stp.type === 'meter') {
         clearInterval(cycleTimer); clearLines(); meterPill(stp.meter);
         shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
@@ -284,17 +387,27 @@ function mount(g, opts) {
       }
       if (stp.type === 'feature') {
         clearLines();
+        labels.forEach(l => l.remove()); labels = [];
         (stp.heldReels || []).forEach(r => q(`[data-strip="${r}"]`).parentElement.classList.add('exp'));
-        q('[data-msg]').textContent = `FEATURE SPIN ${stp.n}/${stp.of} · ${stp.heldReels.length} LOCKED`;
-        await wait(400);
+        const fsb = q('[data-fsbar]'); fsb.hidden = false; fsb.className = 'fsbar'; fsb.textContent = stp.bar || `FEATURE SPIN ${stp.n}/${stp.of}`;
+        q('[data-msg]').textContent = stp.heldReels ? `FEATURE SPIN ${stp.n}/${stp.of} · ${stp.heldReels.length} LOCKED` : `FREE SPIN ${stp.n}/${stp.of}`;
+        await wait(stp.n === 1 ? 700 : 400);
         ctl.start(set.speed, stp.heldReels || []);
         await ctl.land(stp.grid);
         if (!alive) return;
         grid = stp.grid;
         if (stp.newly?.length) { q('[data-msg]').textContent = 'STACK LOCKED!'; await expand(stp.newly); }
+        if (stp.expand?.length) { q('[data-msg]').textContent = `${symName(stp.pick).toUpperCase()} EXPANDS!`; await expand(stp.expand, stp.pick); }
+        if (stp.mirrored?.length) {               // night spins: mirrored diamonds on the outer reels
+          for (const [r, row] of stp.mirrored) { const e = cellEl(r, row); if (e) { e.dataset.s = 'm-diamond'; e.firstChild.src = symSrc('m-diamond'); e.classList.add('mirror'); } }
+          grid = stp.view; q('[data-msg]').textContent = 'MIRRORED DIAMONDS'; sfx.coin(); await wait(700);
+        }
+        if (stp.values) labels = valueLabels(stp.values, stake, k);
+        if (stp.captains?.length && Object.keys(stp.values || {}).length) { stp.captains.forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = stp.captains.length > 1 ? 'CAPTAINS COLLECT ONCE!' : 'CAPTAIN COLLECTS!'; sfx.jackpot(); await wait(800); }
         shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
         if (stp.total > 0) { sfx.win(false); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
-        await wait(stp.total > 0 ? 1300 : 600);
+        await wait(stp.total > 0 ? 1400 : 650);
+        $$('.sym.mirror', root).forEach(e => e.classList.remove('mirror'));
         continue;
       }
       if (i) {
@@ -321,14 +434,15 @@ function mount(g, opts) {
       if (stp.total > 0) { sfx.win(stp.total >= stake * 10); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
       if (stp.ignite) flames = overlay(stp.ignite, 'flame');
       if (stp.values) { labels = valueLabels(stp.values, stake, k, !!def.orb); if (def.orb && stp.meter) meterPill(stp.meter); }
-      if (stp.trigger) { (stp.triggerCells || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = 'BONUS!'; sfx.jackpot(); await wait(1200); }
+      if (stp.vineStep) { q('[data-msg]').textContent = `VINE STEP ${stp.vine}/3`; sfx.coin(); await wait(700); }
+      if (stp.trigger) { (stp.triggerCells || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = 'BONUS!'; sfx.jackpot(); await wait(1200); if (stp.pick) await revealPick(stp.pick); }
       if (i < round.steps.length - 1) await wait(stp.total > 0 ? 1300 : 500);
     }
     flames.forEach(f => f.remove());
     setTimeout(() => labels.forEach(l => l.remove()), 2500);
     if (round.steps.length > 1) {
       clearInterval(cycleTimer);
-      if (round.total > 0) { q('[data-msg]').textContent = `ROUND WIN ${st.fmt(round.total)}`; const last = round.steps[round.steps.length - 1]; if (last.wins.length) showWins({ wins: last.wins }); }
+      if (round.total > 0) { q('[data-msg]').textContent = `ROUND WIN ${st.fmt(round.total)}`; const last = round.steps[round.steps.length - 1]; if (last.wins.length && last.type !== 'tour') showWins({ wins: last.wins }); }
     }
   }
 
@@ -354,20 +468,23 @@ function mount(g, opts) {
         if (def && !demoFeature) {
           // test hook (Practice only): window.__vgFixture = { gameId: fixture } replays a rules fixture
           const fxh = window.__vgFixture?.[g.id];
-          const rd = fxh ? replayRound(def, stake, fxh, kOf(def) * (g.payout ?? 100) / 100) : playRound(g.id, stake, rng, { k: kOf(def) * (g.payout ?? 100) / 100 }), stp = rd.steps[rd.steps.length - 1];
-          res = { round: rd, grid: stp.grid, wins: stp.wins, scatter: null, expanded: [], total: rd.total, freeSpins: 0 };
+          const choice = def.choices ? pairOf() : undefined, kk = kOf(def, choice) * (g.payout ?? 100) / 100, sk = String(stake);
+          const rd = fxh ? replayRound(def, stake, { ...fxh, ...(def.stateful ? { state: S.guest.vstate?.[g.id]?.[sk] || fxh.state } : {}) }, kk) : playRound(g.id, stake, rng, { k: kk, choice, state: S.guest.vstate?.[g.id]?.[sk] || null, paid: true }), stp = rd.steps[rd.steps.length - 1];
+          if (rd.nextState) { S.guest.vstate ||= {}; (S.guest.vstate[g.id] ||= {})[sk] = rd.nextState; }
+          if (rd.done === false) { S.guest.pending ||= {}; S.guest.pending[g.id] = { round: rd, stake }; }
+          res = { round: rd, grid: stp.grid, wins: stp.wins, scatter: null, expanded: [], total: rd.done === false ? 0 : rd.total, freeSpins: 0 };
         } else res = localSpin(g, reels, stake, { mult: demoFeature ? FREE_SPINS.mult : 1 });
         S.guest.demo = st.round2(S.guest.demo + res.total);
         if (demoFeature) { demoFeature.done++; demoFeature.left--; demoFeature.win = st.round2(demoFeature.win + res.total); }
         if (res.freeSpins) { if (demoFeature) { demoFeature.left += res.freeSpins; demoFeature.total += res.freeSpins; } else demoFeature = { bet: stake, left: res.freeSpins, total: res.freeSpins, done: 0, win: 0 }; }
         res.featureEnd = null;
         if (demoFeature && demoFeature.left <= 0) { res.featureEnd = demoFeature.win; demoFeature = null; }
-        demoGamble = hasGamble && res.total > 0 && kind !== 'feature' && !res.freeSpins ? res.total : 0;
+        demoGamble = hasGamble && res.total > 0 && kind !== 'feature' && !res.freeSpins && !(res.round?.feature && def?.features.gambleAfterFeature === false) ? res.total : 0;
         st.save();
         setBal(before - (kind === 'paid' ? stake : 0));
       } else {
         const nonce = (crypto.randomUUID?.() || String(Math.random()).slice(2) + Date.now()).replace(/[^\w-]/g, '');
-        try { res = await st.api('spin', { game: g.id, bet, useFree: set.useFree, nonce }, { timeout: 20000 }); }
+        try { res = await st.api('spin', { game: g.id, bet, useFree: set.useFree, nonce, ...(def?.choices ? { pair: pairOf() } : {}) }, { timeout: 20000 }); }
         catch (e) {
           if (e.status) throw e;
           // lost answer: ask whether the server recorded this exact round; never place another stake
@@ -395,7 +512,15 @@ function mount(g, opts) {
     }
     window.__reelLog.push({ t: Math.round(performance.now()), type: 'result', grid: res.round ? res.round.steps[res.round.steps.length - 1].grid : res.grid, total: res.total });
     q('[data-msg]').textContent = feature() || kind === 'feature' ? 'FREE SPINS!' : 'GOOD LUCK!';
-    if (res.round) await present(res.round, stake);
+    if (res.round) {
+      await present(res.round, stake);
+      if (res.round.done === false && alive) {      // open bonus: the player chooses; settled once at the end
+        const fin = await runPending(res.round, stake);
+        if (!alive) return;
+        if (fin) { res = { ...res, round: fin, total: fin.total }; q('[data-win]').textContent = st.fmt(fin.total); q('[data-msg]').textContent = `ROUND WIN ${st.fmt(fin.total)}`; }
+        else res = { ...res, total: 0 };
+      }
+    }
     else {
       await settle(res.grid, res.expanded);
       if (!alive) return;
@@ -506,7 +631,7 @@ function mount(g, opts) {
     });
   }
   function info() {
-    if (def) return modal(g.title + ' · How to Play', rulesSheet(def, { stake: bet, minBet, maxBet, fmt: st.fmt, src: symSrc, jackpotName: JACKPOTS[g.jackpot].name, payout: g.payout ?? 100 }));
+    if (def) return modal(g.title + ' · How to Play', rulesSheet(def, { stake: bet, minBet, maxBet, fmt: st.fmt, src: symSrc, jackpotName: JACKPOTS[g.jackpot].name, payout: g.payout ?? 100, choice: def.choices ? pairOf() : undefined }));
     const k = g.scale, unit = g.mode === 'ways' ? bet / 20 : bet / g.lines;
     const syms = [...g.set].sort((a, b) => (PAYS[b][5] || 0) - (PAYS[a][5] || 0));
     const pay = s => Object.entries(PAYS[s]).sort((a, b) => b[0] - a[0]).map(([n, v]) => `<tr><td>${n}×</td><td>${st.fmt(v * unit * k)}</td></tr>`).join('');
@@ -564,7 +689,7 @@ function mount(g, opts) {
     const mb = t.closest('[data-mode]');
     if (mb && !busy && !feature()) {
       if (mb.dataset.mode === 'real' && !st.me()) { toast('Log in to play with your account balance.'); go('#/auth?next=' + encodeURIComponent('#/game/' + g.id)); return; }
-      mode = mb.dataset.mode; lastWin = 0; render(); return;
+      mode = mb.dataset.mode; lastWin = 0; render(); resumeOpen(); return;
     }
     if (t.closest('[data-info]')) return info();
     if (t.closest('[data-settings]')) return settingsBox();
@@ -582,5 +707,22 @@ function mount(g, opts) {
   drawStatic(); paintPools(); render();
   if (mode === 'real' && acct()?.freeSpins > 0 && set.useFree) toast(`You have ${acct().freeSpins} free spins. They are used first.`);
   if (feature()) setTimeout(() => alive && !busy && doSpin(), 900);
+  // an open bonus (chest pick / vault) is restored exactly as it was left
+  async function resumeOpen() {
+    if (!def?.resolve || busy) return;
+    const p = mode === 'demo' ? S.guest.pending?.[g.id] : acct()?.pending?.[g.id];
+    if (!p) return;
+    busy = true; auto = 0; render();
+    grid = p.round.steps[0].grid; ctl.draw(grid);
+    q('[data-msg]').textContent = 'YOUR BONUS IS STILL OPEN'; sfx.jackpot();
+    await wait(700);
+    const fin = await runPending(p.round, p.stake);
+    if (!alive) return;
+    busy = false;
+    if (fin) { lastWin = fin.total; q('[data-win]').textContent = st.fmt(fin.total); q('[data-msg]').textContent = `ROUND WIN ${st.fmt(fin.total)}`; if (fin.total >= p.stake * 15) celebrate(fin.total, p.stake); }
+    setBal(mode === 'demo' ? S.guest.demo : st.total(acct()));
+    render();
+  }
+  setTimeout(resumeOpen, 400);
   return { destroy() { alive = false; auto = 0; clearInterval(cycleTimer); unsub(); ro.disconnect(); ctl.destroy(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
 }

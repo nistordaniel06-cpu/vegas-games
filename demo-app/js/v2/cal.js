@@ -155,5 +155,97 @@ export const CAL = {
   "featureEvery": 3,
   "featureShareOfReturn": 1,
   "simSpins": 60000
+ },
+ "desert-scroll": {
+  "k": 1.85493,
+  "method": "simulated (800000 rounds)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9579,
+  "simRtpMinStake": 0.9193,
+  "hitRate": 0.1815,
+  "featureEvery": 76,
+  "featureShareOfReturn": 0.691,
+  "simSpins": 100000
+ },
+ "big-catch-reels": {
+  "k": 2.73079,
+  "method": "simulated (800000 rounds)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9465,
+  "simRtpMinStake": 0.9505,
+  "hitRate": 0.1688,
+  "featureEvery": 77,
+  "featureShareOfReturn": 0.662,
+  "simSpins": 100000
+ },
+ "midnight-diamonds": {
+  "k": 7.27299,
+  "method": "simulated (800000 rounds)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9741,
+  "simRtpMinStake": 0.9617,
+  "hitRate": 0.3087,
+  "featureEvery": 55,
+  "featureShareOfReturn": 0.52,
+  "simSpins": 100000
+ },
+ "golden-bell-deluxe": {
+  "k": 2.49017,
+  "method": "simulated (480000 rounds)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9138,
+  "simRtpMinStake": 0.9738,
+  "hitRate": 0.1916,
+  "featureEvery": 77,
+  "featureShareOfReturn": 0.406,
+  "simSpins": 60000
+ },
+ "treasure-vault": {
+  "k": 3.85722,
+  "method": "simulated (480000 rounds)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9856,
+  "simRtpMinStake": 0.9653,
+  "hitRate": 0.4195,
+  "featureEvery": 55,
+  "featureShareOfReturn": 0.639,
+  "simSpins": 60000
+ },
+ "vegas-nights-40": {
+  "k": 1.71061,
+  "method": "simulated (480000 rounds)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9462,
+  "simRtpMinStake": 0.9335,
+  "hitRate": 0.3247,
+  "featureEvery": 54,
+  "featureShareOfReturn": 0.557,
+  "simSpins": 60000
+ },
+ "grape-escape": {
+  "k": 3.08552,
+  "method": "simulated (480000 rounds)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9702,
+  "simRtpMinStake": 0.9541,
+  "hitRate": 0.3177,
+  "featureEvery": 66,
+  "featureShareOfReturn": 0.172,
+  "simSpins": 60000
+ },
+ "neon-sevens": {
+  "k": 1.24043,
+  "kChoice": {
+   "0": 1.12428,
+   "1": 1.24043,
+   "2": 2.31058,
+   "3": 3.50129
+  },
+  "method": "simulated (480000 rounds per reel pair)",
+  "targetRtp": 0.955,
+  "simRtp": 0.9704,
+  "simRtpMinStake": 0.948,
+  "hitRate": 0.4819,
+  "simSpins": 60000
  }
 };

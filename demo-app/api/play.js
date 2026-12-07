@@ -1,7 +1,7 @@
 // Player API: POST /api/play { a: action, ...args } with "Authorization: Bearer <token>" once logged in.
 // Every Real-mode balance change happens here; the browser only shows results.
 import { buildReels, spin as engineSpin, gambleDraw, FREE_SPINS } from '../js/engine.js';
-import { RULES, playRound, kOf } from '../js/v2/index.js';
+import { RULES, playRound, kOf, resolveRound, publicRound } from '../js/v2/index.js';
 import {
   cors, body, Fail, send, hashPw, randHex, rand, safeEq, checkPw, newSession, readSession, endSession,
   settings, gameFor, pools, poolUpdate, pid, total, debit, note, tierOf, publicAccount, topupUsed, applyPendingLimits,
@@ -127,6 +127,7 @@ A.spin = async (req, b) => {
     const seen = nonce && (a.rounds || []).find(x => x.nonce === nonce);
     if (seen) return { abort: true, replay: seen.res };
     playable(a, s); ev = [];
+    if (def && a.pending?.[g.id]) throw new Fail('Your bonus in this game is still open. Finish it first.', 409);
     if (a.gamble || a.pendingWin) settleGamble(a);
     let stake = Number(b.bet), kind = 'paid', mult = 1;
     if (a.feature) {
@@ -139,9 +140,14 @@ A.spin = async (req, b) => {
     }
     if (def && kind !== 'feature') {
       // v2 rules: the round carries its exact steps and payout breakdown
-      round = playRound(g.id, stake, rand, { k: kOf(def) * (g.payout ?? 100) / 100 });
+      const choice = def.choices ? (def.choices.includes(Number(b.pair)) ? Number(b.pair) : 1) : undefined;
+      const k = kOf(def, choice) * (g.payout ?? 100) / 100, sk = String(stake);
+      round = playRound(g.id, stake, rand, { k, choice, state: a.vstate?.[g.id]?.[sk] || null, paid: kind === 'paid' });
+      if (round.nextState) { a.vstate ||= {}; (a.vstate[g.id] ||= {})[sk] = round.nextState; }
+      if (round.done === false) { a.pending ||= {}; a.pending[g.id] = { round, k, stake, kind, nonce: nonce || String(now()), at: now() }; }
+      const full = round; round = publicRound(round);
       const st = round.steps[round.steps.length - 1];
-      res = { grid: st.grid, wins: st.wins, scatter: null, expanded: [], total: round.total, freeSpins: 0 };
+      res = { grid: st.grid, wins: st.wins, scatter: null, expanded: [], total: full.done === false ? 0 : round.total, freeSpins: 0 };
     } else res = engineSpin(g, reels, stake, { rand, mult });   // original rules (and unfinished legacy free spins)
     const win = res.total;
     a.cash = round2(a.cash + win);
@@ -156,10 +162,10 @@ A.spin = async (req, b) => {
       else a.feature = { game: g.id, bet: stake, left: res.freeSpins, total: res.freeSpins, done: 0, win: 0 };
     }
     if (a.feature && a.feature.left <= 0) { featureEnd = a.feature.win; a.feature = null; }
-    a.pendingWin = win > 0 && kind !== 'feature' && !res.freeSpins && (!def || def.features.gamble) ? { amount: win, game: g.id } : null;
+    a.pendingWin = win > 0 && kind !== 'feature' && !res.freeSpins && (!def || (def.features.gamble && !(round?.feature && def.features.gambleAfterFeature === false))) ? { amount: win, game: g.id } : null;
     const done = trackSpin(s, a, g, stake, win, kind !== 'paid');
     const meta = { ...(kind === 'paid' ? {} : { free: kind }), ...(nonce ? { nonce } : {}) };
-    if (round) Object.assign(meta, { rv: round.v, steps: round.steps.map(x => ({ type: x.type, grid: x.grid, stops: x.stops, wins: x.wins.map(w => ({ kind: w.kind, line: w.line, sym: w.sym, entry: w.entry, count: w.count, amount: w.amount })), total: x.total })) });
+    if (round) Object.assign(meta, { rv: round.v, ...(round.done === false ? { pending: true } : {}), ...(round.choice != null ? { pair: round.choice } : {}), steps: round.steps.map(x => ({ type: x.type, grid: x.grid, stops: x.stops, wins: x.wins.map(w => ({ kind: w.kind, line: w.line, sym: w.sym, entry: w.entry, count: w.count, amount: w.amount })), total: x.total })) });
     ev.push({ kind: 'spin', username: ses.u, game: g.id, stake: kind === 'paid' ? stake : 0, win, meta });
     info = { stake, kind, win, jp, done, featureEnd };
     if (nonce) a.rounds = [{ nonce, res: { game: g.id, v2: !!round, round, grid: res.grid, wins: res.wins, scatter: res.scatter, expanded: res.expanded, total: res.total, freeSpins: res.freeSpins, stake, kind, featureEnd, jackpot: null, missionsDone: done } }, ...(a.rounds || [])].slice(0, 8);
@@ -214,6 +220,31 @@ A.gamble = async (req, b) => {
     }
   });
   if (out.ev) { await events([out.ev]); delete out.ev; }
+  return { ...out, account: publicAccount(r.data) };
+};
+
+// One player choice inside an open bonus (chest pick, vault token). The round was fixed by the server
+// when it opened; a repeated request for the same step returns the round unchanged. Paid once, at the end.
+A.choose = async (req, b) => {
+  const ses = await me(req), s = await settings(), g = gameFor(s, b.game);
+  if (!g || !RULES[g.id]?.resolve) throw new Fail('This slot has no open bonus.');
+  let out = null, ev = [];
+  const r = await update('player', ses.u, a => {
+    const p = a.pending?.[g.id];
+    if (!p) return { abort: true, gone: true };
+    if (Number(b.at) !== p.round.steps.length) { out = { round: publicRound(p.round), stake: p.stake, unchanged: true }; return; }
+    let next;
+    try { next = resolveRound(g.id, p.round, b.choice, { k: p.k, rand }); } catch (e) { throw new Fail(e.message); }
+    if (next.done) {
+      a.cash = round2(a.cash + next.total);
+      delete a.pending[g.id];
+      const rr = (a.rounds || []).find(x => x.nonce === p.nonce); if (rr) Object.assign(rr.res, { round: next, total: next.total });
+      ev = [{ kind: 'spin', username: ses.u, game: g.id, stake: 0, win: next.total, meta: { settles: p.nonce, rv: next.v, steps: next.steps.slice(1).map(x => ({ type: x.type, wins: (x.wins || []).map(w => ({ kind: w.kind, sym: w.sym, mult: w.mult, amount: w.amount })), total: x.total })) } }];
+    } else p.round = next;
+    out = { round: publicRound(next), stake: p.stake };
+  });
+  if (r.gone) { const cur = await getDoc('player', ses.u); return { missing: true, account: publicAccount(cur.data) }; }
+  await events(ev);
   return { ...out, account: publicAccount(r.data) };
 };
 

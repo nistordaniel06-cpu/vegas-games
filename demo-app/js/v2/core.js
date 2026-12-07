@@ -97,3 +97,24 @@ export function stepRound(def, ctx, grid, stops) {
   const total = sum(wins);
   return { game: def.id, v: def.version, stake: ctx.stake, steps: [{ type: 'spin', grid, stops, wins, total }], total, done: true };
 }
+
+// ---------- 243 ways ----------
+// A way is one symbol position on each of the leftmost consecutive reels. Every matching path from
+// reel 1 is counted once: ways = product of matching positions per reel. Pays are multiples of
+// (stake ÷ def.waysDiv) per way.
+export function evalWays(def, grid, stake, k) {
+  const unit = stake / def.waysDiv, wins = [];
+  for (const e of def.entries) {
+    const per = [];
+    for (let r = 0; r < grid.length; r++) {
+      const rows = grid[r].map((s, row) => e.set.includes(s) || e.subs?.includes(s) ? row : -1).filter(x => x >= 0);
+      if (!rows.length) break; per.push(rows);
+    }
+    let c = per.length; while (c > 0 && !e.pays[c]) c--;
+    if (!c) continue;
+    const ways = per.slice(0, c).reduce((a, rows) => a * rows.length, 1);
+    const cells = per.slice(0, c).flatMap((rows, r) => rows.map(row => [r, row]));
+    wins.push({ kind: 'ways', entry: e.id, sym: e.id, count: c, ways, cells, mult: e.pays[c] * ways, amount: round2(unit * e.pays[c] * ways * k) });
+  }
+  return wins;
+}

@@ -6,6 +6,8 @@ import { I } from './icons.js';
 import { $, $$, esc, art, go, toast, modal, confirmBox, tile, confetti, timeLeft, when } from './ui.js';
 import { openGame, closeGame } from './game.js';
 import { loadManifest } from './registry.js';
+import { RULES } from './v2/index.js';
+import { miniGrid } from './v2/sheet.js';
 
 const view = $('#view');
 const byId = id => GAMES.find(g => g.id === id);
@@ -471,6 +473,14 @@ function security() {
     $('[data-savepin]').onclick = async () => { try { await st.api('pin', { pin: $('#pn').value.trim() }); toast('PIN turned on.'); render(); } catch (err) { $('[data-err2]').textContent = err.message; } };
   };
 }
+// Replays a stored round exactly as it was recorded: every screen and its payout breakdown.
+function replayModal(ev) {
+  const def = RULES[ev.game], src = sym => art(sym);
+  const label = { spin: 'Spin', respin: 'Respin', replay: 'Free replay', hold: 'Hold & Respin', collect: 'Settlement', feature: 'Feature spin', tumble: 'Tumble', meter: 'Meter', tour: 'City tour stop', pick: 'Chest pick', reveal: 'Vault token' };
+  const wl = w => `${esc(w.kind)}${w.line != null ? ' line ' + (w.line + 1) : ''}${w.count ? ' · ' + w.count + '×' : ''}${w.sym || w.entry ? ' ' + esc(def?.symbols[w.sym || w.entry] || w.sym || w.entry) : ''} = ${st.fmt(w.amount)}`;
+  const body = (ev.meta.steps || []).map((x, i) => `<li><b>${label[x.type] || esc(x.type)}</b>${x.grid && def ? miniGrid(def, x.grid, [], [], src) : ''}${x.wins?.length ? '<ul>' + x.wins.map(w => `<li>${wl(w)}</li>`).join('') + '</ul>' : '<span class="muted"> no win</span>'}</li>`).join('');
+  modal(`${esc(byId(ev.game)?.title || ev.game)} · round`, `<div class="sheet2"><p class="muted">${when(ev.at)} · stake ${st.fmt(ev.stake)} · win ${st.fmt(ev.win)}${ev.meta.rv ? ' · rules version ' + ev.meta.rv : ''}${ev.meta.pair != null ? ` · reels ${ev.meta.pair + 1}–${ev.meta.pair + 2} linked` : ''}</p><ol class="ex">${body}</ol>${ev.meta.pending ? '<p class="muted">This round opened a bonus; its award is paid and listed when the bonus is finished.</p>' : ''}</div>`);
+}
 function historyPage() {
   let tab = 'spins';
   view.innerHTML = `<div class="narrow" style="max-width:760px">${backHead('Game history')}<div class="tabsbar" role="tablist"><button role="tab" data-t="spins">Game rounds</button><button role="tab" data-t="tx">Transactions</button></div><div class="card" data-box></div></div>`;
@@ -480,8 +490,9 @@ function historyPage() {
     try {
       const { rows } = await st.api('history', { kind: tab });
       if (!box.isConnected) return;
-      box.innerHTML = tab === 'tx' ? txTable(rows) : rows.length ? `<table class="tbl"><thead><tr><th>When</th><th>Slot</th><th class="r">Stake</th><th class="r">Win</th></tr></thead><tbody>${rows.map(s => `<tr><td>${when(s.at)}</td><td>${esc(byId(s.game)?.title || s.game)}${s.meta?.free ? `<br><span class="muted" style="font-size:12px">Free spin</span>` : ''}</td><td class="r num">${st.fmt(s.stake)}</td><td class="r num" style="color:${s.win > 0 ? 'var(--ok)' : 'inherit'}">${st.fmt(s.win)}</td></tr>`).join('')}</tbody></table>
+      box.innerHTML = tab === 'tx' ? txTable(rows) : rows.length ? `<table class="tbl"><thead><tr><th>When</th><th>Slot</th><th class="r">Stake</th><th class="r">Win</th></tr></thead><tbody>${rows.map((s, i) => `<tr><td>${when(s.at)}</td><td>${esc(byId(s.game)?.title || s.game)}${s.meta?.free ? `<br><span class="muted" style="font-size:12px">Free spin</span>` : ''}${s.meta?.settles ? `<br><span class="muted" style="font-size:12px">Bonus settled</span>` : s.meta?.pending ? `<br><span class="muted" style="font-size:12px">Bonus opened (paid when finished)</span>` : ''}${s.meta?.steps?.length ? `<br><button class="linkbtn" data-replay="${i}">View round</button>` : ''}</td><td class="r num">${st.fmt(s.stake)}</td><td class="r num" style="color:${s.win > 0 ? 'var(--ok)' : 'inherit'}">${st.fmt(s.win)}</td></tr>`).join('')}</tbody></table>
         <p class="muted" style="font-size:13px">Your last ${rows.length} rounds in Real mode.</p>` : '<div class="empty">No Real-mode rounds yet.</div>';
+      box.querySelectorAll('[data-replay]').forEach(b => b.onclick = () => replayModal(rows[+b.dataset.replay]));
     } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   };
   $$('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; paint(); });

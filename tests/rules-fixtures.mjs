@@ -6,8 +6,9 @@ const ok = (game, name, cond, detail = '') => { cond ? pass++ : fail++; rows.pus
 for (const [id, def] of Object.entries(RULES)) {
   for (const fx of def.fixtures || []) {
     for (const stake of [0.2, 1, 100]) {
-      const r = replayRound(def, stake, fx), last = r.steps[r.steps.length - 1];
-      const stepsOk = r.steps.every(st => st.total === round2(st.wins.reduce((a, w) => a + w.amount, 0)));
+      const r = replayRound(def, stake, fx, kOf(def, fx.choice)), last = r.steps[r.steps.length - 1];
+      const doneOk = r.done !== false;
+      const stepsOk = doneOk && r.steps.every(st => st.total === round2(st.wins.reduce((a, w) => a + w.amount, 0)));
       const totalOk = r.total === round2(r.steps.reduce((a, st) => a + st.total, 0));
       let expOk = true, detail = `steps ${r.steps.length} total €${r.total}`;
       if (Array.isArray(fx.expect)) {
@@ -29,7 +30,17 @@ for (const [id, def] of Object.entries(RULES)) {
         if ('lockedEnd' in e) expOk &&= JSON.stringify(last.expanded) === JSON.stringify(e.lockedEnd);
         if ('tumbles' in e) expOk &&= r.steps.filter(x => x.type === 'tumble').length === e.tumbles;
         if ('meter' in e) expOk &&= last.meter === e.meter && (r.steps.some(x => x.type === 'meter') ? r.total === round2(round2(r.steps.filter(x => x.type !== 'meter').reduce((a, x) => a + x.total, 0)) * e.meter) : true);
-        if ('wins' in e) { const got = r.steps.flatMap(x => x.wins).filter(w => w.kind !== 'meter').map(w => ({ anywhere: 'A', cluster: 'C', line: 'L', scatter: 'S' })[w.kind] + ':' + (w.sym || w.entry) + ':' + w.count).sort(); expOk &&= JSON.stringify(got) === JSON.stringify([...e.wins].sort()); detail += ` wins ${got.join(',')}`; }
+        const feats = r.steps.filter(x => x.type === 'feature');
+        if ('featureSteps' in e) expOk &&= feats.length === e.featureSteps;
+        if ('mirrored' in e) expOk &&= feats.reduce((a, x) => a + (x.mirrored?.length || 0), 0) === e.mirrored;
+        if ('catchMults' in e) expOk &&= JSON.stringify(feats.flatMap(x => x.wins).filter(w => w.kind === 'catch').map(w => w.mult)) === JSON.stringify(e.catchMults);
+        if ('ways' in e) expOk &&= JSON.stringify(r.steps.flatMap(x => x.wins).filter(w => w.kind === 'ways').map(w => w.ways)) === JSON.stringify(e.ways);
+        if ('pickMult' in e) expOk &&= r.done && r.steps.at(-1).wins[0]?.mult === e.pickMult && r.total === round2(round2(r.steps[0].total) + round2(e.pickMult * stake * kOf(def)));
+        if ('pairColor' in e) expOk &&= r.done && r.steps.at(-1).wins[0]?.sym === e.pairColor && r.steps.filter(x => x.type === 'reveal').length === e.reveals;
+        if ('tourMult' in e) expOk &&= r.steps.filter(x => x.type === 'tour').reduce((a, x) => a + x.wins[0].mult, 0) === e.tourMult && r.steps.at(-1).subtotal === round2(r.steps.filter(x => x.type === 'tour').reduce((a, x) => a + x.total, 0));
+        if ('nextVine' in e) expOk &&= r.nextState?.vine === e.nextVine;
+        if ('linked' in e) expOk &&= JSON.stringify(r.steps[0].linked) === JSON.stringify(e.linked) && JSON.stringify(r.steps[0].grid[e.linked[0]]) === JSON.stringify(r.steps[0].grid[e.linked[1]]);
+        if ('wins' in e) { const got = r.steps.flatMap(x => x.wins).filter(w => w.kind !== 'meter').map(w => ({ anywhere: 'A', cluster: 'C', line: 'L', scatter: 'S', expand: 'E', catch: 'K', ways: 'W', tour: 'T', chest: 'P', pair: 'V' })[w.kind] + ':' + (w.sym || w.entry || w.kind) + ':' + w.count).sort(); expOk &&= JSON.stringify(got) === JSON.stringify([...e.wins].sort()); detail += ` wins ${got.join(',')}`; }
         detail += ` holds ${holds.length} collect ${col?.wins[0].mult}`;
         detail += ` expanded ${JSON.stringify(last.expanded || [])} held ${(last.heldCells || []).length} lines ${r.steps[0].wins.length}`;
       }

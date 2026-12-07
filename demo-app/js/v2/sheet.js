@@ -9,8 +9,8 @@ export function miniGrid(def, grid, cells = [], subs = [], src) {
   return `<div class="mgrid" style="grid-template-columns:repeat(${def.board.reels},1fr)">${grid.map((col, r) => col.map((s, row) => `<span class="${on.has(r + ',' + row) ? 'on' : ''} ${gold.has(r + ',' + row) ? 'gold' : ''}" style="grid-column:${r + 1};grid-row:${row + 1}"><img src="${src(s)}" alt="${esc(def.symbols[s] || s)}"></span>`).join('')).join('')}</div>`;
 }
 
-export function rulesSheet(def, { stake, minBet, maxBet, fmt, src, jackpotName, payout = 100 }) {
-  const k = kOf(def) * payout / 100, perStake = def.payBasis === 'stake', lineBet = perStake ? stake : stake / def.lines;
+export function rulesSheet(def, { stake, minBet, maxBet, fmt, src, jackpotName, payout = 100, choice }) {
+  const k = kOf(def, def.choices ? (choice ?? 1) : undefined) * payout / 100, perStake = def.payBasis === 'stake', lineBet = perStake ? stake : stake / def.lines;
   const range = (cs, i) => i === 0 ? `${cs[0]}+` : cs[i] + 1 === cs[i - 1] ? `${cs[i]}` : `${cs[i]}–${cs[i - 1] - 1}`;
   const entries = def.entries.map(e => {
     const counts = Object.keys(e.pays).map(Number).sort((a, b) => b - a);
@@ -22,7 +22,7 @@ export function rulesSheet(def, { stake, minBet, maxBet, fmt, src, jackpotName, 
   const minAll = Math.min(...mins), twoPay = def.entries.filter(e => e.pays[2]).map(e => e.name || def.symbols[e.id]);
   // worked example from the first winning fixture, computed at the current stake
   // worked example: the most feature-rich fixture, replayed by the engine at the current stake
-  const fx = [...(def.fixtures || [])].reverse().find(f => Array.isArray(f.expect) ? f.expect.length : !('total' in f.expect && f.expect.total === 0));
+  const fx = (def.fixtures || []).find(f => f.example) || [...(def.fixtures || [])].reverse().find(f => Array.isArray(f.expect) ? f.expect.length : !('total' in f.expect && f.expect.total === 0));
   let example = '';
   if (fx) {
     const r = replayRound(def, stake, fx, k), ename = id => esc(def.entries.find(e => e.id === id)?.name || def.symbols[id] || id);
@@ -30,14 +30,23 @@ export function rulesSheet(def, { stake, minBet, maxBet, fmt, src, jackpotName, 
       : x.kind === 'scatter' ? `${x.count} × ${esc(def.symbols[x.sym])} anywhere = ${x.mult} × stake = <b>${fmt(x.amount)}</b>`
       : x.kind === 'anywhere' ? `${x.count} × ${ename(x.entry)} anywhere = ${x.mult} × stake = <b>${fmt(x.amount)}</b>`
       : x.kind === 'cluster' ? `Cluster of ${x.count} × ${ename(x.entry)} = ${x.mult} × stake = <b>${fmt(x.amount)}</b>`
+      : x.kind === 'ways' ? `${x.count} × ${ename(x.entry)} · ${x.ways} way${x.ways > 1 ? 's' : ''} = ${x.mult} × (stake ÷ ${def.waysDiv}) = <b>${fmt(x.amount)}</b>`
+      : x.kind === 'expand' ? `${ename(x.entry)} on ${x.count} reels, expanded over all ${def.lines} lines = <b>${fmt(x.amount)}</b>`
+      : x.kind === 'catch' ? `${x.captains > 1 ? x.captains + ' captains collect once' : 'Captain collects'}: ${x.count} fish worth ${x.mult} × stake = <b>${fmt(x.amount)}</b>`
+      : x.kind === 'tour' ? `${ename(x.sym)}: ${x.mult} × stake = <b>${fmt(x.amount)}</b>`
+      : x.kind === 'chest' ? `Chest ${x.chest + 1} opened: ${x.mult} × stake = <b>${fmt(x.amount)}</b>`
+      : x.kind === 'pair' ? `Pair of ${ename(x.sym)}s: ${x.mult} × stake = <b>${fmt(x.amount)}</b>`
       : x.kind === 'meter' ? `Chain total ${fmt(x.base)} × meter ${x.mult} = ${fmt(Math.round((x.base + x.amount) * 100) / 100)} (adds <b>${fmt(x.amount)}</b>)`
       : `${x.count} tokens worth ${x.mult} × stake = <b>${fmt(x.amount)}</b>`;
     const parts = r.steps.map((st, i) => {
       const cells = st.wins.flatMap(x => x.cells || []), subs = st.wins.flatMap(x => x.subs || []);
-      const head = { spin: 'Spin', respin: 'Respin', replay: 'Free replay', hold: 'Hold & Respin', collect: 'Settlement', feature: `Feature spin ${st.n}/${st.of}`, tumble: `Tumble ${st.n}`, meter: 'Meter' }[st.type] || st.type;
+      const head = { spin: 'Spin', respin: 'Respin', replay: 'Free replay', hold: 'Hold & Respin', collect: 'Settlement', feature: st.pick ? `Free spin ${st.n}/${st.of}` : `Feature spin ${st.n}/${st.of}`, tumble: `Tumble ${st.n}`, meter: 'Meter' }[st.type] || st.type;
       if (st.type === 'hold') return `<li>${head}${st.start && i === 1 ? ' starts' : ''}: ${Object.keys(st.board).length} locked, ${st.fresh?.length || 0} new${st.lost?.length ? `, ${st.lost.length} not connected (lost)` : ''}, respins left ${st.left}</li>`;
+      if (st.type === 'tour') return `<li>City tour stop ${st.n}: ${st.wins.map(wline).join('')} (subtotal ${fmt(st.subtotal)})</li>`;
+      if (st.type === 'pick') return `<li>Chest pick: the chests held ${st.awards.map(a => a + '×').join(', ')}. ${st.wins.map(wline).join('')}</li>`;
+      if (st.type === 'reveal') return `<li>Token ${st.at + 1} opened: ${ename(st.color)}${st.wins.length ? ' — ' + st.wins.map(wline).join('') : ''}</li>`;
       if (st.type === 'collect' || st.type === 'meter') return `<li>${head}: ${st.wins.map(wline).join('')}</li>`;
-      return `<li>${head}${st.expanded?.length ? ` (wild reels ${st.expanded.map(x => x + 1).join(', ')})` : ''}${st.heldReels?.length ? ` (held reels ${st.heldReels.map(x => x + 1).join(', ')})` : ''}${st.heldCells ? ` (${st.heldCells.length} cherries held)` : ''}${st.trigger ? ' — feature triggered' : ''}${st.values && Object.keys(st.values).length ? ` (orbs ${Object.values(st.values).map(v => 'x' + v).join(', ')}, meter x${st.meter})` : ''}:${miniGrid(def, st.view || st.grid, cells, subs, src)}${st.wins.length ? '<ul>' + st.wins.map(x => `<li>${wline(x)}</li>`).join('') + '</ul>' : ' no win'}</li>`;
+      return `<li>${head}${st.expanded?.length ? ` (wild reels ${st.expanded.map(x => x + 1).join(', ')})` : ''}${st.heldReels?.length ? ` (held reels ${st.heldReels.map(x => x + 1).join(', ')})` : ''}${st.heldCells ? ` (${st.heldCells.length} cherries held)` : ''}${st.trigger ? ' — feature triggered' : ''}${st.pick && st.type === 'spin' ? ` (chosen symbol: ${ename(st.pick)})` : ''}${st.expand?.length ? ` (${ename(st.pick)} expands on reels ${st.expand.map(x => x + 1).join(', ')})` : ''}${st.mirrored?.length ? ` (${st.mirrored.length} mirrored diamonds)` : ''}${st.linked ? ` (reels ${st.linked[0] + 1} and ${st.linked[1] + 1} linked)` : ''}${st.vineStep ? ` (vine step ${st.vine}/3)` : ''}${st.values && st.meter != null ? ` (orbs ${Object.values(st.values).map(v => "x" + v).join(", ")}, meter x${st.meter})` : st.values && Object.keys(st.values).length ? ` (values ${Object.values(st.values).map(v => v + "×").join(", ")})` : ""}:${miniGrid(def, st.view || st.grid, cells, subs, src)}${st.wins.length ? '<ul>' + st.wins.map(x => `<li>${wline(x)}</li>`).join('') + '</ul>' : ' no win'}</li>`;
     });
     example = `<h3>Worked example</h3><p class="muted">${esc(fx.name)}, replayed by the game engine at a stake of ${fmt(stake)}:</p><ol class="muted ex">${parts.join('')}</ol><p>Round total: <b>${fmt(r.total)}</b></p>`;
   }
@@ -47,7 +56,7 @@ export function rulesSheet(def, { stake, minBet, maxBet, fmt, src, jackpotName, 
     <h3>How to bet</h3><p>Choose a stake from ${fmt(minBet)} to ${fmt(maxBet)} with the stake buttons or the coins drawer, then press Spin. ${def.lines ? `The stake covers all ${def.lines} lines; the line bet is the stake ÷ ${def.lines} (${fmt(lineBet)} now).` : 'Every award below is shown for your current stake.'}</p>
     <h3>How you win</h3>${def.howWin ? `<p>${esc(def.howWin)}</p>` : `<p>Line wins pay left to right, starting on reel 1, for matching symbols on adjacent reels along a played line. Most symbols need ${minAll === 2 ? 3 : minAll} in a row${twoPay.length ? `; ${esc(twoPay.join(' and '))} also pay${twoPay.length === 1 ? 's' : ''} for 2` : ''}. Each line pays only its highest award once; wins on different lines are added.${def.scatters ? ' Scatter wins are paid separately and added to line wins.' : ''}</p>`}
     <h3>Feature</h3><p>${esc(def.feature)}</p><p class="muted">${esc(def.ending)}</p>
-    <h3>Paytable at ${fmt(stake)}</h3><div class="ptgrid">${entries}${scat}</div>
+    <h3>Paytable at ${fmt(stake)}${def.choices ? ` with reels ${(choice ?? 1) + 1}–${(choice ?? 1) + 2} linked` : ''}</h3>${def.choices ? '<p class="muted">Each reel pair has its own pay factor (pairs that link the first reels win more often but pay less per win), so the awards below change with your pair.</p>' : ''}<div class="ptgrid">${entries}${scat}</div>
     ${example}
     ${lines}
     <h3>Also in this game</h3><ul class="muted">

@@ -12,8 +12,9 @@ export const STUDIOS = ['Vegas Games Studio', 'Crown Reels', 'Lucky Forge', 'Gol
 export const CATEGORIES = [
   { id: 'all', name: 'All Slots' },
   { id: 'classic', name: 'Classic Fruits' },
-  { id: 'buy', name: 'Buy Bonus' },
-  { id: 'ways', name: 'All Ways' },
+  { id: 'ways', name: '243 Ways' },
+  { id: 'grid', name: 'Tumbles & Clusters' },
+  { id: 'bonus', name: 'Bonus Picks' },
   { id: 'high', name: 'High Volatility' },
   { id: 'fav', name: 'Favorites' }
 ];
@@ -66,8 +67,12 @@ export const GAMES = [
 // Migrated titles take their board, symbols and features from the v2 rules definition.
 for (const g of GAMES) {
   const d = RULES[g.id]; if (!d) continue;
-  Object.assign(g, { v2: d.version, mode: d.family === 'ways' ? 'ways' : 'lines', lines: d.lines ?? g.lines, set: Object.keys(d.symbols), wild: false, expand: false,
-    scatter: d.scatters?.[0]?.sym || null, freeSpins: false, buy: !!d.features.buy, tags: g.tags.filter(t => t !== 'buy') });
+  const tags = g.tags.filter(t => t !== 'buy' && t !== 'ways');
+  if (d.family === 'ways') tags.push('ways');
+  if (d.family === 'grid') tags.push('grid');
+  if (d.resolve) tags.push('bonus');
+  Object.assign(g, { v2: d.version, mode: d.family === 'ways' ? 'ways' : d.family === 'grid' ? 'grid' : 'lines', lines: d.lines ?? g.lines, label: d.label, set: Object.keys(d.symbols), wild: false, expand: false,
+    scatter: d.scatters?.[0]?.sym || null, freeSpins: false, buy: !!d.features.buy, tags });
 }
 
 // Most played order for the Top 10 rail.
@@ -114,7 +119,7 @@ export const MISSIONS = [
 
 export const PROMOS = [
   { title: '€2,500', strong: 'SLOTS', line: 'WELCOME BONUS', extra: '+ 400', extraSub: 'FREE SPINS', cta: 'CLAIM NOW', action: 'welcome', art: 'seven' },
-  { title: '300', strong: 'FREE SPINS', line: '+ BONUS BUY FEATURE', extra: '', extraSub: '', cta: 'CLAIM BONUS', action: 'missions', art: 'clover' },
+  { title: '300', strong: 'FREE SPINS', line: '+ DAILY MISSIONS', extra: '', extraSub: '', cta: 'CLAIM BONUS', action: 'missions', art: 'clover' },
   { title: 'VEGAS', strong: 'JACKPOT DROPS', line: '€50,000 WEEKLY POOL', extra: '', extraSub: '', cta: 'PLAY JACKPOTS', action: 'jackpots', art: 'bell' }
 ];
 
