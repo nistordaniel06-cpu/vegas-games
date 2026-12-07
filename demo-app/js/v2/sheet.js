@@ -9,7 +9,8 @@ export function miniGrid(def, grid, cells = [], subs = [], src) {
   return `<div class="mgrid" style="grid-template-columns:repeat(${def.board.reels},1fr)">${grid.map((col, r) => col.map((s, row) => `<span class="${on.has(r + ',' + row) ? 'on' : ''} ${gold.has(r + ',' + row) ? 'gold' : ''}" style="grid-column:${r + 1};grid-row:${row + 1}"><img src="${src(s)}" alt="${esc(def.symbols[s] || s)}"></span>`).join('')).join('')}</div>`;
 }
 
-export function rulesSheet(def, { stake, minBet, maxBet, fmt, src, jackpotName, payout = 100, choice }) {
+export function rulesSheet(def, { stake, minBet, maxBet, fmt, src, jackpotName, payout = 100, choice, title }) {
+  def = { ...def, title };
   const k = kOf(def, def.choices ? (choice ?? 1) : undefined) * payout / 100, perStake = def.payBasis === 'stake', lineBet = perStake ? stake : stake / def.lines;
   const range = (cs, i) => i === 0 ? `${cs[0]}+` : cs[i] + 1 === cs[i - 1] ? `${cs[i]}` : `${cs[i]}–${cs[i - 1] - 1}`;
   const entries = def.entries.map(e => {
@@ -50,19 +51,53 @@ export function rulesSheet(def, { stake, minBet, maxBet, fmt, src, jackpotName, 
     });
     example = `<h3>Worked example</h3><p class="muted">${esc(fx.name)}, replayed by the game engine at a stake of ${fmt(stake)}:</p><ol class="muted ex">${parts.join('')}</ol><p>Round total: <b>${fmt(r.total)}</b></p>`;
   }
-  const lines = !def.lines ? '' : `<h3>Paylines (${def.lines})</h3><div class="lines-g">${LINES.slice(0, def.lines).map((l, i) => `<figure><svg viewBox="0 0 52 32">${[0, 1, 2, 3, 4].map(r => [0, 1, 2].map(row => `<rect x="${1 + r * 10}" y="${1 + row * 10}" width="9" height="9" rx="1.5" fill="${l[r] === row ? '#F5B82E' : '#2a2018'}"/>`).join('')).join('')}</svg>Line ${i + 1}</figure>`).join('')}</div>`;
-  return `<div class="sheet2">
-    <p class="muted">${def.board.reels} reels × ${def.board.rows} rows · ${def.lines ? `${def.lines} fixed lines` : def.ways ? `${def.ways} ways` : def.label.split('· ')[1]?.toLowerCase() || ''} · rules version ${def.version}</p>
-    <h3>How to bet</h3><p>Choose a stake from ${fmt(minBet)} to ${fmt(maxBet)} with the stake buttons or the coins drawer, then press Spin. ${def.lines ? `The stake covers all ${def.lines} lines; the line bet is the stake ÷ ${def.lines} (${fmt(lineBet)} now).` : 'Every award below is shown for your current stake.'}</p>
-    <h3>How you win</h3>${def.howWin ? `<p>${esc(def.howWin)}</p>` : `<p>Line wins pay left to right, starting on reel 1, for matching symbols on adjacent reels along a played line. Most symbols need ${minAll === 2 ? 3 : minAll} in a row${twoPay.length ? `; ${esc(twoPay.join(' and '))} also pay${twoPay.length === 1 ? 's' : ''} for 2` : ''}. Each line pays only its highest award once; wins on different lines are added.${def.scatters ? ' Scatter wins are paid separately and added to line wins.' : ''}</p>`}
-    <h3>Feature</h3><p>${esc(def.feature)}</p><p class="muted">${esc(def.ending)}</p>
-    <h3>Paytable at ${fmt(stake)}${def.choices ? ` with reels ${(choice ?? 1) + 1}–${(choice ?? 1) + 2} linked` : ''}</h3>${def.choices ? '<p class="muted">Each reel pair has its own pay factor (pairs that link the first reels win more often but pay less per win), so the awards below change with your pair.</p>' : ''}<div class="ptgrid">${entries}${scat}</div>
-    ${example}
-    ${lines}
-    <h3>Also in this game</h3><ul class="muted">
-      ${def.features.gamble ? '<li>Gamble x2: after a win you may pick red or black; a correct guess doubles the win (up to 5 times), a wrong one loses it. Collect keeps it.</li>' : ''}
-      ${def.features.jackpot ? `<li>${esc(jackpotName)}: GRAND, MAJOR, MINOR and MINI can drop at random on any paid spin in Real mode. <b>Drop odds and meter funding are pending owner review.</b></li>` : ''}
-      <li>Malfunction voids all pays and plays. Wins shown are rounded to the cent.</li></ul>
-    <p class="muted" style="font-size:12px">${esc(def.legacy)}</p>
-    <p class="notice">Vegas Games is an entertainment demo. Balances are play money with no cash value.</p></div>`;
+  // ---------- layout: Rules / Payouts / Lines tabs (the head stays put while the body scrolls) ----------
+  const clean = t => String(t || '').replace(/\s*\(.*?\)\s*/g, '').trim();
+  const shape = def.lines ? `${def.lines} LINES` : def.ways ? `${def.ways} WAYS` : (def.label.split('· ')[1] || '').toUpperCase();
+  const chips = `<div class="htp-chips"><span>${def.board.reels} REELS</span><i>•</i><span>${def.board.rows} ROWS</span><i>•</i><span>${esc(shape)}</span></div>`;
+  // feature card: the game's own wild / scatter / named mechanic
+  const scat0 = (def.scatters || [])[0];
+  const fWord = (def.feature.match(/^([A-Z][\w &-]{2,24}):/) || [])[1];
+  const featSym = def.wild || scat0?.sym || Object.keys(def.symbols).find(k => def.feature.toLowerCase().includes(clean(def.symbols[k]).toLowerCase().split(' ')[0] + (/s$/.test(clean(def.symbols[k]).split(' ')[0]) ? '' : ''))) || def.entries[0].set[0];
+  const FT = { 'blazing-sevens': ['Red & Blue Sevens', 'seven'], 'lucky-lemons': ['Lucky Lemons', 'lemon'], 'ruby-classic-15': ['Ruby Bars', 'bar3'], 'hot-melon-5': ['Full Melon', 'melon'], 'crown-of-sevens': ['Crown for Sevens', 'crown'], 'cherry-inferno': ['Cherry Replay', 'cherry'], '40-golden-bells': ['Hold & Respin', 'gbell'], 'lucky-clover-link': ['Clover Link', 'key'], 'thunder-peak': ['Tumble Chains', 'orb'], 'golden-bell-deluxe': ['Three Bell Finishes', 'bell-gold'], 'neon-sevens': ['Linked Reels', 'seven'] }[def.id];
+  const ftSym = FT && def.symbols[FT[1]] ? FT[1] : null;
+  const featTitle = FT ? FT[0] : def.wild ? `${clean(def.symbols[def.wild]).replace(/\s*wild$/i, '')} Wild` : scat0 ? `${clean(def.symbols[scat0.sym]) || clean(scat0.name)} Scatter` : fWord || 'Bonus feature';
+  // "how you win" diagram drawn from the real board: a payline for line games, scattered or clustered cells otherwise
+  const R = def.board.reels, Rw = def.board.rows, cw = 100 / R, ch = 64 / Rw;
+  const cellsSvg = on => `<svg class="htp-dia" viewBox="0 0 100 64" aria-hidden="true">${Array.from({ length: R }, (_, r) => Array.from({ length: Rw }, (_, w) => `<rect x="${r * cw + .8}" y="${w * ch + .8}" width="${cw - 1.6}" height="${ch - 1.6}" rx="1.5" fill="${on(r, w) ? '#7a0f1e' : '#1a1411'}" stroke="${on(r, w) ? '#f5c451' : '#4a3a26'}" stroke-width=".7"/>`).join('')).join('')}</svg>`;
+  let dia;
+  if (def.lines) {
+    const L = LINES.slice(0, def.lines).find(l => new Set(l).size === 3) || LINES[0];
+    const pts = L.map((w, r) => `${r * cw + cw / 2},${w * ch + ch / 2}`).join(' ');
+    dia = cellsSvg(() => false).replace('</svg>', `<polyline points="${pts}" fill="none" stroke="#f5c451" stroke-width="2.2" stroke-linejoin="round"/>${L.map((w, r) => `<circle cx="${r * cw + cw / 2}" cy="${w * ch + ch / 2}" r="3.4" fill="#c4182f" stroke="#ffe08a" stroke-width="1.1"/>`).join('')}</svg>`);
+  } else if (def.ways) dia = cellsSvg((r, w) => r < 3 && (w + r) % 2 === 0 || (r < 3 && w === 1));
+  else if (def.family === 'grid' && /cluster/i.test(def.label)) dia = cellsSvg((r, w) => (r >= 1 && r <= 3 && w >= 2 && w <= 3) || (r === 2 && w === 1));
+  else dia = cellsSvg((r, w) => (r * 7 + w * 3) % 5 === 0);
+  const card = (ic, title, body) => `<section class="htp-card"><div class="htp-ic">${ic}</div><div><h3>${esc(title)}</h3>${body}</div></section>`;
+  const coinIc = `<img src="/img/ui/coin.webp" alt="" class="htp-coin"><img src="/img/ui/coin.webp" alt="" class="htp-coin b">`;
+  const howWin = def.howWin ? `<p>${esc(def.howWin)}</p>` : `<p>Line wins pay left to right, starting on reel 1, for matching symbols on adjacent reels along a played line. Most symbols need ${minAll === 2 ? 3 : minAll} in a row${twoPay.length ? `; ${esc(twoPay.join(' and '))} also pay${twoPay.length === 1 ? 's' : ''} for 2` : ''}. Each line pays only its highest award once; wins on different lines are added.${def.scatters ? ' Scatter wins are paid separately and added to line wins.' : ''}</p>`;
+  const linesGrid = !def.lines ? '' : `<div class="htp-h"><span>Paylines (${def.lines})</span></div><div class="lines-g lines2">${LINES.slice(0, def.lines).map((l, i) => `<figure><figcaption>LINE ${i + 1}</figcaption><svg viewBox="0 0 52 32" aria-label="Line ${i + 1}">${[0, 1, 2, 3, 4].map(r => [0, 1, 2].map(row => `<rect x="${1 + r * 10}" y="${1 + row * 10}" width="9" height="9" rx="1.2" fill="${l[r] === row ? '#8f1124' : '#15100c'}" stroke="${l[r] === row ? '#f5c451' : '#5a4528'}" stroke-width=".6"/>`).join('')).join('')}</svg></figure>`).join('')}</div>`;
+  const tabs = [['rules', 'Rules'], ['pay', 'Payouts'], ...(def.lines ? [['lines', 'Lines']] : [])];
+  return `<div class="htp">
+    <div class="htp-top"><div class="htp-name">${esc(def.title || '')}</div>
+      <div class="htp-tabs" role="tablist" aria-label="Guide sections">${tabs.map(([id, t], i) => `<button type="button" role="tab" id="htp-t-${id}" aria-controls="htp-p-${id}" aria-selected="${i === 0}" data-htab="${id}">${t}</button>`).join('')}</div></div>
+    <div class="htp-p" role="tabpanel" id="htp-p-rules" aria-labelledby="htp-t-rules" data-hpanel="rules">
+      ${chips}
+      ${card(coinIc, 'How to bet', `<p>Choose a stake from ${fmt(minBet)} to ${fmt(maxBet)} with the stake buttons or the coins drawer, then press Spin. ${def.lines ? `Each spin plays ${R} reels on ${Rw} rows with ${def.lines} fixed lines; the line bet is the stake ÷ ${def.lines} (${fmt(lineBet)} now).` : `Each spin plays a ${R}×${Rw} grid. Every award is shown for your current stake.`}</p>`)}
+      ${card(dia, 'How you win', howWin)}
+      ${card(`<img src="${src(ftSym || featSym)}" alt="" class="htp-sym">`, featTitle, `<p>${esc(def.feature)}</p><p class="muted">${esc(def.ending)}</p>`)}
+      ${card(`<img src="/img/quick/jackpots.webp" alt="" class="htp-sym sq">`, 'Also in this game', `<ul>
+        ${def.features.gamble ? '<li>Gamble x2: after a win you may pick red or black; a correct guess doubles the win (up to 5 times), a wrong one loses it. Collect keeps it.</li>' : ''}
+        ${def.features.jackpot ? `<li>${esc(jackpotName)}: GRAND, MAJOR, MINOR and MINI can drop at random on any paid spin in Real mode. <b>Drop odds and meter funding are pending owner review.</b></li>` : ''}
+        <li>Malfunction voids all pays and plays. Wins shown are rounded to the cent.</li></ul><p class="muted" style="font-size:12px">${esc(def.legacy)} · rules version ${def.version}</p>`)}
+      <p class="notice">Vegas Games is an entertainment demo. Balances are play money with no cash value.</p>
+    </div>
+    <div class="htp-p" role="tabpanel" id="htp-p-pay" aria-labelledby="htp-t-pay" data-hpanel="pay" hidden>
+      <div class="htp-h"><span>Paytable</span></div><div class="htp-at">AT ${fmt(stake)}${def.choices ? ` · REELS ${(choice ?? 1) + 1}–${(choice ?? 1) + 2} LINKED` : ''}</div>
+      ${def.choices ? '<p class="muted">Each reel pair has its own pay factor (pairs that link the first reels win more often but pay less per win), so the awards below change with your pair.</p>' : ''}
+      <div class="ptgrid pt2">${entries}${scat}</div>
+      ${example ? `<div class="htp-h"><span>Worked example</span></div>${example.replace('<h3>Worked example</h3>', '')}` : ''}
+    </div>
+    ${def.lines ? `<div class="htp-p" role="tabpanel" id="htp-p-lines" aria-labelledby="htp-t-lines" data-hpanel="lines" hidden>${chips}${linesGrid}</div>` : ''}
+  </div>`;
 }

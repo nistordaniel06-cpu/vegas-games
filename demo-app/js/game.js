@@ -9,6 +9,7 @@ import { entry } from './registry.js';
 import { createReels } from './reels.js';
 import { RULES, playRound, stripsOf, kOf, replayRound, resolveRound } from './v2/index.js';
 import { rulesSheet } from './v2/sheet.js';
+import { PANEL_ICON } from './panels.js';
 import { $$, esc, art, toast, modal, confirmBox, confetti, go } from './ui.js';
 
 const SPEED = { 1: 1, 2: .55, 3: .28 };
@@ -46,7 +47,7 @@ function mount(g, opts) {
   root.setAttribute('aria-label', g.title);
   root.style.cssText = `--cols:${COLS};--rows:${ROWS};--tbg:${reg.theme.bg};--treel:${reg.theme.reel};--tpat:${reg.theme.pattern};--tglow:${reg.theme.glow}`;
   if (reg.background) { root.style.setProperty('--tbgimg', `url(${reg.background})`); root.classList.add('hasbg'); }
-  root.innerHTML = `
+  root.innerHTML = `<div class="fsban" data-fsban hidden role="status"><span class="fsb-ic">${PANEL_ICON.ticket}</span><span class="fsb-t"><b data-fsb1></b><small data-fsb2>Free spins will be used first.</small></span></div>
   <div class="g-bar">
     <button class="gb-ic" data-home aria-label="Back to lobby">${I.back}</button>
     <div class="mode" role="group" aria-label="Play mode"><button data-mode="demo">Demo</button><button data-mode="real">Real</button></div>
@@ -67,7 +68,7 @@ function mount(g, opts) {
       <div><small>BALANCE</small><b data-bal>…</b></div>
       <div class="msg" data-msg>PLACE YOUR STAKE</div>
       <div class="r"><small>LAST WIN</small><b data-win>€0.00</b></div>
-      <div class="fsuse" data-fsuse hidden><span data-fstext></span><button class="switch" role="switch" data-usefree aria-label="Use free spins first"></button></div>
+      <div class="fsuse" data-fsuse hidden><span class="fsn" data-fstext></span><span class="fsdiv" aria-hidden="true"></span>${sw2('data-usefree', false, 'Use free spins first')}</div>
     </div>
     <div class="gx" data-gx hidden></div>
     <div class="qbets" role="group" aria-label="Stake" data-qbets></div>
@@ -184,6 +185,15 @@ function mount(g, opts) {
     });
   }
 
+  // All "Use free spins first" switches (under the reels, stake drawer, settings) show one state; the banner follows the count.
+  function syncFree(n) {
+    document.querySelectorAll('[data-usefree],[data-uf],[data-s-free]').forEach(b => b.setAttribute('aria-checked', String(!!set.useFree)));
+    const bn = q('[data-fsban]'); if (!bn) return;
+    if (!(n > 0)) { bn.hidden = true; return; }
+    q('[data-fsb1]').textContent = `${n} free spin${n === 1 ? '' : 's'} available`;
+    q('[data-fsb2]').hidden = !set.useFree;
+  }
+
   // One speed button for every slot: > Normal, >> Fast, >>> Turbo; the frame stays put, only the image changes.
   const SPEED_NAME = { 1: 'Normal', 2: 'Fast', 3: 'Turbo' };
   function paintSpeed() {
@@ -220,7 +230,8 @@ function mount(g, opts) {
     fsb.className = 'fsbar'; fsb.hidden = !ft; if (ft) fsb.textContent = `FREE SPINS ${ft.done}/${ft.total} · x${FREE_SPINS.mult}`;
     const haveFree = mode === 'real' && a && a.freeSpins > 0 && !ft;
     q('[data-fsuse]').hidden = !haveFree;
-    if (haveFree) { q('[data-fstext]').textContent = `${a.freeSpins} FREE SPINS · ${st.fmt(a.fsStake || .2)}`; q('[data-usefree]').setAttribute('aria-checked', String(set.useFree)); }
+    if (haveFree) q('[data-fstext]').textContent = `${a.freeSpins} FREE SPIN${a.freeSpins === 1 ? '' : 'S'} · ${st.fmt(a.fsStake || .2)}`;
+    syncFree(haveFree ? a.freeSpins : 0);
     renderGx();
     const buy = q('[data-buy]'); if (buy) { buy.disabled = locked; buy.innerHTML = `BUY BONUS <b>${st.fmt(g.buyCost * bet)}</b>`; }
   }
@@ -653,61 +664,60 @@ function mount(g, opts) {
 
   // ---------- drawers ----------
   function coins() {
-    modal('Choose your stake', `<div class="stakegrid">${ladder.map(v => `<button class="stk" data-v="${v}" aria-pressed="${v === bet}"><small>€</small>${st.fmt(v).replace('€', '')}</button>`).join('')}</div>
-      ${mode === 'real' && acct()?.freeSpins > 0 ? `<div class="row" style="margin-top:10px"><span>Use free spins first<br><small class="muted">${acct().freeSpins} left at ${st.fmt(acct().fsStake || .2)}</small></span><button class="switch" role="switch" data-uf aria-checked="${set.useFree}"></button></div>` : ''}
-      <p class="muted" style="font-size:13px">Stakes on this slot: ${st.fmt(minBet)} – ${st.fmt(maxBet)}.</p>`, (b, close) => {
+    const a = acct(), fs = mode === 'real' && a?.freeSpins > 0;
+    modal('Choose your stake', `<div class="vgrid" role="group" aria-label="Stake per spin">${ladder.map(v => `<button type="button" class="vopt" data-v="${v}" aria-pressed="${v === bet}">${v === bet ? '<span class="ck" aria-hidden="true">✓</span>' : ''}${st.fmt(v)}</button>`).join('')}</div>
+      <p class="vgp-note">Stakes on this slot: ${st.fmt(minBet)} – ${st.fmt(maxBet)}.</p>
+      ${fs ? `<div class="vgp-rule"></div><div class="fsrow"><div><b>Use free spins first</b><small>${a.freeSpins} left at ${st.fmt(a.fsStake || .2)}</small></div><span class="fsdiv" aria-hidden="true"></span>${sw2('data-uf', set.useFree, 'Use free spins first')}</div>` : ''}`, (b, close) => {
       b.addEventListener('click', e => {
-        const v = e.target.closest('[data-v]'); if (v) { bet = +v.dataset.v; localStorage.setItem('vg-bet', bet); sfx.click(); render(); close(); }
-        const u = e.target.closest('[data-uf]'); if (u) { set.useFree = !set.useFree; u.setAttribute('aria-checked', set.useFree); st.save(); render(); }
+        const v = e.target.closest('[data-v]'); if (v) { bet = +v.dataset.v; localStorage.setItem('vg-bet', bet); sfx.click(); render(); close(); return; }
+        if (e.target.closest('[data-uf]')) { set.useFree = !set.useFree; st.save(); render(); }
       });
-    }, null, { center: true, cls: 'stakebox' });
+    }, null, { vgp: true, center: true, cls: 'stakebox2', emblem: PANEL_ICON.coins, sub: 'Set your bet per spin.' });
   }
   function autoPick() {
     if (auto > 0) { auto = 0; render(); return; }
-    modal('Autoplay', `<div class="ladder">${[10, 25, 50, 100, 500, '∞'].map(n => `<button class="pill" data-n="${n}">${n}</button>`).join('')}</div><p class="muted" style="font-size:13px">Autoplay stops on any jackpot, and when you tap STOP.</p>`, (b, close) => {
+    const opts = def?.autoplay || [10, 25, 50, 100, 500, '∞'];
+    modal('Autoplay', `<div class="vgrid" role="group" aria-label="Number of autoplay spins">${opts.map(n => `<button type="button" class="vopt" data-n="${n}" aria-label="${n === '∞' ? 'Until stopped' : n + ' spins'}">${n}</button>`).join('')}</div>
+      <div class="vgp-rule"></div><p class="vgp-stop">${PANEL_ICON.stop}<span>Autoplay stops on any jackpot, and when you tap STOP.</span></p>`, (b, close) => {
       b.addEventListener('click', e => { const x = e.target.closest('[data-n]'); if (!x) return; close(); auto = x.dataset.n === '∞' ? Infinity : +x.dataset.n; render(); doSpin(); });
-    });
+    }, null, { vgp: true, cls: 'autobox', emblem: PANEL_ICON.auto, sub: 'Play a set number of spins automatically.' });
   }
   function info() {
-    if (def) return modal(g.title + ' · How to Play', rulesSheet(def, { stake: bet, minBet, maxBet, fmt: st.fmt, src: symSrc, jackpotName: JACKPOTS[g.jackpot].name, payout: g.payout ?? 100, choice: def.choices ? pairOf() : undefined }));
+    if (def) return modal('How to play', rulesSheet(def, { title: g.title, stake: bet, minBet, maxBet, fmt: st.fmt, src: symSrc, jackpotName: JACKPOTS[g.jackpot].name, payout: g.payout ?? 100, choice: def.choices ? pairOf() : undefined }), b => {
+      const tabs = [...b.querySelectorAll('[data-htab]')];
+      const pick = t => { tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; b.querySelector(`[data-hpanel="${x.dataset.htab}"]`).hidden = !on; }); b.scrollTop = 0; };
+      tabs.forEach((t, i) => { t.tabIndex = i ? -1 : 0; t.onclick = () => pick(t); t.onkeydown = e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; pick(n); n.focus(); } }; });
+    }, null, { vgp: true, cls: 'htpbox' });
+    return legacyInfo();
+  }
+  function legacyInfo() {
     const k = g.scale, unit = g.mode === 'ways' ? bet / 20 : bet / g.lines;
     const syms = [...g.set].sort((a, b) => (PAYS[b][5] || 0) - (PAYS[a][5] || 0));
     const pay = s => Object.entries(PAYS[s]).sort((a, b) => b[0] - a[0]).map(([n, v]) => `<tr><td>${n}×</td><td>${st.fmt(v * unit * k)}</td></tr>`).join('');
-    const scat = g.scatter ? `<div><img src="${symSrc(g.scatter)}" alt=""><b>${SYMBOL_NAMES[g.scatter]}</b><table>${Object.entries(SCATTER_PAYS[g.scatter]).sort((a, b) => b[0] - a[0]).map(([n, v]) => `<tr><td>${n}×</td><td>${st.fmt(v * bet * k)}</td></tr>`).join('')}</table></div>` : '';
-    const wild = g.wild ? `<div><img src="${symSrc('clover')}" alt=""><b>Four-Leaf Clover</b><span class="muted" style="text-align:center">Wild on reels 2–4${g.expand ? ', expands to fill the reel' : ''}.</span></div>` : '';
-    const lines = g.mode === 'lines' ? `<h3 style="margin:18px 0 8px">Paylines (${g.lines})</h3><div class="lines-g">${LINES.slice(0, g.lines).map((l, i) => `<figure><svg viewBox="0 0 52 32">${[0, 1, 2, 3, 4].map(r => [0, 1, 2].map(row => `<rect x="${1 + r * 10}" y="${1 + row * 10}" width="9" height="9" rx="1.5" fill="${l[r] === row ? '#F5B82E' : '#2a2018'}"/>`).join('')).join('')}</svg>Line ${i + 1}</figure>`).join('')}</div>` : '';
-    modal(g.title + ' · Paytable', `
-      <p class="muted">Pays in EUR for a stake of <b style="color:var(--ivory)">${st.fmt(bet)}</b>. ${g.mode === 'ways' ? 'All 243 ways pay left to right on adjacent reels.' : `${g.lines} lines pay left to right from the first reel.`} Theme: ${esc(reg.theme.name)}.</p>
-      <div class="paytbl">${wild}${scat}${syms.map(s => `<div><img src="${symSrc(s)}" alt=""><b>${SYMBOL_NAMES[s]}</b><table>${pay(s)}</table></div>`).join('')}</div>
-      ${lines}
-      <h3 style="margin:18px 0 6px">Features</h3>
-      <ul class="muted" style="padding-left:18px">
-        ${g.freeSpins ? `<li>3 or more Dollar scatters award ${FREE_SPINS.count} free spins with all wins x${FREE_SPINS.mult}. Free spins can be retriggered.</li>` : ''}
-        ${g.buy ? `<li>Buy Bonus starts the free spins at once for ${g.buyCost}× the stake.</li>` : ''}
-        <li>Gamble x2: after a win, pick red or black. Guess the colour of the next card to double the win, up to 5 times.</li>
-        <li>${esc(JACKPOTS[g.jackpot].name)}: ♠ GRAND, ♦ MAJOR, ♥ MINOR and ♣ MINI can drop at random on any paid spin in Real mode.</li>
-        <li>Malfunction voids all pays and plays.</li>
-      </ul>
-      <p class="notice">Vegas Games is an entertainment demo. Balances are play money with no cash value.</p>`);
+    modal(g.title + ' · Paytable', `<p class="muted">Pays in EUR for a stake of <b style="color:var(--ivory)">${st.fmt(bet)}</b>.</p><div class="paytbl">${syms.map(s => `<div><img src="${symSrc(s)}" alt=""><b>${SYMBOL_NAMES[s]}</b><table>${pay(s)}</table></div>`).join('')}</div>`, null, null, { vgp: true });
   }
   function settingsBox() {
-    modal('Game settings', `
-      <div class="row"><span>Sound effects</span><button class="switch" role="switch" data-s-sound aria-checked="${set.sound}"></button></div>
-      <div class="row"><span>Vibration</span><button class="switch" role="switch" data-s-hap aria-checked="${set.haptics !== false}"></button></div>
-      <div class="row"><span>Spin speed</span><div style="display:flex;gap:6px">${[[1, 'Normal'], [2, 'Fast'], [3, 'Turbo']].map(([v, l]) => `<button class="chip" data-s-speed="${v}" aria-pressed="${set.speed === v}">${l}</button>`).join('')}</div></div>
-      <div class="row"><span>Motion</span><div style="display:flex;gap:6px">${[['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']].map(([v, l]) => `<button class="chip" data-s-motion="${v}" aria-pressed="${st.motionPref() === v}">${l}</button>`).join('')}</div></div>
-      <div class="row"><span>Use free spins first</span><button class="switch" role="switch" data-s-free aria-checked="${set.useFree}"></button></div>
-      <div class="row" style="border:0"><span>Stake</span><button class="btn btn-dark btn-sm" data-s-coins>${st.fmt(bet)} · change</button></div>`,
+    const seg = (attr, cur, items, label) => `<div class="seg3" role="radiogroup" aria-label="${label}">${items.map(([v, l]) => `<button type="button" role="radio" ${attr}="${v}" aria-checked="${cur === v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
+    const row = (ic, label, ctl, col) => `<div class="srow${col ? ' col' : ''}"><span class="sic">${ic}</span><span class="slbl">${label}</span>${ctl}</div>`;
+    modal('Game settings', `<div class="srows">
+      ${row(PANEL_ICON.sound, 'Sound effects', sw2('data-s-sound', set.sound, 'Sound effects'))}
+      ${row(PANEL_ICON.vibrate, 'Vibration', sw2('data-s-hap', set.haptics !== false, 'Vibration'))}
+      ${row(PANEL_ICON.speed, 'Spin speed', seg('data-s-speed', set.speed || 1, [[1, 'Normal'], [2, 'Fast'], [3, 'Turbo']].map(([v, l]) => [v, l]), 'Spin speed').replaceAll('data-s-speed="', 'data-s-speed="'), true)}
+      ${row(PANEL_ICON.motion, 'Motion', seg('data-s-motion', st.motionPref(), [['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']], 'Motion'), true)}
+      ${row(PANEL_ICON.stake, 'Use free spins first', sw2('data-s-free', set.useFree, 'Use free spins first'))}
+      ${row(PANEL_ICON.stake, `Stake<b class="sval">${st.fmt(bet)}</b>`, '<span class="fsdiv" aria-hidden="true"></span><button type="button" class="vbtn" data-s-coins>Change</button>')}
+    </div>`,
     (b, close) => b.addEventListener('click', e => {
       const t = e.target;
-      if (t.closest('[data-s-sound]')) { set.sound = !set.sound; t.setAttribute('aria-checked', set.sound); }
-      if (t.closest('[data-s-hap]')) { set.haptics = set.haptics === false; t.setAttribute('aria-checked', set.haptics); }
-      const sp = t.closest('[data-s-speed]'); if (sp) { set.speed = +sp.dataset.sSpeed; $$('[data-s-speed]', b).forEach(x => x.setAttribute('aria-pressed', String(x === sp))); }
-      const mo = t.closest('[data-s-motion]'); if (mo) { set.motion = mo.dataset.sMotion; document.documentElement.classList.toggle('reduced', st.isReduced()); $$('[data-s-motion]', b).forEach(x => x.setAttribute('aria-pressed', String(x === mo))); }
-      if (t.closest('[data-s-free]')) { set.useFree = !set.useFree; t.setAttribute('aria-checked', set.useFree); }
+      const segPick = (sel, el) => $$(sel, b).forEach(x => { const on = x === el; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); });
+      if (t.closest('[data-s-sound]')) { set.sound = !set.sound; t.closest('[data-s-sound]').setAttribute('aria-checked', set.sound); }
+      if (t.closest('[data-s-hap]')) { set.haptics = set.haptics === false; t.closest('[data-s-hap]').setAttribute('aria-checked', set.haptics); }
+      const sp = t.closest('[data-s-speed]'); if (sp) { set.speed = +sp.dataset.sSpeed; segPick('[data-s-speed]', sp); }
+      const mo = t.closest('[data-s-motion]'); if (mo) { set.motion = mo.dataset.sMotion; document.documentElement.classList.toggle('reduced', st.isReduced()); segPick('[data-s-motion]', mo); }
+      if (t.closest('[data-s-free]')) set.useFree = !set.useFree;
       if (t.closest('[data-s-coins]')) { close(); coins(); return; }
       st.save(); render();
-    }));
+    }), null, { vgp: true, cls: 'setbox' });
   }
   async function buyBonus() {
     const cost = st.round2(g.buyCost * bet);
@@ -822,7 +832,12 @@ function mount(g, opts) {
     o.addEventListener('click', e => { if (e.target.closest('[data-tskip]')) return finish(); if (e.target.closest('[data-tnext]')) { i++; sfx.click(); show(); } });
     show();
   }
-  if (mode === 'real' && acct()?.freeSpins > 0 && set.useFree) toast(`You have ${acct().freeSpins} free spins. They are used first.`);
+  // free-spins banner: shown at the same moment and for as long as the old notice
+  let fsbT = 0;
+  if (mode === 'real' && acct()?.freeSpins > 0) {
+    const bn = q('[data-fsban]'); bn.hidden = false; syncFree(acct().freeSpins);
+    fsbT = setTimeout(() => { bn.classList.add('out'); setTimeout(() => { bn.hidden = true; bn.classList.remove('out'); }, 300); }, 3200);
+  }
   if (feature()) setTimeout(() => alive && !busy && doSpin(), 900);
   // an open bonus (chest pick / vault) is restored exactly as it was left
   async function resumeOpen() {
@@ -850,4 +865,9 @@ function frameVars(FR, COLS, ROWS) {
   const asp = COLS / (ROWS * 1.017);
   const L = FR.il / (1 - FR.il - FR.ir), R = FR.ir / (1 - FR.il - FR.ir), T = FR.it / (1 - FR.it - FR.ib), B = FR.ib / (1 - FR.it - FR.ib);
   return `--frame:url(${FR.img});--L:${L.toFixed(4)};--R:${R.toFixed(4)};--T:${T.toFixed(4)};--B:${B.toFixed(4)};--asp:${asp.toFixed(4)};--vt:${(1 + T + B).toFixed(4)}`;
+}
+
+// Switch with clear ON / OFF positions (used under the reels, in the stake drawer and in the settings)
+function sw2(attr, on, label) {
+  return `<button type="button" class="sw2" role="switch" ${attr} aria-checked="${!!on}" aria-label="${label}"><span class="sw2-on" aria-hidden="true">ON</span><span class="sw2-off" aria-hidden="true">OFF</span><i aria-hidden="true"></i></button>`;
 }
