@@ -12,7 +12,8 @@ import { rulesSheet } from './v2/sheet.js';
 import { $$, esc, art, toast, modal, confirmBox, confetti, go } from './ui.js';
 
 const SPEED = { 1: 1, 2: .55, 3: .28 };
-const SUIT = { grand: '♠', major: '♦', minor: '♥', mini: '♣' };
+const SUIT_OF = { grand: 'spade', major: 'diamond', minor: 'heart', mini: 'club' };
+const SUIT = Object.fromEntries(Object.entries(SUIT_OF).map(([k, v]) => [k, `<img class="suitimg" src="/img/sym/suit-${v}.webp" alt="">`]));
 const SUIT_CH = { spade: '♠', club: '♣', heart: '♥', diamond: '♦' };
 let current = null;
 
@@ -57,9 +58,9 @@ function mount(g, opts) {
     <div class="jcol r">${['minor', 'mini'].map(t => `<div class="jpill ${t}" title="${t.toUpperCase()}"><b data-jp="${t}">…</b><span class="s">${SUIT[t]}</span></div>`).join('')}</div>
   </header>
   <div class="g-body">
-    <div class="machine ${FR ? 'framed' : ''}" ${FR ? `style="--frame:url(${FR.img});--pl:${FR.pl * 100}%;--pr:${FR.pr * 100}%;--pt:${FR.pt * 100}%;--pb:${FR.pb * 100}%;--il:${FR.il * 100}%;--ir:${FR.ir * 100}%;--it:${FR.it * 100}%;--ib:${FR.ib * 100}%;--fa:${FR.aspect}"` : ''}>
+    <div class="machine ${FR ? 'framed' : ''}" ${FR ? `style="${frameVars(FR, COLS, ROWS)}"` : ''}>
       <div class="fsbar" data-fsbar hidden></div>
-      <div class="reels ${ROWS > 3 ? 'tall' : ''}" data-reels style="aspect-ratio:${FR ? FR.win : `${COLS}/${(ROWS * 1.017).toFixed(3)}`};${reg.reelBackground ? `background-image:url(${reg.reelBackground})` : ''}">${Array.from({ length: COLS }, (_, i) => i).map(r => `<div class="reel"><div class="strip" data-strip="${r}"></div></div>`).join('')}</div>
+      <div class="reels ${ROWS > 3 ? 'tall' : ''}" data-reels style="aspect-ratio:${COLS}/${(ROWS * 1.017).toFixed(3)};${reg.reelBackground ? `background-image:url(${reg.reelBackground})` : ''}">${Array.from({ length: COLS }, (_, i) => i).map(r => `<div class="reel"><div class="strip" data-strip="${r}"></div></div>`).join('')}</div>
       <svg class="linesvg" viewBox="0 0 ${COLS * 100} ${ROWS * 100}" preserveAspectRatio="none" data-lines></svg>
     </div>
     <div class="status" aria-live="polite">
@@ -119,6 +120,7 @@ function mount(g, opts) {
   function clearLines() {
     clearInterval(cycleTimer);
     q('[data-lines]').innerHTML = '';
+    $$('.heldcell.vlabel', root).forEach(e => e.remove());
     $$('.sym', root).forEach(e => e.classList.remove('win', 'dim'));
     $$('.reel', root).forEach(e => e.classList.remove('exp'));
   }
@@ -185,7 +187,7 @@ function mount(g, opts) {
     fsb.className = 'fsbar'; fsb.hidden = !ft; if (ft) fsb.textContent = `FREE SPINS ${ft.done}/${ft.total} · x${FREE_SPINS.mult}`;
     const haveFree = mode === 'real' && a && a.freeSpins > 0 && !ft;
     q('[data-fsuse]').hidden = !haveFree;
-    if (haveFree) { q('[data-fstext]').textContent = `🎁 ${a.freeSpins} free spins at ${st.fmt(a.fsStake || .2)} · use first`; q('[data-usefree]').setAttribute('aria-checked', String(set.useFree)); }
+    if (haveFree) { q('[data-fstext]').textContent = `${a.freeSpins} free spins at ${st.fmt(a.fsStake || .2)} · use first`; q('[data-usefree]').setAttribute('aria-checked', String(set.useFree)); }
     renderGx();
     const buy = q('[data-buy]'); if (buy) { buy.disabled = locked; buy.innerHTML = `BUY BONUS <b>${st.fmt(g.buyCost * bet)}</b>`; }
   }
@@ -201,8 +203,9 @@ function mount(g, opts) {
       $$('.reel', root).forEach((e, r) => e.classList.toggle('linked', r === p || r === p + 1));
     } else if (def.stateful) {
       gx.hidden = false; const v = vineOf();
-      gx.innerHTML = `<span class="gxl">VINE AT ${st.fmt(bet)}</span><span class="vine">${[0, 1, 2].map(i => `<i class="${i < v ? 'on' : ''}"></i>`).join('')}</span><span class="gxl">${v}/3 · 3 = REPLAY WITH WILD REEL 3</span>`;
+      gx.innerHTML = `<span class="gxl">VINE</span><span class="vine">${[0, 1, 2].map(i => `<i class="${i < v ? 'on' : ''}"></i>`).join('')}</span><span class="gxl dim">${v}/3 · WILD REEL 3 AT 3/3</span>`;
     }
+    fit();
   }
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-pair]'); if (!b || busy) return;
@@ -288,9 +291,10 @@ function mount(g, opts) {
     }
   }
   // value labels on cells (value bells in the base game)
-  const meterPill = m => { const f = q('[data-fsbar]'); f.hidden = false; f.className = 'fsbar meterpill'; f.textContent = `⚡ METER x${m}`; void f.offsetWidth; f.classList.add('bump'); };
+  const meterPill = m => { const f = q('[data-fsbar]'); f.hidden = false; f.className = 'fsbar meterpill'; f.textContent = `METER x${m}`; void f.offsetWidth; f.classList.add('bump'); };
   const valueLabels = (values, stake, k, orb) => Object.entries(values || {}).map(([kk, v]) => {
     const [r, row] = kk.split(',').map(Number), d = overlay([[r, row]], 'vlabel')[0];
+    d.style.fontSize = Math.max(10, Math.min(18, parseFloat(d.style.width) * .19)).toFixed(1) + 'px';
     if (orb) { d.classList.add('orbx'); d.innerHTML = `<b>x${v}</b>`; } else d.innerHTML = `<b>${st.fmt(Math.round(v * stake * k * 100) / 100)}</b>`; return d;
   });
   // Hold & Respin board drawn over the reels
@@ -439,7 +443,7 @@ function mount(g, opts) {
       if (i < round.steps.length - 1) await wait(stp.total > 0 ? 1300 : 500);
     }
     flames.forEach(f => f.remove());
-    setTimeout(() => labels.forEach(l => l.remove()), 2500);
+    // value labels stay on their bells until the next spin starts (clearLines removes them)
     if (round.steps.length > 1) {
       clearInterval(cycleTimer);
       if (round.total > 0) { q('[data-msg]').textContent = `ROUND WIN ${st.fmt(round.total)}`; const last = round.steps[round.steps.length - 1]; if (last.wins.length && last.type !== 'tour') showWins({ wins: last.wins }); }
@@ -561,20 +565,20 @@ function mount(g, opts) {
     clearLines(); render(); setBal(balance());
     const o = document.createElement('div'); o.className = 'gamble'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Gamble x2');
     root.append(o);
-    const cardFace = c => `<div class="cface ${c.color}"><span class="tl">${c.rank}<br>${SUIT_CH[c.suit]}</span><span class="mid">${SUIT_CH[c.suit]}</span><span class="br">${c.rank}<br>${SUIT_CH[c.suit]}</span></div>`;
+    const cardFace = c => `<div class="cface ${c.color}"><span class="tl">${c.rank}<br>${SUIT_CH[c.suit]}</span><span class="mid"><img class="suitimg" src="/img/sym/suit-${c.suit}.webp" alt=""></span><span class="br">${c.rank}<br>${SUIT_CH[c.suit]}</span></div>`;
     const attempts = n => `<b>${n}</b> ATTEMPT${n === 1 ? '' : 'S'} LEFT`;
     const paint = (phase, card) => {
       o.innerHTML = `<small class="gh">HISTORY</small>
       <div class="hist">${hist.slice(0, 6).map(c => `<span class="hc ${c.color}">${SUIT_CH[c.suit]}</span>`).join('')}</div>
       <div class="gcard ${card ? 'flip' : ''}"><div class="in"><div class="b"><img src="img/logo-sm.webp" alt=""></div><div class="f">${card ? cardFace(card) : ''}</div></div></div>
       ${phase === 'lost' ? `<div class="glost"><span>YOU CHOSE ${card.pick.toUpperCase()}</span><b class="num">${st.fmt(card.lost)} LOST</b></div>
-        <button class="backgame" data-back2><span class="bg-ic">${I.back}</span><span>Back to game</span></button>`
+        <button class="backgame img" data-back2 aria-label="Back to game"><img src="/img/ui/back-to-game.webp" alt="Back to game" draggable="false"></button>`
       : `<div class="gamts"><div><b class="num">${st.fmt(amount)}</b><small>${phase === 'won' ? 'WON' : 'CURRENT'}</small></div><div><b class="num">${st.fmt(amount * 2)}</b><small>${phase === 'won' ? 'NEXT' : 'IF CORRECT'}</small></div></div>
         <div class="gleft">${attempts(left)}</div>
         <div class="gbtns" ${waiting ? 'style="visibility:hidden"' : ''}>
-          <button class="rbtn gsuit" data-pick="black" aria-label="Black">♠</button>
+          <button class="rbtn gsuit" data-pick="black" aria-label="Black"><img class="suitimg" src="/img/sym/suit-spade.webp" alt=""></button>
           <button class="rbtn take" data-take aria-label="Collect">${I.tray}</button>
-          <button class="rbtn gsuit red" data-pick="red" aria-label="Red">♥</button>
+          <button class="rbtn gsuit red" data-pick="red" aria-label="Red"><img class="suitimg" src="/img/sym/suit-heart.webp" alt=""></button>
         </div>`}
       <div class="gfoot"><span>BALANCE: <b class="num">${st.fmt(balance())}</b></span><span>WIN: <b class="num">${st.fmt(phase === 'lost' ? 0 : amount)}</b></span></div>`;
     };
@@ -701,8 +705,29 @@ function mount(g, opts) {
   const onKey = e => { if (e.code === 'Space' && !e.target.closest('input,textarea,.modal')) { e.preventDefault(); doSpin(); } };
   document.addEventListener('keydown', onKey);
   const unsub = st.onChange(() => { paintPools(); if (!busy) render(); });
-  const ro = new ResizeObserver(() => { if (!ctl.running) drawStatic(); });
-  ro.observe(q('[data-reels]'));
+  // Size the reels to the room that is really left on this screen, so every game shows them as big as
+  // possible without the buttons below running into the bottom bar (small phones included).
+  let fitW = 0;
+  function fit() {
+    const body = q('.g-body'), m = q('.machine'), reels = q('[data-reels]');
+    if (!body || !m || ctl.running) return;
+    const cs = getComputedStyle(body), gap = parseFloat(cs.rowGap) || 8;
+    const others = [...body.children].filter(e => e !== m && !e.hidden && e.offsetParent !== null);
+    const used = others.reduce((a, e) => a + e.getBoundingClientRect().height, 0) + gap * others.length;
+    const availH = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used - 4;
+    const asp = COLS / (ROWS * 1.017), innerW = body.clientWidth - 16;
+    let w;
+    if (FR) { const vt = 1 + (FR.it + FR.ib) / (1 - FR.it - FR.ib); w = Math.min(innerW - 22, 520, availH * asp / vt); }
+    else w = Math.min(innerW - 10, 560, (availH - 12) * asp);
+    w = Math.max(150, Math.floor(w));
+    if (Math.abs(w - fitW) < 2) return;
+    fitW = w;
+    if (FR) m.style.setProperty('--mw', w + 'px');
+    else { reels.style.width = w + 'px'; reels.style.margin = '0 auto'; }
+  }
+  const ro = new ResizeObserver(() => { fit(); if (!ctl.running) drawStatic(); });
+  ro.observe(q('[data-reels]')); ro.observe(q('.g-body'));
+  fit();
 
   drawStatic(); paintPools(); render();
   if (mode === 'real' && acct()?.freeSpins > 0 && set.useFree) toast(`You have ${acct().freeSpins} free spins. They are used first.`);
@@ -725,4 +750,12 @@ function mount(g, opts) {
   }
   setTimeout(resumeOpen, 400);
   return { destroy() { alive = false; auto = 0; clearInterval(cycleTimer); unsub(); ro.disconnect(); ctl.destroy(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
+}
+
+// Painted frame drawn around the reels (not the reels squeezed inside the frame), so every game gets
+// the same large reel area; the frame's window insets are kept as fractions of the reel box.
+function frameVars(FR, COLS, ROWS) {
+  const asp = COLS / (ROWS * 1.017);
+  const L = FR.il / (1 - FR.il - FR.ir), R = FR.ir / (1 - FR.il - FR.ir), T = FR.it / (1 - FR.it - FR.ib), B = FR.ib / (1 - FR.it - FR.ib);
+  return `--frame:url(${FR.img});--L:${L.toFixed(4)};--R:${R.toFixed(4)};--T:${T.toFixed(4)};--B:${B.toFixed(4)};--asp:${asp.toFixed(4)};--vt:${(1 + T + B).toFixed(4)}`;
 }

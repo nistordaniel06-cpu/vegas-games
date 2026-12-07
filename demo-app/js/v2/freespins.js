@@ -150,7 +150,7 @@ export const FREESPINS = [
   },
   {
     id: 'midnight-diamonds', version: 2, family: 'ways', board: { reels: 5, rows: 3 }, lines: 0, ways: 243, waysDiv: 50, label: '243 WAYS', spins: 4,
-    symbols: { 'm-diamond': 'Midnight Diamond', 'm-owl': 'Owl', 'm-lantern': 'Lantern', 'm-rose': 'Night Rose', ...SUITS, moon: 'Moon (scatter)' },
+    symbols: { 'm-diamond': 'Midnight Diamond', 'm-owl': 'Ruby Ring', 'm-lantern': 'Midnight Hourglass', 'm-rose': 'Ruby Heart', ...SUITS, moon: 'Moon (scatter)' },
     weights: { 'm-diamond': 3, 'm-owl': 4, 'm-lantern': 5, 'm-rose': 5, 'suit-spade': 8, 'suit-heart': 8, 'suit-diamond': 8, 'suit-club': 8, moon: 2 },
     featureWeights: { 'm-diamond': 5, 'm-owl': 4, 'm-lantern': 5, 'm-rose': 5, 'suit-spade': 8, 'suit-heart': 8, 'suit-diamond': 8, 'suit-club': 8 },
     entries: [

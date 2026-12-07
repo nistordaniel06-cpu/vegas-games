@@ -138,7 +138,7 @@ export const INTERACTIVE = [
   },
   {
     id: 'treasure-vault', version: 2, family: 'ways', board: { reels: 5, rows: 3 }, lines: 0, ways: 243, waysDiv: 50, label: '243 WAYS',
-    symbols: { crown: 'Crown', 'v-chest': 'Treasure Chest', 'v-goblet': 'Goblet', ...SUITS, key: 'Vault Key (scatter)', 'seal-red': 'Red Seal', 'seal-blue': 'Blue Seal', 'seal-green': 'Green Seal', 'seal-gold': 'Gold Seal' },
+    symbols: { crown: 'Crown', 'v-chest': 'Ruby Ring', 'v-goblet': 'Goblet', ...SUITS, key: 'Vault Key (scatter)', 'seal-red': 'Red Seal', 'seal-blue': 'Blue Seal', 'seal-green': 'Green Seal', 'seal-gold': 'Gold Seal' },
     virtual: SEALS,
     weights: { crown: 3, 'v-chest': 4, 'v-goblet': 5, 'suit-spade': 8, 'suit-heart': 8, 'suit-diamond': 8, 'suit-club': 8, key: 2 },
     entries: [L('crown', { 3: 10, 4: 40, 5: 120 }), L('v-chest', { 3: 8, 4: 25, 5: 80 }), L('v-goblet', { 3: 5, 4: 15, 5: 50 }), ...Object.keys(SUITS).map(s => L(s, { 3: 2, 4: 5, 5: 15 }))],
@@ -158,14 +158,14 @@ export const INTERACTIVE = [
   },
   {
     id: 'vegas-nights-40', version: 2, family: 'lines', board: { reels: 5, rows: 3 }, lines: 40, label: '40 LINES',
-    symbols: { seven: 'Red 7', bar3: 'Triple Bar', bar2: 'Double Bar', bar1: 'Single Bar', bell: 'Bell', cherry: 'Cherry', plum: 'Plum', melon: 'Watermelon', marquee: 'Marquee (scatter)', 'l-tower': 'Star Tower', 'l-arch': 'Neon Arch', 'l-fountain': 'Dancing Fountains', 'l-wheel': 'Big Wheel', 'l-chapel': 'Little White Chapel' },
+    symbols: { seven: 'Red 7', bar3: 'Triple Bar', bar2: 'Double Bar', bar1: 'Single Bar', bell: 'Bell', cherry: 'Cherry', plum: 'Plum', melon: 'Watermelon', marquee: 'Golden Dollar (scatter)', 'l-tower': 'Emerald Dollar', 'l-arch': 'Violet Star', 'l-fountain': 'Gold Coin', 'l-wheel': 'Royal Crown', 'l-chapel': 'Ruby' },
     virtual: ['l-tower', 'l-arch', 'l-fountain', 'l-wheel', 'l-chapel'],
-    landmarks: { 'l-tower': 'Star Tower', 'l-arch': 'Neon Arch', 'l-fountain': 'Dancing Fountains', 'l-wheel': 'Big Wheel', 'l-chapel': 'Little White Chapel' },
+    landmarks: { 'l-tower': 'Emerald Dollar', 'l-arch': 'Violet Star', 'l-fountain': 'Gold Coin', 'l-wheel': 'Royal Crown', 'l-chapel': 'Ruby' },
     weights: { seven: 6, bar3: 9, bar2: 12, bar1: 15, bell: 12, cherry: 21, plum: 21, melon: 18, marquee: 4 },
     entries: [L('seven', { 3: 50, 4: 200, 5: 1000 }), L('bar3', { 3: 30, 4: 100, 5: 400 }), L('bar2', { 3: 20, 4: 60, 5: 250 }), L('bar1', { 3: 10, 4: 40, 5: 150 }), L('bell', { 3: 15, 4: 50, 5: 200 }), L('melon', { 3: 8, 4: 25, 5: 100 }), L('cherry', { 3: 5, 4: 20, 5: 60 }), L('plum', { 3: 5, 4: 20, 5: 60 })],
-    scatters: [{ id: 'marquee', sym: 'marquee', name: 'Marquee', pays: { 3: 2, 4: 10, 5: 50 } }],
+    scatters: [{ id: 'marquee', sym: 'marquee', name: 'Golden Dollar', pays: { 3: 2, 4: 10, 5: 50 } }],
     tourAwards: { 1: 30, 2: 25, 3: 18, 5: 12, 8: 7, 15: 4, 30: 2, 60: 1 },
-    feature: 'Three or more marquees anywhere pay a scatter award and start the City Tour: three stops, each at a different Vegas landmark that reveals one award (a multiple of your stake). The running subtotal is shown after every stop.',
+    feature: 'Three or more Golden Dollars anywhere pay a scatter award and start the City Tour: three stops, each revealing a different Vegas prize symbol with one award (a multiple of your stake). The running subtotal is shown after every stop.',
     ending: 'The tour always has three stops and is paid once, as one total, when the last stop is revealed.',
     features, legacy,
     fixtures: [

@@ -120,7 +120,7 @@ export const HOLDS = [
   },
   {
     id: 'lucky-clover-link', version: 2, family: 'lines', board: { reels: 5, rows: 3 }, lines: 20, label: '20 LINES', respinChance: 0.16,
-    symbols: { ...FRUITS, key: 'Bonus Key (scatter)', 'clover-coin': 'Clover Token' }, virtual: ['clover-coin'], weights: { ...BASE, key: 1 }, entries: linePays(),
+    symbols: { ...FRUITS, key: 'Bonus Key (scatter)', 'clover-coin': 'Gold Coin' }, virtual: ['clover-coin'], weights: { ...BASE, key: 1 }, entries: linePays(),
     feature: 'Three or more Bonus Keys anywhere start Clover Link: a clover token with a value starts in the centre and you get 3 respins. A new clover stays only if it touches the group side by side (not diagonally), directly or through other new clovers; other clovers fade away. Each clover that joins the group sets the respins back to 3.',
     ending: 'The feature ends when the respins run out or the board is full. The values of all connected clovers are paid once.',
     features: { gamble: true, jackpot: true, gambleAfterFeature: true }, legacy,
@@ -133,7 +133,7 @@ export const HOLDS = [
   {
     id: 'clover-stacks', version: 2, family: 'lines', board: { reels: 5, rows: 3 }, lines: 40, label: '40 LINES', wild: 'clover',
     stack: { 'clover-coin': 3 },
-    symbols: { ...FRUITS, 'clover-coin': 'Clover', key: 'Bonus Key (scatter)', clover: 'Clover Wild (feature only)' }, virtual: ['clover'], weights: { ...BASE, 'clover-coin': 6, key: 2 },
+    symbols: { ...FRUITS, 'clover-coin': 'Gold Coin', key: 'Bonus Key (scatter)', clover: 'Clover Wild (feature only)' }, virtual: ['clover'], weights: { ...BASE, 'clover-coin': 6, key: 2 },
     entries: [...linePays(['clover']), { id: 'clover-coin', set: ['clover-coin'], subs: ['clover'], pays: { 3: 10, 4: 30, 5: 100 } }],
     feature: 'Three or more Bonus Keys anywhere start 3 feature spins. During the feature, a reel that lands a full stack of three clovers locks as a wild reel until the feature ends. A single clover, or a stack of two, stays an ordinary paying symbol. Every feature spin is paid.',
     ending: 'The feature always lasts exactly 3 spins.',

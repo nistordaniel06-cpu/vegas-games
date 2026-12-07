@@ -20,7 +20,7 @@ const games = () => st.visibleGames();
 const AV = ['#8a0f14', '#7a4a00', '#0f5132', '#1e3a8a', '#5b21b6', '#7c2d12', '#155e75', '#86198f'];
 const initials = a => esc((a.display || a.username).slice(0, 2).toUpperCase());
 const avatar = a => a ? `<span class="avatar" style="background:${AV[a.avatar % AV.length]}" aria-hidden="true">${initials(a)}</span>` : `<span class="avatar" aria-hidden="true">${I.user}</span>`;
-const SUIT = { grand: '♠', major: '♦', minor: '♥', mini: '♣' };
+const SUIT = Object.fromEntries(Object.entries({ grand: 'spade', major: 'diamond', minor: 'heart', mini: 'club' }).map(([k, v]) => [k, `<img class="suitimg" src="/img/sym/suit-${v}.webp" alt="">`]));
 let cleanup = [];
 const later = f => cleanup.push(f);
 const onView = (type, f) => { view.addEventListener(type, f); later(() => view.removeEventListener(type, f)); };
@@ -55,7 +55,7 @@ function shell() {
   $('.fab').innerHTML = I.chatFill;
   const ann = st.conf().announcement, mt = st.conf().maintenance;
   let bar = $('.annbar');
-  const text = mt?.on ? '🛠 ' + mt.message : ann;
+  const text = mt?.on ? mt.message : ann;
   if (text) { if (!bar) { bar = document.createElement('div'); bar.className = 'annbar'; $('.main').insertBefore(bar, $('#view')); } bar.textContent = text; bar.classList.toggle('red', !!mt?.on); }
   else bar?.remove();
 }
@@ -115,7 +115,7 @@ function home() {
   const list = games(), promos = st.conf().promos || [];
   const newest = list.filter(g => g.badge === 'NEW');
   const popular = list.filter(g => g.badge === 'HOT').concat(list.filter(g => !g.badge)).slice(0, 12);
-  const jpTotal = () => Object.keys(JACKPOTS).map(k => `<span>${esc((st.conf().jackpots?.[k]?.name || JACKPOTS[k].name).toUpperCase())} · ♠ GRAND <b class="num" data-pool="${k}.grand">${st.fmt(st.pools()[k]?.grand)}</b></span>`).join('');
+  const jpTotal = () => Object.keys(JACKPOTS).map(k => `<span>${esc((st.conf().jackpots?.[k]?.name || JACKPOTS[k].name).toUpperCase())} · ${SUIT.grand} GRAND <b class="num" data-pool="${k}.grand">${st.fmt(st.pools()[k]?.grand)}</b></span>`).join('');
   const top = TOP10.map(byId).filter(g => g && g.enabled !== false);
   view.innerHTML = `
   <section class="hero" aria-roledescription="carousel" aria-label="Promotions">
@@ -251,7 +251,7 @@ function wheel() {
     <button class="hub" data-spinw aria-label="Spin the wheel">SPIN</button>
     <svg class="pointer" viewBox="0 0 40 50" aria-hidden="true"><defs><linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffe58f"/><stop offset="1" stop-color="#c98a18"/></linearGradient></defs><path d="M20 50 2 8a18 18 0 0 1 36 0z" fill="#b81d24" stroke="url(#pg)" stroke-width="3"/><circle cx="20" cy="14" r="5" fill="#ffe58f"/></svg></div>
   <button class="spinnow" data-spinw>SPIN NOW</button>
-  <div class="cooldown num" data-cool aria-live="polite">${a ? (left > 0 ? 'NEXT FREE SPIN IN ' + timeLeft(left) : 'YOUR FREE SPIN IS READY') : 'SIGN IN TO SPIN'}</div>${a ? '<div class="notifyme" data-notifyme hidden><button class="btn btn-ghost btn-sm" data-notifyon>🔔 Notify me when my spin is ready</button></div>' : ''}
+  <div class="cooldown num" data-cool aria-live="polite">${a ? (left > 0 ? 'NEXT FREE SPIN IN ' + timeLeft(left) : 'YOUR FREE SPIN IS READY') : 'SIGN IN TO SPIN'}</div>${a ? '<div class="notifyme" data-notifyme hidden><button class="btn btn-ghost btn-sm" data-notifyon>Notify me when my spin is ready</button></div>' : ''}
   <section class="sec card"><h2 style="font-size:20px">Prizes</h2><p class="muted">Free spins play at ${st.fmt(st.conf().welcome.fsStake)} on any slot. Bonus prizes are multiplied by your VIP tier (x${tier.mult}). JACKPOT pays the current Lucky Clover ♣ MINI meter. Spin every day to build your streak.</p></section>${footer()}`;
   pushState().then(ps => { const n = $('[data-notifyme]'); if (n && (ps === 'off' || ps === 'install-first')) { n.hidden = false; n.querySelector('button').onclick = async () => { if (await enablePush()) n.hidden = true; }; } });
   let spinning = false, rot = 0;
