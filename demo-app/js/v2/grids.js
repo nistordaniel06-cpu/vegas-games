@@ -160,8 +160,8 @@ const F1 = fr(`
   mscpocp`);
 const F1b = collapse(F1, [...[[0, 0], [1, 0], [0, 1], [0, 2], [1, 2], [0, 3]], ...[[3, 0], [4, 0], [5, 0], [4, 1], [4, 2]]], [['p', 'm', 'c', 'o'].map(ab), ['s', 'c'].map(ab), [], ['o'].map(ab), ['m', 's', 'c'].map(ab), ['p'].map(ab), []]);
 
-const legacyGrid = 'Retired from the old shell for this title: dollar scatter, free spins, Buy Bonus and Gamble (a tumble chain is one round). Kept: jackpot eligibility.';
-const base = { version: 2, family: 'grid', lines: 0, payBasis: 'stake', features: { gamble: false, jackpot: true }, legacy: legacyGrid };
+const legacyGrid = 'Retired from the old shell for this title: dollar scatter, free spins and Buy Bonus. Kept: Gamble x2 after a round win (the whole tumble chain is one win) and jackpot eligibility.';
+const base = { version: 2, family: 'grid', lines: 0, payBasis: 'stake', features: { gamble: true, jackpot: true, gambleAfterFeature: true }, legacy: legacyGrid };
 
 export const GRIDS = [
   {

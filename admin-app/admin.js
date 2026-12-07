@@ -118,7 +118,7 @@ async function dashboard() {
     <div class="kpi"><small>Players</small><b class="num">${int(d.players)}</b><span class="muted">${int(d.online)} online now</span></div>
     <div class="kpi"><small>Today · spins</small><b class="num">${int(td.spins)}</b><span class="muted">${int(td.players)} players</span></div>
     <div class="kpi"><small>Today · staked</small><b class="num">${eur(td.stake)}</b><span class="muted">won ${eur(td.win)}</span></div>
-    <div class="kpi"><small>Today · house result</small><b class="num ${td.stake - td.win >= 0 ? 'ok' : 'bad'}">${eur(td.stake - td.win)}</b><span class="muted">virtual EUR</span></div>
+    <div class="kpi"><small>Today · house result</small><b class="num ${td.stake - td.win >= 0 ? 'ok' : 'bad'}">${eur(td.stake - td.win)}</b><span class="muted">EUR</span></div>
     <div class="kpi"><small>14 days · staked</small><b class="num">${eur(t.stake)}</b><span class="muted">${int(t.spins)} spins</span></div>
     <div class="kpi"><small>14 days · house result</small><b class="num ${ggr >= 0 ? 'ok' : 'bad'}">${eur(ggr)}</b><span class="muted">return ${t.stake ? (t.win / t.stake * 100).toFixed(1) : '0.0'}%</span></div>
     <div class="kpi"><small>14 days · new players</small><b class="num">${int(t.registrations)}</b><span class="muted">today ${int(td.registrations)}</span></div>
@@ -371,7 +371,7 @@ async function settings() {
   const s = can('admin') ? await loadSettings(true) : null;
   c.innerHTML = `${can('owner') ? `<div class="card"><h2>Maintenance mode</h2><p class="muted">When on, players can't spin or register and see this message on every page.</p><div class="row"><button class="switch" role="switch" data-on aria-checked="${!!s.maintenance.on}" aria-label="Maintenance mode"></button><input class="inp grow" data-msg maxlength="200" value="${esc(s.maintenance.message)}"><button class="btn btn-red" data-sm>Save</button></div></div>` : ''}
   <div class="card"><h2>My password</h2><div class="form"><div><label class="lbl">Current password</label><input class="inp" type="password" data-c autocomplete="current-password"></div><div><label class="lbl">New password</label><input class="inp" type="password" data-n autocomplete="new-password"></div></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-gold" data-sp>Change password</button></div></div>
-  <div class="card"><h2>About this panel</h2><p class="muted">Casino: <a href="${CASINO}" target="_blank" rel="noopener">${CASINO}</a>. Balances are virtual EUR. Every staff action is written to the audit log. Admin sessions end after 12 hours.</p></div>`;
+  <div class="card"><h2>About this panel</h2><p class="muted">Casino: <a href="${CASINO}" target="_blank" rel="noopener">${CASINO}</a>. Balances are EUR. Every staff action is written to the audit log. Admin sessions end after 12 hours.</p></div>`;
   $('[data-on]')?.addEventListener('click', e => e.target.setAttribute('aria-checked', String(e.target.getAttribute('aria-checked') !== 'true')));
   $('[data-sm]')?.addEventListener('click', e => save('maintenance', { on: $('[data-on]').getAttribute('aria-checked') === 'true', message: $('[data-msg]').value }, e.target));
   $('[data-sp]').onclick = e => busy(e.target, async () => { await api('password', { current: $('[data-c]').value, next: $('[data-n]').value }); toast('Password changed.'); $('[data-c]').value = $('[data-n]').value = ''; });

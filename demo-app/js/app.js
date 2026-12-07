@@ -8,6 +8,10 @@ import { openGame, closeGame } from './game.js';
 import { loadManifest } from './registry.js';
 import { RULES } from './v2/index.js';
 import { miniGrid } from './v2/sheet.js';
+// no double-tap zoom on iOS Safari (it ignores user-scalable=no)
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+// hero banner photos (art keys from PROMOS)
+const PROMO_BG = { seven: '/img/promo/seven.webp', clover: '/img/promo/clover.webp', bell: '/img/promo/bell.webp' };
 
 const view = $('#view');
 const byId = id => GAMES.find(g => g.id === id);
@@ -38,12 +42,12 @@ function shell() {
     <a href="#/account/limits">${I.hand}<span>Responsible Gaming</span></a>
     <div class="sp"></div>
     ${a ? `<button data-logout>${I.logout}<span>Log out</span></button>` : `<a class="btn btn-red" href="#/auth?tab=register" style="justify-content:center">Create Account</a><a class="btn btn-ghost" href="#/auth" style="justify-content:center">Sign In</a>`}
-    <p class="muted" style="font-size:12px;padding:8px 4px 0">Virtual EUR only. No real money. 18+</p>`;
+    <p class="muted" style="font-size:12px;padding:8px 4px 0">EUR play balance. No real money. 18+</p>`;
   $('[data-tabs]').innerHTML = TABS.map(([h, t, i]) => `<a href="${h}" ${cur(h)}>${I[i]}<span>${t}</span>${h === '#/menu' && n ? `<span class="dot">${n}</span>` : ''}</a>`).join('');
   $('[data-top]').innerHTML = `<a href="#/" aria-label="Home" class="top-logo"><img class="logo" src="img/logo-sm.webp" alt="Vegas Games"></a>
     <form class="search" role="search" data-topsearch><label class="sr" for="tq">Search slots</label><input id="tq" name="q" placeholder="Search slots" autocomplete="off">${I.search}</form>
     <span class="grow"></span>
-    ${a ? `<a class="balance" href="#/wallet" aria-label="Balance, add virtual EUR"><span><b class="num" data-topbal>${st.fmt(st.total(a))}</b><small>Virtual EUR</small></span><span class="plus" aria-hidden="true">+</span></a>
+    ${a ? `<a class="balance" href="#/wallet" aria-label="Balance, add EUR"><span><b class="num" data-topbal>${st.fmt(st.total(a))}</b><small>EUR</small></span><span class="plus" aria-hidden="true">+</span></a>
       <a href="#/notifications" aria-label="Notifications" class="bellbtn">${I.bell.replace('<svg', '<svg width="24" height="24"')}${n ? `<span class="dot" style="top:0;right:0">${n}</span>` : ''}</a>
       <a href="#/menu" aria-label="My account" class="av-link">${avatar(a)}</a>`
     : `<a class="btn btn-ghost btn-sm" href="#/auth">Sign In</a><a class="btn btn-red btn-sm" href="#/auth?tab=register">Join</a>`}`;
@@ -112,11 +116,11 @@ function home() {
   const top = TOP10.map(byId).filter(g => g && g.enabled !== false);
   view.innerHTML = `
   <section class="hero" aria-roledescription="carousel" aria-label="Promotions">
-    <div class="hero-track" data-track>${promos.map((p, i) => `<div class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${promos.length}">
+    <div class="hero-track" data-track>${promos.map((p, i) => `<div class="slide ${PROMO_BG[p.art] ? 'photo' : ''}" ${PROMO_BG[p.art] ? `style="--pbg:url(${PROMO_BG[p.art]})"` : ''} role="group" aria-roledescription="slide" aria-label="${i + 1} of ${promos.length}">
       <div><div class="t"><span class="goldtext">${esc(p.title)}</span><br><b class="goldtext">${esc(p.strong)}</b></div>
       <div class="s">${esc(p.line)}</div>${p.extra ? `<div class="x goldtext" style="margin-top:8px">${esc(p.extra)}</div><div class="s" style="margin-top:2px">${esc(p.extraSub)}</div>` : ''}
       <button class="btn btn-gold" data-promo="${esc(p.action)}">${esc(p.cta)}</button></div>
-      <img class="art" src="${art(p.art)}" alt=""></div>`).join('')}</div>
+      ${PROMO_BG[p.art] ? '' : `<img class="art" src="${art(p.art)}" alt="">`}</div>`).join('')}</div>
     <div class="hero-dots">${promos.map((_, i) => `<button data-dot="${i}" aria-label="Show promotion ${i + 1}"></button>`).join('')}</div>
   </section>
   <div class="jtick" aria-label="Live jackpots"><div class="jtick-in">${jpTotal()}${jpTotal()}</div></div>
@@ -164,7 +168,7 @@ function footer() {
   return `<footer class="foot"><img src="img/logo-sm.webp" alt="Vegas Games">
     <nav aria-label="Footer"><a href="#/page/about">About</a><a href="#/page/terms">Terms</a><a href="#/page/privacy">Privacy</a><a href="#/page/responsible">Responsible Gaming</a><a href="#/account/limits">Limits</a><button data-chat style="color:var(--silver)">Support</button></nav>
     <div><span class="age" aria-label="18 plus">18+</span></div>
-    <p>Vegas Games is an entertainment demo. All balances are <b>virtual EUR</b> with no cash value: they can't be bought, sold or paid out. Game titles and studios are fictional.</p>
+    <p>Vegas Games is an entertainment demo. All balances are in EUR for play only: they can't be bought, sold or paid out. Game titles and studios are fictional.</p>
     <p>© ${new Date().getFullYear()} Vegas Games</p></footer>`;
 }
 
@@ -333,14 +337,14 @@ function auth(q) {
   const paint = () => {
     view.innerHTML = `<div class="narrow authpage"><div class="auth-hero"><img src="img/logo.webp" alt="Vegas Games"></div>
     <h1 class="auth-t">${tab === 'register' ? 'Create Account' : 'Sign In'}</h1>
-    <p class="muted" style="text-align:center;margin:-4px 0 14px">${tab === 'register' ? `Join Vegas Games and get ${st.fmt0(st.conf().welcome.signupCash + st.conf().welcome.signupBonus)} in virtual EUR` : 'Access your Vegas Games account'}</p>
+    <p class="muted" style="text-align:center;margin:-4px 0 14px">${tab === 'register' ? `Join Vegas Games and get ${st.fmt0(st.conf().welcome.signupCash + st.conf().welcome.signupBonus)} in EUR` : 'Access your Vegas Games account'}</p>
     <form data-form novalidate class="authform">${tab === 'register' ? `
       <label class="field">${I.user}<span class="sr">Username</span><input name="username" autocomplete="username" placeholder="Username" required></label>
       <label class="field">${I.chat}<span class="sr">Email</span><input name="email" type="email" autocomplete="email" placeholder="Email" required></label>
       <label class="field">${I.lock}<span class="sr">Password</span><input id="pw" name="password" type="password" autocomplete="new-password" placeholder="Password" required>${eye('pw')}</label>
       <label class="field">${I.lock}<span class="sr">Confirm password</span><input id="pw2" name="confirm" type="password" autocomplete="new-password" placeholder="Confirm Password" required>${eye('pw2')}</label>
       <div class="checks v" data-checks></div>
-      <label class="cb"><input type="checkbox" name="adult"><span>I am 18+ and agree to the <a href="#/page/terms" style="color:var(--gold-1)">Terms &amp; Conditions</a> and <a href="#/page/privacy" style="color:var(--gold-1)">Privacy Policy</a>. Balances are virtual EUR.</span></label>`
+      <label class="cb"><input type="checkbox" name="adult"><span>I am 18+ and agree to the <a href="#/page/terms" style="color:var(--gold-1)">Terms &amp; Conditions</a> and <a href="#/page/privacy" style="color:var(--gold-1)">Privacy Policy</a>. Balances are EUR for play.</span></label>`
       : `<label class="field">${I.user}<span class="sr">Username</span><input name="username" autocomplete="username" placeholder="Username" required></label>
       <label class="field">${I.lock}<span class="sr">Password</span><input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Password" required>${eye('pw')}</label>
       ${needPin ? `<label class="field">${I.shield}<span class="sr">6-digit login PIN</span><input id="pin" name="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit login PIN"></label>` : ''}`}
@@ -349,7 +353,7 @@ function auth(q) {
     <div class="or"><span>${tab === 'register' ? 'Already a member?' : 'New to Vegas Games?'}</span></div>
     <button class="btn btn-ghost btn-block btn-lg" data-switch>${tab === 'register' ? 'Sign In' : 'Create Account'}</button>
     ${tab === 'login' ? `<p class="muted" style="text-align:center;font-size:13px">Forgot your password? Contact <button data-chat style="color:var(--gold-1)">support</button> to reset it.</p>` : ''}
-    <p class="notice" style="margin-top:14px">Vegas Games uses virtual EUR only. No deposits, no payouts, no real money.</p></div>`;
+    <p class="notice" style="margin-top:14px">No deposits, no payouts, no real money.</p></div>`;
     $('[data-switch]').onclick = () => { tab = tab === 'register' ? 'login' : 'register'; needPin = false; paint(); };
     $$('[data-eye]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.eye); i.type = i.type === 'password' ? 'text' : 'password'; });
     const checks = () => { const p = $('#pw').value, c = st.pwChecks(p), m = !!p && p === $('#pw2').value, row = (ok, t) => `<span class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${t}</span>`; $('[data-checks]').innerHTML = row(c.len, 'At least 8 characters') + row(c.mix, 'A mix of letters and numbers') + row(c.up, 'One uppercase letter') + row(m, 'Passwords must match'); };
@@ -377,14 +381,14 @@ function menu() {
   const infoLinks = `<a href="#/page/responsible">${I.hand}Responsible play<span class="chev">${I.chev}</span></a><a href="#/page/terms">${I.info}Terms &amp; conditions<span class="chev">${I.chev}</span></a><a href="#/page/privacy">${I.shield}Privacy policy<span class="chev">${I.chev}</span></a><button data-chat>${I.support}Contact support<span class="chev">${I.chev}</span></button>`;
   if (!a) {
     view.innerHTML = `<div class="narrow"><div class="card" style="text-align:center"><img src="img/logo-sm.webp" alt="" class="m-logo"><h2 style="font-size:24px;margin-top:8px">Join Vegas Games</h2>
-      <p class="muted">Register free and get virtual EUR, daily wheel spins and missions.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><a class="btn btn-ghost" href="#/auth">Sign In</a><a class="btn btn-red" href="#/auth?tab=register">Create Account</a></div></div>
+      <p class="muted">Register free and get EUR to play, daily wheel spins and missions.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><a class="btn btn-ghost" href="#/auth">Sign In</a><a class="btn btn-red" href="#/auth?tab=register">Create Account</a></div></div>
       <div class="card list">${infoLinks}</div>${footer()}</div>`;
     return;
   }
   const tier = st.tierOf(a.vip), n = st.unread();
   view.innerHTML = `<div class="narrow">
     <div class="profile-h">${avatar(a)}<div><span class="tierchip">${I.crown} ${esc(tier.name)}</span><h1>${esc(a.display)}</h1><span class="muted">@${esc(a.username)} · Member since ${new Date(a.created).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span>
-      <a class="balchip" href="#/wallet">${I.wallet} Balance: <b class="num">${st.fmt(st.total(a))}</b> <small>(virtual)</small></a></div></div>
+      <a class="balchip" href="#/wallet">${I.wallet} Balance: <b class="num">${st.fmt(st.total(a))}</b></a></div></div>
     <div class="tiles4"><a href="#/wallet">${I.wallet}Wallet</a><a href="#/missions">${I.medal}Missions</a><a href="#/wheel">${I.wheel}Wheel</a><a href="#/notifications">${I.bell}Inbox${n ? `<span class="dot">${n}</span>` : ''}</a></div>
     <div class="card list biglist">
       <a href="#/wallet">${I.wallet}Wallet<span class="chev">${I.chev}</span></a>
@@ -402,16 +406,16 @@ const backHead = (title, to = '#/menu') => `<div class="backhead"><a href="${to}
 function wallet() {
   const a = st.me(), used = p => st.topupUsed(a, p), mx = st.conf().maxTopup || 5000;
   view.innerHTML = `<div class="narrow">${backHead('Wallet')}
-    <div class="card balcard"><span class="muted">Total balance</span><div class="big"><span class="goldtext num">${st.fmt(st.total(a))}</span></div><small class="muted">Virtual EUR</small>
+    <div class="card balcard"><span class="muted">Total balance</span><div class="big"><span class="goldtext num">${st.fmt(st.total(a))}</span></div><small class="muted">EUR</small>
       <div class="split" style="margin-top:8px"><span>Cash <b class="num">${st.fmt(a.cash)}</b></span><span>Bonus <b class="num">${st.fmt(a.bonus)}</b></span></div>
       <p class="muted" style="margin:10px 0 0;font-size:13px">Bonus is used after cash. ${a.freeSpins ? `You also have ${a.freeSpins} free spins.` : ''}</p></div>
-    <div class="card"><h2 style="font-size:20px">Add virtual EUR</h2><p class="muted" style="margin-top:4px">Free play money for this demo. Pick an amount.</p>
+    <div class="card"><h2 style="font-size:20px">Add EUR</h2><p class="muted" style="margin-top:4px">Free play money for this demo. Pick an amount.</p>
       <div class="amounts">${[50, 100, 250, 500, 1000].map(v => `<button class="pill" data-amt="${v}">€${v}</button>`).join('')}</div>
       <label class="lbl" for="amt">Amount (€)</label><input class="inp" id="amt" inputmode="decimal" value="100">
-      <div class="err" role="alert" data-err></div><button class="btn btn-gold btn-block" data-add>Add virtual EUR</button>
+      <div class="err" role="alert" data-err></div><button class="btn btn-gold btn-block" data-add>Add EUR</button>
       <p class="muted" style="font-size:13px;margin-bottom:0">Up to ${st.fmt0(mx)} at a time. Today: ${st.fmt(used('daily'))} added${a.limits.daily ? ` of your ${st.fmt(a.limits.daily)} daily limit` : ''}. <a href="#/account/limits" style="color:var(--gold-1)">Set limits</a></p></div>
     <div class="card"><div class="sec-h" style="margin:0"><h2 style="font-size:20px">Recent activity</h2><a href="#/account/history">All</a></div><div data-tx><div class="empty">Loading…</div></div></div>
-    <p class="notice">Virtual EUR has no cash value. There are no deposits, payment methods or withdrawals in Vegas Games.</p></div>`;
+    <p class="notice">Play balances have no cash value. There are no deposits, payment methods or withdrawals in Vegas Games.</p></div>`;
   $$('[data-amt]').forEach(b => b.onclick = () => { $('#amt').value = b.dataset.amt; $$('[data-amt]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
   $('[data-add]').onclick = async e => {
     const v = Number($('#amt').value.replace(',', '.'));
@@ -420,7 +424,7 @@ function wallet() {
   };
   st.api('history', { kind: 'tx' }).then(j => { const el = $('[data-tx]'); if (el) el.innerHTML = txTable(j.rows.slice(0, 8)); }).catch(() => {});
 }
-const TXN = { credit: 'Virtual EUR added', bonus: 'Bonus', wheel: 'Champion Wheel', mission: 'Mission reward', jackpot: 'Jackpot', buy: 'Buy Bonus', gamble: 'Gamble x2', admin_adjust: 'Adjustment by Vegas Games', register: 'Account created', rg: 'Responsible play' };
+const TXN = { credit: 'EUR added', bonus: 'Bonus', wheel: 'Champion Wheel', mission: 'Mission reward', jackpot: 'Jackpot', buy: 'Buy Bonus', gamble: 'Gamble x2', admin_adjust: 'Adjustment by Vegas Games', register: 'Account created', rg: 'Responsible play' };
 const txAmt = t => t.kind === 'buy' ? -t.stake : t.kind === 'gamble' ? (t.win - t.stake) : +t.amount;
 const txNote = t => t.meta?.why || (t.meta?.freeSpins ? t.meta.freeSpins + ' free spins' : '') || (t.game ? byId(t.game)?.title || t.game : '') || (t.meta?.reason || '');
 const txTable = list => list.length ? `<table class="tbl"><thead><tr><th>When</th><th>Type</th><th class="r">€</th></tr></thead><tbody>${list.map(t => { const v = txAmt(t); return `<tr><td>${when(t.at)}</td><td>${esc(TXN[t.kind] || t.kind)}${txNote(t) ? `<br><span class="muted" style="font-size:12px">${esc(txNote(t))}</span>` : ''}</td><td class="r num" style="color:${v < 0 ? '#ff7a7a' : v > 0 ? 'var(--ok)' : 'inherit'}">${v ? (v > 0 ? '+' : '') + st.fmt(v) : '—'}</td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">No activity yet.</div>';
@@ -449,7 +453,7 @@ function details() {
 function verification() {
   view.innerHTML = `<div class="narrow">${backHead('Verification')}<div class="card" style="text-align:center">${I.check.replace('<svg', '<svg width="56" height="56" style="color:var(--ok)"')}
     <h2 style="font-size:22px;margin-top:8px">No verification needed</h2>
-    <p class="muted">Vegas Games uses virtual EUR only. Nothing can be bought or paid out, so we never ask for ID documents, proof of address or payment details.</p>
+    <p class="muted">Nothing can be bought or paid out in Vegas Games, so we never ask for ID documents, proof of address or payment details.</p>
     <p class="muted">Never send identity documents to anyone claiming to be Vegas Games support.</p></div>
     <div class="card"><div class="row"><span>Email</span><span class="muted">Saved</span></div><div class="row"><span>Age confirmation (18+)</span><span style="color:var(--ok)">Confirmed at sign-up</span></div><div class="row" style="border:0"><span>Identity documents</span><span class="muted">Not required</span></div></div></div>`;
 }
@@ -501,7 +505,7 @@ function historyPage() {
 function limits() {
   const a = st.me(), p = a.limits.pending;
   view.innerHTML = `<div class="narrow">${backHead('Responsible play')}
-    <form class="card" data-lim><h2 style="font-size:20px">Top-up limits</h2><p class="muted" style="margin-top:4px;font-size:14px">Cap how much virtual EUR you can add. Lower limits apply at once, higher limits after 24 hours. 0 = no limit.</p>
+    <form class="card" data-lim><h2 style="font-size:20px">Top-up limits</h2><p class="muted" style="margin-top:4px;font-size:14px">Cap how much EUR you can add. Lower limits apply at once, higher limits after 24 hours. 0 = no limit.</p>
       ${['daily', 'weekly', 'monthly'].map(k => `<label class="lbl" for="l-${k}">${k[0].toUpperCase() + k.slice(1)} limit (€)</label><input class="inp" id="l-${k}" name="${k}" inputmode="numeric" value="${a.limits[k]}">
         <p class="muted" style="font-size:12px;margin:4px 0 0">Used: ${st.fmt(st.topupUsed(a, k))}${p && k in p ? ` · changes to ${st.fmt0(p[k])} on ${when(p.at)}` : ''}</p>`).join('')}
       <button class="btn btn-gold btn-block" style="margin-top:14px">Save limits</button></form>
@@ -526,8 +530,8 @@ function notifications() {
 
 // ---------------- static pages ----------------
 const PAGES = {
-  about: ['About Vegas Games', `<p>Vegas Games is a slots entertainment demo with original slot games from fictional studios, jackpots, a daily Champion Wheel, missions and a VIP club.</p><p>All balances are virtual EUR for entertainment only.</p>`],
-  terms: ['Terms & conditions', `<ol><li>Vegas Games is for entertainment only and for adults aged 18 or older.</li><li>All balances are virtual EUR. Virtual EUR has no cash value and can't be bought, sold, transferred or paid out.</li><li>Prizes from the wheel, missions and jackpots are virtual EUR or free spins.</li><li>Game results are random. Malfunction voids all pays and plays.</li><li>Vegas Games may adjust, block or close accounts that misuse the service.</li><li>Game titles, studios and characters are fictional.</li></ol>`],
+  about: ['About Vegas Games', `<p>Vegas Games is a slots entertainment demo with original slot games from fictional studios, jackpots, a daily Champion Wheel, missions and a VIP club.</p><p>All balances are EUR for entertainment only.</p>`],
+  terms: ['Terms & conditions', `<ol><li>Vegas Games is for entertainment only and for adults aged 18 or older.</li><li>All balances are EUR for play only and can't be bought, sold, transferred or paid out.</li><li>Prizes from the wheel, missions and jackpots are EUR for play or free spins.</li><li>Game results are random. Malfunction voids all pays and plays.</li><li>Vegas Games may adjust, block or close accounts that misuse the service.</li><li>Game titles, studios and characters are fictional.</li></ol>`],
   privacy: ['Privacy policy', `<p>We store your username, email, date of birth (if you add it), a hashed password and your play history so the service works. Passwords and PINs are stored as salted PBKDF2 hashes.</p><p>Vegas Games staff can see your account and play history to give support. Ask support to delete your account at any time.</p>`],
   responsible: ['Responsible play', `<p>Play for fun, set limits and take breaks. Use <a href="#/account/limits" style="color:var(--gold-1)">Responsible play</a> in your account to set top-up limits, reminders, breaks or a full self-exclusion.</p><p>Signs to watch: playing longer than planned, chasing losses, hiding play from others, feeling anxious when not playing.</p><p>Free, confidential help: <a href="https://www.begambleaware.org" target="_blank" rel="noopener" style="color:var(--gold-1)">BeGambleAware</a>, <a href="https://www.gamblingtherapy.org" target="_blank" rel="noopener" style="color:var(--gold-1)">Gambling Therapy</a>.</p>`]
 };
@@ -538,8 +542,8 @@ function info(id) {
 
 // ---------------- support chat ----------------
 const BOT = [
-  [/euro|eur|balance|top.?up|deposit|money|credit/i, 'Balances are virtual EUR and free. Open Wallet and tap "Add virtual EUR". There are no deposits or payouts.'],
-  [/withdraw|cash ?out|payout/i, 'Vegas Games has no withdrawals: virtual EUR has no cash value.'],
+  [/euro|eur|balance|top.?up|deposit|money|credit/i, 'Balances are free EUR for play. Open Wallet and tap "Add EUR". There are no deposits or payouts.'],
+  [/withdraw|cash ?out|payout/i, 'Vegas Games has no withdrawals: play balances have no cash value.'],
   [/wheel|spin.*day/i, 'You can spin the Champion Wheel once every 24 hours. Bonus prizes are multiplied by your VIP tier.'],
   [/mission/i, 'Open Slot Missions, opt in, then play. When the bar is full, claim your reward under Completed.'],
   [/free ?spin/i, 'Free spins play on any slot in Real mode and are used before your balance. You can switch that off in the stake drawer.'],
@@ -552,10 +556,10 @@ const BOT = [
 function openChat() {
   const log = [{ me: false, t: 'Hi! I\'m the Vegas Games assistant. How can I help?' }];
   modal('Live support', `<div class="chat"><div class="msgs" data-msgs aria-live="polite"></div>
-    <div class="quickr">${['Add virtual EUR', 'Free spins', 'Champion Wheel', 'Jackpots', 'Limits', 'Password'].map(q => `<button class="chip" data-q>${q}</button>`).join('')}</div>
+    <div class="quickr">${['Add EUR', 'Free spins', 'Champion Wheel', 'Jackpots', 'Limits', 'Password'].map(q => `<button class="chip" data-q>${q}</button>`).join('')}</div>
     <form class="chatin" data-cf><label class="sr" for="cm">Message</label><input class="inp" id="cm" placeholder="Type a message" autocomplete="off"><button class="btn btn-gold">Send</button></form></div>`, b => {
     const paint = () => { const m = $('[data-msgs]', b); m.innerHTML = log.map(x => `<div class="msg ${x.me ? 'me' : 'bot'}">${esc(x.t)}</div>`).join(''); m.scrollTop = m.scrollHeight; };
-    const ask = t => { if (!t.trim()) return; log.push({ me: true, t }); paint(); setTimeout(() => { log.push({ me: false, t: (BOT.find(([r]) => r.test(t)) || [0, 'Thanks! I can help with virtual EUR, free spins, the wheel, missions, jackpots, VIP, security and limits. What do you need?'])[1] }); paint(); }, 600); };
+    const ask = t => { if (!t.trim()) return; log.push({ me: true, t }); paint(); setTimeout(() => { log.push({ me: false, t: (BOT.find(([r]) => r.test(t)) || [0, 'Thanks! I can help with your EUR balance, free spins, the wheel, missions, jackpots, VIP, security and limits. What do you need?'])[1] }); paint(); }, 600); };
     $$('[data-q]', b).forEach(q => q.onclick = () => ask(q.textContent));
     $('[data-cf]', b).onsubmit = e => { e.preventDefault(); const i = $('#cm', b); ask(i.value); i.value = ''; };
     paint();

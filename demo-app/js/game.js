@@ -49,7 +49,7 @@ function mount(g, opts) {
   <div class="g-bar">
     <button class="gb-ic" data-home aria-label="Back to lobby">${I.back}</button>
     <div class="mode" role="group" aria-label="Play mode"><button data-mode="demo">Demo</button><button data-mode="real">Real</button></div>
-    <a class="gb-dep" href="#/wallet" aria-label="Get virtual EUR">+ €</a>
+    <a class="gb-dep" href="#/wallet" aria-label="Add EUR">+ €</a>
   </div>
   <header class="g-head">
     <div class="jcol">${['grand', 'major'].map(t => `<div class="jpill ${t}" title="${t.toUpperCase()}"><span class="s">${SUIT[t]}</span><b data-jp="${t}">…</b></div>`).join('')}</div>
@@ -76,7 +76,7 @@ function mount(g, opts) {
       <button class="rbtn" data-right aria-label="Choose stake"></button>
     </div>
     <div class="spdrow">
-      <div class="spdseg" role="group" aria-label="Spin speed"><button data-spd="2" aria-label="Fast">▸▸</button><button data-spd="3" aria-label="Turbo">▸▸|</button></div>
+      <div class="spdseg" role="group" aria-label="Spin speed">${[[2, 'fast', 'Fast'], [3, 'turbo', 'Turbo']].map(([v, n, l]) => `<button data-spd="${v}" aria-label="${l} speed"><img class="off" src="img/ui/speed-${n}-off.webp" alt="" draggable="false"><img class="on" src="img/ui/speed-${n}-on.webp" alt="" draggable="false"></button>`).join('')}</div>
       ${hasBuy ? `<button class="buybtn" data-buy></button>` : ''}
     </div>
   </div>
@@ -479,7 +479,7 @@ function mount(g, opts) {
         if (res.freeSpins) { if (demoFeature) { demoFeature.left += res.freeSpins; demoFeature.total += res.freeSpins; } else demoFeature = { bet: stake, left: res.freeSpins, total: res.freeSpins, done: 0, win: 0 }; }
         res.featureEnd = null;
         if (demoFeature && demoFeature.left <= 0) { res.featureEnd = demoFeature.win; demoFeature = null; }
-        demoGamble = hasGamble && res.total > 0 && kind !== 'feature' && !res.freeSpins && !(res.round?.feature && def?.features.gambleAfterFeature === false) ? res.total : 0;
+        demoGamble = hasGamble && res.total > 0 && kind !== 'feature' && !res.freeSpins ? res.total : 0;
         st.save();
         setBal(before - (kind === 'paid' ? stake : 0));
       } else {
@@ -517,7 +517,7 @@ function mount(g, opts) {
       if (res.round.done === false && alive) {      // open bonus: the player chooses; settled once at the end
         const fin = await runPending(res.round, stake);
         if (!alive) return;
-        if (fin) { res = { ...res, round: fin, total: fin.total }; q('[data-win]').textContent = st.fmt(fin.total); q('[data-msg]').textContent = `ROUND WIN ${st.fmt(fin.total)}`; }
+        if (fin) { res = { ...res, round: fin, total: fin.total }; if (mode === 'demo' && hasGamble && fin.total > 0) demoGamble = fin.total; q('[data-win]').textContent = st.fmt(fin.total); q('[data-msg]').textContent = `ROUND WIN ${st.fmt(fin.total)}`; }
         else res = { ...res, total: 0 };
       }
     }
@@ -568,7 +568,7 @@ function mount(g, opts) {
       <div class="hist">${hist.slice(0, 6).map(c => `<span class="hc ${c.color}">${SUIT_CH[c.suit]}</span>`).join('')}</div>
       <div class="gcard ${card ? 'flip' : ''}"><div class="in"><div class="b"><img src="img/logo-sm.webp" alt=""></div><div class="f">${card ? cardFace(card) : ''}</div></div></div>
       ${phase === 'lost' ? `<div class="glost"><span>YOU CHOSE ${card.pick.toUpperCase()}</span><b class="num">${st.fmt(card.lost)} LOST</b></div>
-        <button class="rbtn back2" data-back2>${I.back}<span>BACK TO GAME</span></button>`
+        <button class="backgame" data-back2><span class="bg-ic">${I.back}</span><span>Back to game</span></button>`
       : `<div class="gamts"><div><b class="num">${st.fmt(amount)}</b><small>${phase === 'won' ? 'WON' : 'CURRENT'}</small></div><div><b class="num">${st.fmt(amount * 2)}</b><small>${phase === 'won' ? 'NEXT' : 'IF CORRECT'}</small></div></div>
         <div class="gleft">${attempts(left)}</div>
         <div class="gbtns" ${waiting ? 'style="visibility:hidden"' : ''}>
@@ -615,14 +615,14 @@ function mount(g, opts) {
 
   // ---------- drawers ----------
   function coins() {
-    modal('Choose your stake', `<div class="ladder">${ladder.map(v => `<button class="pill" data-v="${v}" aria-pressed="${v === bet}">${st.fmt(v)}</button>`).join('')}</div>
+    modal('Choose your stake', `<div class="stakegrid">${ladder.map(v => `<button class="stk" data-v="${v}" aria-pressed="${v === bet}"><small>€</small>${st.fmt(v).replace('€', '')}</button>`).join('')}</div>
       ${mode === 'real' && acct()?.freeSpins > 0 ? `<div class="row" style="margin-top:10px"><span>Use free spins first<br><small class="muted">${acct().freeSpins} left at ${st.fmt(acct().fsStake || .2)}</small></span><button class="switch" role="switch" data-uf aria-checked="${set.useFree}"></button></div>` : ''}
-      <p class="muted" style="font-size:13px">Stakes on this slot: ${st.fmt(minBet)} – ${st.fmt(maxBet)} (virtual EUR).</p>`, (b, close) => {
+      <p class="muted" style="font-size:13px">Stakes on this slot: ${st.fmt(minBet)} – ${st.fmt(maxBet)}.</p>`, (b, close) => {
       b.addEventListener('click', e => {
         const v = e.target.closest('[data-v]'); if (v) { bet = +v.dataset.v; localStorage.setItem('vg-bet', bet); sfx.click(); render(); close(); }
         const u = e.target.closest('[data-uf]'); if (u) { set.useFree = !set.useFree; u.setAttribute('aria-checked', set.useFree); st.save(); render(); }
       });
-    });
+    }, null, { center: true, cls: 'stakebox' });
   }
   function autoPick() {
     if (auto > 0) { auto = 0; render(); return; }
@@ -639,7 +639,7 @@ function mount(g, opts) {
     const wild = g.wild ? `<div><img src="${symSrc('clover')}" alt=""><b>Four-Leaf Clover</b><span class="muted" style="text-align:center">Wild on reels 2–4${g.expand ? ', expands to fill the reel' : ''}.</span></div>` : '';
     const lines = g.mode === 'lines' ? `<h3 style="margin:18px 0 8px">Paylines (${g.lines})</h3><div class="lines-g">${LINES.slice(0, g.lines).map((l, i) => `<figure><svg viewBox="0 0 52 32">${[0, 1, 2, 3, 4].map(r => [0, 1, 2].map(row => `<rect x="${1 + r * 10}" y="${1 + row * 10}" width="9" height="9" rx="1.5" fill="${l[r] === row ? '#F5B82E' : '#2a2018'}"/>`).join('')).join('')}</svg>Line ${i + 1}</figure>`).join('')}</div>` : '';
     modal(g.title + ' · Paytable', `
-      <p class="muted">Pays in virtual EUR for a stake of <b style="color:var(--ivory)">${st.fmt(bet)}</b>. ${g.mode === 'ways' ? 'All 243 ways pay left to right on adjacent reels.' : `${g.lines} lines pay left to right from the first reel.`} Theme: ${esc(reg.theme.name)}.</p>
+      <p class="muted">Pays in EUR for a stake of <b style="color:var(--ivory)">${st.fmt(bet)}</b>. ${g.mode === 'ways' ? 'All 243 ways pay left to right on adjacent reels.' : `${g.lines} lines pay left to right from the first reel.`} Theme: ${esc(reg.theme.name)}.</p>
       <div class="paytbl">${wild}${scat}${syms.map(s => `<div><img src="${symSrc(s)}" alt=""><b>${SYMBOL_NAMES[s]}</b><table>${pay(s)}</table></div>`).join('')}</div>
       ${lines}
       <h3 style="margin:18px 0 6px">Features</h3>
@@ -650,7 +650,7 @@ function mount(g, opts) {
         <li>${esc(JACKPOTS[g.jackpot].name)}: ♠ GRAND, ♦ MAJOR, ♥ MINOR and ♣ MINI can drop at random on any paid spin in Real mode.</li>
         <li>Malfunction voids all pays and plays.</li>
       </ul>
-      <p class="notice">Vegas Games is an entertainment demo. Balances are virtual EUR with no cash value.</p>`);
+      <p class="notice">Vegas Games is an entertainment demo. Balances are play money with no cash value.</p>`);
   }
   function settingsBox() {
     modal('Game settings', `
@@ -694,7 +694,7 @@ function mount(g, opts) {
     if (t.closest('[data-info]')) return info();
     if (t.closest('[data-settings]')) return settingsBox();
     if (t.closest('[data-sound]')) { set.sound = !set.sound; st.save(); render(); return; }
-    const sd = t.closest('[data-spd]'); if (sd) { const v = +sd.dataset.spd; set.speed = set.speed === v ? 1 : v; st.save(); render(); toast({ 1: 'Normal speed', 2: 'Fast speed', 3: 'Turbo speed' }[set.speed]); return; }
+    const sd = t.closest('[data-spd]'); if (sd) { const v = +sd.dataset.spd; set.speed = set.speed === v ? 1 : v; st.save(); render(); return; }
     if (t.closest('[data-usefree]')) { set.useFree = !set.useFree; st.save(); render(); return; }
     if (t.closest('[data-buy]')) { buyBonus(); return; }
   });

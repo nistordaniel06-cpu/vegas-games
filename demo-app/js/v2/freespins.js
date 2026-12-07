@@ -87,8 +87,8 @@ function midnight(def, ctx, fx) {
   return finish(def, ctx, steps, true);
 }
 
-const legacy = 'Retired from the old shell for this title: dollar scatter, the shared x3 free spins and Buy Bonus. Kept: Gamble x2 after a base-game win (not after the feature) and jackpot eligibility.';
-const features = { gamble: true, jackpot: true, gambleAfterFeature: false };
+const legacy = 'Retired from the old shell for this title: dollar scatter, the shared x3 free spins and Buy Bonus. Kept: Gamble x2 after any round win, including feature rounds, and jackpot eligibility.';
+const features = { gamble: true, jackpot: true, gambleAfterFeature: true };
 
 // Desert Scroll fixtures
 const DS1 = put(FILL, [[0, 0, 'scroll'], [2, 1, 'scroll'], [4, 2, 'scroll']]);

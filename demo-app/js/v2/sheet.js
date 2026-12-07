@@ -64,5 +64,5 @@ export function rulesSheet(def, { stake, minBet, maxBet, fmt, src, jackpotName, 
       ${def.features.jackpot ? `<li>${esc(jackpotName)}: GRAND, MAJOR, MINOR and MINI can drop at random on any paid spin in Real mode. <b>Drop odds and meter funding are pending owner review.</b></li>` : ''}
       <li>Malfunction voids all pays and plays. Wins shown are rounded to the cent.</li></ul>
     <p class="muted" style="font-size:12px">${esc(def.legacy)}</p>
-    <p class="notice">Vegas Games is an entertainment demo. Balances are virtual EUR with no cash value.</p></div>`;
+    <p class="notice">Vegas Games is an entertainment demo. Balances are play money with no cash value.</p></div>`;
 }

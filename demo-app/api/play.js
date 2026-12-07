@@ -18,7 +18,7 @@ function newAccount(s, { username, email }) {
     cash: s.welcome.signupCash, bonus: s.welcome.signupBonus, freeSpins: 0, fsStake: s.welcome.fsStake, vip: 0,
     favorites: [], missions: {}, wheel: { last: 0, streak: 0, lastDay: '' }, days: [], jpGames: [], credits: [],
     limits: { daily: 0, weekly: 0, monthly: 0, pending: null }, reminder: 0, breakUntil: 0, excludedUntil: 0,
-    notes: [{ at: now(), text: `Welcome to Vegas Games! €${(s.welcome.signupCash + s.welcome.signupBonus).toFixed(2)} in virtual EUR are in your account.`, read: false }],
+    notes: [{ at: now(), text: `Welcome to Vegas Games! €${(s.welcome.signupCash + s.welcome.signupBonus).toFixed(2)} are in your account.`, read: false }],
     welcome: false, avatar: Math.floor(Math.random() * 6), feature: null, gamble: null, pendingWin: null, lastSeen: now(), adminNotes: []
   };
 }
@@ -136,7 +136,7 @@ A.spin = async (req, b) => {
     } else if (b.useFree && a.freeSpins > 0) { stake = a.fsStake || 0.2; kind = 'reward'; a.freeSpins--; }
     else {
       if (!STAKES.includes(stake) || stake < g.minBet || stake > g.maxBet) throw new Fail(`Stakes on this slot go from €${g.minBet.toFixed(2)} to €${g.maxBet.toFixed(2)}.`);
-      if (!debit(a, stake)) throw new Fail('Not enough balance. Add virtual EUR in your wallet.', 402);
+      if (!debit(a, stake)) throw new Fail('Not enough balance. Add EUR in your wallet.', 402);
     }
     if (def && kind !== 'feature') {
       // v2 rules: the round carries its exact steps and payout breakdown
@@ -162,7 +162,7 @@ A.spin = async (req, b) => {
       else a.feature = { game: g.id, bet: stake, left: res.freeSpins, total: res.freeSpins, done: 0, win: 0 };
     }
     if (a.feature && a.feature.left <= 0) { featureEnd = a.feature.win; a.feature = null; }
-    a.pendingWin = win > 0 && kind !== 'feature' && !res.freeSpins && (!def || (def.features.gamble && !(round?.feature && def.features.gambleAfterFeature === false))) ? { amount: win, game: g.id } : null;
+    a.pendingWin = win > 0 && kind !== 'feature' && !res.freeSpins && (!def || def.features.gamble) ? { amount: win, game: g.id } : null;
     const done = trackSpin(s, a, g, stake, win, kind !== 'paid');
     const meta = { ...(kind === 'paid' ? {} : { free: kind }), ...(nonce ? { nonce } : {}) };
     if (round) Object.assign(meta, { rv: round.v, ...(round.done === false ? { pending: true } : {}), ...(round.choice != null ? { pair: round.choice } : {}), steps: round.steps.map(x => ({ type: x.type, grid: x.grid, stops: x.stops, wins: x.wins.map(w => ({ kind: w.kind, line: w.line, sym: w.sym, entry: w.entry, count: w.count, amount: w.amount })), total: x.total })) });
@@ -238,6 +238,7 @@ A.choose = async (req, b) => {
     if (next.done) {
       a.cash = round2(a.cash + next.total);
       delete a.pending[g.id];
+      a.pendingWin = next.total > 0 && RULES[g.id].features.gamble ? { amount: next.total, game: g.id } : null;   // Gamble x2 after a bonus round too
       const rr = (a.rounds || []).find(x => x.nonce === p.nonce); if (rr) Object.assign(rr.res, { round: next, total: next.total });
       ev = [{ kind: 'spin', username: ses.u, game: g.id, stake: 0, win: next.total, meta: { settles: p.nonce, rv: next.v, steps: next.steps.slice(1).map(x => ({ type: x.type, wins: (x.wins || []).map(w => ({ kind: w.kind, sym: w.sym, mult: w.mult, amount: w.amount })), total: x.total })) } }];
     } else p.round = next;

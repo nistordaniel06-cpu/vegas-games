@@ -13,7 +13,7 @@ const linePays = (subs = []) => [
 // Token values in multiples of the total stake (proposed parameter).
 export const VALUES = [[1, 30], [2, 22], [3, 16], [4, 10], [5, 8], [8, 5], [10, 4], [15, 2], [25, 2], [50, 1]];
 const pickValue = rand => { let x = rand() * VALUES.reduce((a, v) => a + v[1], 0); for (const [v, w] of VALUES) if ((x -= w) < 0) return v; return 1; };
-const legacy = 'Retired from the old shell for this title: dollar scatter, the old free spins and Buy Bonus. Kept: Gamble x2 after base-game line wins (not after a feature) and jackpot eligibility.';
+const legacy = 'Retired from the old shell for this title: dollar scatter, the old free spins and Buy Bonus. Kept: Gamble x2 after any round win, including bonus rounds, and jackpot eligibility.';
 const cellsOf = (grid, sym) => { const c = []; grid.forEach((col, r) => col.forEach((s, row) => { if (s === sym) c.push([r, row]); })); return c; };
 const key = (r, row) => r + ',' + row;
 const finish = (def, ctx, steps, feature) => ({ game: def.id, v: def.version, stake: ctx.stake, steps, total: round2(steps.reduce((a, s) => a + s.total, 0)), done: true, feature: !!feature });
@@ -110,7 +110,7 @@ export const HOLDS = [
     symbols: { ...FRUITS, gbell: 'Value Bell' }, weights: { ...BASE, gbell: 5 }, entries: linePays(),
     feature: 'Value bells show an amount (a multiple of your stake). Six or more value bells anywhere start the Hold & Respin: the bells lock with their values and you get 3 respins. Every new bell locks and sets the respins back to 3.',
     ending: 'The bonus ends when the respins run out or all 15 positions hold a bell. All bell values on the board are then paid once.',
-    features: { gamble: true, jackpot: true, gambleAfterFeature: false }, legacy,
+    features: { gamble: true, jackpot: true, gambleAfterFeature: true }, legacy,
     fixtures: [
       { name: 'zero win, five bells (no trigger)', fx: { base: { grid: [['gbell', 'plum', 'lemon'], ['orange', 'gbell', 'melon'], ['gbell', 'cherry', 'grapes'], ['grapes', 'orange', 'gbell'], ['bell', 'gbell', 'plum']] }, values: [1, 1, 1, 1, 1] }, expect: { steps: 1, total: 0 } },
       { name: 'six bells, one refill, then exhaustion', fx: { base: { grid: [['gbell', 'plum', 'lemon'], ['orange', 'gbell', 'melon'], ['gbell', 'cherry', 'grapes'], ['grapes', 'orange', 'gbell'], ['gbell', 'gbell', 'plum']] }, values: [2, 1, 5, 3, 1, 10], respins: [[[0, 2, 4]], [], [], []] }, expect: { holdSteps: 4, collectMult: 26 } },
@@ -123,7 +123,7 @@ export const HOLDS = [
     symbols: { ...FRUITS, key: 'Bonus Key (scatter)', 'clover-coin': 'Clover Token' }, virtual: ['clover-coin'], weights: { ...BASE, key: 1 }, entries: linePays(),
     feature: 'Three or more Bonus Keys anywhere start Clover Link: a clover token with a value starts in the centre and you get 3 respins. A new clover stays only if it touches the group side by side (not diagonally), directly or through other new clovers; other clovers fade away. Each clover that joins the group sets the respins back to 3.',
     ending: 'The feature ends when the respins run out or the board is full. The values of all connected clovers are paid once.',
-    features: { gamble: true, jackpot: true, gambleAfterFeature: false }, legacy,
+    features: { gamble: true, jackpot: true, gambleAfterFeature: true }, legacy,
     fixtures: [
       { name: 'zero win, two keys (no trigger)', fx: { base: { grid: [['key', 'plum', 'lemon'], ['orange', 'grapes', 'melon'], ['lemon', 'cherry', 'key'], ['grapes', 'orange', 'melon'], ['bell', 'lemon', 'plum']] } }, expect: { steps: 1, total: 0 } },
       { name: 'connected clover refreshes, diagonal one is lost', fx: { base: { grid: [['key', 'plum', 'lemon'], ['orange', 'key', 'melon'], ['lemon', 'cherry', 'key'], ['grapes', 'orange', 'melon'], ['bell', 'lemon', 'plum']] }, start: 5, respins: [[[3, 1, 2], [1, 0, 9]], [], [], []] }, expect: { collectMult: 7, lost: 1 } }
@@ -137,7 +137,7 @@ export const HOLDS = [
     entries: [...linePays(['clover']), { id: 'clover-coin', set: ['clover-coin'], subs: ['clover'], pays: { 3: 10, 4: 30, 5: 100 } }],
     feature: 'Three or more Bonus Keys anywhere start 3 feature spins. During the feature, a reel that lands a full stack of three clovers locks as a wild reel until the feature ends. A single clover, or a stack of two, stays an ordinary paying symbol. Every feature spin is paid.',
     ending: 'The feature always lasts exactly 3 spins.',
-    features: { gamble: true, jackpot: true, gambleAfterFeature: false }, legacy,
+    features: { gamble: true, jackpot: true, gambleAfterFeature: true }, legacy,
     fixtures: [
       { name: 'zero win, no keys', fx: { base: { grid: [['clover-coin', 'plum', 'lemon'], ['orange', 'grapes', 'melon'], ['lemon', 'cherry', 'bell'], ['grapes', 'orange', 'melon'], ['bell', 'lemon', 'plum']] } }, expect: { steps: 1, total: 0 } },
       { name: 'full stack locks, a two-stack does not', fx: { base: { grid: [['key', 'plum', 'lemon'], ['orange', 'key', 'melon'], ['lemon', 'cherry', 'key'], ['grapes', 'orange', 'melon'], ['bell', 'lemon', 'plum']] }, spins: [

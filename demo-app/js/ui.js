@@ -18,9 +18,9 @@ export function toast(text, kind = '') {
 }
 
 let openModals = 0;
-export function modal(title, html, onMount, onClose) {
+export function modal(title, html, onMount, onClose, opts = {}) {
   const wrap = document.createElement('div');
-  wrap.className = 'modal';
+  wrap.className = 'modal' + (opts.center ? ' center' : '') + (opts.cls ? ' ' + opts.cls : '');
   wrap.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-h"><h2>${esc(title)}</h2><button class="x" data-close aria-label="Close">${I.close.replace('<svg', '<svg width="26" height="26"')}</button></div><div class="sheet-b">${html}</div></div>`;
   const prev = document.activeElement;
   let closed = false;
@@ -37,9 +37,9 @@ export function modal(title, html, onMount, onClose) {
 export function confirmBox(title, text, okLabel = 'Confirm') {
   return new Promise(res => {
     let ok = false;
-    modal(title, `<p>${esc(text)}</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px"><button class="btn btn-dark" data-no>Cancel</button><button class="btn btn-red" data-yes>${esc(okLabel)}</button></div>`,
+    modal(title, `<p class="cbtext">${esc(text)}</p><div class="cbbtns"><button class="btn btn-dark" data-no>Cancel</button><button class="btn btn-gold" data-yes>${esc(okLabel)}</button></div>`,
       (b, close) => { b.querySelector('[data-no]').onclick = close; b.querySelector('[data-yes]').onclick = () => { ok = true; close(); }; },
-      () => res(ok));
+      () => res(ok), { center: true, cls: 'confirm' });
   });
 }
 

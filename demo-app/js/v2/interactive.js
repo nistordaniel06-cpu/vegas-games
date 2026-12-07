@@ -117,8 +117,8 @@ function neon(def, ctx, fx) {
   return out(def, ctx, [{ type: 'spin', grid, stops, linked: [p, p + 1], wins, total: sum(wins) }], { choice: p });
 }
 
-const legacy = 'Retired from the old shell for this title: dollar scatter, the shared x3 free spins and Buy Bonus. Kept: Gamble x2 after a base-game win (not after a feature) and jackpot eligibility.';
-const features = { gamble: true, jackpot: true, gambleAfterFeature: false };
+const legacy = 'Retired from the old shell for this title: dollar scatter, the shared x3 free spins and Buy Bonus. Kept: Gamble x2 after any round win, including feature rounds, and jackpot eligibility.';
+const features = { gamble: true, jackpot: true, gambleAfterFeature: true };
 
 export const INTERACTIVE = [
   {
