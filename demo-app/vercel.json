@@ -1,1 +1,1 @@
-{"framework": null, "buildCommand": "", "installCommand": "", "outputDirectory": ".", "redirects": [{"source": "/:path*", "has": [{"type": "host", "value": "vegas-games-demo.vercel.app"}], "destination": "https://vegasgames.vercel.app/:path*", "permanent": false}]}
+{"framework": null, "buildCommand": "", "installCommand": "", "outputDirectory": ".", "redirects": [{"source": "/:path*", "destination": "https://vegasgames.vercel.app/:path*", "permanent": false}]}
