@@ -63,7 +63,7 @@ export function defaultSettings() {
     promos: PROMOS.map(p => ({ ...p, enabled: true })),
     wheel: { cooldownHours: 24, segments: WHEEL.map(w => ({ ...w })) },
     missions: MISSIONS.map(m => ({ ...m, enabled: true })),
-    welcome: { signupCash: 1000, signupBonus: 250, bonus: 2500, freeSpins: 400, fsStake: 0.2 },
+    welcome: { signupOn: true, signupCash: 1000, signupBonus: 250, bonus: 2500, freeSpins: 400, fsStake: 0.2 },
     jackpots: Object.fromEntries(Object.entries(JACKPOTS).map(([k, j]) => [k, { name: j.name, seed: { ...j.seed }, enabled: true }])),
     jackpotRate: 1,
     vip: VIP.map(v => ({ ...v })),

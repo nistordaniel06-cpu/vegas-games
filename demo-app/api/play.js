@@ -13,13 +13,16 @@ const reelCache = new Map();
 const reelsOf = g => { if (!reelCache.has(g.id)) reelCache.set(g.id, buildReels(g)); return reelCache.get(g.id); };
 const dayKey = (t = now()) => new Date(t).toISOString().slice(0, 10);
 
+// sign-up gift (play money): the owner can switch it off in the panel (Promotions → Welcome & sign-up)
+const gift = s => s.welcome.signupOn === false ? { cash: 0, bonus: 0 } : { cash: s.welcome.signupCash || 0, bonus: s.welcome.signupBonus || 0 };
 function newAccount(s, { username, email }) {
+  const g = gift(s);
   return {
     username, email, display: username, dob: '', created: now(), status: 'active', blockReason: '',
-    cash: s.welcome.signupCash, bonus: s.welcome.signupBonus, freeSpins: 0, fsStake: s.welcome.fsStake, vip: 0,
+    cash: g.cash, bonus: g.bonus, freeSpins: 0, fsStake: s.welcome.fsStake, vip: 0,
     favorites: [], missions: {}, wheel: { last: 0, streak: 0, lastDay: '' }, daily: { lastDay: '', streak: 0 }, days: [], jpGames: [], credits: [],
     limits: { daily: 0, weekly: 0, monthly: 0, pending: null }, reminder: 0, breakUntil: 0, excludedUntil: 0,
-    notes: [{ at: now(), text: `Welcome to Vegas Games! €${(s.welcome.signupCash + s.welcome.signupBonus).toFixed(2)} are in your account.`, read: false }],
+    notes: [{ at: now(), text: g.cash + g.bonus > 0 ? `Welcome to Vegas Games! €${(g.cash + g.bonus).toFixed(2)} are in your account.` : 'Welcome to Vegas Games!', read: false }],
     welcome: false, avatar: Math.floor(Math.random() * 6), feature: null, gamble: null, pendingWin: null, lastSeen: now(), adminNotes: []
   };
 }
@@ -90,7 +93,7 @@ A.register = async (req, b) => {
   const a = newAccount(s, { username, email });
   a.salt = randHex(16); a.pass = await hashPw(b.password, a.salt);
   try { await putDoc('player', id, a, { create: true }); } catch { throw new Fail('This username is taken.'); }
-  await events([{ kind: 'register', username: id }, { kind: 'bonus', username: id, amount: s.welcome.signupCash + s.welcome.signupBonus, meta: { why: 'Sign-up' } }]);
+  { const g = gift(s); await events([{ kind: 'register', username: id }, ...(g.cash + g.bonus > 0 ? [{ kind: 'bonus', username: id, amount: g.cash + g.bonus, meta: { why: 'Sign-up' } }] : [])]); }
   // admin notice from an existing event source: a new registration
   await import('./_support.js').then(S => S.adminNotify('admin', { title: 'New player', body: `${username} created an account`, url: `#/players/${encodeURIComponent(id)}`, ref: 'reg-' + id })).catch(() => {});
   return { token: await newSession('player', id, 24 * 30), account: publicAccount(a) };

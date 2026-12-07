@@ -1262,8 +1262,13 @@ html.fx-nowin .sym.win::before,html.fx-nowin [data-lines]{display:none}
 .notice.red{border-color:#ff6b6b55;background:#ff6b6b12;color:#ffd0d0}
 
 /* ---- lobby: repeating symbol pattern behind the sections (r19) ---- */
-.main.lobbybg{min-height:100dvh;background-color:#0A0806;background-image:url(/img/skin/lobby-tile.webp);background-repeat:repeat;background-position:top center;background-attachment:scroll;background-size:300px auto}
-@media (min-width:900px){.main.lobbybg{background-size:440px auto}}
+/* lobby backdrop: one picture (777 machine on the right, symbols on black), placed behind the categories and Top 10 Slots;
+   --lbg-y is set by the lobby to the top of the categories, the rest of the page continues in black */
+.main.lobbybg{min-height:100dvh;background-color:#000;background-image:url(/img/skin/lobby-bg.webp);background-repeat:no-repeat;background-attachment:scroll;
+  background-size:100% auto;background-position:right 0 top var(--lbg-y,420px)}
+.main.lobbybg .quick span,.main.lobbybg .sec-h h2,.main.lobbybg .sec-h a,.main.lobbybg .tile .name{text-shadow:0 1px 2px #000,0 0 8px #000}
+.main.lobbybg .sec-h h2 .goldtext{text-shadow:none;filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 5px #000)}
+@media (min-width:900px){.main.lobbybg{background-size:min(100%,900px) auto;background-position:right 0 top var(--lbg-y,520px)}}
 /* ---- cashier v2 (r19): balances, tabs, packages, methods, withdraw, my requests ---- */
 .cbal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .cbal>div{display:grid;gap:2px;padding:10px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff12;min-width:0}

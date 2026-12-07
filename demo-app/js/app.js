@@ -125,6 +125,23 @@ function askLogin(why, next) {
     <div style="display:grid;gap:10px"><a class="btn btn-red btn-block" href="#/auth?next=${encodeURIComponent(next)}" data-close>Sign In</a><a class="btn btn-ghost btn-block" href="#/auth?tab=register&next=${encodeURIComponent(next)}" data-close>Create Account</a></div></div>`);
 }
 
+// the lobby backdrop starts at the categories row, so the machine and symbols show around the categories and Top 10 Slots;
+// re-measured while banners, covers and fonts load
+let lbgRO = null;
+function placeLobbyBg() {
+  const main = document.querySelector('.app > .main'); if (!main) return;
+  const set = () => { const q = view.querySelector('.quick'); if (!q || !main.classList.contains('lobbybg')) return;
+    // the 777 reels (about 49% down the picture) sit in the dark gap between the categories and the "Top 10 Slots" title
+    const mr = main.getBoundingClientRect(), h = view.querySelector('.top10')?.closest('.sec')?.querySelector('.sec-h');
+    const W = innerWidth >= 900 ? Math.min(mr.width, 900) : mr.width, H = W * 1024 / 1536;
+    const gap = h ? (q.getBoundingClientRect().bottom + h.getBoundingClientRect().top) / 2 : q.getBoundingClientRect().bottom;
+    const y = Math.max(0, Math.round(gap - mr.top - H * 0.49));
+    main.style.setProperty('--lbg-y', y + 'px'); };
+  set(); lbgRO?.disconnect();
+  if ('ResizeObserver' in window) { lbgRO = new ResizeObserver(set); lbgRO.observe(view); }
+  view.querySelectorAll('img').forEach(im => im.complete || im.addEventListener('load', set, { once: true }));
+}
+
 // ---------------- home ----------------
 function home() {
   const list = games(), promos = st.conf().promos || [];
@@ -153,6 +170,7 @@ function home() {
   <section class="sec"><div class="sec-h"><h2>Big wins</h2><span class="muted" style="font-size:12px">Simulated feed</span></div>
     <div class="wins" aria-label="Simulated big wins feed"><ul>${winsFeed()}</ul></div></section>
   ${footer()}`;
+  placeLobbyBg();
   let i = 0, x0 = null;
   const track = $('[data-track]'), dots = $$('[data-dot]');
   if (promos.length) {

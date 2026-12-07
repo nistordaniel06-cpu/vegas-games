@@ -324,6 +324,7 @@ async function promos() {
     <div><label class="lbl">Picture</label><select class="inp" data-k="art">${arts.map(a => `<option ${p.art === a ? 'selected' : ''}>${a}</option>`).join('')}</select></div></div></div>`;
   const w = s.welcome;
   c.innerHTML = `<div class="grid2"><div class="card"><h2>Welcome &amp; sign-up</h2><div class="form">
+      <div class="row" style="grid-column:1/-1"><label class="grow">Sign-up gift on <span class="muted">(play money for new accounts; off = new players start at €0)</span></label><button class="switch" role="switch" data-gift aria-checked="${w.signupOn !== false}"></button></div>
       <div><label class="lbl">Sign-up cash (€)</label><input class="inp" data-w="signupCash" type="number" min="0" value="${w.signupCash}"></div>
       <div><label class="lbl">Sign-up bonus (€)</label><input class="inp" data-w="signupBonus" type="number" min="0" value="${w.signupBonus}"></div>
       <div><label class="lbl">Welcome package bonus (€)</label><input class="inp" data-w="bonus" type="number" min="0" value="${w.bonus}"></div>
@@ -338,7 +339,8 @@ async function promos() {
   bind();
   $('[data-add]').onclick = () => { $('[data-slides]').insertAdjacentHTML('beforeend', slide({ title: 'NEW', strong: 'PROMOTION', line: '', cta: 'PLAY NOW', action: 'slots', art: 'seven', enabled: true }, $$('[data-slide]').length)); bind(); };
   $('[data-ss]').onclick = e => save('promos', $$('[data-slide]').map(el => ({ ...Object.fromEntries($$('[data-k]', el).map(i => [i.dataset.k, i.value])), enabled: $('[data-en]', el).getAttribute('aria-checked') === 'true' })), e.target);
-  $('[data-sw]').onclick = e => save('welcome', Object.fromEntries($$('[data-w]').map(i => [i.dataset.w, +i.value])), e.target);
+  $('[data-gift]').onclick = e => e.currentTarget.setAttribute('aria-checked', String(e.currentTarget.getAttribute('aria-checked') !== 'true'));
+  $('[data-sw]').onclick = e => save('welcome', { ...Object.fromEntries($$('[data-w]').map(i => [i.dataset.w, +i.value])), signupOn: $('[data-gift]').getAttribute('aria-checked') === 'true' }, e.target);
   $('[data-sa]').onclick = async e => { await save('announcement', $('[data-ann]').value, e.target); await save('maxTopup', +$('[data-mx]').value, null); };
 }
 async function wheel() {
