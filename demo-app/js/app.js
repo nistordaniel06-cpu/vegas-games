@@ -20,7 +20,12 @@ const byId = id => GAMES.find(g => g.id === id);
 const games = () => st.visibleGames();
 const AV = ['#8a0f14', '#7a4a00', '#0f5132', '#1e3a8a', '#5b21b6', '#7c2d12', '#155e75', '#86198f'];
 const initials = a => esc((a.display || a.username).slice(0, 2).toUpperCase());
-const avatar = a => a ? `<span class="avatar" style="background:${AV[a.avatar % AV.length]}" aria-hidden="true">${initials(a)}</span>` : `<span class="avatar" aria-hidden="true">${I.user}</span>`;
+// Portraits keep the existing avatar ids 0–7 (same order as the old colours); `portrait` marks that the player chose one.
+const AVP = ['emerald', 'silver', 'ruby', 'fedora', 'sapphire', 'velvet', 'rose', 'teal'];
+const hasPic = a => a && a.portrait && AVP[a.avatar] != null;
+const avatar = a => a ? (hasPic(a) ? `<span class="avatar pic" aria-hidden="true"><img src="/img/avatars/${AVP[a.avatar]}.webp" alt="" draggable="false"></span>` : `<span class="avatar" style="background:${AV[a.avatar % AV.length]}" aria-hidden="true">${initials(a)}</span>`) : `<span class="avatar" aria-hidden="true">${I.user}</span>`;
+// header version: the same circle with the gold frame on top
+const avatarFramed = a => `<span class="avframe">${avatar(a)}<img class="ring" src="/img/header/rama-profil.webp" alt="" draggable="false"></span>`;
 const SUIT = Object.fromEntries(Object.entries({ grand: 'spade', major: 'diamond', minor: 'heart', mini: 'club' }).map(([k, v]) => [k, `<img class="suitimg" src="/img/sym/suit-${v}.webp" alt="">`]));
 let cleanup = [];
 const later = f => cleanup.push(f);
@@ -32,6 +37,7 @@ const NAV = [
   ['#/', 'Home', 'home'], ['#/slots', 'Slots', 'slots'], ['#/jackpots', 'Jackpots', 'trophy'], ['#/wheel', 'Champion Wheel', 'wheel'],
   ['#/missions', 'Slot Missions', 'medal'], ['#/vip', 'VIP Club', 'crown'], ['#/wallet', 'Wallet', 'wallet'], ['#/menu', 'My Account', 'user']
 ];
+const TABIMG = { '#/': 'home', '#/slots': 'slots', '#/jackpots': 'jackpots', '#/wheel': 'wheel', '#/menu': 'menu' };
 const TABS = [['#/', 'Home', 'home'], ['#/slots', 'Slots', 'slots'], ['#/jackpots', 'Jackpots', 'trophy'], ['#/wheel', 'Wheel', 'wheel'], ['#/menu', 'Menu', 'menu']];
 
 function routeBase() { const h = location.hash.split('?')[0] || '#/'; return '#/' + (h.slice(2).split('/')[0] || ''); }
@@ -45,13 +51,13 @@ function shell() {
     <div class="sp"></div>
     ${a ? `<button data-logout>${I.logout}<span>Log out</span></button>` : `<a class="btn btn-red" href="#/auth?tab=register" style="justify-content:center">Create Account</a><a class="btn btn-ghost" href="#/auth" style="justify-content:center">Sign In</a>`}
     <p class="muted" style="font-size:12px;padding:8px 4px 0">EUR play balance. No real money. 18+</p>`;
-  $('[data-tabs]').innerHTML = TABS.map(([h, t, i]) => `<a href="${h}" ${cur(h)}>${I[i]}<span>${t}</span>${h === '#/menu' && n ? `<span class="dot">${n}</span>` : ''}</a>`).join('');
+  $('[data-tabs]').innerHTML = TABS.map(([h, t, i]) => `<a href="${h}" ${cur(h)}><span class="tic"><img src="/img/nav/${TABIMG[h]}.webp" alt="" draggable="false"></span><span>${t}</span>${h === '#/menu' && n ? `<span class="dot">${n}</span>` : ''}</a>`).join('');
   $('[data-top]').innerHTML = `<a href="#/" aria-label="Home" class="top-logo"><img class="logo" src="img/logo-sm.webp" alt="Vegas Games"></a>
     <form class="search" role="search" data-topsearch><label class="sr" for="tq">Search slots</label><input id="tq" name="q" placeholder="Search slots" autocomplete="off">${I.search}</form>
     <span class="grow"></span>
-    ${a ? `<a class="balance" href="#/wallet" aria-label="Balance, add EUR"><span><b class="num" data-topbal>${st.fmt(st.total(a))}</b><small>EUR</small></span><span class="plus" aria-hidden="true">+</span></a>
-      <a href="#/notifications" aria-label="Notifications" class="bellbtn">${I.bell.replace('<svg', '<svg width="24" height="24"')}${n ? `<span class="dot" style="top:0;right:0">${n}</span>` : ''}</a>
-      <a href="#/menu" aria-label="My account" class="av-link">${avatar(a)}</a>`
+    ${a ? `<a class="balance bal2" href="#/wallet" aria-label="Balance, add EUR"><span class="bal-t"><b class="num" data-topbal>${st.fmt(st.total(a))}</b><small>EUR</small></span><span class="plus2" aria-hidden="true"></span></a>
+      <a href="#/notifications" aria-label="${n ? `Notifications, ${n} unread` : 'Notifications'}" class="bellbtn bell2"><img src="/img/header/notificari.webp" alt="" draggable="false">${n ? `<span class="dot" style="top:0;right:0">${n}</span>` : ''}</a>
+      <a href="#/menu" aria-label="My account" class="av-link">${avatarFramed(a)}</a>`
     : `<a class="btn btn-ghost btn-sm" href="#/auth">Sign In</a><a class="btn btn-red btn-sm" href="#/auth?tab=register">Join</a>`}`;
   $('.fab').innerHTML = I.chatFill;
   const ann = st.conf().announcement, mt = st.conf().maintenance;
@@ -407,7 +413,7 @@ function menu() {
       <a href="#/vip">${I.crown}VIP Club<span class="chev">${I.chev}</span></a></div>
     <div class="card list">${infoLinks}<button data-logout>${I.logout}Log out</button></div>${footer()}</div>`;
 }
-const backHead = (title, to = '#/menu') => `<div class="backhead"><a href="${to}" aria-label="Back">${I.back}</a><h1>${title}</h1></div>`;
+const backHead = (title, to = '#/menu') => `<div class="backhead"><a href="${to}" aria-label="Back" class="bkimg"><img src="/img/header/inapoi.webp" alt="" draggable="false"></a><h1>${title}</h1></div>`;
 
 function wallet() {
   const a = st.me(), used = p => st.topupUsed(a, p), mx = st.conf().maxTopup || 5000;
@@ -438,7 +444,7 @@ const txTable = list => list.length ? `<table class="tbl"><thead><tr><th>When</t
 function details() {
   const a = st.me();
   view.innerHTML = `<div class="narrow">${backHead('Profile')}<form class="card" data-f>
-    <label class="lbl">Avatar</label><div class="avpick">${AV.map((c, i) => `<button type="button" data-av="${i}" aria-label="Avatar colour ${i + 1}" aria-pressed="${a.avatar === i}" style="background:${c}">${initials(a)}</button>`).join('')}</div>
+    <label class="lbl" id="avl">Avatar</label><div class="avpick avpics" role="group" aria-labelledby="avl">${AVP.map((p, i) => `<button type="button" data-av="${i}" aria-label="${p[0].toUpperCase() + p.slice(1)} portrait" aria-pressed="${hasPic(a) && a.avatar === i}"><img src="/img/avatars/${p}.webp" alt="" draggable="false"></button>`).join('')}</div>
     <label class="lbl">Username</label><input class="inp" value="${esc(a.username)}" disabled>
     <label class="lbl" for="dn">Display name</label><input class="inp" id="dn" name="display" value="${esc(a.display)}" maxlength="24">
     <label class="lbl" for="em">Email</label><input class="inp" id="em" name="email" type="email" value="${esc(a.email)}">
@@ -447,12 +453,15 @@ function details() {
     <p class="muted" style="font-size:13px;margin-bottom:0">Member since ${new Date(a.created).toLocaleDateString('en-GB')}</p></form>
     <div class="card"><h2 style="font-size:20px">Motion</h2><p class="muted" style="font-size:14px;margin-top:4px">System follows your phone. Standard always rolls the reels. Reduced shows results with a short reveal.</p>
       <div class="seg2 seg3">${[['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']].map(([v, l]) => `<button data-motion="${v}" aria-pressed="${st.motionPref() === v}">${l}</button>`).join('')}</div></div></div>`;
-  let av = a.avatar;
-  $$('[data-av]').forEach(b => b.onclick = () => { av = +b.dataset.av; $$('[data-av]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+  let av = a.avatar, pic = hasPic(a);
+  $$('[data-av]').forEach(b => b.onclick = async () => {
+    av = +b.dataset.av; pic = true; $$('[data-av]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    try { await st.api('profile', { avatar: av, portrait: true }); shell(); const h = $('.profile-h .avatar'); if (h) h.outerHTML = avatar(st.me()); toast('Avatar saved.'); } catch (err) { toast(err.message, 'red'); }
+  });
   $$('[data-motion]').forEach(b => b.onclick = () => { st.settings().motion = b.dataset.motion; st.save(); applyMotion(); $$('[data-motion]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
   $('[data-f]').onsubmit = async e => {
     e.preventDefault(); const f = e.target;
-    try { await busyBtn($('[data-save]'), () => st.api('profile', { display: f.display.value, email: f.email.value, dob: f.dob.value, avatar: av })); toast('Profile saved.'); shell(); $('[data-err]').textContent = ''; }
+    try { await busyBtn($('[data-save]'), () => st.api('profile', { display: f.display.value, email: f.email.value, dob: f.dob.value, avatar: av, portrait: pic })); toast('Profile saved.'); shell(); $('[data-err]').textContent = ''; }
     catch (err) { $('[data-err]').textContent = err.message; }
   };
 }

@@ -400,6 +400,7 @@ A.profile = async (req, b) => {
     if (b.display != null) a.display = String(b.display).trim().slice(0, 24) || a.username;
     if (b.dob != null) { if (b.dob && (now() - Date.parse(b.dob)) / (365.25 * DAY) < 18) throw new Fail('You must be 18 or older.'); a.dob = String(b.dob).slice(0, 10); }
     if (b.avatar != null) a.avatar = Math.max(0, Math.min(7, Math.round(+b.avatar)));
+    if (b.portrait != null) a.portrait = !!b.portrait;
     if (b.fav) { const i = a.favorites.indexOf(b.fav); if (i >= 0) a.favorites.splice(i, 1); else a.favorites.unshift(String(b.fav)); }
     if (b.notesRead) a.notes.forEach(n => n.read = true);
   });
