@@ -1,4 +1,5 @@
 // Vegas Games demo: hash router and every page except the slot view (game.js).
+const QICON = { all: 'slots', classic: 'fruits', crown: 'crown', clover: 'clover', diamond: 'diamond' };
 import { CATEGORIES, QUICK, STUDIOS, TOP10, JACKPOTS, TIERS, GAMES } from './data.js';
 import * as st from './store.js';
 import { sfx } from './sound.js';
@@ -128,8 +129,7 @@ function home() {
   </section>
   <div class="jtick" aria-label="Live jackpots"><div class="jtick-in">${jpTotal()}${jpTotal()}</div></div>
   ${appCard('home')}
-  <section class="sec"><div class="quick">${QUICK.map(c => `<a href="#/slots?cat=${c.id}"><span class="c"><img src="${art(c.icon)}" alt=""></span>${c.name}</a>`).join('')}
-    <a href="#/jackpots"><span class="c"><img src="${art('bell')}" alt=""></span>Jackpots</a><a href="#/missions"><span class="c"><img src="${art('star')}" alt=""></span>Missions</a><a href="#/wheel"><span class="c"><img src="${art('dollar')}" alt=""></span>Wheel</a></div></section>
+  <section class="sec"><nav class="quick qimg" aria-label="Shortcuts">${[...QUICK.map(c => [`#/slots?cat=${c.id}`, c.name, QICON[c.id]]), ['#/jackpots', 'Jackpots', 'jackpots'], ['#/missions', 'Missions', 'missions'], ['#/wheel', 'Wheel', 'wheel']].map(([h, n, ic]) => `<a href="${h}"><img src="/img/quick/${ic}.webp" alt="" width="236" height="238" draggable="false"><span>${n}</span></a>`).join('')}</nav></section>
   <section class="sec"><div class="sec-h"><h2>Top 10 <span class="goldtext">Slots</span></h2><a href="#/slots">View all</a></div>
     <div class="rail top10">${top.map((g, i) => `<div class="item"><span class="rank" aria-hidden="true">${i + 1}</span>${tile(g)}</div>`).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Popular slots</h2><a href="#/slots">View all</a></div><div class="grid">${popular.map(g => tile(g)).join('')}</div></section>

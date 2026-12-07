@@ -77,7 +77,7 @@ function mount(g, opts) {
       <button class="rbtn" data-right aria-label="Choose stake"></button>
     </div>
     <div class="spdrow">
-      <div class="spdseg"><button type="button" class="spdbtn" data-speedbtn><img src="img/ui/speed-1.webp" alt="" width="404" height="129" draggable="false"></button></div>
+      <div class="spdseg"><button type="button" class="spdbtn" data-speedbtn><img src="img/ui/speed-normal.webp" alt="" width="322" height="141" draggable="false"></button></div>
       ${hasBuy ? `<button class="buybtn" data-buy></button>` : ''}
     </div>
   </div>
@@ -188,7 +188,7 @@ function mount(g, opts) {
   const SPEED_NAME = { 1: 'Normal', 2: 'Fast', 3: 'Turbo' };
   function paintSpeed() {
     const b = q('[data-speedbtn]'); if (!b) return;
-    const v = SPEED_NAME[set.speed] ? set.speed : 1, nx = v >= 3 ? 1 : v + 1, img = b.firstElementChild, src = `img/ui/speed-${v}.webp`;
+    const v = SPEED_NAME[set.speed] ? set.speed : 1, nx = v >= 3 ? 1 : v + 1, img = b.firstElementChild, src = `img/ui/speed-${SPEED_NAME[v].toLowerCase()}.webp`;
     if (!img.getAttribute('src').endsWith(src)) img.setAttribute('src', src);
     b.dataset.speed = v; b.setAttribute('aria-label', `Spin speed: ${SPEED_NAME[v]}. Switch to ${SPEED_NAME[nx]}.`);
   }
@@ -778,7 +778,7 @@ function mount(g, opts) {
   // ---------- loading screen (first visit of this game in a session) and first-time tutorial ----------
   async function loadAndTeach() {
     const syms = new Set([...(def ? Object.keys(def.symbols) : []), ...grid.flat(), ...(def ? stripsOf(def) : reels).flat(2)].filter(x => typeof x === 'string'));
-    const srcs = [...[...syms].map(symSrc), reg.background, FR?.img, '/img/ui/coin.webp', '/img/ui/back-to-game.webp', 'img/ui/speed-1.webp', 'img/ui/speed-2.webp', 'img/ui/speed-3.webp'].filter(Boolean);
+    const srcs = [...[...syms].map(symSrc), reg.background, FR?.img, '/img/ui/coin.webp', '/img/ui/back-to-game.webp', 'img/ui/speed-normal.webp', 'img/ui/speed-fast.webp', 'img/ui/speed-turbo.webp'].filter(Boolean);
     const auto = navigator.webdriver && !location.hash.includes('intro');   // automated checks skip the intro
     let seen = auto; try { seen = seen || sessionStorage.getItem('vg-ld-' + g.id) === '1'; } catch {}
     let ov = null;

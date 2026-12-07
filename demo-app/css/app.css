@@ -867,3 +867,17 @@ ol.steps{display:grid;gap:10px;padding-left:20px;margin:4px 0 12px;line-height:1
 .game.compact .spdseg .spdbtn{height:44px}
 .spdseg .spdbtn:active img,.spdseg .spdbtn img{transform:none}
 .status:has(.fsuse:not([hidden])) .msg{padding-top:20px;font-size:clamp(10px,2.8vw,13px)}
+
+/* speed button (round 6 art, 322×141) */
+.spdseg .spdbtn{width:124px;height:52px;padding:2px 9px}
+.spdseg .spdbtn img,.game.compact .spdseg .spdbtn img{width:106px;height:48px;object-fit:contain}
+.game.compact .spdseg .spdbtn{height:48px;padding:0 9px}
+
+/* Home shortcuts: painted square tiles (own gold frame), label below; styles scoped to this grid */
+.quick.qimg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px;overflow:visible;padding:4px 0}
+.quick.qimg a{display:grid;justify-items:center;align-content:start;gap:6px;width:auto;min-width:0;border-radius:16px;font:800 13px/1.15 var(--f);color:#f3e6c8;text-align:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.quick.qimg img{width:100%;max-width:96px;aspect-ratio:236/238;height:auto;object-fit:contain;display:block;filter:drop-shadow(0 6px 10px #000a);transition:transform .15s}
+.quick.qimg a:active img{transform:scale(.95)}
+.quick.qimg a:focus-visible{outline:2.5px solid #ffd34a;outline-offset:3px}
+.quick.qimg span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (min-width:700px){.quick.qimg{grid-template-columns:repeat(8,minmax(0,1fr));gap:14px}.quick.qimg img{max-width:104px}}
