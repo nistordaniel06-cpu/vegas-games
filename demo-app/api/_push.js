@@ -32,9 +32,10 @@ export async function saveSub(sub, username) {
 export const dropSub = endpoint => delDoc('push', subId(endpoint));
 
 // payload: { title, body, url, tag }
-export async function sendSub(doc, payload) {
+// true = delivered to the push service; false = the device is gone (its doc is removed); null = temporary failure
+export async function sendSub(doc, payload, col = 'push') {
   try { const k = await keys(); await sendNotification(doc.data.sub, JSON.stringify(payload), { publicKey: k.publicKey, privateKey: k.privateKey }); return true; }
-  catch (e) { if (e.statusCode === 404 || e.statusCode === 410) await delDoc('push', doc.id).catch(() => {}); return false; }
+  catch (e) { if (e.statusCode === 404 || e.statusCode === 410) { await delDoc(col, doc.id).catch(() => {}); return false; } return null; }
 }
 // every subscription, page by page
 export async function* allSubs() {

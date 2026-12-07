@@ -90,6 +90,8 @@ A.register = async (req, b) => {
   a.salt = randHex(16); a.pass = await hashPw(b.password, a.salt);
   try { await putDoc('player', id, a, { create: true }); } catch { throw new Fail('This username is taken.'); }
   await events([{ kind: 'register', username: id }, { kind: 'bonus', username: id, amount: s.welcome.signupCash + s.welcome.signupBonus, meta: { why: 'Sign-up' } }]);
+  // admin notice from an existing event source: a new registration
+  await import('./_support.js').then(S => S.adminNotify('admin', { title: 'New player', body: `${username} created an account`, url: `#/players/${encodeURIComponent(id)}`, ref: 'reg-' + id })).catch(() => {});
   return { token: await newSession('player', id, 24 * 30), account: publicAccount(a) };
 };
 
@@ -188,6 +190,8 @@ A.spin = async (req, b) => {
     void pr;
   }
   await events(ev);
+  // admin notice from an existing event source: a jackpot drop
+  if (jackpot) await import('./_support.js').then(S => S.adminNotify('admin', { title: 'Jackpot won', body: `${ses.u} won the ${jackpot.tier.toUpperCase()} jackpot (€${jackpot.amount.toFixed(2)})`, url: `#/players/${encodeURIComponent(ses.u)}`, ref: 'jp-' + Date.now() })).catch(() => {});
   return { game: g.id, v2: !!round, round, grid: res.grid, wins: res.wins, scatter: res.scatter, expanded: res.expanded, total: res.total, freeSpins: res.freeSpins,
     stake: info.stake, kind: info.kind, featureEnd: info.featureEnd, jackpot, missionsDone: info.done, account: publicAccount(a) };
 };
@@ -440,6 +444,17 @@ A.pushSub = async (req, b) => {
   return { ok: true, linked: !!ses };
 };
 A.pushUnsub = async (req, b) => { const P = await import('./_push.js'); if (b.endpoint) await P.dropSub(b.endpoint).catch(() => {}); return { ok: true }; };
+
+// ---------- live support (player side). Signed-in players use their account; visitors use their own secret. ----------
+A.chat = async (req, b) => {
+  const S = await import('./_support.js');
+  const ses = await readSession(req, 'player').catch(() => null);
+  const id = S.chatIdFor(ses?.u, ses ? null : b.gs);
+  const name = ses ? (await getDoc('player', ses.u))?.data.display || ses.u : 'Visitor ' + id.slice(2, 6).toUpperCase();
+  if (b.step === 'send') return { chat: S.playerView(await S.playerSend(id, { user: ses?.u || null, name, text: b.text, cid: b.cid })) };
+  if (b.step === 'read') return { chat: S.playerView(await S.playerRead(id)) };
+  return { chat: S.playerView(await S.playerGet(id)) };
+};
 
 export default async function handler(req, res) {
   cors(req, res, '*');

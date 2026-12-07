@@ -33,7 +33,7 @@ A.login = async (req, b) => {
   await audit(d.data, 'login', id);
   return { token: await newSession('admin', id, 12), admin: pubAdmin(d.data) };
 };
-A.logout = async req => { const s = await readSession(req, 'admin'); if (s) await endSession(s.id); return { ok: true }; };
+A.logout = async (req, b) => { const s = await readSession(req, 'admin'); if (b?.endpoint) await import('./_support.js').then(S => S.deviceDrop(b.endpoint)).catch(() => {}); if (s) await endSession(s.id); return { ok: true }; };
 A.me = async req => ({ admin: pubAdmin(await who(req)) });
 A.password = async (req, b) => {
   const adm = await who(req);
@@ -232,6 +232,30 @@ A.saveAdmin = async (req, b) => {
     await audit(adm, 'admin_update', id, { role, disabled: !!b.disabled, password: !!b.password });
   }
   return A.admins(req);
+};
+
+// ---------- support inbox, admin devices, notification centre, alerts ----------
+const SUP = () => import('./_support.js');
+const fullChat = c => ({ ...c, msgs: c.msgs, history: c.history });
+A.inbox = async (req, b) => { await who(req); const S = await SUP(); return S.inbox({ filter: ['all', 'new', 'unread', 'open', 'resolved'].includes(b.filter) ? b.filter : 'all', q: str(b.q, 40) }); };
+A.chatGet = async (req, b) => { await who(req); const S = await SUP(); return { chat: fullChat(await S.adminOpen(str(b.id, 80))) }; };
+A.chatTake = async (req, b) => { const adm = await who(req); const S = await SUP(); const c = await S.adminTake(str(b.id, 80), adm); await audit(adm, 'support_take', c.id); return { chat: fullChat(c) }; };
+A.chatReply = async (req, b) => { const adm = await who(req); const S = await SUP(); const c = await S.adminReply(str(b.id, 80), adm, b.text, b.cid); return { chat: fullChat(c) }; };
+A.chatStatus = async (req, b) => { const adm = await who(req); const S = await SUP(); const c = await S.adminStatus(str(b.id, 80), adm, b.status); await audit(adm, 'support_' + c.status, c.id); return { chat: fullChat(c) }; };
+A.notes = async (req, b) => { await who(req); const S = await SUP(); return { rows: await S.notes({}) }; };
+A.devKey = async req => { await who(req); const P = await import('./_push.js'); return { key: await P.publicKey() }; };
+A.devGet = async (req, b) => { const adm = await who(req); const S = await SUP(); return S.deviceGet(adm, b.endpoint); };
+A.devSave = async (req, b) => { const adm = await who(req); const S = await SUP(); const r = await S.deviceSave(adm, b.sub, b.prefs); await audit(adm, 'device_link', r.id); return r; };
+A.devTest = async (req, b) => { const adm = await who(req); const S = await SUP(); return S.deviceTest(adm, b.endpoint); };
+A.devDrop = async (req, b) => { await who(req); const S = await SUP(); await S.deviceDrop(b.endpoint); return { ok: true }; };
+A.alerts = async req => { await who(req); const S = await SUP(); return { rows: await S.alerts() }; };
+A.alert = async (req, b) => { await who(req); const S = await SUP(); return { alert: await S.alertGet(str(b.id, 40)) }; };
+A.alertStatus = async (req, b) => { const adm = await who(req); const S = await SUP(); const a = await S.alertStatus(str(b.id, 40), adm, b.status); await audit(adm, 'alert_' + b.status, a.id); return { alert: a }; };
+// Demonstration only: no real suspicion source exists yet, so these create events clearly marked TEST.
+A.testEvent = async (req, b) => {
+  const adm = await who(req); need(adm, 'admin'); const S = await SUP();
+  if (b.kind === 'alert') { const a = await S.raiseAlert({ source: 'TEST', reason: 'TEST · Multiple logins from different locations (simulated)', severity: 'high', account: str(b.account, 40) || null, test: true }); await audit(adm, 'test_alert', a.id); return { alert: a }; }
+  const n = await S.adminNotify('admin', { title: 'TEST · Admin notice', body: 'TEST notice created from the admin panel', url: '#/notifications', test: true }); await audit(adm, 'test_notice', n.id); return { note: n };
 };
 
 export default async function handler(req, res) {

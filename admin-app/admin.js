@@ -13,7 +13,10 @@ const RANK = { support: 1, admin: 2, owner: 3 };
 const AV = ['#8a0f14', '#7a4a00', '#0f5132', '#1e3a8a', '#5b21b6', '#7c2d12', '#155e75', '#86198f'];
 const KIND = { spin: 'Spin', credit: 'Added EUR', bonus: 'Bonus', wheel: 'Wheel', mission: 'Mission', jackpot: 'Jackpot', buy: 'Buy Bonus', gamble: 'Gamble', admin_adjust: 'Admin adjust', register: 'Registered', rg: 'Responsible play' };
 
-let token = sessionStorage.getItem('vga-token'), me = null, catalog = [], cache = {};
+// the installed app (Vegas Admin) keeps you signed in between launches; a browser tab keeps the session per tab
+const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const TOK = STANDALONE ? localStorage : sessionStorage;
+let token = TOK.getItem('vga-token') || sessionStorage.getItem('vga-token'), me = null, catalog = [], cache = {};
 const can = role => me && RANK[me.role] >= RANK[role];
 
 async function api(a, args = {}) {
@@ -21,7 +24,7 @@ async function api(a, args = {}) {
   try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify({ a, ...args }) }); }
   catch { throw new Error('Can\'t reach the server.'); }
   let j = {}; try { j = await r.json(); } catch {}
-  if (r.status === 401 && a !== 'login') { token = null; sessionStorage.removeItem('vga-token'); me = null; render(); }
+  if (r.status === 401 && a !== 'login') { token = null; TOK.removeItem('vga-token'); sessionStorage.removeItem('vga-token'); me = null; render(); }
   if (r.status === 428) { me && (me.mustChange = true); render(); }
   if (!r.ok) throw new Error(j.error || 'Request failed.');
   return j;
@@ -58,7 +61,7 @@ function loginView(err = '') {
     <div class="err" role="alert">${esc(err)}</div><button class="btn btn-red btn-block" style="margin-top:6px">Sign in</button></form></div></div>`;
   $('[data-f]').onsubmit = async e => {
     e.preventDefault(); const f = e.target, b = $('button', f); b.disabled = true;
-    try { const j = await api('login', { username: f.u.value, password: f.p.value }); token = j.token; sessionStorage.setItem('vga-token', token); me = j.admin; location.hash = '#/dashboard'; render(); }
+    try { const j = await api('login', { username: f.u.value, password: f.p.value }); token = j.token; TOK.setItem('vga-token', token); me = j.admin; const next = sessionStorage.getItem('vga-next'); sessionStorage.removeItem('vga-next'); if (next && next !== location.hash) location.hash = next; else if (!next) location.hash = '#/dashboard'; render(); }
     catch (err) { b.disabled = false; $('.err', f).textContent = err.message; }
   };
 }
@@ -71,11 +74,16 @@ function changePwView() {
   $('[data-f]').onsubmit = async e => { e.preventDefault(); try { const j = await api('password', { current: $('#c').value, next: $('#n').value }); me = j.admin; toast('Password saved.'); render(); } catch (err) { $('.err').textContent = err.message; } };
   $('[data-out]').onclick = logout;
 }
-async function logout() { try { await api('logout'); } catch {} token = null; sessionStorage.removeItem('vga-token'); me = null; render(); }
+async function logout() {
+  // this phone stops receiving notifications for this account
+  let endpoint = null; try { const sub = await (await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription(); if (sub) { endpoint = sub.endpoint; await sub.unsubscribe(); } } catch {}
+  try { await api('logout', { endpoint }); } catch {}
+  token = null; TOK.removeItem('vga-token'); sessionStorage.removeItem('vga-token'); me = null; render();
+}
 
 // ---------------- shell ----------------
 const NAV = [
-  ['dashboard', 'Dashboard', '▦', 'support'], ['players', 'Players', '👤', 'support'], ['activity', 'Activity', '⚡', 'support'], ['reports', 'Reports', '📈', 'support'],
+  ['dashboard', 'Dashboard', '▦', 'support'], ['support', 'Support inbox', '💬', 'support'], ['alerts', 'Alerts', '⚠', 'support'], ['notifications', 'Notifications', '🔔', 'support'], ['players', 'Players', '👤', 'support'], ['activity', 'Activity', '⚡', 'support'], ['reports', 'Reports', '📈', 'support'],
   ['games', 'Games', '🎰', 'admin'], ['promos', 'Promotions', '🎁', 'admin'], ['wheel', 'Champion Wheel', '🎡', 'admin'], ['missions', 'Missions', '🏅', 'admin'],
   ['jackpots', 'Jackpots', '♠', 'admin'], ['vip', 'VIP tiers', '👑', 'admin'], ['messages', 'Messages', '✉', 'support'], ['audit', 'Audit log', '🧾', 'admin'],
   ['admins', 'Admins', '🛡', 'owner'], ['settings', 'Settings', '⚙', 'support']
@@ -84,7 +92,7 @@ function shell(title) {
   const page = (location.hash.slice(2).split('/')[0]) || 'dashboard';
   app.innerHTML = `<div class="shell"><nav class="side" aria-label="Admin">
     <a href="${CASINO}" target="_blank" rel="noopener" style="min-height:auto;padding:0;display:block"><img class="logo" src="img/logo-sm.webp" alt="Vegas Games"></a><div class="tag">ADMIN PANEL</div>
-    ${NAV.filter(n => can(n[3])).map(([id, t, ic]) => `<a href="#/${id}" ${page === id ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span>${t}</a>`).join('')}
+    ${NAV.filter(n => can(n[3])).map(([id, t, ic]) => `<a href="#/${id}" ${page === id ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span>${t}${id === 'support' || id === 'alerts' ? `<span class="navn" data-navn="${id}" hidden></span>` : ''}</a>`).join('')}
     <div class="sp"></div><div class="me">Signed in as <b>${esc(me.username)}</b><br><span class="badge b-gold">${me.role.toUpperCase()}</span> <button class="btn btn-sm btn-dark" data-out style="margin-left:6px">Log out</button></div></nav>
     <div class="main"><header class="topbar"><button class="menu-btn" data-menu aria-label="Menu">☰</button><h1>${esc(title)}</h1><span class="grow"></span><a class="btn btn-sm btn-ghost" href="${CASINO}" target="_blank" rel="noopener">Open casino ↗</a></header>
     <div class="content" id="c"><div class="empty">Loading…</div></div></div></div>`;
@@ -96,14 +104,15 @@ function shell(title) {
 
 // ---------------- router ----------------
 async function render() {
-  if (!token) return loginView();
+  if (!token) { const h = location.hash; if (h && h !== '#/' && h !== '#/dashboard') sessionStorage.setItem('vga-next', h); return loginView(); }
   if (!me) { try { me = (await api('me')).admin; } catch { return loginView(); } }
   if (me.mustChange) return changePwView();
   const [p0, p1] = location.hash.slice(2).split('/');
-  const pages = { dashboard, players: () => p1 ? player(decodeURIComponent(p1)) : players(), activity, reports, games, promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
+  const pages = { dashboard, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), activity, reports, games, promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
   const page = pages[p0] ? p0 : 'dashboard';
   const need = NAV.find(n => n[0] === page)?.[3] || 'support';
   if (!can(need)) { location.hash = '#/dashboard'; return; }
+  stopLive(); paintNav();
   try { await pages[page](); } catch (e) { const c = $('#c'); if (c) c.innerHTML = `<div class="notice red">${esc(e.message)}</div>`; }
 }
 addEventListener('hashchange', render);
@@ -378,11 +387,142 @@ async function settings() {
   const c = shell('Settings');
   const s = can('admin') ? await loadSettings(true) : null;
   c.innerHTML = `${can('owner') ? `<div class="card"><h2>Maintenance mode</h2><p class="muted">When on, players can't spin or register and see this message on every page.</p><div class="row"><button class="switch" role="switch" data-on aria-checked="${!!s.maintenance.on}" aria-label="Maintenance mode"></button><input class="inp grow" data-msg maxlength="200" value="${esc(s.maintenance.message)}"><button class="btn btn-red" data-sm>Save</button></div></div>` : ''}
+  <div class="card" data-devcard><h2>Notifications on this phone</h2><p class="muted">Loading…</p></div>
   <div class="card"><h2>My password</h2><div class="form"><div><label class="lbl">Current password</label><input class="inp" type="password" data-c autocomplete="current-password"></div><div><label class="lbl">New password</label><input class="inp" type="password" data-n autocomplete="new-password"></div></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-gold" data-sp>Change password</button></div></div>
   <div class="card"><h2>About this panel</h2><p class="muted">Casino: <a href="${CASINO}" target="_blank" rel="noopener">${CASINO}</a>. Balances are EUR. Every staff action is written to the audit log. Admin sessions end after 12 hours.</p></div>`;
   $('[data-on]')?.addEventListener('click', e => e.target.setAttribute('aria-checked', String(e.target.getAttribute('aria-checked') !== 'true')));
   $('[data-sm]')?.addEventListener('click', e => save('maintenance', { on: $('[data-on]').getAttribute('aria-checked') === 'true', message: $('[data-msg]').value }, e.target));
   $('[data-sp]').onclick = e => busy(e.target, async () => { await api('password', { current: $('[data-c]').value, next: $('[data-n]').value }); toast('Password changed.'); $('[data-c]').value = $('[data-n]').value = ''; });
+  deviceCard($('[data-devcard]'));
+}
+
+// ---------------- live polling & nav badges ----------------
+let liveT = 0, navT = 0;
+const stopLive = () => { clearInterval(liveT); liveT = 0; };
+async function paintNav() {
+  clearTimeout(navT); if (!token || !me) return;
+  try {
+    const [ib, al] = await Promise.all([api('inbox', { filter: 'all' }), api('alerts')]);
+    const set = (id, n) => { const e = $(`[data-navn="${id}"]`); if (e) { e.hidden = !n; e.textContent = n; } };
+    const na = al.rows.filter(a => a.status === 'new').length; set('support', ib.counts.unread); set('alerts', na); $('[data-menu]')?.classList.toggle('dot', !!(ib.counts.unread + na));
+  } catch {}
+  navT = setTimeout(paintNav, 20000);
+}
+const hm = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const dayOr = t => new Date(t).toDateString() === new Date().toDateString() ? hm(t) : new Date(t).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + ' ' + hm(t);
+const ST = { new: ['New', 'b-gold'], open: ['In progress', 'b-blue'], resolved: ['Resolved', 'b-dim'] };
+
+// ---------------- support inbox ----------------
+let sq = { filter: 'all', q: '' };
+async function supportPage(id) {
+  const c = shell('Support inbox');
+  const mobile = matchMedia('(max-width:900px)').matches;
+  c.innerHTML = `<div class="sup ${id ? 'has-conv' : ''}">
+    <section class="sup-list" ${mobile && id ? 'hidden' : ''}><div class="sup-tools"><div class="sup-tabs" role="tablist">${[['all', 'All'], ['new', 'New'], ['unread', 'Unread'], ['open', 'In progress'], ['resolved', 'Resolved']].map(([k, t]) => `<button role="tab" data-sf="${k}" aria-selected="${sq.filter === k}">${t} <span data-cnt="${k}"></span></button>`).join('')}</div>
+      <input class="inp" type="search" data-sq placeholder="Search by player" value="${esc(sq.q)}" aria-label="Search by player"></div><div data-rows><div class="empty">Loading…</div></div></section>
+    <section class="sup-conv" data-conv ${!id ? (mobile ? 'hidden' : '') : ''}>${id ? '<div class="empty">Loading…</div>' : '<div class="empty">Choose a conversation.</div>'}</section></div>`;
+  const rowsEl = $('[data-rows]', c);
+  const loadList = async () => {
+    const j = await api('inbox', sq);
+    Object.entries(j.counts).forEach(([k, v]) => { const e = $(`[data-cnt="${k}"]`, c); if (e) e.textContent = v ? `(${v})` : ''; });
+    rowsEl.innerHTML = j.rows.length ? j.rows.map(r => `<a class="sup-row ${r.id === id ? 'cur' : ''} ${r.unread ? 'unr' : ''}" href="#/support/${encodeURIComponent(r.id)}"><span class="sup-ic" aria-hidden="true">💬</span><span class="sup-m"><b>${esc(r.name)}${r.guest ? ' <span class="badge b-dim">visitor</span>' : ''}</b><small>${r.lastRole === 'agent' ? 'You: ' : r.lastRole === 'bot' ? 'Assistant: ' : ''}${esc(r.lastText || '—')}</small></span><span class="sup-r"><small>${dayOr(r.lastAt)}</small><span class="badge ${ST[r.status][1]}">${ST[r.status][0]}</span>${r.unread ? `<span class="sup-n" aria-label="${r.unread} unread">${r.unread}</span>` : ''}</span></a>`).join('') : '<div class="empty">No conversations here.</div>';
+  };
+  $$('[data-sf]', c).forEach(b => b.onclick = () => { sq.filter = b.dataset.sf; $$('[data-sf]', c).forEach(x => x.setAttribute('aria-selected', x === b)); loadList(); });
+  let qt = 0; $('[data-sq]', c).oninput = e => { clearTimeout(qt); qt = setTimeout(() => { sq.q = e.target.value; loadList(); }, 300); };
+  await loadList();
+  let draft = '';
+  const conv = $('[data-conv]', c);
+  const paintConv = ch => {
+    const keepDraft = $('[data-rt]', conv)?.value ?? draft;
+    const mine = ch.assignee === me.username;
+    conv.innerHTML = `<div class="conv-h">${mobile ? '<a class="btn btn-sm btn-dark" href="#/support" aria-label="Back to inbox">← Inbox</a>' : ''}<div class="grow"><h2>${esc(ch.name)}</h2><small class="muted">${ch.user ? `<a href="#/players/${encodeURIComponent(ch.user)}">@${esc(ch.user)}</a>` : 'Visitor (not signed in)'} · <span class="badge ${ST[ch.status][1]}">${ST[ch.status][0]}</span> · ${ch.assignee ? `Assigned to <b>${esc(ch.assignee)}</b>` : 'Not assigned'}${ch.botPaused ? ' · assistant paused' : ' · assistant answering'}</small></div>
+      ${!mine ? `<button class="btn btn-sm btn-gold" data-take>Take over</button>` : ''}</div>
+      <div class="conv-msgs" data-cm>${ch.msgs.map(m => `<div class="am ${m.role}"><div class="am-h"><b>${m.role === 'player' ? esc(ch.name) : m.role === 'bot' ? 'Vegas Assistant' : esc(m.author) + ' · Support'}</b><small>${dayOr(m.at)}</small></div><div class="am-b">${esc(m.text)}</div></div>`).join('')}</div>
+      <form class="conv-in" data-rf><label class="sr" for="rt">Reply</label><input class="inp" id="rt" data-rt placeholder="Type your reply…" maxlength="2000" autocomplete="off" value="${esc(keepDraft)}"><button class="btn btn-gold" aria-label="Send reply">Send</button></form>
+      <div class="row conv-act">${ch.status !== 'resolved' ? '<button class="btn btn-ghost grow" data-res>✓ Resolve</button>' : '<button class="btn btn-dark grow" data-reopen>Reopen</button>'}</div>
+      <details class="conv-hist"><summary>History (${ch.history.length})</summary><ul>${ch.history.slice().reverse().map(h => `<li>${dayOr(h.at)} · <b>${esc(h.by)}</b> ${esc(h.action)}${h.note ? ` (${esc(h.note)})` : ''}</li>`).join('')}</ul></details>`;
+    conv.dataset.st = ch.status; conv.dataset.as = ch.assignee || '';
+    const m = $('[data-cm]', conv); m.scrollTop = m.scrollHeight;
+    $('[data-take]', conv)?.addEventListener('click', e => busy(e.target, async () => { paintConv((await api('chatTake', { id })).chat); loadList(); }));
+    $('[data-res]', conv)?.addEventListener('click', e => busy(e.target, async () => { paintConv((await api('chatStatus', { id, status: 'resolved' })).chat); loadList(); toast('Marked resolved.'); }));
+    $('[data-reopen]', conv)?.addEventListener('click', e => busy(e.target, async () => { paintConv((await api('chatStatus', { id, status: 'open' })).chat); loadList(); }));
+    $('[data-rf]', conv).onsubmit = async e => {
+      e.preventDefault(); const i = $('[data-rt]', conv), text = i.value.trim(); if (!text) return;
+      const cid = conv.dataset.cid || (conv.dataset.cid = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
+      const btn = $('button', e.target); btn.disabled = true;
+      try { const j = await api('chatReply', { id, text, cid }); delete conv.dataset.cid; draft = ''; i.value = ''; paintConv(j.chat); loadList(); }
+      catch (err) { toast(err.message + ' Your reply is kept — tap Send to try again.', 'red'); btn.disabled = false; }   // same id on retry: saved once
+    };
+  };
+  if (id) {
+    try { paintConv((await api('chatGet', { id })).chat); paintNav(); } catch (e) { conv.innerHTML = `<div class="notice red">${esc(e.message)}</div>`; }
+  }
+  liveT = setInterval(async () => {
+    if (document.hidden) return;
+    try { await loadList(); const inp = $('[data-rt]', conv); if (id && !(inp && document.activeElement === inp)) { const j = await api('chatGet', { id }); if (j.chat.msgs.length !== $$('.am', conv).length || j.chat.status !== conv.dataset.st || j.chat.assignee !== conv.dataset.as) paintConv(j.chat); } } catch {}
+  }, 5000);
+}
+
+// ---------------- alerts ----------------
+const AST = { new: ['New', 'b-gold'], review: ['In review', 'b-blue'], resolved: ['Resolved', 'b-dim'], false_positive: ['False positive', 'b-dim'] };
+async function alertsPage(id) {
+  const c = shell('Alerts');
+  if (id) {
+    const a = (await api('alert', { id })).alert;
+    const paint = a => { c.innerHTML = `<a class="btn btn-sm btn-dark" href="#/alerts">← All alerts</a><div class="card" style="margin-top:10px">${a.test ? '<span class="badge b-red">TEST</span> ' : ''}<span class="badge ${AST[a.status][1]}">${AST[a.status][0]}</span> <span class="badge b-${a.severity === 'high' ? 'red' : a.severity === 'medium' ? 'gold' : 'dim'}">${a.severity.toUpperCase()}</span>
+      <h2 style="margin-top:10px">${esc(a.reason)}</h2><table><tbody><tr><td class="muted">Source</td><td>${esc(a.source)}</td></tr><tr><td class="muted">When</td><td>${when(a.at)}</td></tr><tr><td class="muted">Account</td><td>${a.account ? `<a href="#/players/${encodeURIComponent(a.account)}">${esc(a.account)}</a> <span class="muted">(account decisions are made on the player page)</span>` : '—'}</td></tr></tbody></table>
+      <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn btn-gold" data-as="review">In review</button><button class="btn btn-ghost" data-as="resolved">Resolved</button><button class="btn btn-dark" data-as="false_positive">False positive</button></div>
+      <h3 style="margin-top:16px">History</h3><ul class="muted">${a.history.slice().reverse().map(h => `<li>${when(h.at)} · <b>${esc(h.by)}</b> → ${AST[h.status][0]}</li>`).join('')}</ul></div>`;
+      $$('[data-as]', c).forEach(b => b.onclick = e => busy(e.target, async () => { paint((await api('alertStatus', { id, status: b.dataset.as })).alert); paintNav(); toast('Status saved.'); })); };
+    return paint(a);
+  }
+  const j = await api('alerts');
+  c.innerHTML = `<div class="notice">No part of the casino raises suspicion alerts yet. New sources will plug into the same list. ${can('admin') ? '<button class="btn btn-sm btn-dark" data-test style="margin-left:8px">Create TEST alert</button>' : ''}</div>
+    <div class="card">${j.rows.length ? `<div class="tblwrap"><table><thead><tr><th>When</th><th>Reason</th><th>Account</th><th>Severity</th><th>Status</th></tr></thead><tbody>${j.rows.map(a => `<tr class="link" data-go="#/alerts/${a.id}"><td>${when(a.at)}</td><td>${a.test ? '<span class="badge b-red">TEST</span> ' : ''}${esc(a.reason)}</td><td>${esc(a.account || '—')}</td><td>${a.severity}</td><td><span class="badge ${AST[a.status][1]}">${AST[a.status][0]}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No alerts.</div>'}</div>`;
+  $('[data-test]', c)?.addEventListener('click', e => busy(e.target, async () => { const r = await api('testEvent', { kind: 'alert' }); location.hash = '#/alerts/' + r.alert.id; }));
+}
+
+// ---------------- notification centre ----------------
+async function notesPage() {
+  const c = shell('Notifications');
+  const j = await api('notes');
+  const ic = { support: '💬', alert: '⚠', admin: '🔔' };
+  c.innerHTML = `<p class="muted">Everything sent to staff phones is also kept here, so nothing is lost when notifications are off or the phone is offline.</p>
+    ${can('admin') ? '<div class="row" style="margin-bottom:10px"><button class="btn btn-sm btn-dark" data-tn>Create TEST admin notice</button></div>' : ''}
+    <div class="card">${j.rows.length ? j.rows.map(n => `<a class="nrow" href="${esc(n.url)}"><span class="sup-ic" aria-hidden="true">${ic[n.kind]}</span><span class="sup-m"><b>${n.test ? '<span class="badge b-red">TEST</span> ' : ''}${esc(n.title)}</b><small>${esc(n.body)}</small></span><small class="muted">${dayOr(n.at)}</small></a>`).join('') : '<div class="empty">No notifications yet.</div>'}</div>`;
+  $('[data-tn]', c)?.addEventListener('click', e => busy(e.target, async () => { await api('testEvent', { kind: 'admin' }); toast('TEST notice sent.'); notesPage(); }));
+}
+
+// ---------------- this phone: install & push ----------------
+const swReg = () => 'serviceWorker' in navigator ? navigator.serviceWorker.register('/sw.js').catch(() => null) : Promise.resolve(null);
+swReg();
+navigator.serviceWorker?.addEventListener('message', e => {
+  if (e.data?.type === 'open' && e.data.url) { const u = new URL(e.data.url); if (u.hash) location.hash = u.hash; }
+  if (e.data?.type === 'push') paintNav();
+});
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function deviceCard(el) {
+  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const reg = supported ? await swReg() : null;
+  const sub = reg ? await reg.pushManager.getSubscription() : null;
+  const dev = sub ? await api('devGet', { endpoint: sub.endpoint }).catch(() => ({ linked: false })) : { linked: false };
+  const perm = supported ? Notification.permission : 'unsupported';
+  const PL = { granted: 'Allowed', denied: 'Blocked — allow notifications for this site in the phone settings', default: 'Not asked yet', unsupported: 'Not supported in this browser' };
+  const p = dev.prefs || { support: true, alert: true, admin: true, preview: false };
+  el.innerHTML = `<h2>Notifications on this phone</h2>
+    <p class="muted">Permission: <b>${PL[perm]}</b> · This phone: <b>${dev.linked ? 'linked to ' + esc(me.username) : 'not linked'}</b>${STANDALONE ? '' : ' · Tip: install “Vegas Admin” from the browser menu (Add to Home screen / Install app) for a separate app window.'}</p>
+    <div class="dev-prefs">${[['support', 'New support message'], ['alert', 'Security alerts'], ['admin', 'Other admin notices'], ['preview', 'Show message text on the lock screen']].map(([k, t]) => `<label class="row"><button class="switch" role="switch" data-pk="${k}" aria-checked="${!!p[k]}" aria-label="${t}"></button><span>${t}</span></label>`).join('')}</div>
+    <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">${dev.linked ? '<button class="btn btn-gold" data-dt>Send test notification</button><button class="btn btn-dark" data-doff>Turn off on this phone</button>' : `<button class="btn btn-gold" data-don ${!supported || perm === 'denied' ? 'disabled' : ''}>Enable notifications on this phone</button>`}</div>`;
+  const prefs = () => Object.fromEntries($$('[data-pk]', el).map(b => [b.dataset.pk, b.getAttribute('aria-checked') === 'true']));
+  $$('[data-pk]', el).forEach(b => b.onclick = async () => { b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')); if (dev.linked) { const s2 = await reg.pushManager.getSubscription(); if (s2) await api('devSave', { sub: s2.toJSON(), prefs: prefs() }).then(() => toast('Saved.')).catch(e => toast(e.message, 'red')); } });
+  $('[data-don]', el)?.addEventListener('click', e => busy(e.target, async () => {
+    const ok = await Notification.requestPermission(); if (ok !== 'granted') { toast('Notifications were not allowed.', 'red'); return deviceCard(el); }
+    const { key } = await api('devKey');
+    const s2 = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) });
+    await api('devSave', { sub: s2.toJSON(), prefs: prefs() }); toast('Notifications are on for this phone.'); deviceCard(el);
+  }));
+  $('[data-dt]', el)?.addEventListener('click', e => busy(e.target, async () => { const s2 = await reg.pushManager.getSubscription(); await api('devTest', { endpoint: s2?.endpoint }); toast('Test sent. It should arrive in a few seconds.'); }));
+  $('[data-doff]', el)?.addEventListener('click', e => busy(e.target, async () => { const s2 = await reg.pushManager.getSubscription(); if (s2) { await api('devDrop', { endpoint: s2.endpoint }); await s2.unsubscribe(); } toast('Notifications turned off on this phone.'); deviceCard(el); }));
 }
 
 render();

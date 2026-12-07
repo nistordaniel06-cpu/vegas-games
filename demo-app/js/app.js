@@ -59,7 +59,7 @@ function shell() {
       <a href="#/notifications" aria-label="${n ? `Notifications, ${n} unread` : 'Notifications'}" class="bellbtn bell2"><img src="/img/header/notificari.webp" alt="" draggable="false">${n ? `<span class="dot" style="top:0;right:0">${n}</span>` : ''}</a>
       <a href="#/menu" aria-label="My account" class="av-link">${avatarFramed(a)}</a>`
     : `<a class="btn btn-ghost btn-sm" href="#/auth">Sign In</a><a class="btn btn-red btn-sm" href="#/auth?tab=register">Join</a>`}`;
-  $('.fab').innerHTML = I.chatFill;
+  paintFab();
   const ann = st.conf().announcement, mt = st.conf().maintenance;
   let bar = $('.annbar');
   const text = mt?.on ? mt.message : ann;
@@ -91,6 +91,7 @@ function render() {
   const { parts, q } = parse(), [p0, p1] = parts;
   if (p0 !== 'game') closeGame();
   shell();
+  if (q.get?.('chat') === '1' || /[?&]chat=1/.test(location.hash)) setTimeout(openChat, 300);
   const need = () => { if (!st.me()) { go('#/auth?next=' + encodeURIComponent(location.hash)); return true; } };
   const pages = {
     undefined: home, slots: () => slots(q), jackpots, wheel, missions, vip, menu, notifications,
@@ -568,17 +569,80 @@ const BOT = [
   [/vip|tier|point/i, 'You get 1 VIP point per €1 staked in Real mode. Tiers: Amateur, Pro, Champion, Master, Invincible.'],
   [/demo/i, 'Demo mode uses a separate €5,000 play balance and doesn\'t touch your account.']
 ];
+// ---------- live support: saved on the server, answered by the Vegas Assistant until a person takes over ----------
+const CHAT_Q = ['Add EUR', 'Free spins', 'Champion Wheel', 'Jackpots', 'Limits', 'Password'];
+// visitors get their own secret for their conversation (only its hash is stored on the server)
+const guestSecret = (make) => { try { let g = localStorage.getItem('vg-gs'); if (!g && make) { const a = new Uint8Array(24); crypto.getRandomValues(a); g = btoa(String.fromCharCode(...a)).replace(/[+/=]/g, c => ({ '+': '-', '/': '_', '=': '' })[c]); localStorage.setItem('vg-gs', g); } return g; } catch { return null; } };
+const chatArgs = () => st.me() ? {} : { gs: guestSecret(true) };
+const newCid = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+let chatUnread = 0, chatOpen = null;
+const PEND = 'vg-chat-pending';
+const loadPend = () => { try { return JSON.parse(localStorage.getItem(PEND)) || []; } catch { return []; } };
+const savePend = p => { try { localStorage.setItem(PEND, JSON.stringify(p)); } catch {} };
+function paintFab() {
+  const f = $('.fab'); if (!f) return;
+  if (!f.querySelector('img')) f.innerHTML = '<img src="/img/ui/chat-fab.webp" alt="" draggable="false"><span class="fab-n" hidden></span>';
+  const n = f.querySelector('.fab-n'); n.hidden = !chatUnread; n.textContent = chatUnread > 9 ? '9+' : chatUnread;
+  f.setAttribute('aria-label', chatUnread ? `Live support, ${chatUnread} unread repl${chatUnread === 1 ? 'y' : 'ies'}` : 'Live support chat');
+}
+async function pollUnread() {
+  if (chatOpen || document.hidden || (!st.me() && !guestSecret(false))) return;
+  try { const j = await st.api('chat', chatArgs(), { timeout: 8000 }); chatUnread = j.chat.unread || 0; paintFab(); } catch {}
+}
+setInterval(pollUnread, 30000); document.addEventListener('visibilitychange', pollUnread); setTimeout(pollUnread, 2500);
+const hhmm = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const SPADE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C9 6 4 8.5 4 13a4 4 0 0 0 7 2.6c-.2 2-1 3.6-2.4 5.4h6.8c-1.4-1.8-2.2-3.4-2.4-5.4A4 4 0 0 0 20 13c0-4.5-5-7-8-11z" fill="currentColor"/></svg>';
 function openChat() {
-  const log = [{ me: false, t: 'Hi! I\'m the Vegas Games assistant. How can I help?' }];
-  modal('Live support', `<div class="chat"><div class="msgs" data-msgs aria-live="polite"></div>
-    <div class="quickr">${['Add EUR', 'Free spins', 'Champion Wheel', 'Jackpots', 'Limits', 'Password'].map(q => `<button class="chip" data-q>${q}</button>`).join('')}</div>
-    <form class="chatin" data-cf><label class="sr" for="cm">Message</label><input class="inp" id="cm" placeholder="Type a message" autocomplete="off"><button class="btn btn-gold">Send</button></form></div>`, b => {
-    const paint = () => { const m = $('[data-msgs]', b); m.innerHTML = log.map(x => `<div class="msg ${x.me ? 'me' : 'bot'}">${esc(x.t)}</div>`).join(''); m.scrollTop = m.scrollHeight; };
-    const ask = t => { if (!t.trim()) return; log.push({ me: true, t }); paint(); setTimeout(() => { log.push({ me: false, t: (BOT.find(([r]) => r.test(t)) || [0, 'Thanks! I can help with your EUR balance, free spins, the wheel, missions, jackpots, VIP, security and limits. What do you need?'])[1] }); paint(); }, 600); };
-    $$('[data-q]', b).forEach(q => q.onclick = () => ask(q.textContent));
-    $('[data-cf]', b).onsubmit = e => { e.preventDefault(); const i = $('#cm', b); ask(i.value); i.value = ''; };
-    paint();
+  if (chatOpen) return;
+  let msgs = [], pend = loadPend(), timer = 0, alive = true;
+  const w = document.createElement('div'); w.className = 'chatw';
+  w.innerHTML = `<div class="chatp" role="dialog" aria-modal="true" aria-labelledby="chat-h">
+    <div class="chat-top"><img class="chat-logo" src="img/logo-sm.webp" alt="Vegas Games"></div>
+    <div class="chat-h"><svg class="chat-hic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><h2 id="chat-h">Live support</h2><button class="chat-x" data-cx aria-label="Close live support">${I.close.replace('<svg', '<svg width="22" height="22"')}</button></div>
+    <div class="chat-msgs" data-msgs aria-live="polite"><p class="chat-load">Loading your conversation…</p></div>
+    <div class="chat-q">${CHAT_Q.map(q => `<button type="button" class="chat-chip" data-q>${q}</button>`).join('')}</div>
+    <form class="chat-in" data-cf><label class="sr" for="cm">Message</label><input id="cm" placeholder="Type a message" autocomplete="off" maxlength="1000" enterkeyhint="send"><button class="chat-send" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5 21 12 3 3.5l2.6 7.4L15 12l-9.4 1.1z" fill="currentColor"/></svg></button></form>
+  </div>`;
+  document.body.append(w); document.body.classList.add('chat-on'); chatOpen = w;
+  const box = $('[data-msgs]', w), inp = $('#cm', w), panel = $('.chatp', w);
+  // keep the input and Send above the phone keyboard
+  const vv = window.visualViewport;
+  const fit = () => { if (!vv) return; panel.style.height = vv.height + 'px'; panel.style.top = vv.offsetTop + 'px'; box.scrollTop = box.scrollHeight; };
+  vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit); fit();
+  const bubble = m => {
+    if (m.role === 'player') return `<div class="cm me${m.state ? ' ' + m.state : ''}"><div class="cb">${esc(m.text)}</div><small>${m.state === 'sending' ? 'Sending…' : m.state === 'failed' ? `Not sent. <button type="button" data-retry="${m.cid}">Retry</button>` : hhmm(m.at)}</small></div>`;
+    const bot = m.role === 'bot';
+    return `<div class="cm ${bot ? 'bot' : 'agent'}"><span class="cav" aria-hidden="true">${bot ? SPADE : esc((m.author || 'S')[0].toUpperCase())}</span><div><div class="cmh"><b>${bot ? 'Vegas Assistant' : esc(m.author) + ' · Support'}</b><small>${hhmm(m.at)}</small></div><div class="cb">${esc(m.text)}</div></div></div>`;
+  };
+  const paint = () => {
+    const ids = new Set(msgs.map(m => m.cid).filter(Boolean)); pend = pend.filter(p => !ids.has(p.cid)); savePend(pend);
+    const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    box.innerHTML = [...msgs, ...pend].map(bubble).join('');
+    if (near || pend.length) box.scrollTop = box.scrollHeight;
+  };
+  const load = async (read) => {
+    try { const j = await st.api(read ? 'chat' : 'chat', { ...chatArgs(), step: read ? 'read' : undefined }, { timeout: 10000 }); const before = msgs.length; msgs = j.chat.msgs; chatUnread = 0; paintFab(); paint(); if (!read && j.chat.unread) load(true); return before !== msgs.length; }
+    catch (e) { if (!msgs.length) box.innerHTML = `<p class="chat-load">Can't load the conversation. <button type="button" data-reload>Try again</button></p>`; }
+  };
+  const send = async p => {
+    p.state = 'sending'; paint();
+    try { const j = await st.api('chat', { ...chatArgs(), step: 'send', text: p.text, cid: p.cid }, { timeout: 15000 }); msgs = j.chat.msgs; paint(); if (j.chat.unread) load(true); }
+    catch (e) { p.state = 'failed'; savePend(pend); paint(); if (e.status && e.status < 500) toast(e.message, 'red'); }
+  };
+  const ask = t => { t = String(t || '').trim(); if (!t) return; const p = { cid: newCid(), role: 'player', text: t, at: Date.now(), state: 'sending' }; pend.push(p); savePend(pend); send(p); };
+  w.addEventListener('click', e => {
+    if (e.target === w || e.target.closest('[data-cx]')) return close();
+    const q = e.target.closest('[data-q]'); if (q) return ask(q.textContent);
+    const r = e.target.closest('[data-retry]'); if (r) { const p = pend.find(x => x.cid === r.dataset.retry); if (p) send(p); }
+    if (e.target.closest('[data-reload]')) load(true);
   });
+  $('[data-cf]', w).onsubmit = e => { e.preventDefault(); ask(inp.value); inp.value = ''; inp.focus(); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  function close() { alive = false; clearInterval(timer); vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); document.removeEventListener('keydown', onKey); w.remove(); document.body.classList.remove('chat-on'); chatOpen = null; $('.fab')?.focus(); }
+  paint(); load(true).then(() => { pend.filter(p => p.state !== 'sending').forEach(p => { p.state = 'failed'; }); paint(); });
+  timer = setInterval(() => { if (alive && !document.hidden) load(true); }, 4000);
+  setTimeout(() => inp.focus({ preventScroll: true }), 50);
 }
 
 // ---------------- reality check & motion ----------------
