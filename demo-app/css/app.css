@@ -709,3 +709,34 @@ h1,h2,h3{margin:0;font-family:var(--fd);letter-spacing:.02em;font-weight:700}
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,a,.game,.game *{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .game{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* ---- painted frames (owner artwork): reels sit exactly in the frame window ---- */
+.machine.framed{padding:var(--pt) var(--pr) var(--pb) var(--pl);background:var(--frame) center/100% 100% no-repeat;border-radius:0;box-shadow:none;width:min(100%,calc((100svh - 440px) * var(--fa)));margin:0 auto}
+.machine.framed .reels,.machine.framed .reels.tall{width:100%;margin:0;background:transparent!important;padding:0;gap:0;border-radius:0;box-shadow:none;border:0}
+.machine.framed .reel{background:transparent;border-radius:0;box-shadow:none}
+.machine.framed .reel+.reel{box-shadow:none}
+.machine.framed .linesvg{inset:var(--it) var(--ir) var(--ib) var(--il)}
+.machine.framed .fsbar{top:2%}
+.machine.framed .sym img{filter:drop-shadow(0 4px 6px #000a)}
+.game.hasbg{background:linear-gradient(180deg,#0000008c 0,#0000 22%,#00000040 48%,#000000b8 70%,#000000e6 100%),var(--tbgimg) center top/cover no-repeat,#05030a}
+.machine.framed{width:min(100%,calc((100svh - 500px) * var(--fa)))}
+/* ---- Top 10: three cards per screen, small rank badge, smooth page scroll ---- */
+.rail{scroll-snap-type:x proximity;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+.top10{gap:10px;padding-top:6px}
+.top10 .item{position:relative;flex:0 0 calc((100% - 20px) / 3);display:block;scroll-snap-align:start}
+.top10 .tile{width:100%!important}
+.top10 .rank{position:absolute;left:-4px;top:-8px;z-index:3;margin:0;min-width:30px;height:30px;padding:0 6px;border-radius:15px;display:grid;place-items:center;font:800 17px/1 var(--fd);color:#2a1600;-webkit-text-stroke:0;text-shadow:none;letter-spacing:0;background:linear-gradient(180deg,#fff3b0,#f5b82e 60%,#b87a10);box-shadow:0 3px 8px #000a,0 0 0 2px #2a1600}
+@media (min-width:700px){.top10 .item{flex-basis:calc((100% - 40px) / 5)}}
+@media (min-width:1024px){.top10 .rank{font-size:20px;height:34px;min-width:34px}.top10 .item{flex-basis:calc((100% - 50px) / 6)}}
+/* section heads: keep the chat button from covering "View all" */
+.fab{width:46px;height:46px}.fab svg{width:22px;height:22px}
+@media (max-width:699px){.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px;overflow:visible}.quick a{width:auto}.quick .c{width:min(64px,18vw);height:min(64px,18vw)}.quick .c img{width:66%}}
+/* ---- app / notifications card ---- */
+.appcard{border:1.5px solid #f5b82e55;border-radius:18px;padding:14px;background:linear-gradient(160deg,#241a10,#0f0a07);box-shadow:0 0 22px #f5b82e1a}
+.appcard-in{display:flex;align-items:center;gap:12px;position:relative}
+.appicon{width:52px;height:52px;border-radius:14px;flex:none;box-shadow:0 4px 12px #000a}
+.appcard-t{display:grid;gap:3px;padding-right:22px}.appcard-t b{font:800 17px/1.15 var(--fd);color:#ffe6a8}.appcard-t span{font-size:13px;line-height:1.35;color:var(--silver)}
+.appcard .x{position:absolute;right:-4px;top:-6px;width:32px;height:32px;color:var(--muted);font-size:16px}
+.appcard-b{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin-top:12px}.appcard-b:empty{display:none}
+.appcard-b .btn{min-height:46px;border-radius:14px;font-size:14px}
+.notifyme{display:flex;justify-content:center;margin:10px 0 4px}
+ol.steps{display:grid;gap:10px;padding-left:20px;margin:4px 0 12px;line-height:1.45}

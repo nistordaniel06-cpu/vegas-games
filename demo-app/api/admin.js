@@ -68,6 +68,22 @@ A.player = async (req, b) => {
   const [ev, aud] = await Promise.all([call('events', { username: pid(b.id), limit: 150 }), call('audit', { target: pid(b.id), limit: 50 })]);
   return { account: { ...publicAccount(d.data), adminNotes: d.data.adminNotes || [] }, events: ev, audit: aud };
 };
+// Send a notification to every subscribed device (promotions, bonuses, news). Admin or owner.
+A.broadcast = async (req, b) => {
+  const adm = await who(req); need(adm, 'admin');
+  const title = str(b.title).slice(0, 60), text = str(b.body).slice(0, 180), url = /^\/#\/[\w\/?=&-]*$/.test(b.url || '') ? b.url : '/#/';
+  if (!title || !text) throw new Fail('Write a title and a message.');
+  const P = await import('./_push.js');
+  if (!P.pushReady) throw new Fail('Notifications are not configured on the server.');
+  const r = await P.broadcast({ title, body: text, url, tag: 'promo-' + Date.now() }, d => b.audience === 'players' ? !!d.data.user : true);
+  await audit(adm, 'broadcast', b.audience === 'players' ? 'players' : 'all', { title, url, sent: r.sent, total: r.total });
+  return r;
+};
+A.pushStats = async req => {
+  await who(req); const P = await import('./_push.js');
+  let total = 0, players = 0; for await (const d of P.allSubs()) { total++; if (d.data.user) players++; }
+  return { ready: P.pushReady, total, players };
+};
 A.adjust = async (req, b) => {
   const adm = await who(req); need(adm, 'admin');
   const field = ['cash', 'bonus', 'freeSpins'].includes(b.field) ? b.field : null;
@@ -83,6 +99,7 @@ A.adjust = async (req, b) => {
   if (r.missing) throw new Fail('Player not found.', 404);
   await events([{ kind: 'admin_adjust', username: pid(b.id), amount: field === 'freeSpins' ? 0 : delta, meta: { field, delta, reason, admin: adm.username } }]);
   await audit(adm, 'adjust_' + field, pid(b.id), { delta, reason });
+  if (b.notify && delta > 0) (await import('./_push.js')).notifyUser(pid(b.id), { title: field === 'freeSpins' ? 'Free spins added' : field === 'bonus' ? 'Bonus added' : 'EUR added', body: `${field === 'freeSpins' ? delta + ' free spins' : '€' + delta.toFixed(2) + (field === 'bonus' ? ' bonus' : '')} are in your account. ${reason}`.slice(0, 180), url: '/#/wallet', tag: 'bonus' }).catch(() => {});
   return { account: publicAccount(r.data) };
 };
 A.status = async (req, b) => {
@@ -114,6 +131,7 @@ A.message = async (req, b) => {
     if (page.rows.length < 500) break;
   }
   await audit(adm, b.all ? 'message_all' : 'message', b.all ? '*' : ids[0], { text, count: n });
+  if (b.push) { const P = await import('./_push.js'); const msg = { title: 'Message from Vegas Games', body: text.slice(0, 180), url: '/#/menu', tag: 'msg' }; if (ids) await P.notifyUser(ids[0], msg).catch(() => {}); else await P.broadcast(msg, d => !!d.data.user).catch(() => {}); }
   return { sent: n };
 };
 A.resetPassword = async (req, b) => {

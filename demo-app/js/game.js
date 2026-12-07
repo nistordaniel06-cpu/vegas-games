@@ -36,7 +36,7 @@ function mount(g, opts) {
   if (!ladder.includes(bet)) bet = ladder[0];
   let busy = false, auto = 0, lastWin = 0, alive = true, cycleTimer = 0;
   let demoGamble = 0, demoFeature = null;
-  const COLS = def?.board.reels ?? 5, ROWS = def?.board.rows ?? 3;
+  const COLS = def?.board.reels ?? 5, ROWS = def?.board.rows ?? 3, FR = reg.frame;
   let grid = (def ? stripsOf(def) : reels).map(strip => Array.from({ length: ROWS }, (_, k) => strip[k]));
   const symSrc = s => reg.symbolImages[s] || art(s);
 
@@ -44,7 +44,7 @@ function mount(g, opts) {
   root.className = 'game theme-' + reg.themeId;
   root.setAttribute('aria-label', g.title);
   root.style.cssText = `--cols:${COLS};--rows:${ROWS};--tbg:${reg.theme.bg};--treel:${reg.theme.reel};--tpat:${reg.theme.pattern};--tglow:${reg.theme.glow}`;
-  if (reg.background) root.style.setProperty('--tbgimg', `url(${reg.background})`);
+  if (reg.background) { root.style.setProperty('--tbgimg', `url(${reg.background})`); root.classList.add('hasbg'); }
   root.innerHTML = `
   <div class="g-bar">
     <button class="gb-ic" data-home aria-label="Back to lobby">${I.back}</button>
@@ -57,9 +57,9 @@ function mount(g, opts) {
     <div class="jcol r">${['minor', 'mini'].map(t => `<div class="jpill ${t}" title="${t.toUpperCase()}"><b data-jp="${t}">…</b><span class="s">${SUIT[t]}</span></div>`).join('')}</div>
   </header>
   <div class="g-body">
-    <div class="machine">
+    <div class="machine ${FR ? 'framed' : ''}" ${FR ? `style="--frame:url(${FR.img});--pl:${FR.pl * 100}%;--pr:${FR.pr * 100}%;--pt:${FR.pt * 100}%;--pb:${FR.pb * 100}%;--il:${FR.il * 100}%;--ir:${FR.ir * 100}%;--it:${FR.it * 100}%;--ib:${FR.ib * 100}%;--fa:${FR.aspect}"` : ''}>
       <div class="fsbar" data-fsbar hidden></div>
-      <div class="reels ${ROWS > 3 ? 'tall' : ''}" data-reels style="aspect-ratio:${COLS}/${(ROWS * 1.017).toFixed(3)};${reg.reelBackground ? `background-image:url(${reg.reelBackground})` : ''}">${Array.from({ length: COLS }, (_, i) => i).map(r => `<div class="reel"><div class="strip" data-strip="${r}"></div></div>`).join('')}</div>
+      <div class="reels ${ROWS > 3 ? 'tall' : ''}" data-reels style="aspect-ratio:${FR ? FR.win : `${COLS}/${(ROWS * 1.017).toFixed(3)}`};${reg.reelBackground ? `background-image:url(${reg.reelBackground})` : ''}">${Array.from({ length: COLS }, (_, i) => i).map(r => `<div class="reel"><div class="strip" data-strip="${r}"></div></div>`).join('')}</div>
       <svg class="linesvg" viewBox="0 0 ${COLS * 100} ${ROWS * 100}" preserveAspectRatio="none" data-lines></svg>
     </div>
     <div class="status" aria-live="polite">
@@ -137,7 +137,7 @@ function mount(g, opts) {
       if (w.kind === 'meter') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-msg]').textContent = `METER x${w.mult} · ${st.fmt(w.base)} → ${st.fmt(Math.round((w.base + w.amount) * 100) / 100)}`; return; }
       if (w.kind === 'tour' || w.kind === 'chest' || w.kind === 'pair') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-msg]').textContent = `BONUS WIN ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'expand') { q('[data-msg]').textContent = `${symName(w.sym).toUpperCase()} on ${w.count} reels · all lines = ${st.fmt(w.amount)}`; return; }
-      if (w.kind === 'catch') { q('[data-msg]').textContent = `${w.count} fish collected = ${st.fmt(w.amount)}`; return; }
+      if (w.kind === 'catch') { q('[data-msg]').textContent = `${w.count} bass collected = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'anywhere' || w.kind === 'cluster') { const nm = symName(w.sym).replace(/ \(.*\)/, ''); q('[data-msg]').textContent = w.kind === 'cluster' ? `Cluster of ${w.count} × ${nm} = ${st.fmt(w.amount)}` : `${w.count} × ${nm} anywhere = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'collect') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-lines]').innerHTML = ''; q('[data-msg]').textContent = `BONUS WIN ${st.fmt(w.amount)}`; return; }
       const e = def && w.entry ? def.entries.find(x => x.id === w.entry) : null;
@@ -403,7 +403,7 @@ function mount(g, opts) {
           grid = stp.view; q('[data-msg]').textContent = 'MIRRORED DIAMONDS'; sfx.coin(); await wait(700);
         }
         if (stp.values) labels = valueLabels(stp.values, stake, k);
-        if (stp.captains?.length && Object.keys(stp.values || {}).length) { stp.captains.forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = stp.captains.length > 1 ? 'CAPTAINS COLLECT ONCE!' : 'CAPTAIN COLLECTS!'; sfx.jackpot(); await wait(800); }
+        if (stp.captains?.length && Object.keys(stp.values || {}).length) { stp.captains.forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = stp.captains.length > 1 ? 'FISHERMEN COLLECT ONCE!' : 'FISHERMAN COLLECTS!'; sfx.jackpot(); await wait(800); }
         shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
         if (stp.total > 0) { sfx.win(false); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
         await wait(stp.total > 0 ? 1400 : 650);

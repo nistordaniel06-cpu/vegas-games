@@ -8,6 +8,7 @@ import { openGame, closeGame } from './game.js';
 import { loadManifest } from './registry.js';
 import { RULES } from './v2/index.js';
 import { miniGrid } from './v2/sheet.js';
+import { initPWA, appCard, wireAppCard, relinkPush, enablePush, pushState } from './pwa.js';
 // no double-tap zoom on iOS Safari (it ignores user-scalable=no)
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 // hero banner photos (art keys from PROMOS)
@@ -96,10 +97,12 @@ function render() {
     return;
   }
   (pages[p0] || home)();
+  wireAppCard(view); relinkPush();
   view.focus({ preventScroll: true });
   scrollTo(0, 0);
 }
 addEventListener('hashchange', render);
+initPWA();
 
 // ---------------- sign-in prompt for logged-out actions ----------------
 function askLogin(why, next) {
@@ -124,6 +127,7 @@ function home() {
     <div class="hero-dots">${promos.map((_, i) => `<button data-dot="${i}" aria-label="Show promotion ${i + 1}"></button>`).join('')}</div>
   </section>
   <div class="jtick" aria-label="Live jackpots"><div class="jtick-in">${jpTotal()}${jpTotal()}</div></div>
+  ${appCard('home')}
   <section class="sec"><div class="quick">${QUICK.map(c => `<a href="#/slots?cat=${c.id}"><span class="c"><img src="${art(c.icon)}" alt=""></span>${c.name}</a>`).join('')}
     <a href="#/jackpots"><span class="c"><img src="${art('bell')}" alt=""></span>Jackpots</a><a href="#/missions"><span class="c"><img src="${art('star')}" alt=""></span>Missions</a><a href="#/wheel"><span class="c"><img src="${art('dollar')}" alt=""></span>Wheel</a></div></section>
   <section class="sec"><div class="sec-h"><h2>Top 10 <span class="goldtext">Slots</span></h2><a href="#/slots">View all</a></div>
@@ -247,8 +251,9 @@ function wheel() {
     <button class="hub" data-spinw aria-label="Spin the wheel">SPIN</button>
     <svg class="pointer" viewBox="0 0 40 50" aria-hidden="true"><defs><linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffe58f"/><stop offset="1" stop-color="#c98a18"/></linearGradient></defs><path d="M20 50 2 8a18 18 0 0 1 36 0z" fill="#b81d24" stroke="url(#pg)" stroke-width="3"/><circle cx="20" cy="14" r="5" fill="#ffe58f"/></svg></div>
   <button class="spinnow" data-spinw>SPIN NOW</button>
-  <div class="cooldown num" data-cool aria-live="polite">${a ? (left > 0 ? 'NEXT FREE SPIN IN ' + timeLeft(left) : 'YOUR FREE SPIN IS READY') : 'SIGN IN TO SPIN'}</div>
+  <div class="cooldown num" data-cool aria-live="polite">${a ? (left > 0 ? 'NEXT FREE SPIN IN ' + timeLeft(left) : 'YOUR FREE SPIN IS READY') : 'SIGN IN TO SPIN'}</div>${a ? '<div class="notifyme" data-notifyme hidden><button class="btn btn-ghost btn-sm" data-notifyon>🔔 Notify me when my spin is ready</button></div>' : ''}
   <section class="sec card"><h2 style="font-size:20px">Prizes</h2><p class="muted">Free spins play at ${st.fmt(st.conf().welcome.fsStake)} on any slot. Bonus prizes are multiplied by your VIP tier (x${tier.mult}). JACKPOT pays the current Lucky Clover ♣ MINI meter. Spin every day to build your streak.</p></section>${footer()}`;
+  pushState().then(ps => { const n = $('[data-notifyme]'); if (n && (ps === 'off' || ps === 'install-first')) { n.hidden = false; n.querySelector('button').onclick = async () => { if (await enablePush()) n.hidden = true; }; } });
   let spinning = false, rot = 0;
   const btns = $$('[data-spinw]');
   const setReady = ready => btns.forEach(b => b.classList.toggle('wait', !ready));
@@ -382,13 +387,14 @@ function menu() {
   if (!a) {
     view.innerHTML = `<div class="narrow"><div class="card" style="text-align:center"><img src="img/logo-sm.webp" alt="" class="m-logo"><h2 style="font-size:24px;margin-top:8px">Join Vegas Games</h2>
       <p class="muted">Register free and get EUR to play, daily wheel spins and missions.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><a class="btn btn-ghost" href="#/auth">Sign In</a><a class="btn btn-red" href="#/auth?tab=register">Create Account</a></div></div>
-      <div class="card list">${infoLinks}</div>${footer()}</div>`;
+      ${appCard('menu')}<div class="card list">${infoLinks}</div>${footer()}</div>`;
     return;
   }
   const tier = st.tierOf(a.vip), n = st.unread();
   view.innerHTML = `<div class="narrow">
     <div class="profile-h">${avatar(a)}<div><span class="tierchip">${I.crown} ${esc(tier.name)}</span><h1>${esc(a.display)}</h1><span class="muted">@${esc(a.username)} · Member since ${new Date(a.created).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span>
       <a class="balchip" href="#/wallet">${I.wallet} Balance: <b class="num">${st.fmt(st.total(a))}</b></a></div></div>
+    ${appCard('menu')}
     <div class="tiles4"><a href="#/wallet">${I.wallet}Wallet</a><a href="#/missions">${I.medal}Missions</a><a href="#/wheel">${I.wheel}Wheel</a><a href="#/notifications">${I.bell}Inbox${n ? `<span class="dot">${n}</span>` : ''}</a></div>
     <div class="card list biglist">
       <a href="#/wallet">${I.wallet}Wallet<span class="chev">${I.chev}</span></a>

@@ -136,3 +136,16 @@ label.lbl{display:block;font-weight:700;font-size:13px;margin:10px 0 4px;color:v
 .empty{text-align:center;color:var(--muted);padding:24px}
 .pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px}
 .prob{font-size:12px;color:var(--muted)}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap;color:var(--silver)}
+/* ---- phones: tables scroll inside their card instead of squeezing columns ---- */
+@media (max-width:760px){
+  .card{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .card table{min-width:640px}
+  .card table.tbl-s,.card .kv table{min-width:0}
+  .card table input.inp,.card table select.inp{min-width:72px}
+  .jpgrid,.meters{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .row{flex-wrap:wrap}
+  .row .inp{min-width:0;flex:1 1 140px;max-width:none!important}
+  .top h1,.top .title{font-size:20px}
+}
+@media (max-width:760px){.card table input.inp:not([type=number]):not([type=checkbox]){min-width:130px}.card table{min-width:720px}}

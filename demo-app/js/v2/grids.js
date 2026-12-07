@@ -92,7 +92,7 @@ const cellsOf = (grid, s) => grid.flatMap((col, r) => col.map((x, row) => x === 
 const tiers = (base, ks) => Object.fromEntries(ks.map((c, i) => [c, base[i]]));
 
 // ---------- Candy Cascade ----------
-const CANDY = { 'c-heart': 'Ruby Heart', 'c-gem': 'Blue Drop', 'c-star': 'Violet Star', 'c-wrap': 'Wrapped Toffee', 'c-swirl': 'Swirl Pop', 'c-gummy': 'Orange Gummy', 'c-drop': 'Lime Drop', 'c-bean': 'Lemon Bean' };
+const CANDY = { 'c-heart': 'Ruby Heart', 'c-gem': 'Blue Candy', 'c-star': 'Violet Gem', 'c-wrap': 'Candy Apple', 'c-swirl': 'Strawberry', 'c-gummy': 'Banana', 'c-drop': 'Lime Gem', 'c-bean': 'Grapes' };
 const CT = [8, 10, 12, 15];
 const candyEntries = [
   ['c-heart', [6, 15, 40, 120]], ['c-gem', [4, 10, 25, 60]], ['c-star', [3, 6, 15, 40]], ['c-wrap', [2, 4, 10, 25]],
@@ -112,7 +112,7 @@ const C1b = collapse(C1, cellsOf(C1, 'c-bean'), [['c-swirl', 'c-swirl', 'c-swirl
 const C1c = collapse(C1b, cellsOf(C1b, 'c-swirl'), [['c-gem', 'c-drop', 'c-heart', 'c-gummy'], ['c-wrap', 'c-star'], ['c-drop'], ['c-gem', 'c-wrap'], [], ['c-heart', 'c-drop']]);
 
 // ---------- Thunder Peak ----------
-const STORM = { 't-bolt': 'Gold Bolt', 't-peak': 'Storm Peak', 't-cloud': 'Thundercloud', 't-violet': 'Violet Rune', 't-blue': 'Blue Rune', 't-green': 'Green Rune', 't-amber': 'Amber Rune' };
+const STORM = { 't-bolt': 'Golden Crown', 't-peak': 'Storm Hourglass', 't-cloud': 'Golden Chalice', 't-violet': 'Violet Gem', 't-blue': 'Blue Gem', 't-green': 'Green Gem', 't-amber': 'Amber Gem' };
 const stormEntries = [
   ['t-bolt', [8, 20, 50, 150]], ['t-peak', [4, 10, 25, 60]], ['t-cloud', [2.5, 6, 15, 40]],
   ['t-violet', [1.2, 2.5, 6, 15]], ['t-blue', [1, 2, 5, 12]], ['t-green', [0.8, 1.5, 4, 10]], ['t-amber', [0.6, 1.2, 3, 8]]

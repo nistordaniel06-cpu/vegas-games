@@ -106,7 +106,7 @@ const MDF1 = put(FILL, [[0, 0, 'm-diamond'], [1, 1, 'm-diamond'], [2, 0, 'm-diam
 export const FREESPINS = [
   {
     id: 'desert-scroll', version: 2, family: 'lines', board: { reels: 5, rows: 3 }, lines: 10, label: '10 LINES', spins: 8,
-    symbols: { 'd-falcon': 'Falcon', 'd-camel': 'Camel', 'd-scarab': 'Scarab', 'd-fox': 'Desert Fox', ...SUITS, scroll: 'Scroll (scatter)' },
+    symbols: { 'd-falcon': 'Pharaoh', 'd-camel': 'Explorer', 'd-scarab': 'Scarab', 'd-fox': 'Jackal God', 'suit-spade': 'A', 'suit-heart': 'K', 'suit-diamond': 'Q', 'suit-club': '10', scroll: 'Eye of Horus (scatter)' },
     animals: ['d-falcon', 'd-camel', 'd-scarab', 'd-fox'],
     weights: { 'd-falcon': 3, 'd-camel': 4, 'd-scarab': 5, 'd-fox': 5, 'suit-spade': 8, 'suit-heart': 8, 'suit-diamond': 8, 'suit-club': 8, scroll: 2 },
     featureWeights: { 'd-falcon': 4, 'd-camel': 5, 'd-scarab': 6, 'd-fox': 6, 'suit-spade': 8, 'suit-heart': 8, 'suit-diamond': 8, 'suit-club': 8 },
@@ -116,8 +116,8 @@ export const FREESPINS = [
       ...suitPays({ 3: 5, 4: 15, 5: 50 })
     ],
     scatters: [{ id: 'scroll', sym: 'scroll', name: 'Scroll', pays: { 3: 2, 4: 10, 5: 50 } }],
-    feature: 'Three or more scrolls anywhere pay a scatter award and start 8 free spins. At the start one animal (Falcon, Camel, Scarab or Desert Fox) is revealed and stays chosen for all 8 spins. On a free spin, when the chosen animal lands on enough reels for an award (2 reels for the Falcon, 3 for the others), it expands over those whole reels and pays on all 10 lines, even when the reels are not next to each other. This bonus award is added to the normal line wins.',
-    ending: 'The feature always lasts 8 spins; scrolls do not land during it, so it cannot restart. The whole feature belongs to the triggering round and is settled once.',
+    feature: 'Three or more Eyes of Horus anywhere pay a scatter award and start 8 free spins. At the start one high symbol (Pharaoh, Explorer, Scarab or Jackal God) is revealed and stays chosen for all 8 spins. On a free spin, when the chosen symbol lands on enough reels for an award (2 reels for the Pharaoh, 3 for the others), it expands over those whole reels and pays on all 10 lines, even when the reels are not next to each other. This bonus award is added to the normal line wins.',
+    ending: 'The feature always lasts 8 spins; Eyes of Horus do not land during it, so it cannot restart. The whole feature belongs to the triggering round and is settled once.',
     features, legacy,
     fixtures: [
       { name: 'zero win, two scrolls (no trigger)', fx: { base: put(FILL, [[0, 0, 'scroll'], [3, 1, 'scroll']]) }, expect: { steps: 1, total: 0 } },
@@ -128,7 +128,7 @@ export const FREESPINS = [
   },
   {
     id: 'big-catch-reels', version: 2, family: 'lines', board: { reels: 5, rows: 3 }, lines: 10, label: '10 LINES', spins: 8,
-    symbols: { 'f-boat': 'Boat', 'f-rod': 'Fishing Rod', 'f-tackle': 'Tackle Box', fish: 'Fish', ...SUITS, buoy: 'Buoy (scatter)', captain: 'Captain (fishing spins only)' },
+    symbols: { 'f-boat': 'Off-road Truck', 'f-rod': 'Fishing Rod', 'f-tackle': 'Tackle Box', fish: 'Bass', 'suit-spade': 'A', 'suit-heart': 'K', 'suit-diamond': 'Q', 'suit-club': '10', buoy: 'Leaping Bass (scatter)', captain: 'Fisherman (fishing spins only)' },
     virtual: ['captain'],
     weights: { 'f-boat': 3, 'f-rod': 4, 'f-tackle': 5, fish: 6, 'suit-spade': 8, 'suit-heart': 8, 'suit-diamond': 8, 'suit-club': 8, buoy: 2 },
     featureWeights: { 'f-boat': 3, 'f-rod': 4, 'f-tackle': 5, fish: 10, 'suit-spade': 7, 'suit-heart': 7, 'suit-diamond': 7, 'suit-club': 7, captain: 2 },
@@ -139,7 +139,7 @@ export const FREESPINS = [
       ...suitPays({ 3: 4, 4: 10, 5: 40 })
     ],
     scatters: [{ id: 'buoy', sym: 'buoy', name: 'Buoy', pays: { 3: 2, 4: 10, 5: 50 } }],
-    feature: 'Three or more buoys anywhere pay a scatter award and start 8 fishing spins. During fishing spins every fish shows a value (a multiple of your stake). When a captain lands, all fish visible on that spin are collected and paid once; two or more captains on the same spin still collect once. Fish on a spin without a captain pay no collection.',
+    feature: 'Three or more Leaping Bass scatters anywhere pay a scatter award and start 8 fishing spins. During fishing spins every bass shows a value (a multiple of your stake). When the fisherman lands, all bass visible on that spin are collected and paid once; two or more fishermen on the same spin still collect once. Bass on a spin without a fisherman pay no collection.',
     ending: 'The feature always lasts 8 spins and cannot restart. Line wins are paid on every fishing spin too. The feature belongs to the triggering round and is settled once.',
     features, legacy,
     fixtures: [

@@ -32,7 +32,7 @@ export function rulesSheet(def, { stake, minBet, maxBet, fmt, src, jackpotName, 
       : x.kind === 'cluster' ? `Cluster of ${x.count} × ${ename(x.entry)} = ${x.mult} × stake = <b>${fmt(x.amount)}</b>`
       : x.kind === 'ways' ? `${x.count} × ${ename(x.entry)} · ${x.ways} way${x.ways > 1 ? 's' : ''} = ${x.mult} × (stake ÷ ${def.waysDiv}) = <b>${fmt(x.amount)}</b>`
       : x.kind === 'expand' ? `${ename(x.entry)} on ${x.count} reels, expanded over all ${def.lines} lines = <b>${fmt(x.amount)}</b>`
-      : x.kind === 'catch' ? `${x.captains > 1 ? x.captains + ' captains collect once' : 'Captain collects'}: ${x.count} fish worth ${x.mult} × stake = <b>${fmt(x.amount)}</b>`
+      : x.kind === 'catch' ? `${x.captains > 1 ? x.captains + ' fishermen collect once' : 'Fisherman collects'}: ${x.count} bass worth ${x.mult} × stake = <b>${fmt(x.amount)}</b>`
       : x.kind === 'tour' ? `${ename(x.sym)}: ${x.mult} × stake = <b>${fmt(x.amount)}</b>`
       : x.kind === 'chest' ? `Chest ${x.chest + 1} opened: ${x.mult} × stake = <b>${fmt(x.amount)}</b>`
       : x.kind === 'pair' ? `Pair of ${ename(x.sym)}s: ${x.mult} × stake = <b>${fmt(x.amount)}</b>`

@@ -6,7 +6,9 @@ import { entry } from './registry.js';
 export const $ = (q, el = document) => el.querySelector(q);
 export const $$ = (q, el = document) => [...el.querySelectorAll(q)];
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-export const art = s => `img/art/${s}.svg`;
+// painted versions of the classic symbols (used everywhere a game has no art of its own)
+const PAINTED = new Set(['seven', 'bell', 'melon', 'grapes', 'cherry', 'lemon', 'orange', 'plum', 'star', 'crown']);
+export const art = s => PAINTED.has(s) ? `img/sym/${s}.webp` : `img/art/${s}.svg`;
 export const go = hash => { if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash; };
 
 export function toast(text, kind = '') {

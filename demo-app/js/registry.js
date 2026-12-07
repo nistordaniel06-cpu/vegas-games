@@ -26,23 +26,24 @@ const BY_ID = {
   'lucky-clover-link': 'ember', 'clover-stacks': 'ember'
 };
 
-let available = new Set();
+let available = new Set(), frames = {};
 export async function loadManifest() {
-  try { const r = await fetch('assets/slots/manifest.json', { cache: 'no-cache' }); if (r.ok) available = new Set((await r.json()).files || []); } catch {}
+  try { const r = await fetch('assets/slots/manifest.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); available = new Set(j.files || []); frames = j.frames || {}; } } catch {}
 }
 const has = p => available.has(p);
 
 export function entry(g) {
-  const base = `assets/slots/${g.id}/`;
+  const base = `assets/slots/${g.id}/`, abs = p => p ? '/' + p : null;
   const symbols = {};
   for (const s of [...g.set, 'clover', 'star', 'dollar']) { const p = `${base}symbols/${s}.webp`; if (has(p)) symbols[s] = p; }
   return {
     theme: THEMES[BY_ID[g.id] || 'crimson'],
     themeId: BY_ID[g.id] || 'crimson',
     coverImage: has(base + 'cover.webp') ? base + 'cover.webp' : null,
-    reelBackground: has(base + 'reels.webp') ? base + 'reels.webp' : null,
-    background: has(base + 'background.webp') ? base + 'background.webp' : null,
-    symbolImages: symbols
+    reelBackground: has(base + 'reels.webp') ? '/' + base + 'reels.webp' : null,
+    background: has(base + 'background.webp') ? '/' + base + 'background.webp' : null,
+    symbolImages: symbols,
+    frame: frames[g.id] && has(base + 'frame.webp') ? { img: '/' + base + 'frame.webp', ...frames[g.id] } : null
   };
 }
 export const SLOTS_REGISTRY = new Proxy({}, { get: (_, id) => { const g = GAMES.find(x => x.id === id); return g ? entry(g) : undefined; } });

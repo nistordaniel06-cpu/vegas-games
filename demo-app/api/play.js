@@ -409,6 +409,17 @@ A.history = async (req, b) => {
   return { rows: b.kind === 'spins' ? rows : rows.filter(e => e.kind !== 'spin') };
 };
 
+// ---------- notifications ----------
+A.pushKey = async () => ({ key: await (await import('./_push.js')).publicKey() });
+A.pushSub = async (req, b) => {
+  const P = await import('./_push.js');
+  if (!P.pushReady) throw new Fail('Notifications are not available right now.');
+  const ses = await readSession(req, 'player').catch(() => null);
+  try { await P.saveSub(b.sub, ses?.u || null); } catch { throw new Fail('This browser could not turn on notifications.'); }
+  return { ok: true, linked: !!ses };
+};
+A.pushUnsub = async (req, b) => { const P = await import('./_push.js'); if (b.endpoint) await P.dropSub(b.endpoint).catch(() => {}); return { ok: true }; };
+
 export default async function handler(req, res) {
   cors(req, res, '*');
   if (req.method === 'OPTIONS') return send(res, 204, {});
