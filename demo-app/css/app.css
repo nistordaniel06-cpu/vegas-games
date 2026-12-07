@@ -1214,3 +1214,12 @@ body.chat-on{overflow:hidden}
 .sym.dim{opacity:.6;filter:none;transition:opacity .22s ease-out}
 .sym{transition:none}
 @media (prefers-reduced-motion:reduce){.sym.dim{transition:none}}
+/* Round 16: the winning symbol stays still — its outline (cell frame), the line and the dimming of the
+   others carry the win; no scale beat and no layer change on the image (it re-rasterised on iPhone). */
+.sym.win img{animation:none;will-change:auto;transform:none}
+/* diagnostic switch (?fx=1): compare on the phone, same round */
+html.fx-oldwin .sym.win img{animation:pulse .55s ease-in-out infinite alternate;will-change:transform}
+html.fx-nowin .sym.dim{opacity:1;transition:none}
+html.fx-nowin .sym.win::before,html.fx-nowin [data-lines]{display:none}
+.vgfx{position:fixed;right:6px;top:calc(env(safe-area-inset-top) + 52px);z-index:99998;font:700 11px/1.2 system-ui;color:#000;background:#9fff9f;border:0;border-radius:14px;padding:7px 10px;box-shadow:0 2px 8px #000a}
+.vgfx2{top:calc(env(safe-area-inset-top) + 88px);background:#ffe58f}

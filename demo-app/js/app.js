@@ -2,6 +2,7 @@
 const QICON = { all: 'slots', classic: 'fruits', crown: 'crown', clover: 'clover', diamond: 'diamond' };
 import { BUILD } from './build.js';
 import './diag.js';
+import './fxdiag.js';
 import { CATEGORIES, QUICK, STUDIOS, TOP10, JACKPOTS, TIERS, GAMES } from './data.js';
 import * as st from './store.js';
 import { sfx } from './sound.js';

@@ -42,8 +42,15 @@ export function createReels(container, { strips, rows = 3, symbol, onStop, reduc
       });
       for (const k of x.seq.keys()) if (k < p - 2) x.seq.delete(k);
     }
-    x.el.style.transform = `translate3d(0,${((f - 1) * h).toFixed(2)}px,0)`;
-    x.reel.classList.toggle('moving', !calm && (x.mode === 'run' || (x.mode === 'decel' && x.v > 6)));
+    // at rest the strip sits on a whole device pixel, so the symbol is not resampled between two pixels
+    const dpr = window.devicePixelRatio || 1, ty = x.mode === 'idle' ? Math.round((f - 1) * h * dpr) / dpr : (f - 1) * h;
+    x.el.style.transform = `translate3d(0,${ty.toFixed(2)}px,0)`;
+    // Motion look (stretch/blur) only while travelling at full speed. It used to follow the speed during the
+    // stop (on above 6 cells/s), and the per-frame speed crossed that line back and forth, so the symbol
+    // changed size from frame to frame just before it landed. ?fx=1 → "old stop" brings that back to compare.
+    const fx = window.__vgFx || {};
+    const moving = !calm && (x.mode === 'run' || (!!fx.oldStop && x.mode === 'decel' && x.v > 6));   // strictly boolean: toggle(name, undefined) flips
+    if (x.reel.classList.contains('moving') !== moving) x.reel.classList.toggle('moving', moving);
   }
 
   // Show a column set without motion (top..bottom per reel).
