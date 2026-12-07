@@ -51,12 +51,12 @@ function shell() {
     <div class="sp"></div>
     ${a ? `<button data-logout>${I.logout}<span>Log out</span></button>` : `<a class="btn btn-red" href="#/auth?tab=register" style="justify-content:center">Create Account</a><a class="btn btn-ghost" href="#/auth" style="justify-content:center">Sign In</a>`}
     <p class="muted" style="font-size:12px;padding:8px 4px 0">EUR play balance. No real money. 18+</p>`;
-  $('[data-tabs]').innerHTML = TABS.map(([h, t, i]) => `<a href="${h}" ${cur(h)}><span class="tic"><img src="/img/nav/${TABIMG[h]}.webp" alt="" draggable="false"></span><span>${t}</span>${h === '#/menu' && n ? `<span class="dot">${n}</span>` : ''}</a>`).join('');
+  $('[data-tabs]').innerHTML = TABS.map(([h, t, i]) => `<a href="${h}" ${cur(h)}><span class="tic"><img src="/img/skin/nav-${TABIMG[h]}.webp" alt="" draggable="false"></span><span>${t}</span>${h === '#/menu' && n ? `<span class="dot">${n}</span>` : ''}</a>`).join('');
   $('[data-top]').innerHTML = `<a href="#/" aria-label="Home" class="top-logo"><img class="logo" src="img/logo-sm.webp" alt="Vegas Games"></a>
     <form class="search" role="search" data-topsearch><label class="sr" for="tq">Search slots</label><input id="tq" name="q" placeholder="Search slots" autocomplete="off">${I.search}</form>
     <span class="grow"></span>
     ${a ? `<a class="balance bal2" href="#/wallet" aria-label="Balance, add EUR"><span class="bal-t"><b class="num" data-topbal>${st.fmt(st.total(a))}</b><small>EUR</small></span><span class="plus2" aria-hidden="true"></span></a>
-      <a href="#/notifications" aria-label="${n ? `Notifications, ${n} unread` : 'Notifications'}" class="bellbtn bell2"><img src="/img/header/notificari.webp" alt="" draggable="false">${n ? `<span class="dot" style="top:0;right:0">${n}</span>` : ''}</a>
+      <a href="#/notifications" aria-label="${n ? `Notifications, ${n} unread` : 'Notifications'}" class="bellbtn bell2"><img src="/img/skin/bell.webp" alt="" draggable="false">${n ? `<span class="dot" style="top:0;right:0">${n}</span>` : ''}</a>
       <a href="#/menu" aria-label="My account" class="av-link">${avatarFramed(a)}</a>`
     : `<a class="btn btn-ghost btn-sm" href="#/auth">Sign In</a><a class="btn btn-red btn-sm" href="#/auth?tab=register">Join</a>`}`;
   paintFab();
@@ -136,7 +136,7 @@ function home() {
   </section>
   <div class="jtick" aria-label="Live jackpots"><div class="jtick-in">${jpTotal()}${jpTotal()}</div></div>
   ${appCard('home')}
-  <section class="sec"><nav class="quick qimg" aria-label="Shortcuts">${[...QUICK.map(c => [`#/slots?cat=${c.id}`, c.name, QICON[c.id]]), ['#/jackpots', 'Jackpots', 'jackpots'], ['#/missions', 'Missions', 'missions'], ['#/wheel', 'Wheel', 'wheel']].map(([h, n, ic]) => `<a href="${h}"><img src="/img/quick/${ic}.webp" alt="" width="236" height="238" draggable="false"><span>${n}</span></a>`).join('')}</nav></section>
+  <section class="sec"><nav class="quick qimg" aria-label="Shortcuts">${[...QUICK.map(c => [`#/slots?cat=${c.id}`, c.name, QICON[c.id]]), ['#/jackpots', 'Jackpots', 'jackpots'], ['#/missions', 'Missions', 'missions'], ['#/wheel', 'Wheel', 'wheel']].map(([h, n, ic]) => `<a href="${h}"><img src="/img/skin/cat-${ic}.webp" alt="" width="228" height="228" draggable="false"><span>${n}</span></a>`).join('')}</nav></section>
   <section class="sec"><div class="sec-h"><h2>Top 10 <span class="goldtext">Slots</span></h2><a href="#/slots">View all</a></div>
     <div class="rail top10">${top.map((g, i) => `<div class="item"><span class="rank" aria-hidden="true">${i + 1}</span>${tile(g)}</div>`).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Popular slots</h2><a href="#/slots">View all</a></div><div class="grid">${popular.map(g => tile(g)).join('')}</div></section>
@@ -581,7 +581,7 @@ const loadPend = () => { try { return JSON.parse(localStorage.getItem(PEND)) || 
 const savePend = p => { try { localStorage.setItem(PEND, JSON.stringify(p)); } catch {} };
 function paintFab() {
   const f = $('.fab'); if (!f) return;
-  if (!f.querySelector('img')) f.innerHTML = '<img src="/img/ui/chat-fab.webp" alt="" draggable="false"><span class="fab-n" hidden></span>';
+  if (!f.querySelector('img[src*="skin/chat"]')) f.innerHTML = '<img src="/img/skin/chat.webp" alt="" draggable="false"><span class="fab-n" hidden></span>';
   const n = f.querySelector('.fab-n'); n.hidden = !chatUnread; n.textContent = chatUnread > 9 ? '9+' : chatUnread;
   f.setAttribute('aria-label', chatUnread ? `Live support, ${chatUnread} unread repl${chatUnread === 1 ? 'y' : 'ies'}` : 'Live support chat');
 }

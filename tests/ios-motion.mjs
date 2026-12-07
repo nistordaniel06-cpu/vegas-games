@@ -98,17 +98,17 @@ for (const [old, want] of [['standard', 'system'], ['reduced', 'reduced'], [unde
   const s0 = await read(), seq = [s0];
   for (let i = 0; i < 3; i++) { await p.tap('[data-speedbtn]'); await p.waitForTimeout(120); seq.push(await read()); }
   const spins = await p.evaluate(() => window.__reelLog.filter(e => e.type === 'start').length);
-  ok('speed button: Normal → Fast → Turbo → Normal', seq.map(x => x.src.match(/speed-(\w+)\.webp/)[1]).join(',') === 'normal,fast,turbo,normal', seq.map(x => x.src).join(' | '));
+  ok('speed button: Normal → Fast → Turbo → Normal', seq.map(x => x.src.match(/speed-(\w+)\.webp/)[1]).join(',') === '1,2,3,1', seq.map(x => x.src).join(' | '));
   ok('speed button: labels', seq[0].label === 'Spin speed: Normal. Switch to Fast.' && seq[1].label === 'Spin speed: Fast. Switch to Turbo.' && seq[2].label === 'Spin speed: Turbo. Switch to Normal.', seq.map(x => x.label).join(' / '));
   ok('speed button: frame and tap area never move', new Set(seq.map(x => x.box + '|' + x.img)).size === 1, seq.map(x => x.box + ' img ' + x.img).join(' / '));
   ok('speed button: ≥44 px tall tap area, type=button', +seq[0].box.split(',')[3] >= 44 && s0.type === 'button', seq[0].box);
   ok('speed button: no spin started', spins === 0);
   await p.tap('[data-speedbtn]'); await p.waitForTimeout(100);  // → Fast
   await p.reload(); await p.waitForTimeout(1500);
-  ok('reopen: arrows match the saved speed (Fast)', (await read()).src.endsWith('speed-fast.webp'));
+  ok('reopen: arrows match the saved speed (Fast)', (await read()).src.endsWith('speed-2.webp'));
   // settings change updates the button at once
   await p.tap('[data-settings]'); await p.waitForTimeout(300); await p.tap('[data-s-speed="3"]'); await p.waitForTimeout(150);
-  ok('speed changed in Settings updates the button at once', (await read()).src.endsWith('speed-turbo.webp'));
+  ok('speed changed in Settings updates the button at once', (await read()).src.endsWith('speed-3.webp'));
   await ctx.close();
 }
 await b.close();

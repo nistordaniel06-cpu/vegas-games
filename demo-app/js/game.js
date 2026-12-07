@@ -14,6 +14,8 @@ import { $$, esc, art, toast, modal, confirmBox, confetti, go } from './ui.js';
 
 const SPEED = { 1: 1, 2: .55, 3: .28 };
 const SUIT_OF = { grand: 'spade', major: 'diamond', minor: 'heart', mini: 'club' };
+// control art (round 12 skin); every image is decorative, the buttons keep their labels
+const SK = n => `<img class="skimg" src="img/skin/${n}.webp" alt="" draggable="false">`;
 const SUIT = Object.fromEntries(Object.entries(SUIT_OF).map(([k, v]) => [k, `<img class="suitimg" src="/img/sym/suit-${v}.webp" alt="">`]));
 const SUIT_CH = { spade: '♠', club: '♣', heart: '♥', diamond: '♦' };
 let current = null;
@@ -49,9 +51,9 @@ function mount(g, opts) {
   if (reg.background) { root.style.setProperty('--tbgimg', `url(${reg.background})`); root.classList.add('hasbg'); }
   root.innerHTML = `<div class="fsban" data-fsban hidden role="status"><span class="fsb-ic">${PANEL_ICON.ticket}</span><span class="fsb-t"><b data-fsb1></b><small data-fsb2>Free spins will be used first.</small></span></div>
   <div class="g-bar">
-    <button class="gb-ic" data-home aria-label="Back to lobby">${I.back}</button>
+    <button class="gb-ic bk2" data-home aria-label="Back to lobby"><img src="img/skin/back.webp" alt="" draggable="false"></button>
     <div class="mode" role="group" aria-label="Play mode"><button data-mode="demo">Demo</button><button data-mode="real">Real</button></div>
-    <a class="gb-dep" href="#/wallet" aria-label="Add EUR">+ €</a>
+    <a class="gb-dep dep2" href="#/wallet" aria-label="Add EUR"><img src="img/skin/pluseur.webp" alt="" draggable="false"></a>
   </div>
   <header class="g-head">
     <div class="jcol">${['grand', 'major'].map(t => `<div class="jpill ${t}" title="${t.toUpperCase()}"><span class="s">${SUIT[t]}</span><b data-jp="${t}">…</b></div>`).join('')}</div>
@@ -73,20 +75,20 @@ function mount(g, opts) {
     <div class="gx" data-gx hidden></div>
     <div class="qbets" role="group" aria-label="Stake" data-qbets></div>
     <div class="ctrl">
-      <button class="rbtn" data-auto aria-label="Autoplay">${I.auto}</button>
-      <button class="spinbtn" data-spin aria-label="Spin">${I.spin}</button>
-      <button class="rbtn" data-right aria-label="Choose stake"></button>
+      <button class="rbtn sk" data-auto aria-label="Autoplay">${SK('auto')}</button>
+      <button class="spinbtn sk" data-spin aria-label="Spin">${SK('spin')}</button>
+      <button class="rbtn sk" data-right aria-label="Choose stake"></button>
     </div>
     <div class="spdrow">
-      <div class="spdseg"><button type="button" class="spdbtn" data-speedbtn><img src="img/ui/speed-normal.webp" alt="" width="322" height="141" draggable="false"></button></div>
+      <div class="spdseg"><button type="button" class="spdbtn" data-speedbtn><img src="img/skin/speed-1.webp" alt="" width="274" height="162" draggable="false"></button></div>
       ${hasBuy ? `<button class="buybtn" data-buy></button>` : ''}
     </div>
   </div>
-  <footer class="util">
-    <button data-home aria-label="Lobby">${I.home}</button>
-    <button data-info aria-label="Paytable and rules">${I.info}</button>
+  <footer class="util util2">
+    <button data-home aria-label="Lobby">${SK('g-home')}</button>
+    <button data-info aria-label="Paytable and rules">${SK('g-info')}</button>
     <button data-sound aria-label="Sound"></button>
-    <button data-settings aria-label="Settings">${I.menu}</button>
+    <button data-settings aria-label="Settings">${SK('g-menu')}</button>
   </footer>`;
   document.body.append(root);
   document.body.style.overflow = 'hidden';
@@ -198,7 +200,7 @@ function mount(g, opts) {
   const SPEED_NAME = { 1: 'Normal', 2: 'Fast', 3: 'Turbo' };
   function paintSpeed() {
     const b = q('[data-speedbtn]'); if (!b) return;
-    const v = SPEED_NAME[set.speed] ? set.speed : 1, nx = v >= 3 ? 1 : v + 1, img = b.firstElementChild, src = `img/ui/speed-${SPEED_NAME[v].toLowerCase()}.webp`;
+    const v = SPEED_NAME[set.speed] ? set.speed : 1, nx = v >= 3 ? 1 : v + 1, img = b.firstElementChild, src = `img/skin/speed-${v}.webp`;
     if (!img.getAttribute('src').endsWith(src)) img.setAttribute('src', src);
     b.dataset.speed = v; b.setAttribute('aria-label', `Spin speed: ${SPEED_NAME[v]}. Switch to ${SPEED_NAME[nx]}.`);
   }
@@ -210,21 +212,23 @@ function mount(g, opts) {
   function render() {
     const a = acct(), ft = feature(), locked = busy || !!ft || auto > 0;
     $$('[data-mode]', root).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    q('.mode').dataset.m = mode;                 // the two-segment art follows the current mode
     if (!busy) setBal(balance());
     q('[data-win]').textContent = st.fmt(lastWin);
     const i = Math.max(0, Math.min(ladder.length - 5, ladder.indexOf(bet) - 2));
     q('[data-qbets]').innerHTML = ladder.slice(i, i + 5).map(v => `<button data-stake="${v}" aria-pressed="${v === bet}" ${locked ? 'disabled' : ''}><b>${v.toFixed(2)}</b><small>STAKE €</small></button>`).join('');
     const sp = q('[data-spin]'), stopping = busy || auto > 0;
     sp.classList.toggle('stop', stopping);
-    sp.innerHTML = stopping ? '<span class="stopsq" aria-hidden="true"></span>' : I.spin;
+    const spArt = stopping ? 'stop' : 'spin'; if (sp.dataset.art !== spArt) { sp.dataset.art = spArt; sp.innerHTML = SK(spArt); }
     sp.setAttribute('aria-label', busy ? 'Stop reels' : auto > 0 ? 'Stop autoplay' : 'Spin');
-    q('[data-auto]').innerHTML = auto > 0 ? `<span class="autoN">${auto === Infinity ? '∞' : auto}</span>` : I.auto;
+    q('[data-auto]').innerHTML = SK('auto') + (auto > 0 ? `<span class="autoN">${auto === Infinity ? '∞' : auto}</span>` : '');
+    q('[data-auto]').classList.toggle('counting', auto > 0);
     const rb = q('[data-right]'), gm = gambleable() > 0 && !busy && !ft && auto === 0 && !gambling;
     rb.classList.toggle('x2', gm);
-    rb.innerHTML = gm ? '<span>x2</span>' : I.coins;
+    const rbArt = gm ? 'x2' : 'coins'; if (rb.dataset.art !== rbArt) { rb.dataset.art = rbArt; rb.innerHTML = SK(rbArt); }
     rb.setAttribute('aria-label', gm ? 'Gamble x2' : 'Choose stake');
     rb.disabled = !gm && locked;
-    q('[data-sound]').innerHTML = set.sound ? I.sound : I.mute;
+    q('[data-sound]').innerHTML = SK(set.sound ? 'g-sound' : 'g-mute'); q('[data-sound]').classList.toggle('muted', !set.sound);
     paintSpeed();
     const fsb = q('[data-fsbar]');
     fsb.className = 'fsbar'; fsb.hidden = !ft; if (ft) fsb.textContent = `FREE SPINS ${ft.done}/${ft.total} · x${FREE_SPINS.mult}`;
@@ -806,7 +810,7 @@ function mount(g, opts) {
   // ---------- loading screen (first visit of this game in a session) and first-time tutorial ----------
   async function loadAndTeach() {
     const syms = new Set([...(def ? Object.keys(def.symbols) : []), ...grid.flat(), ...(def ? stripsOf(def) : reels).flat(2)].filter(x => typeof x === 'string'));
-    const srcs = [...[...syms].map(symSrc), reg.background, FR?.img, '/img/ui/coin.webp', '/img/ui/back-to-game.webp', 'img/ui/speed-normal.webp', 'img/ui/speed-fast.webp', 'img/ui/speed-turbo.webp'].filter(Boolean);
+    const srcs = [...[...syms].map(symSrc), reg.background, FR?.img, '/img/ui/coin.webp', '/img/ui/back-to-game.webp', ...['speed-1', 'speed-2', 'speed-3', 'spin', 'stop', 'x2', 'coins', 'auto', 'g-mute'].map(n => `img/skin/${n}.webp`)].filter(Boolean);
     const auto = navigator.webdriver && !location.hash.includes('intro');   // automated checks skip the intro
     let seen = auto; try { seen = seen || sessionStorage.getItem('vg-ld-' + g.id) === '1'; } catch {}
     let ov = null;

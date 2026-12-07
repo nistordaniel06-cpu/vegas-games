@@ -15,7 +15,7 @@ async function player(tok, w = 390) {
 }
 const { c: cA, p: pA } = await player(tA);
 // 1. FAB uses the new art, open Live support
-ok(await pA.locator('.fab img[src*="chat-fab"]').count() === 1, 'chat button shows the burgundy-gold art');
+ok(await pA.locator('.fab img[src*="skin/chat"]').count() === 1, 'chat button shows the new chat art');
 await pA.locator('.fab').click(); await pA.waitForSelector('.chatp');
 ok(await pA.locator('.chatp img[src*="logo"]').count() >= 1, 'Live support panel has the logo');
 await pA.fill('#cm', 'Where can I see my free spins?'); await pA.locator('.chat-send').click();

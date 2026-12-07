@@ -1086,3 +1086,72 @@ body.chat-on{overflow:hidden}
 .modal.vgp .sheet-h .x svg{width:20px;height:20px;stroke-width:3}
 .modal.vgp .vgp-sheet.has-emb .sheet-h .x{top:-40px;background:radial-gradient(circle at 40% 30%,#a3162c,#5a0714);border:2px solid #f5c451}
 .chatp .cm.agent .cb{background:linear-gradient(#3a2608,#24180a);border-color:#f5c451;color:#fff6d6}.chatp .cm.agent .cav{background:linear-gradient(#f5c451,#b8862a);color:#2a1206;border-color:#fff2c4}.chatp .cm.agent .cmh b::after{content:"Human";margin-left:6px;padding:1px 6px;border-radius:8px;background:#f5c451;color:#1a1206;font-size:10px;vertical-align:2px}
+
+/* ===== Round 12 skin: control art from the three reference sheets (visual only) ===== */
+:root{--pill-blk:linear-gradient(180deg,#2c2824 0%,#0b0a09 55%,#000 100%);--pill-red:linear-gradient(180deg,#9a1a2c 0%,#6a0a18 55%,#3e0410 100%);--pill-gold:linear-gradient(180deg,#fff0b0 0%,#f2c45a 35%,#c9902a 70%,#f6d77c 100%);--rim:#d6a64a}
+.skimg{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+/* game: Spin / STOP, Autoplay, coins ⇄ x2 — same box and centre as before, the art carries its own gold rim */
+.game .spinbtn.sk,.game .spinbtn.sk.stop{background:none;border:0;box-shadow:none;padding:0;overflow:visible;filter:drop-shadow(0 10px 18px #000c)}
+.game .spinbtn.sk .skimg{width:108%;height:108%;margin:-4%}
+.game .rbtn.sk,.game .rbtn.sk.x2{background:none;border:0;box-shadow:none;padding:0;overflow:visible;filter:drop-shadow(0 6px 10px #000c)}
+.game .rbtn.sk .skimg{width:106%;height:106%;margin:-3%}
+.game .rbtn.sk:disabled{opacity:.55}
+.game .rbtn.sk.counting .skimg{filter:brightness(.28)}
+.game .rbtn.sk .autoN{position:absolute;inset:0;display:grid;place-items:center;font:800 clamp(18px,5.4vw,24px)/1 var(--fd);color:#fff3d6;text-shadow:0 2px 3px #000}
+/* stake row: available / selected with tick / disabled, nine-slice so rims and corners keep their size */
+.game .qbets button{background:none;border:0;box-shadow:none;border-style:solid;border-image:url(/img/skin/stake-on.webp) 46 fill / 13px stretch;padding:0 4px;display:grid;align-content:center;justify-items:center;gap:3px;color:#fff6dc}
+.game .qbets button[aria-pressed=true]{border-image:url(/img/skin/stake-sel.webp) 62 92 46 46 fill / 18px 26px 13px 13px stretch;box-shadow:none;background:none;border-width:0;padding-right:18px;padding-left:0}
+.game .qbets button[aria-pressed=true]::after{content:none}
+.game .qbets button:disabled{border-image:url(/img/skin/stake-off.webp) 46 fill / 13px stretch;color:#8f8a84}
+.game .qbets button:disabled[aria-pressed=true]{border-image:url(/img/skin/stake-sel.webp) 62 92 46 46 fill / 18px 26px 13px 13px stretch;color:#fff6dc;filter:saturate(.5) brightness(.8)}
+.game .qbets b{color:inherit}.game .qbets small{color:#e9dcc2}.game .qbets button:disabled small{color:#7d776f}
+/* speed: one button, three arts of identical size */
+.game .spdseg button img{height:38px;width:auto;aspect-ratio:274/162}
+@media (max-height:740px){.game .spdseg button img{height:32px}}
+/* game footer: Home, Info, Sound (with mute mark), Menu */
+.game .util2 button{width:46px;height:46px;padding:7px}
+.game .util2 button .skimg{filter:drop-shadow(0 2px 3px #000a)}
+.game .util2 button.muted .skimg{opacity:.95}
+/* game header: back, Demo/Real, +€ */
+.game .gb-ic.bk2{width:auto;height:40px;padding:0;display:grid;place-items:center}
+.game .gb-ic.bk2 img{height:30px;width:auto;aspect-ratio:273/161;display:block;filter:drop-shadow(0 3px 5px #000a)}
+.game .mode{position:relative;border:0;border-radius:999px;height:36px;aspect-ratio:672/169;background:url(/img/skin/mode-demo.webp) center/100% 100% no-repeat;filter:drop-shadow(0 3px 6px #000a);overflow:visible}
+.game .mode[data-m=real]{background-image:url(/img/skin/mode-real.webp)}
+.game .mode button,.game .mode button[aria-pressed=true]{flex:1;height:100%;padding:0;background:none;color:transparent;font-size:0;border-radius:999px}
+.game .mode button:focus-visible{outline:2px solid #ffe58f;outline-offset:-3px}
+.game .gb-dep.dep2{height:34px;padding:0;background:none;box-shadow:none;border-radius:999px;display:block}
+.game .gb-dep.dep2 img{height:100%;width:auto;aspect-ratio:517/178;display:block;filter:drop-shadow(0 3px 6px #000a)}
+/* jackpot frames: ♠ grand, ♦ major (left, symbol first); ♥ minor, ♣ mini (right, symbol last) */
+.game .jpill{--jh:30px;height:var(--jh);padding:0;border:0;border-radius:999px;background:none;box-shadow:none;border-style:solid;border-image:url(/img/skin/jp-spade.webp) 0 180 fill / 0 calc(var(--jh)*1.01) stretch;container-type:inline-size;display:flex;align-items:center;gap:0}
+.game .jpill.major{border-image-source:url(/img/skin/jp-diamond.webp)}
+.game .jpill.minor{border-image-source:url(/img/skin/jp-heart.webp)}
+.game .jpill.mini{border-image-source:url(/img/skin/jp-club.webp)}
+.game .jpill .s{display:none}
+.game .jpill b{flex:1;min-width:0;overflow:visible;text-overflow:clip;white-space:nowrap;font:800 clamp(9px,calc((100cqw - var(--jh) * 1.3) / 6.25),15px)/1 var(--fd);letter-spacing:-.015em;color:#fff6dc;font-variant-numeric:lining-nums;padding:0 calc(var(--jh)*.18) 0 calc(var(--jh)*1.1);text-align:left}
+.game .jcol.r .jpill b{padding:0 calc(var(--jh)*1.1) 0 calc(var(--jh)*.18);text-align:right}
+@media (max-height:740px){.game .jpill{--jh:26px}}
+
+/* lobby + account */
+.tabs a .tic{height:34px}
+.tabs a .tic img{height:34px;width:34px;object-fit:contain;border-radius:50%}
+.tabs a[aria-current=page] .tic img{filter:drop-shadow(0 2px 3px #0008)}
+.tabs a[aria-current=page]{color:#1a0d02}
+.quick.qimg img{aspect-ratio:1}
+.balance.bal2 .plus2{background:url(/img/skin/wallet.webp) center/contain no-repeat;right:1%;top:2%;bottom:2%;width:29%}
+.bellbtn.bell2 img{border-radius:50%}
+.fab{background:none;border:0;box-shadow:none}
+/* buttons: black / burgundy / gold pills with a gold rim; text stays HTML so wide buttons fit */
+.pill-blk,.top .btn-ghost,.authpage .btn-ghost,.cbbtns .btn,.sec-h a{background:var(--pill-blk);color:#f6e7c4;border:2px solid var(--rim);box-shadow:inset 0 1px 0 #ffffff26,inset 0 -2px 4px #000a,0 4px 10px #0009;border-radius:999px}
+.top .btn-red,.authpage .btn-red{background:var(--pill-red);color:#fff3d6;border:2px solid var(--rim);box-shadow:inset 0 1px 0 #ffffff33,inset 0 -2px 5px #0008,0 4px 12px #0009;border-radius:999px}
+.slide .btn-gold{background:var(--pill-gold);color:#2a1503;border:2px solid #b58424;box-shadow:inset 0 1px 0 #fff8,inset 0 -2px 3px #8a5a1066,0 5px 14px #000a;border-radius:999px}
+.sec-h a{display:inline-grid;place-items:center;min-height:34px;padding:0 16px;font-size:14px;color:#f6e7c4;text-decoration:none}
+.cbbtns .btn{min-height:48px}
+/* close X, password eye, 18+ tick: square gold-rim buttons */
+.modal.confirm .sheet-h .x,.field button[data-eye]{width:40px;height:40px;border-radius:10px;background:var(--pill-blk);border:2px solid var(--rim);color:#f6e7c4;box-shadow:inset 0 1px 0 #ffffff26,0 3px 8px #0009}
+.field button[data-eye]{border-left:2px solid var(--rim);margin-right:2px}
+.field button[data-eye] svg{color:#f6e7c4}
+.cb input{appearance:none;-webkit-appearance:none;width:26px;height:26px;border-radius:7px;background:var(--pill-blk);border:2px solid var(--rim);display:grid;place-items:center;cursor:pointer;margin-top:0;box-shadow:inset 0 1px 0 #ffffff1f}
+.cb input:checked{background:var(--pill-red) ;border-color:var(--rim)}
+.cb input:checked::after{content:"";width:12px;height:7px;border-left:3px solid #fff3d6;border-bottom:3px solid #fff3d6;transform:translateY(-2px) rotate(-45deg)}
+.cb input:focus-visible{outline:2px solid #ffe58f;outline-offset:2px}
+.game .qbets small{white-space:nowrap}
