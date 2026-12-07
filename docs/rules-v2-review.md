@@ -1,7 +1,7 @@
 # Vegas Games demo — reguli v2 pentru 24 de jocuri: raport de review
 
 Branch `reel-motion` · nimic nu e promovat în producție până la aprobarea ta.
-Preview: https://vegas-games-demo-git-reel-motion-4-men.vercel.app (ultimul build al branch-ului).
+Preview: https://vegas-games-demo-qappb7upl-4-men.vercel.app (build-ul commit-ului e782311).
 
 **Atenție la formulare:** jocurile folosesc un motor comun (evaluatoare de linii, ways, pay‑anywhere, clustere, pași de rundă). Diferențele dintre jocuri sunt executabile și testate, dar asta nu înseamnă „24 de jocuri finite” în sens de producție: parametrii matematici sunt propuneri (vezi mai jos).
 
