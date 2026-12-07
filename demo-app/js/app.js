@@ -445,8 +445,8 @@ function details() {
     <label class="lbl" for="dob">Date of birth</label><input class="inp" id="dob" name="dob" type="date" value="${esc(a.dob)}">
     <div class="err" role="alert" data-err></div><button class="btn btn-gold btn-block" data-save>Save changes</button>
     <p class="muted" style="font-size:13px;margin-bottom:0">Member since ${new Date(a.created).toLocaleDateString('en-GB')}</p></form>
-    <div class="card"><h2 style="font-size:20px">Motion</h2><p class="muted" style="font-size:14px;margin-top:4px">Control game and page animations.</p>
-      <div class="seg2">${[['standard', 'Standard'], ['reduced', 'Reduced']].map(([v, l]) => `<button data-motion="${v}" aria-pressed="${st.settings().motion === v}">${l}</button>`).join('')}</div></div></div>`;
+    <div class="card"><h2 style="font-size:20px">Motion</h2><p class="muted" style="font-size:14px;margin-top:4px">System follows your phone. Standard always rolls the reels. Reduced shows results with a short reveal.</p>
+      <div class="seg2 seg3">${[['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']].map(([v, l]) => `<button data-motion="${v}" aria-pressed="${st.motionPref() === v}">${l}</button>`).join('')}</div></div></div>`;
   let av = a.avatar;
   $$('[data-av]').forEach(b => b.onclick = () => { av = +b.dataset.av; $$('[data-av]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
   $$('[data-motion]').forEach(b => b.onclick = () => { st.settings().motion = b.dataset.motion; st.save(); applyMotion(); $$('[data-motion]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
@@ -578,7 +578,8 @@ setInterval(() => {
   const a = st.me(); if (!a?.reminder) return;
   if (Date.now() - lastRemind >= a.reminder * 6e4) { lastRemind = Date.now(); const m = Math.round((Date.now() - sessionStart) / 6e4); toast(`Reality check: you've been playing for ${m} minutes. Take a break if you need one.`); }
 }, 15000);
-function applyMotion() { document.documentElement.classList.toggle('reduced', st.settings().motion === 'reduced'); }
+function applyMotion() { document.documentElement.classList.toggle('reduced', st.isReduced()); }
+try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', applyMotion); } catch {}
 
 applyMotion();
 view.innerHTML = '<div class="boot"><img src="img/logo-sm.webp" alt="Vegas Games"></div>';
@@ -596,7 +597,7 @@ function maybeDaily() {
   const next = d.lastDay === yday ? (d.streak % 7) + 1 : 1;
   const lbl = r => r.kind === 'fs' ? `${r.value} FS` : st.fmt(r.value);
   const draw = (rw, cur, done) => `<div class="daily">${rw.map((r, i) => `<div class="dd ${i + 1 < cur || (done && i + 1 === cur) ? 'got' : ''} ${i + 1 === cur ? 'cur' : ''} ${i === 6 ? 'big' : ''}"><small>DAY ${i + 1}</small><img src="/img/sym/${r.kind === 'fs' ? 'star' : i === 6 ? 'crown' : 'dollar'}.webp" alt=""><b>${lbl(r)}</b></div>`).join('')}</div>`;
-  setTimeout(() => modal('Daily bonus', `<p class="muted" style="text-align:center;margin:0 0 10px">Come back every day: the prize grows up to day 7.</p><div data-d>${draw(DAILY_DEF, next, false)}</div><button class="btn btn-gold btn-block" data-claim>Collect day ${next}</button>`, (b, close) => {
+  setTimeout(() => { if (document.querySelector('.modal,.game')) { dailyShown = false; try { sessionStorage.removeItem('vg-daily'); } catch {} return; } modal('Daily bonus', `<p class="muted" style="text-align:center;margin:0 0 10px">Come back every day: the prize grows up to day 7.</p><div data-d>${draw(DAILY_DEF, next, false)}</div><button class="btn btn-gold btn-block" data-claim>Collect day ${next}</button>`, (b, close) => {
     st.api('daily', {}).then(j => { if (j.rewards) b.querySelector('[data-d]').innerHTML = draw(j.rewards, next, false); }).catch(() => {});
     b.querySelector('[data-claim]').onclick = async e => {
       e.target.disabled = true;
@@ -606,5 +607,5 @@ function maybeDaily() {
         confetti(); e.target.textContent = `+${lbl(j.reward)} added`; setTimeout(close, 1400);
       } catch (err) { toast(err.message, 'red'); close(); }
     };
-  }, null, { center: true, cls: 'dailybox' }), 700);
+  }, null, { center: true, cls: 'dailybox' }); }, 700);
 }

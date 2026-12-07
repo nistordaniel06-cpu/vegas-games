@@ -4,10 +4,15 @@ import { GAMES, JACKPOTS, MISSIONS, VIP, WHEEL, PROMOS } from './data.js';
 
 const KEY = 'vegas-games-demo-v2';
 const listeners = new Set();
-const blank = () => ({ token: null, account: null, guest: { demo: 5000, favorites: [] }, settings: { sound: true, speed: 1, useFree: true, motion: 'standard' } });
+const blank = () => ({ token: null, account: null, guest: { demo: 5000, favorites: [] }, settings: { sound: true, speed: 1, useFree: true, motion: 'system', motionV: 2 } });
 let S;
-try { S = { ...blank(), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { S = blank(); }
+let raw = null; try { raw = JSON.parse(localStorage.getItem(KEY)); } catch {}
+try { S = { ...blank(), ...raw }; } catch { S = blank(); }
 S.settings = { ...blank().settings, ...S.settings };
+// Motion v1 had 'standard' (still followed the phone's Reduce Motion) and 'reduced'. v2 adds an explicit
+// System / Standard / Reduced choice: old 'standard' behaved like System, so it becomes 'system';
+// an old explicit 'reduced' is kept.
+if (raw?.settings && raw.settings.motionV !== 2) { if (S.settings.motion !== 'reduced') S.settings.motion = 'system'; S.settings.motionV = 2; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
 let pub = { promos: PROMOS, wheel: { cooldownHours: 24, segments: WHEEL }, missions: MISSIONS, vip: VIP, welcome: { signupCash: 1000, signupBonus: 250, bonus: 2500, freeSpins: 400, fsStake: 0.2 }, jackpots: JACKPOTS, maintenance: { on: false }, announcement: '', maxTopup: 5000 };
 let P = Object.fromEntries(Object.entries(JACKPOTS).map(([k, j]) => [k, { ...j.seed }]));
 
@@ -18,6 +23,9 @@ export function save() {
 export const onChange = f => (listeners.add(f), () => listeners.delete(f));
 export const state = () => S;
 export const settings = () => S.settings;
+export const motionPref = () => ['system', 'standard', 'reduced'].includes(S.settings.motion) ? S.settings.motion : 'system';
+// Reduced = short reveal instead of rolling reels. System follows the phone's Reduce Motion setting.
+export const isReduced = () => { const m = motionPref(); return m === 'reduced' || (m === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches); };
 export const conf = () => pub;
 export const me = () => S.account;
 export const round2 = v => Math.round(v * 100) / 100;

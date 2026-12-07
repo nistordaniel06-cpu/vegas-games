@@ -67,9 +67,9 @@ function mount(g, opts) {
       <div><small>BALANCE</small><b data-bal>…</b></div>
       <div class="msg" data-msg>PLACE YOUR STAKE</div>
       <div class="r"><small>LAST WIN</small><b data-win>€0.00</b></div>
+      <div class="fsuse" data-fsuse hidden><span data-fstext></span><button class="switch" role="switch" data-usefree aria-label="Use free spins first"></button></div>
     </div>
     <div class="gx" data-gx hidden></div>
-    <div class="fsuse" data-fsuse hidden><span data-fstext></span><button class="switch" role="switch" data-usefree aria-label="Use free spins first"></button></div>
     <div class="qbets" role="group" aria-label="Stake" data-qbets></div>
     <div class="ctrl">
       <button class="rbtn" data-auto aria-label="Autoplay">${I.auto}</button>
@@ -77,7 +77,7 @@ function mount(g, opts) {
       <button class="rbtn" data-right aria-label="Choose stake"></button>
     </div>
     <div class="spdrow">
-      <div class="spdseg" role="group" aria-label="Spin speed">${[[2, 'fast', 'Fast'], [3, 'turbo', 'Turbo']].map(([v, n, l]) => `<button data-spd="${v}" aria-label="${l} speed"><img class="off" src="img/ui/speed-${n}-off.webp" alt="" draggable="false"><img class="on" src="img/ui/speed-${n}-on.webp" alt="" draggable="false"></button>`).join('')}</div>
+      <div class="spdseg"><button type="button" class="spdbtn" data-speedbtn><img src="img/ui/speed-1.webp" alt="" width="404" height="129" draggable="false"></button></div>
       ${hasBuy ? `<button class="buybtn" data-buy></button>` : ''}
     </div>
   </div>
@@ -100,7 +100,7 @@ function mount(g, opts) {
   const gambleable = () => mode === 'demo' ? demoGamble : (acct()?.pendingWin?.game === g.id ? acct().pendingWin.amount : 0);
 
   // ---------- reels ----------
-  const reduced = () => set.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = () => st.isReduced();
   window.__reelLog = [];
   const ctl = createReels(q('[data-reels]'), {
     strips: def ? stripsOf(def) : reels, rows: ROWS, reduced,
@@ -184,6 +184,15 @@ function mount(g, opts) {
     });
   }
 
+  // One speed button for every slot: > Normal, >> Fast, >>> Turbo; the frame stays put, only the image changes.
+  const SPEED_NAME = { 1: 'Normal', 2: 'Fast', 3: 'Turbo' };
+  function paintSpeed() {
+    const b = q('[data-speedbtn]'); if (!b) return;
+    const v = SPEED_NAME[set.speed] ? set.speed : 1, nx = v >= 3 ? 1 : v + 1, img = b.firstElementChild, src = `img/ui/speed-${v}.webp`;
+    if (!img.getAttribute('src').endsWith(src)) img.setAttribute('src', src);
+    b.dataset.speed = v; b.setAttribute('aria-label', `Spin speed: ${SPEED_NAME[v]}. Switch to ${SPEED_NAME[nx]}.`);
+  }
+
   // ---------- header ----------
   function paintPools() { const p = st.pools()[g.jackpot]; if (p) TIERS.forEach(t => { q(`[data-jp="${t}"]`).textContent = st.fmt(p[t]); }); }
 
@@ -206,12 +215,12 @@ function mount(g, opts) {
     rb.setAttribute('aria-label', gm ? 'Gamble x2' : 'Choose stake');
     rb.disabled = !gm && locked;
     q('[data-sound]').innerHTML = set.sound ? I.sound : I.mute;
-    $$('[data-spd]', root).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.spd === set.speed)));
+    paintSpeed();
     const fsb = q('[data-fsbar]');
     fsb.className = 'fsbar'; fsb.hidden = !ft; if (ft) fsb.textContent = `FREE SPINS ${ft.done}/${ft.total} · x${FREE_SPINS.mult}`;
     const haveFree = mode === 'real' && a && a.freeSpins > 0 && !ft;
     q('[data-fsuse]').hidden = !haveFree;
-    if (haveFree) { q('[data-fstext]').textContent = `${a.freeSpins} free spins at ${st.fmt(a.fsStake || .2)} · use first`; q('[data-usefree]').setAttribute('aria-checked', String(set.useFree)); }
+    if (haveFree) { q('[data-fstext]').textContent = `${a.freeSpins} FREE SPINS · ${st.fmt(a.fsStake || .2)}`; q('[data-usefree]').setAttribute('aria-checked', String(set.useFree)); }
     renderGx();
     const buy = q('[data-buy]'); if (buy) { buy.disabled = locked; buy.innerHTML = `BUY BONUS <b>${st.fmt(g.buyCost * bet)}</b>`; }
   }
@@ -686,6 +695,7 @@ function mount(g, opts) {
       <div class="row"><span>Sound effects</span><button class="switch" role="switch" data-s-sound aria-checked="${set.sound}"></button></div>
       <div class="row"><span>Vibration</span><button class="switch" role="switch" data-s-hap aria-checked="${set.haptics !== false}"></button></div>
       <div class="row"><span>Spin speed</span><div style="display:flex;gap:6px">${[[1, 'Normal'], [2, 'Fast'], [3, 'Turbo']].map(([v, l]) => `<button class="chip" data-s-speed="${v}" aria-pressed="${set.speed === v}">${l}</button>`).join('')}</div></div>
+      <div class="row"><span>Motion</span><div style="display:flex;gap:6px">${[['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']].map(([v, l]) => `<button class="chip" data-s-motion="${v}" aria-pressed="${st.motionPref() === v}">${l}</button>`).join('')}</div></div>
       <div class="row"><span>Use free spins first</span><button class="switch" role="switch" data-s-free aria-checked="${set.useFree}"></button></div>
       <div class="row" style="border:0"><span>Stake</span><button class="btn btn-dark btn-sm" data-s-coins>${st.fmt(bet)} · change</button></div>`,
     (b, close) => b.addEventListener('click', e => {
@@ -693,6 +703,7 @@ function mount(g, opts) {
       if (t.closest('[data-s-sound]')) { set.sound = !set.sound; t.setAttribute('aria-checked', set.sound); }
       if (t.closest('[data-s-hap]')) { set.haptics = set.haptics === false; t.setAttribute('aria-checked', set.haptics); }
       const sp = t.closest('[data-s-speed]'); if (sp) { set.speed = +sp.dataset.sSpeed; $$('[data-s-speed]', b).forEach(x => x.setAttribute('aria-pressed', String(x === sp))); }
+      const mo = t.closest('[data-s-motion]'); if (mo) { set.motion = mo.dataset.sMotion; document.documentElement.classList.toggle('reduced', st.isReduced()); $$('[data-s-motion]', b).forEach(x => x.setAttribute('aria-pressed', String(x === mo))); }
       if (t.closest('[data-s-free]')) { set.useFree = !set.useFree; t.setAttribute('aria-checked', set.useFree); }
       if (t.closest('[data-s-coins]')) { close(); coins(); return; }
       st.save(); render();
@@ -725,11 +736,11 @@ function mount(g, opts) {
     if (t.closest('[data-info]')) return info();
     if (t.closest('[data-settings]')) return settingsBox();
     if (t.closest('[data-sound]')) { set.sound = !set.sound; st.save(); render(); return; }
-    const sd = t.closest('[data-spd]'); if (sd) { const v = +sd.dataset.spd; set.speed = set.speed === v ? 1 : v; st.save(); render(); return; }
+    if (t.closest('[data-speedbtn]')) { e.preventDefault(); e.stopPropagation(); set.speed = set.speed >= 3 ? 1 : (set.speed || 1) + 1; st.save(); paintSpeed(); sfx.click(); return; }
     if (t.closest('[data-usefree]')) { set.useFree = !set.useFree; st.save(); render(); return; }
     if (t.closest('[data-buy]')) { buyBonus(); return; }
   });
-  const onKey = e => { if (e.code === 'Space' && !e.target.closest('input,textarea,.modal')) { e.preventDefault(); doSpin(); } };
+  const onKey = e => { if (e.code === 'Space' && !e.target.closest('input,textarea,select,.modal,button:not([data-spin])')) { e.preventDefault(); doSpin(); } };
   document.addEventListener('keydown', onKey);
   const unsub = st.onChange(() => { paintPools(); if (!busy) render(); });
   // Size the reels to the room that is really left on this screen, so every game shows them as big as
@@ -767,7 +778,7 @@ function mount(g, opts) {
   // ---------- loading screen (first visit of this game in a session) and first-time tutorial ----------
   async function loadAndTeach() {
     const syms = new Set([...(def ? Object.keys(def.symbols) : []), ...grid.flat(), ...(def ? stripsOf(def) : reels).flat(2)].filter(x => typeof x === 'string'));
-    const srcs = [...[...syms].map(symSrc), reg.background, FR?.img, '/img/ui/coin.webp', '/img/ui/back-to-game.webp', 'img/ui/speed-fast-on.webp', 'img/ui/speed-turbo-on.webp'].filter(Boolean);
+    const srcs = [...[...syms].map(symSrc), reg.background, FR?.img, '/img/ui/coin.webp', '/img/ui/back-to-game.webp', 'img/ui/speed-1.webp', 'img/ui/speed-2.webp', 'img/ui/speed-3.webp'].filter(Boolean);
     const auto = navigator.webdriver && !location.hash.includes('intro');   // automated checks skip the intro
     let seen = auto; try { seen = seen || sessionStorage.getItem('vg-ld-' + g.id) === '1'; } catch {}
     let ov = null;
@@ -793,7 +804,7 @@ function mount(g, opts) {
     const steps = [
       ['[data-qbets]', 'Choose your stake', 'Tap an amount. The stake is the cost of one spin.'],
       ['[data-spin]', 'Spin', 'Tap to spin. Tap again while the reels turn to stop them sooner.'],
-      ['.spdseg', 'Fast and Turbo', 'Switch to quicker spins whenever you like.'],
+      ['[data-speedbtn]', 'Spin speed', 'Tap to switch Normal → Fast → Turbo. More arrows, faster spins.'],
       ['[data-auto]', 'Autoplay', 'Let the game spin for you a set number of times.'],
       ['[data-info]', 'Paytable and rules', 'See what every symbol pays and how the bonus works.']
     ].filter(([sel]) => { const e = q(sel); return e && e.offsetParent; });
