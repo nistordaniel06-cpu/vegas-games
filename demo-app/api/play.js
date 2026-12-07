@@ -4,9 +4,10 @@ import { buildReels, spin as engineSpin, gambleDraw, FREE_SPINS } from '../js/en
 import { RULES, playRound, kOf, resolveRound, publicRound } from '../js/v2/index.js';
 import {
   cors, body, Fail, send, hashPw, randHex, rand, safeEq, checkPw, newSession, readSession, endSession,
-  settings, gameFor, pools, poolUpdate, pid, total, debit, note, tierOf, publicAccount, topupUsed, applyPendingLimits,
+  settings, playSettings, gameFor, pools, poolUpdate, pid, total, debit, note, tierOf, publicAccount, topupUsed, applyPendingLimits,
   events, getDoc, putDoc, update, round2, now, DAY, STAKES, TIERS
 } from './_core.js';
+import { LANG_IDS } from '../js/i18n.js';
 
 const reelCache = new Map();
 const reelsOf = g => { if (!reelCache.has(g.id)) reelCache.set(g.id, buildReels(g)); return reelCache.get(g.id); };
@@ -68,8 +69,8 @@ function giveReward(a, r, why, ev) {
 const A = {};
 
 A.pub = async () => {
-  const s = await settings();
-  const games = Object.fromEntries(Object.entries(s.games).map(([id, c]) => [id, { enabled: c.enabled, badge: c.badge, order: c.order, minBet: c.minBet, maxBet: c.maxBet, title: c.title, payout: c.payout ?? 100 }]));
+  const s = await playSettings();
+  const games = Object.fromEntries(Object.entries(s.games).map(([id, c]) => [id, { enabled: c.enabled, badge: c.badge, order: c.order, minBet: c.minBet, maxBet: c.maxBet, title: c.title, payout: gameFor(s, id)?.payout ?? c.payout ?? 100 }]));
   return { games, promos: s.promos.filter(p => p.enabled), wheel: s.wheel, missions: s.missions.filter(m => m.enabled), welcome: s.welcome, vip: s.vip, jackpots: s.jackpots, maintenance: s.maintenance, announcement: s.announcement, maxTopup: s.maxTopup, pools: await pools() };
 };
 A.pools = async () => ({ pools: await pools() });
@@ -120,7 +121,7 @@ A.me = async req => {
 };
 
 A.spin = async (req, b) => {
-  const ses = await me(req), s = await settings(), g = gameFor(s, b.game);
+  const ses = await me(req), s = await playSettings(), g = gameFor(s, b.game);
   if (!g || !g.enabled) throw new Fail('This slot is not available right now.');
   const reels = reelsOf(g), def = RULES[g.id], nonce = /^[\w-]{8,64}$/.test(b.nonce || '') ? b.nonce : null;
   let res, info, ev = [], round = null;
@@ -132,9 +133,11 @@ A.spin = async (req, b) => {
     if (def && a.pending?.[g.id]) throw new Fail('Your bonus in this game is still open. Finish it first.', 409);
     if (a.gamble || a.pendingWin) settleGamble(a);
     let stake = Number(b.bet), kind = 'paid', mult = 1;
+    let gk = g;   // the game as this round pays it
     if (a.feature) {
       if (a.feature.game !== g.id) throw new Fail(`Finish your free spins in ${gameFor(s, a.feature.game)?.title || 'the other slot'} first.`);
       stake = a.feature.bet; kind = 'feature'; mult = FREE_SPINS.mult;
+      if (a.feature.pf != null) gk = { ...g, payout: a.feature.pf, payoutRev: a.feature.prv ?? 0, scale: g.baseScale * a.feature.pf / 100 };   // free spins pay with the factor they started with
     } else if (b.useFree && a.freeSpins > 0) { stake = a.fsStake || 0.2; kind = 'reward'; a.freeSpins--; }
     else {
       if (!STAKES.includes(stake) || stake < g.minBet || stake > g.maxBet) throw new Fail(`Stakes on this slot go from €${g.minBet.toFixed(2)} to €${g.maxBet.toFixed(2)}.`);
@@ -146,11 +149,11 @@ A.spin = async (req, b) => {
       const k = kOf(def, choice) * (g.payout ?? 100) / 100, sk = String(stake);
       round = playRound(g.id, stake, rand, { k, choice, state: a.vstate?.[g.id]?.[sk] || null, paid: kind === 'paid' });
       if (round.nextState) { a.vstate ||= {}; (a.vstate[g.id] ||= {})[sk] = round.nextState; }
-      if (round.done === false) { a.pending ||= {}; a.pending[g.id] = { round, k, stake, kind, nonce: nonce || String(now()), at: now() }; }
+      if (round.done === false) { a.pending ||= {}; a.pending[g.id] = { round, k, stake, kind, nonce: nonce || String(now()), at: now(), pf: g.payout, prv: g.payoutRev }; }
       const full = round; round = publicRound(round);
       const st = round.steps[round.steps.length - 1];
       res = { grid: st.grid, wins: st.wins, scatter: null, expanded: [], total: full.done === false ? 0 : round.total, freeSpins: 0 };
-    } else res = engineSpin(g, reels, stake, { rand, mult });   // original rules (and unfinished legacy free spins)
+    } else res = engineSpin(gk, reels, stake, { rand, mult });   // original rules (and unfinished legacy free spins)
     const win = res.total;
     a.cash = round2(a.cash + win);
     let jp = null;
@@ -161,12 +164,12 @@ A.spin = async (req, b) => {
     let featureEnd = null;
     if (res.freeSpins) {
       if (a.feature) { a.feature.left += res.freeSpins; a.feature.total += res.freeSpins; }
-      else a.feature = { game: g.id, bet: stake, left: res.freeSpins, total: res.freeSpins, done: 0, win: 0 };
+      else a.feature = { game: g.id, bet: stake, left: res.freeSpins, total: res.freeSpins, done: 0, win: 0, pf: g.payout, prv: g.payoutRev };
     }
     if (a.feature && a.feature.left <= 0) { featureEnd = a.feature.win; a.feature = null; }
     a.pendingWin = win > 0 && kind !== 'feature' && !res.freeSpins && (!def || def.features.gamble) ? { amount: win, game: g.id, rid: nonce || ('r' + now().toString(36) + Math.random().toString(36).slice(2, 8)) } : null;
     const done = trackSpin(s, a, g, stake, win, kind !== 'paid');
-    const meta = { ...(kind === 'paid' ? {} : { free: kind }), ...(nonce ? { nonce } : {}) };
+    const meta = { ...(kind === 'paid' ? {} : { free: kind }), ...(nonce ? { nonce } : {}), pf: gk.payout, prv: gk.payoutRev };   // payout factor and its version used by this round
     if (round) Object.assign(meta, { rv: round.v, ...(round.done === false ? { pending: true } : {}), ...(round.choice != null ? { pair: round.choice } : {}), steps: round.steps.map(x => ({ type: x.type, grid: x.grid, stops: x.stops, wins: x.wins.map(w => ({ kind: w.kind, line: w.line, sym: w.sym, entry: w.entry, count: w.count, amount: w.amount })), total: x.total })) });
     ev.push({ kind: 'spin', username: ses.u, game: g.id, stake: kind === 'paid' ? stake : 0, win, meta });
     info = { stake, kind, win, jp, done, featureEnd };
@@ -253,7 +256,7 @@ A.choose = async (req, b) => {
       delete a.pending[g.id];
       a.pendingWin = next.total > 0 && RULES[g.id].features.gamble ? { amount: next.total, game: g.id, rid: p.nonce } : null;   // Gamble x2 after a bonus round too
       const rr = (a.rounds || []).find(x => x.nonce === p.nonce); if (rr) Object.assign(rr.res, { round: next, total: next.total });
-      ev = [{ kind: 'spin', username: ses.u, game: g.id, stake: 0, win: next.total, meta: { settles: p.nonce, rv: next.v, steps: next.steps.slice(1).map(x => ({ type: x.type, wins: (x.wins || []).map(w => ({ kind: w.kind, sym: w.sym, mult: w.mult, amount: w.amount })), total: x.total })) } }];
+      ev = [{ kind: 'spin', username: ses.u, game: g.id, stake: 0, win: next.total, meta: { settles: p.nonce, rv: next.v, pf: p.pf, prv: p.prv, steps: next.steps.slice(1).map(x => ({ type: x.type, wins: (x.wins || []).map(w => ({ kind: w.kind, sym: w.sym, mult: w.mult, amount: w.amount })), total: x.total })) } }];
     } else p.round = next;
     out = { round: publicRound(next), stake: p.stake };
   });
@@ -270,7 +273,7 @@ A.round = async (req, b) => {
 };
 
 A.buy = async (req, b) => {
-  const ses = await me(req), s = await settings(), g = gameFor(s, b.game);
+  const ses = await me(req), s = await playSettings(), g = gameFor(s, b.game);
   if (!g || !g.enabled || !g.buy || (RULES[g.id] && !RULES[g.id].features.buy)) throw new Fail('Buy Bonus is not available on this slot.');
   const bet = Number(b.bet);
   if (!STAKES.includes(bet) || bet < g.minBet || bet > g.maxBet) throw new Fail('Choose a valid stake.');
@@ -280,7 +283,7 @@ A.buy = async (req, b) => {
     if (a.gamble || a.pendingWin) settleGamble(a);
     if (a.feature) throw new Fail('Free spins are already running.');
     if (!debit(a, cost)) throw new Fail('Not enough balance.', 402);
-    a.feature = { game: g.id, bet, left: FREE_SPINS.count, total: FREE_SPINS.count, done: 0, win: 0 };
+    a.feature = { game: g.id, bet, left: FREE_SPINS.count, total: FREE_SPINS.count, done: 0, win: 0, pf: g.payout, prv: g.payoutRev };
     a.vip = round2(a.vip + cost);
   });
   await events([{ kind: 'buy', username: ses.u, game: g.id, stake: cost, meta: { bet } }]);
@@ -416,6 +419,7 @@ A.profile = async (req, b) => {
     if (b.portrait != null) a.portrait = !!b.portrait;
     if (b.fav) { const i = a.favorites.indexOf(b.fav); if (i >= 0) a.favorites.splice(i, 1); else a.favorites.unshift(String(b.fav)); }
     if (b.notesRead) a.notes.forEach(n => n.read = true);
+    if (b.lang != null) a.lang = LANG_IDS.includes(b.lang) ? b.lang : 'en';   // menus, wallet and messages; amounts stay EUR
   });
   return { account: publicAccount(r.data) };
 };
@@ -454,6 +458,17 @@ A.pushSub = async (req, b) => {
 };
 A.pushUnsub = async (req, b) => { const P = await import('./_push.js'); if (b.endpoint) await P.dropSub(b.endpoint).catch(() => {}); return { ok: true }; };
 
+// ---------- deposits by transfer (see _cashier.js). Only the owner of a request can see or change it. ----------
+A.dep = async (req, b) => {
+  const ses = await me(req), C = await import('./_cashier.js');
+  let out;
+  if (b.step === 'create') out = await C.playerCreate(ses.u, b);
+  else if (b.step === 'sent') out = await C.playerSent(ses.u, b);
+  else if (b.step === 'cancel') out = await C.playerCancel(ses.u, b);
+  else return C.playerGet(ses.u);
+  return { ...out, ...(await C.playerGet(ses.u)) };
+};
+
 // ---------- live support (player side). Signed-in players use their account; visitors use their own secret. ----------
 A.chat = async (req, b) => {
   const S = await import('./_support.js');
@@ -475,6 +490,6 @@ export default async function handler(req, res) {
     send(res, 200, await fn(req, b));
   } catch (e) {
     if (!(e instanceof Fail)) console.error(e);
-    send(res, e.status || 500, { error: e instanceof Fail ? e.message : 'Something went wrong. Please try again.', needPin: e.needPin || undefined });
+    send(res, e.status || 500, { error: e instanceof Fail ? e.message : 'Something went wrong. Please try again.', needPin: e.needPin || undefined, code: e instanceof Fail ? e.code : undefined, p: e instanceof Fail ? e.p : undefined });
   }
 }

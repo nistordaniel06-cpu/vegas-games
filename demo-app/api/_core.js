@@ -87,11 +87,22 @@ export async function saveSettings(mut) {
   cache = { at: 0, s: null };
   return r.data;
 }
+// Payout factor per slot: one value for every player, versioned. The live value is in cfg/payout
+// ({ games: { id: { pct, rev, at, by } } }), read fresh when a round opens (playSettings); a slot with no
+// entry there uses settings.games[id].payout (rev 0). The factor multiplies the prizes the game defines:
+// v2 rules → k = calibrated k × pct/100, original engine → scale = base scale × pct/100. Each win is
+// rounded to the cent after scaling (round2). Jackpot meters, the Champion Wheel, missions and Gamble x2
+// are not scaled. A round keeps the factor it opened with until it is settled (bonus rounds store k,
+// free-spin series store pf).
 export function gameFor(s, id) {
   const g = GAMES.find(x => x.id === id); if (!g) return null;
-  const c = s.games[id] || {};
-  return { ...g, title: c.title || g.title, badge: c.badge ?? g.badge, enabled: c.enabled !== false, minBet: c.minBet ?? STAKES[0], maxBet: c.maxBet ?? 100, payout: c.payout ?? 100, order: c.order ?? 0, scale: g.scale * (c.payout ?? 100) / 100 };
+  const c = s.games[id] || {}, pv = s.payouts?.games?.[id];
+  const pct = pv?.pct ?? c.payout ?? 100;
+  return { ...g, title: c.title || g.title, badge: c.badge ?? g.badge, enabled: c.enabled !== false, minBet: c.minBet ?? STAKES[0], maxBet: c.maxBet ?? 100, payout: pct, payoutRev: pv?.rev ?? 0, order: c.order ?? 0, baseScale: g.scale, scale: g.scale * pct / 100 };
 }
+export async function payouts() { const d = await getDoc('cfg', 'payout'); return d ? d.data : { games: {} }; }
+// settings for opening a round: cached settings + the payout factors read now (no 15 s cache delay)
+export async function playSettings() { const [s, p] = await Promise.all([settings(), payouts()]); return { ...s, payouts: p }; }
 
 // ---------- jackpot pools ----------
 export async function pools() {
@@ -118,7 +129,7 @@ export const note = (a, text) => { a.notes = [{ at: now(), text, read: false }, 
 export function tierOf(s, points) { let t = s.vip[0]; for (const v of s.vip) if (points >= v.at) t = v; return t; }
 
 export function publicAccount(a) {
-  const { salt, pass, pin, credits, rounds, adminNotes, pending, gambleLast, ...rest } = a;   // never send staff notes or round cache to players
+  const { salt, pass, pin, credits, rounds, adminNotes, pending, gambleLast, depIdem, ...rest } = a;   // never send staff notes or round cache to players
   // open bonus rounds: the player sees the round so far, never what is still hidden (chest awards, vault seals)
   const open = Object.fromEntries(Object.entries(pending || {}).map(([gid, p]) => { const { hidden, ...round } = p.round; return [gid, { round, stake: p.stake, nonce: p.nonce }]; }));
   return { ...rest, pending: open, pin: !!pin, total: total(a) };

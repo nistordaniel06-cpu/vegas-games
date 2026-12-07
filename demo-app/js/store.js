@@ -1,6 +1,7 @@
 // Client state. Real-mode accounts live on the server (/api/play); this file keeps a copy of the
 // logged-in account, the public settings and the jackpot meters. Demo mode stays in this browser.
 import { GAMES, JACKPOTS, MISSIONS, VIP, WHEEL, PROMOS } from './data.js';
+import { setLang, pickLang, money } from './i18n.js';
 
 const KEY = 'vegas-games-demo-v2';
 const listeners = new Set();
@@ -29,12 +30,23 @@ export const isReduced = () => { const m = motionPref(); return m === 'reduced' 
 export const conf = () => pub;
 export const me = () => S.account;
 export const round2 = v => Math.round(v * 100) / 100;
-export const fmt = v => '€' + (Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const fmt0 = v => '€' + (Number(v) || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
+// amounts in the chosen language (EUR always): €1,234.50 · 1.234,50 € · 1 234,50 €
+export const fmt = v => money(v);
+export const fmt0 = v => money(Math.round(Number(v) || 0), undefined, 0);
+// Language: the account's choice when signed in (kept on the server), else this browser's choice.
+export const langPref = () => pickLang(S.account?.lang || S.settings.lang || 'en');
+export function applyLang() { setLang(langPref()); }
+export async function saveLang(l) {
+  S.settings.lang = pickLang(l); save(); applyLang();
+  if (S.token) await api('profile', { lang: S.settings.lang });
+  applyLang();
+}
+applyLang();
 export const total = a => round2((a?.cash || 0) + (a?.bonus || 0));
 
 // ---------- server ----------
 export class ApiError extends Error {}
+export const offline = e => e instanceof ApiError && !e.status;
 export async function api(a, args = {}, opts = {}) {
   let r;
   const ac = new AbortController(), to = opts.timeout ? setTimeout(() => ac.abort(), opts.timeout) : 0;
@@ -44,8 +56,8 @@ export async function api(a, args = {}, opts = {}) {
   finally { clearTimeout(to); }
   let j = {}; try { j = await r.json(); } catch {}
   if (r.status === 401 && S.token) { S.token = null; S.account = null; save(); }
-  if (!r.ok) { const e = new ApiError(j.error || 'Something went wrong.'); e.status = r.status; e.needPin = j.needPin; throw e; }
-  if (j.account) { S.account = j.account; save(); }
+  if (!r.ok) { const e = new ApiError(j.error || 'Something went wrong.'); e.status = r.status; e.needPin = j.needPin; e.code = j.code; e.p = j.p; throw e; }
+  if (j.account) { S.account = j.account; if (j.account.lang && j.account.lang !== S.settings.lang) { S.settings.lang = j.account.lang; } save(); applyLang(); }
   return j;
 }
 function applyPub(j) {

@@ -4,12 +4,20 @@
 import fs from 'node:fs';
 
 const BASE = process.env.VGD_SUPABASE_URL, KEY = process.env.VGD_SUPABASE_KEY, SECRET = process.env.VGD_SECRET;
+// Which data function: production uses vgd_call (schema vgd). A preview branch can be pointed at the test
+// schema with VGD_RPC=vgd_pv_call (set per branch in Vercel), so test balances never touch production.
+const RPC = /^vgd(_pv)?_call$/.test(process.env.VGD_RPC || '') ? process.env.VGD_RPC : 'vgd_call';
+export const PREVIEW = process.env.VGD_ENV === 'preview';
+if (PREVIEW && BASE && RPC !== 'vgd_pv_call') throw new Error('Preview must use the test data function (VGD_RPC=vgd_pv_call).');
 export const REMOTE = !!(BASE && KEY && SECRET);
 
 export class Conflict extends Error { constructor(m = 'precondition failed') { super(m); this.name = 'Conflict'; } }
+// A rule the data function refused (vg:<code>[:detail]), e.g. a deposit decided twice.
+export class Refused extends Error { constructor(code, detail) { super(code); this.name = 'Refused'; this.code = code; this.detail = detail; } }
+const refused = msg => { const m = /vg:([a-z_]+)(?::(.*))?/.exec(msg || ''); return m ? new Refused(m[1], m[2]) : null; };
 
 async function remote(op, args) {
-  const r = await fetch(BASE.replace(/\/$/, '') + '/rest/v1/rpc/vgd_call', {
+  const r = await fetch(BASE.replace(/\/$/, '') + '/rest/v1/rpc/' + RPC, {
     method: 'POST',
     headers: { apikey: KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_secret: SECRET, p_op: op, p_args: args })
@@ -18,6 +26,7 @@ async function remote(op, args) {
   if (!r.ok) {
     let msg = text; try { msg = JSON.parse(text).message || text; } catch {}
     if (/precondition|already exists/i.test(msg)) throw new Conflict(msg);
+    const rf = refused(msg); if (rf) throw rf;
     throw new Error('Storage error: ' + msg);
   }
   return text ? JSON.parse(text) : null;
@@ -46,7 +55,8 @@ function local(op, a) {
     case 'del': delete S.docs[k(a.col, a.id)]; persist(); return true;
     case 'list': {
       const q = (a.q || '').toLowerCase();
-      let rows = Object.values(S.docs).filter(d => d.col === a.col && (!q || d.id.includes(q) || String(d.data.email || '').toLowerCase().includes(q) || String(d.data.display || '').toLowerCase().includes(q)));
+      const has = (o, e) => Object.entries(e || {}).every(([k, v]) => v && typeof v === 'object' ? has(o?.[k], v) : o?.[k] === v);   // jsonb @> for flat/nested objects
+      let rows = Object.values(S.docs).filter(d => d.col === a.col && (!q || d.id.toLowerCase().includes(q) || String(d.data.email || '').toLowerCase().includes(q) || String(d.data.display || '').toLowerCase().includes(q) || String(d.data.username || '').toLowerCase().includes(q)) && has(d.data, a.eq));
       const bal = d => (d.data.cash || 0) + (d.data.bonus || 0);
       rows.sort(a.sort === 'balance' ? (x, y) => bal(y) - bal(x) : a.sort === 'vip' ? (x, y) => (y.data.vip || 0) - (x.data.vip || 0) : a.sort === 'id' ? (x, y) => x.id.localeCompare(y.id) : a.sort === 'created' ? (x, y) => y.created_at.localeCompare(x.created_at) : (x, y) => y.updated_at.localeCompare(x.updated_at));
       const off = a.offset || 0, lim = a.limit || 50;
@@ -61,12 +71,41 @@ function local(op, a) {
       const sum = (l, f) => l.reduce((s, e) => s + Number(e[f] || 0), 0), uniq = l => new Set(l.map(e => e.username)).size;
       const group = (l, f) => l.reduce((m, e) => ((m[f(e)] ||= []).push(e), m), {});
       return {
-        totals: { spins: sp.length, stake: sum(sp, 'stake'), win: sum(sp, 'win'), players: uniq(sp), credits: sum(ev.filter(e => e.kind === 'credit'), 'amount'), bonus: sum(ev.filter(e => ['bonus', 'wheel', 'mission'].includes(e.kind)), 'amount'), jackpots: sum(ev.filter(e => e.kind === 'jackpot'), 'amount'), registrations: ev.filter(e => e.kind === 'register').length },
+        totals: { spins: sp.length, stake: sum(sp, 'stake'), win: sum(sp, 'win'), players: uniq(sp), credits: sum(ev.filter(e => e.kind === 'credit'), 'amount'), deposits: sum(ev.filter(e => e.kind === 'deposit'), 'amount'), bonus: sum(ev.filter(e => ['bonus', 'wheel', 'mission'].includes(e.kind)), 'amount'), jackpots: sum(ev.filter(e => e.kind === 'jackpot'), 'amount'), registrations: ev.filter(e => e.kind === 'register').length },
         days: Object.entries(group(ev, e => e.at.slice(0, 10))).sort().map(([day, l]) => { const s = l.filter(e => e.kind === 'spin'); return { day, spins: s.length, stake: sum(s, 'stake'), win: sum(s, 'win'), players: uniq(s), registrations: l.filter(e => e.kind === 'register').length }; }),
         games: Object.entries(group(sp.filter(e => e.game), e => e.game)).map(([game, l]) => ({ game, spins: l.length, stake: sum(l, 'stake'), win: sum(l, 'win'), players: uniq(l) })).sort((x, y) => y.spins - x.spins),
         top_players: Object.entries(group(sp, e => e.username)).map(([username, l]) => ({ username, spins: l.length, stake: sum(l, 'stake'), win: sum(l, 'win') })).sort((x, y) => y.stake - x.stake).slice(0, 20),
         player_count: Object.values(S.docs).filter(d => d.col === 'player').length
       };
+    }
+    case 'dep_decide': {
+      // same rules as the SQL op: one synchronous step here, so it is atomic for the local store
+      const dk = k('dep', a.id), D = S.docs[dk]; if (!D) throw new Refused('not_found');
+      const dep = structuredClone(D.data), st = dep.status, act = a.action; let nxt, ref = '';
+      S.payrefs ||= {};
+      if (act === 'approve') {
+        if (st !== 'review') throw new Refused('state', st);
+        ref = String(a.pay_ref || '').trim().toUpperCase(); if (!ref) throw new Refused('pay_ref_required');
+        if (S.payrefs[ref]) throw new Refused('pay_ref_used', S.payrefs[ref].dep);
+        nxt = 'approved';
+      } else if (act === 'clarify') { if (st !== 'review') throw new Refused('state', st); nxt = 'clarify'; }
+      else if (act === 'reject') { if (!['awaiting', 'review', 'clarify'].includes(st)) throw new Refused('state', st); nxt = 'rejected'; }
+      else throw new Refused('bad_action');
+      const cents = Number(dep.cents); if (!(cents > 0)) throw new Refused('bad_amount');
+      const pk = k('player', dep.username), P = S.docs[pk]; if (!P) throw new Refused('no_player');
+      const pl = structuredClone(P.data);
+      if (nxt === 'approved') { S.payrefs[ref] = { dep: a.id, at: iso(), admin: a.admin }; pl.cash = Math.round((Number(pl.cash || 0) * 100) + cents) / 100; pl.credits = [...(pl.credits || []), { at: a.at, amount: cents / 100, dep: a.id }]; }
+      if ((nxt === 'approved' || nxt === 'rejected') && pl.depOpen === a.id) pl.depOpen = null;
+      if (a.player_note) pl.notes = [a.player_note, ...(pl.notes || [])].slice(0, 60);
+      P.data = pl; P.version++; P.updated_at = iso();
+      dep.status = nxt; dep.history = [...(dep.history || []), { at: a.at, by: a.admin, role: a.role, from: st, to: nxt, note: a.note || '', payRef: ref || null }]; dep.updated = a.at;
+      if (nxt === 'approved') Object.assign(dep, { payRef: ref, decidedBy: a.admin, decidedAt: a.at, creditedCents: cents });
+      if (nxt === 'rejected') Object.assign(dep, { reason: a.note, decidedBy: a.admin, decidedAt: a.at });
+      if (nxt === 'clarify') dep.question = a.note;
+      D.data = dep; D.version++; D.updated_at = iso();
+      if (nxt === 'approved') S.events.push({ id: ++S.seq, at: iso(), kind: 'deposit', username: dep.username, game: null, stake: 0, win: 0, amount: cents / 100, meta: { dep: a.id, payRef: ref, admin: a.admin, cents } });
+      S.audit.push({ id: ++S.seq, at: iso(), admin: a.admin, role: a.role, action: 'deposit_' + act, target: a.id, detail: { player: dep.username, from: st, to: nxt, cents, note: a.note || '', payRef: ref || null } });
+      persist(); return { dep: structuredClone(dep), cash: pl.cash };
     }
     case 'audit_add': S.audit.push({ id: ++S.seq, at: iso(), detail: {}, ...a }); persist(); return true;
     case 'audit': return S.audit.filter(t => (!a.admin || t.admin === a.admin) && (!a.target || t.target === a.target) && (!a.before || t.id < a.before)).slice(-(a.limit || 100)).reverse();

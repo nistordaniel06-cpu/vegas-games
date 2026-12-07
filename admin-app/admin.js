@@ -1,17 +1,22 @@
 // Vegas Games admin panel. Talks to the casino's admin API; the session token lives in sessionStorage.
 // the new panel (vegasgames-admin) talks to the new site (vegasgames); the old panel keeps the old one
+import { t, setLang, lang, LANGS, pickLang, money, dateTime, num } from './i18n.js';
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), NEW = location.hostname === 'vegasgames-admin.vercel.app';
-const CASINO = LOCAL ? `http://${location.hostname}:8765/` : NEW ? 'https://vegasgames.vercel.app/' : 'https://vegas-games-demo.vercel.app/';
+// a preview of this panel (branch URL) talks to the preview of the casino on the same branch (test data only)
+const PV = /^vegas-games-admin-git-([a-z0-9-]+)-4-men\.vercel\.app$/.exec(location.hostname);
+const CASINO = LOCAL ? `http://${location.hostname}:8765/` : NEW ? 'https://vegasgames.vercel.app/' : PV ? `https://vegas-games-demo-git-${PV[1]}-4-men.vercel.app/` : 'https://vegas-games-demo.vercel.app/';
 const API = CASINO + 'api/admin';
 const app = document.getElementById('app');
 const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const eur = v => '€' + (Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const int = v => (Number(v) || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
-const when = t => t ? new Date(t).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+// amounts and dates follow the panel language (EUR always)
+const eur = v => money(v);
+const int = v => num(v);
+const when = v => dateTime(v);
+setLang(localStorage.getItem('vga-lang') || 'en');
 const RANK = { support: 1, admin: 2, owner: 3 };
 const AV = ['#8a0f14', '#7a4a00', '#0f5132', '#1e3a8a', '#5b21b6', '#7c2d12', '#155e75', '#86198f'];
-const KIND = { spin: 'Spin', credit: 'Added EUR', bonus: 'Bonus', wheel: 'Wheel', mission: 'Mission', jackpot: 'Jackpot', buy: 'Buy Bonus', gamble: 'Gamble', admin_adjust: 'Admin adjust', register: 'Registered', rg: 'Responsible play' };
+const KIND = { spin: 'Spin', credit: 'Added EUR', deposit: 'Deposit (transfer)', bonus: 'Bonus', wheel: 'Wheel', mission: 'Mission', jackpot: 'Jackpot', buy: 'Buy Bonus', gamble: 'Gamble', admin_adjust: 'Admin adjust', register: 'Registered', rg: 'Responsible play' };
 
 // the installed app (Vegas Admin) keeps you signed in between launches; a browser tab keeps the session per tab
 const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -22,13 +27,22 @@ const can = role => me && RANK[me.role] >= RANK[role];
 async function api(a, args = {}) {
   let r;
   try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify({ a, ...args }) }); }
-  catch { throw new Error('Can\'t reach the server.'); }
+  catch { const e = new Error(t('e.offline')); e.offline = true; throw e; }
   let j = {}; try { j = await r.json(); } catch {}
   if (r.status === 401 && a !== 'login') { token = null; TOK.removeItem('vga-token'); sessionStorage.removeItem('vga-token'); me = null; render(); }
   if (r.status === 428) { me && (me.mustChange = true); render(); }
-  if (!r.ok) throw new Error(j.error || 'Request failed.');
+  if (!r.ok) { const e = new Error(errText(j)); e.code = j.code; e.p = j.p; e.changes = j.changes; e.status = r.status; throw e; }
+  if (j.admin) { me = j.admin; applyLang(); }
   return j;
 }
+// server errors with a code are shown in the panel language
+function errText(j) {
+  if (!j.code) return j.error || 'Request failed.';
+  const p = { ...(j.p || {}) };
+  if (j.code === 'state') { p.state = t('s.' + p.state).toLowerCase(); p.by = p.by ? t('e.by', { who: p.by }) : ''; }
+  const k = 'e.' + j.code, out = t(k, p); return out === k ? j.error : out;
+}
+function applyLang() { const l = pickLang(me?.lang || localStorage.getItem('vga-lang')); try { localStorage.setItem('vga-lang', l); } catch {} setLang(l); }
 function toast(t, kind = '') {
   let box = $('.toasts'); if (!box) { box = document.createElement('div'); box.className = 'toasts'; box.setAttribute('role', 'status'); document.body.append(box); }
   const e = document.createElement('div'); e.className = 'toast ' + kind; e.textContent = t; box.append(e); setTimeout(() => e.remove(), 3500);
@@ -83,18 +97,19 @@ async function logout() {
 
 // ---------------- shell ----------------
 const NAV = [
-  ['dashboard', 'Dashboard', '▦', 'support'], ['support', 'Support inbox', '💬', 'support'], ['alerts', 'Alerts', '⚠', 'support'], ['notifications', 'Notifications', '🔔', 'support'], ['players', 'Players', '👤', 'support'], ['activity', 'Activity', '⚡', 'support'], ['reports', 'Reports', '📈', 'support'],
+  ['dashboard', 'Dashboard', '▦', 'support'], ['support', 'Support inbox', '💬', 'support'], ['alerts', 'Alerts', '⚠', 'support'], ['notifications', 'Notifications', '🔔', 'support'], ['players', 'Players', '👤', 'support'], ['deposits', 'Deposits', '🏦', 'support'], ['activity', 'Activity', '⚡', 'support'], ['reports', 'Reports', '📈', 'support'],
   ['games', 'Games', '🎰', 'admin'], ['promos', 'Promotions', '🎁', 'admin'], ['wheel', 'Champion Wheel', '🎡', 'admin'], ['missions', 'Missions', '🏅', 'admin'],
   ['jackpots', 'Jackpots', '♠', 'admin'], ['vip', 'VIP tiers', '👑', 'admin'], ['messages', 'Messages', '✉', 'support'], ['audit', 'Audit log', '🧾', 'admin'],
   ['admins', 'Admins', '🛡', 'owner'], ['settings', 'Settings', '⚙', 'support']
 ];
+const navName = id => t('nav.' + id);
 function shell(title) {
   const page = (location.hash.slice(2).split('/')[0]) || 'dashboard';
   app.innerHTML = `<div class="shell"><nav class="side" aria-label="Admin">
-    <a href="${CASINO}" target="_blank" rel="noopener" style="min-height:auto;padding:0;display:block"><img class="logo" src="img/logo-sm.webp" alt="Vegas Games"></a><div class="tag">ADMIN PANEL</div>
-    ${NAV.filter(n => can(n[3])).map(([id, t, ic]) => `<a href="#/${id}" ${page === id ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span>${t}${id === 'support' || id === 'alerts' ? `<span class="navn" data-navn="${id}" hidden></span>` : ''}</a>`).join('')}
-    <div class="sp"></div><div class="me">Signed in as <b>${esc(me.username)}</b><br><span class="badge b-gold">${me.role.toUpperCase()}</span> <button class="btn btn-sm btn-dark" data-out style="margin-left:6px">Log out</button></div></nav>
-    <div class="main"><header class="topbar"><button class="menu-btn" data-menu aria-label="Menu">☰</button><h1>${esc(title)}</h1><span class="grow"></span><a class="btn btn-sm btn-ghost" href="${CASINO}" target="_blank" rel="noopener">Open casino ↗</a></header>
+    <a href="${CASINO}" target="_blank" rel="noopener" style="min-height:auto;padding:0;display:block"><img class="logo" src="img/logo-sm.webp" alt="Vegas Games"></a><div class="tag">ADMIN PANEL</div>${PV || LOCAL ? `<div class="pvtag">${t('shell.preview')}</div>` : ''}
+    ${NAV.filter(n => can(n[3])).map(([id, , ic]) => `<a href="#/${id}" ${page === id ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span>${navName(id)}${id === 'support' || id === 'alerts' || id === 'deposits' ? `<span class="navn" data-navn="${id}" hidden></span>` : ''}</a>`).join('')}
+    <div class="sp"></div><div class="me">${t('shell.signed')} <b>${esc(me.username)}</b><br><span class="badge b-gold">${me.role.toUpperCase()}</span> <button class="btn btn-sm btn-dark" data-out style="margin-left:6px">${t('shell.logout')}</button></div></nav>
+    <div class="main"><header class="topbar"><button class="menu-btn" data-menu aria-label="Menu">☰</button><h1>${esc(title)}</h1><span class="grow"></span><a class="btn btn-sm btn-ghost" href="${CASINO}" target="_blank" rel="noopener">${t('shell.open')}</a></header>
     <div class="content" id="c"><div class="empty">Loading…</div></div></div></div>`;
   $('[data-out]').onclick = logout;
   $('[data-menu]').onclick = () => $('.side').classList.toggle('open');
@@ -105,10 +120,10 @@ function shell(title) {
 // ---------------- router ----------------
 async function render() {
   if (!token) { const h = location.hash; if (h && h !== '#/' && h !== '#/dashboard') sessionStorage.setItem('vga-next', h); return loginView(); }
-  if (!me) { try { me = (await api('me')).admin; } catch { return loginView(); } }
+  if (!me) { try { me = (await api('me')).admin; applyLang(); } catch { return loginView(); } }
   if (me.mustChange) return changePwView();
   const [p0, p1] = location.hash.slice(2).split('/');
-  const pages = { dashboard, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), activity, reports, games, promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
+  const pages = { dashboard, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), deposits: () => p1 ? depositPage(decodeURIComponent(p1)) : depositsPage(), activity, reports, games, promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
   const page = pages[p0] ? p0 : 'dashboard';
   const need = NAV.find(n => n[0] === page)?.[3] || 'support';
   if (!can(need)) { location.hash = '#/dashboard'; return; }
@@ -121,7 +136,7 @@ const gameTitle = id => cache.settings?.games?.[id]?.title || catalog.find(g => 
 
 // ---------------- dashboard ----------------
 async function dashboard() {
-  const c = shell('Dashboard');
+  const c = shell(navName('dashboard'));
   const [d] = await Promise.all([api('dashboard'), loadSettings()]);
   const t = d.report.totals, td = d.today, ggr = t.stake - t.win;
   const days = d.report.days, max = Math.max(1, ...days.map(x => Math.max(x.stake, x.win)));
@@ -146,7 +161,7 @@ document.addEventListener('click', e => { const g = e.target.closest('[data-go]'
 // ---------------- players ----------------
 let pq = { q: '', sort: 'updated', offset: 0 };
 async function players() {
-  const c = shell('Players');
+  const c = shell(navName('players'));
   c.innerHTML = `<div class="toolbar"><input class="inp" data-q placeholder="Search username, email or name" value="${esc(pq.q)}"><select class="inp" data-sort style="min-width:160px">${[['updated', 'Recently active'], ['created', 'Newest'], ['balance', 'Highest balance'], ['vip', 'Most VIP points'], ['id', 'Username A–Z']].map(([v, l]) => `<option value="${v}" ${pq.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="muted" data-total></span></div><div class="card"><div data-list><div class="empty">Loading…</div></div><div class="pager"><button class="btn btn-sm btn-dark" data-prev>‹ Prev</button><button class="btn btn-sm btn-dark" data-next>Next ›</button></div></div>`;
   const load = async () => {
     const j = await api('players', { ...pq, limit: 50 });
@@ -171,7 +186,7 @@ async function player(id) {
   c.innerHTML = `<p><a href="#/players">‹ All players</a></p>
   <div class="card"><div class="ph"><span class="av" style="background:${AV[a.avatar % 8]}">${esc((a.display || a.username).slice(0, 2).toUpperCase())}</span><div class="grow"><h2>${esc(a.display)} <span class="muted" style="font-size:15px">@${esc(a.username)}</span></h2>
     <div class="muted">${esc(a.email)} · joined ${when(a.created)} · last seen ${when(a.lastSeen)} · ${status(a)} ${a.pin ? '<span class="badge b-gold">2-STEP PIN</span>' : ''}</div>${a.blockReason ? `<div class="bad">Block reason: ${esc(a.blockReason)}</div>` : ''}</div>
-    <div class="row">${can('admin') ? `<button class="btn btn-gold btn-sm" data-adj>Adjust balance</button>${a.status === 'blocked' ? '<button class="btn btn-dark btn-sm" data-unblock>Unblock</button>' : '<button class="btn btn-red btn-sm" data-block>Block</button>'}<button class="btn btn-dark btn-sm" data-reset>Reset password</button>` : ''}<button class="btn btn-dark btn-sm" data-msg>Message</button>${can('owner') ? '<button class="btn btn-dark btn-sm bad" data-del>Delete</button>' : ''}</div></div>
+    <div class="row">${can('admin') ? `<button class="btn btn-gold btn-sm" data-adj>${t('b.adjust')}</button>${a.status === 'blocked' ? '<button class="btn btn-dark btn-sm" data-unblock>Unblock</button>' : '<button class="btn btn-red btn-sm" data-block>Block</button>'}<button class="btn btn-dark btn-sm" data-reset>Reset password</button>` : ''}<button class="btn btn-dark btn-sm" data-msg>Message</button>${can('owner') ? '<button class="btn btn-dark btn-sm bad" data-del>Delete</button>' : ''}</div></div>
     <div class="bal"><div class="kpi"><small>Cash</small><b class="num">${eur(a.cash)}</b></div><div class="kpi"><small>Bonus</small><b class="num">${eur(a.bonus)}</b></div><div class="kpi"><small>Free spins</small><b class="num">${int(a.freeSpins)}</b><span class="muted">at ${eur(a.fsStake)}</span></div><div class="kpi"><small>VIP points</small><b class="num">${int(a.vip)}</b></div></div></div>
   <div class="grid2"><div class="card"><h2>Responsible play</h2><table><tbody>
     <tr><td>Top-up limits (day / week / month)</td><td class="r">${['daily', 'weekly', 'monthly'].map(k => a.limits[k] ? eur(a.limits[k]) : 'none').join(' / ')}</td></tr>
@@ -184,6 +199,7 @@ async function player(id) {
     <p class="muted" style="font-size:12px;margin-bottom:0">Self-exclusion and breaks are set by the player and can't be lifted here.</p></div>
     <div class="card"><h2>Staff notes</h2><form class="row" data-note><input class="inp grow" name="t" placeholder="Add a private note (players don't see it)" maxlength="1000"><button class="btn btn-gold btn-sm">Add</button></form>
       <div style="margin-top:8px">${(a.adminNotes || []).map(n => `<div style="padding:8px 0;border-bottom:1px solid #ffffff0d"><b>${esc(n.by)}</b> <span class="muted">${when(n.at)}</span><br>${esc(n.text)}</div>`).join('') || '<div class="empty">No notes.</div>'}</div></div></div>
+  <div class="card" data-pdeps><h2>${t('dep.playerList')}</h2><div class="empty">…</div></div>
   <div class="card"><div class="tabs" role="tablist">${[['activity', 'Activity'], ['missions', 'Missions'], ['inbox', 'Player inbox'], ['audit', 'Staff actions']].map(([k, l]) => `<button role="tab" data-t="${k}">${l}</button>`).join('')}</div><div data-box></div></div>`;
   const paint = () => {
     $$('[data-t]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === tab)));
@@ -194,6 +210,7 @@ async function player(id) {
     if (tab === 'audit') box.innerHTML = auditTable(j.audit);
   };
   $$('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; paint(); }); paint();
+  api('playerDeposits', { id }).then(r => { const box = $('[data-pdeps]'); if (box) box.innerHTML = `<h2>${t('dep.playerList')}</h2>${depTable(r.rows, false)}`; }).catch(e => { const box = $('[data-pdeps]'); if (box) box.innerHTML = `<div class="notice red">${esc(e.message)}</div>`; });
   $('[data-note]').onsubmit = e => { e.preventDefault(); const t = e.target.t.value.trim(); if (!t) return; busy(null, async () => { await api('note', { id, text: t }); toast('Note added.'); player(id); }); };
   $('[data-msg]').onclick = () => modal('Message to ' + a.username, `<p class="muted">Shows up in the player's notifications inbox.</p><textarea class="inp" rows="4" data-t maxlength="500"></textarea><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn btn-gold" data-s>Send</button></div>`, (b, close) => {
     $('[data-s]', b).onclick = e => busy(e.target, async () => { await api('message', { id, text: $('[data-t]', b).value }); toast('Message sent.'); close(); player(id); });
@@ -222,7 +239,7 @@ const auditTable = rows => rows.length ? `<div class="tblwrap"><table><thead><tr
 
 // ---------------- activity ----------------
 async function activity() {
-  const c = shell('Activity');
+  const c = shell(navName('activity'));
   await loadSettings();
   const f = { kind: '', username: '', game: '' };
   c.innerHTML = `<div class="toolbar"><select class="inp" data-k><option value="">All types</option>${Object.entries(KIND).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><input class="inp" data-u placeholder="Player username"><select class="inp" data-g><option value="">All games</option>${catalog.map(g => `<option value="${g.id}">${esc(gameTitle(g.id))}</option>`).join('')}</select><button class="btn btn-dark btn-sm" data-r>Refresh</button></div><div class="card" data-box><div class="empty">Loading…</div></div>`;
@@ -236,7 +253,7 @@ async function activity() {
 
 // ---------------- reports ----------------
 async function reports() {
-  const c = shell('Reports');
+  const c = shell(navName('reports'));
   await loadSettings();
   const iso = d => d.toISOString().slice(0, 10);
   let from = iso(new Date(Date.now() - 29 * 864e5)), to = iso(new Date());
@@ -264,22 +281,40 @@ async function save(section, value, btn) {
   return busy(btn, async () => { const j = await api('saveSettings', { section, value }); cache.settings = j.settings; toast('Saved. Players see it within a minute.'); });
 }
 async function games() {
-  const c = shell('Games');
+  const c = shell(navName('games'));
   const s = await loadSettings(true), st = cache.stakes;
   const opt = (v, cur) => st.map(x => `<option value="${x}" ${x === cur ? 'selected' : ''}>€${x.toFixed(2)}</option>`).join('');
-  c.innerHTML = `<div class="notice" style="margin-bottom:12px">Payout factor scales every win on a slot. 100% keeps the calibrated maths; lower values make the slot pay less, higher values more (50–120%). Players never see these numbers.</div>
-  <div class="card"><div class="tblwrap"><table><thead><tr><th>On</th><th>Order</th><th>Title</th><th>Type</th><th>Badge</th><th>Min stake</th><th>Max stake</th><th>Payout factor</th></tr></thead><tbody>
-  ${catalog.map(g => { const x = s.games[g.id]; return `<tr data-id="${g.id}"><td><button class="switch" role="switch" data-en aria-checked="${x.enabled}" aria-label="Enabled"></button></td><td><input class="inp sm" style="width:64px" data-o type="number" min="0" value="${x.order}"></td><td><input class="inp sm" data-t value="${esc(x.title)}" maxlength="40"><div class="muted" style="font-size:11px">${esc(g.studio)} · ${g.id}</div></td><td class="muted" style="font-size:12px">${g.mode === 'ways' ? '243 ways' : g.lines + ' lines'} · ${g.vol}${g.buy ? ' · buy' : ''}<br>${g.jackpot} jackpot</td><td><select class="inp sm" data-b>${['', 'HOT', 'NEW'].map(b => `<option value="${b}" ${x.badge === b ? 'selected' : ''}>${b || '—'}</option>`).join('')}</select></td><td><select class="inp sm" data-min>${opt(0, x.minBet)}</select></td><td><select class="inp sm" data-max>${opt(0, x.maxBet)}</select></td><td><input class="inp sm" style="width:80px" data-p type="number" min="50" max="120" step="1" value="${x.payout}"> %</td></tr>`; }).join('')}
-  </tbody></table></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-dark" data-reset>Reset to defaults</button><button class="btn btn-gold" data-save>Save games</button></div></div>`;
+  c.innerHTML = `<div class="notice" style="margin-bottom:12px">${t('g.notice')}</div>
+  <div class="card"><div class="tblwrap"><table><thead><tr><th>On</th><th>Order</th><th>Title</th><th>Type</th><th>Badge</th><th>Min stake</th><th>Max stake</th><th>${t('g.payout')}</th></tr></thead><tbody>
+  ${catalog.map(g => { const x = s.games[g.id]; return `<tr data-id="${g.id}"><td><button class="switch" role="switch" data-en aria-checked="${x.enabled}" aria-label="Enabled"></button></td><td><input class="inp sm" style="width:64px" data-o type="number" min="0" value="${x.order}"></td><td><input class="inp sm" data-t value="${esc(x.title)}" maxlength="40"><div class="muted" style="font-size:11px">${esc(g.studio)} · ${g.id}</div></td><td class="muted" style="font-size:12px">${g.mode === 'ways' ? '243 ways' : g.lines + ' lines'} · ${g.vol}${g.buy ? ' · buy' : ''}<br>${g.jackpot} jackpot</td><td><select class="inp sm" data-b>${['', 'HOT', 'NEW'].map(b => `<option value="${b}" ${x.badge === b ? 'selected' : ''}>${b || '—'}</option>`).join('')}</select></td><td><select class="inp sm" data-min>${opt(0, x.minBet)}</select></td><td><select class="inp sm" data-max>${opt(0, x.maxBet)}</select></td><td><input class="inp sm" style="width:80px" data-p type="number" min="50" max="120" step="1" value="${x.payout}" data-was="${x.payout}" aria-label="${esc(t('g.payout') + ' · ' + x.title)}"> %${x.payoutRev ? `<div class="muted" style="font-size:11px">${t('g.version')} ${x.payoutRev}</div>` : ''}</td></tr>`; }).join('')}
+  </tbody></table></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-dark" data-reset>Reset to defaults</button><button class="btn btn-gold btn-ic" data-save><img src="img/btn/save-games.webp" alt="">${t('g.save')}</button></div></div>`;
   $$('[data-en]').forEach(b => b.onclick = () => b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')));
   $('[data-save]').onclick = e => {
     const v = {}; $$('tr[data-id]').forEach(r => { v[r.dataset.id] = { enabled: $('[data-en]', r).getAttribute('aria-checked') === 'true', order: +$('[data-o]', r).value, title: $('[data-t]', r).value, badge: $('[data-b]', r).value, minBet: +$('[data-min]', r).value, maxBet: +$('[data-max]', r).value, payout: +$('[data-p]', r).value }; });
-    save('games', v, e.target);
+    saveGames(v, e.currentTarget);
   };
-  $('[data-reset]').onclick = async e => { if (await confirmBox('Reset games', 'Put every slot back to its default title, badge, stakes and payout?', 'Reset')) busy(e.target, async () => { await api('resetSection', { section: 'games' }); toast('Games reset.'); games(); }); };
+  $('[data-reset]').onclick = async e => { if (await confirmBox('Reset games', 'Put every slot back to its default title, badge, stakes and payout?', 'Reset')) saveGames(null, e.target); };
+}
+// Save games: when a payout factor changes, show its effect on a known combination of each changed slot
+// (server preview, same engine), ask for confirmation, then save. Every change is a new version + audit row.
+async function saveGames(v, btn, confirmPayout = false) {
+  return busy(btn, async () => {
+    try {
+      const j = v ? await api('saveSettings', { section: 'games', value: v, confirmPayout }) : await api('resetSection', { section: 'games', confirmPayout });
+      cache.settings = j.settings; toast(t('g.saved')); games();
+    } catch (e) {
+      if (e.code !== 'confirm_payout') throw e;
+      const stake = 1, rows = await Promise.all(e.changes.map(c => api('payoutPreview', { game: c.game, stake, pcts: [c.from, c.to] }).then(p => ({ ...c, p })).catch(() => ({ ...c, p: null }))));
+      const line = r => { const a = r.p?.rows.find(x => x.pct === r.from), b = r.p?.rows.find(x => x.pct === r.to); const w = b?.wins?.[0]; return `<tr><td><b>${esc(gameTitle(r.game))}</b><div class="muted" style="font-size:12px">${t('g.known')}${w ? `: ${w.count ? w.count + ' × ' : ''}${esc(w.entry || '')}` : ''}${r.p?.name ? ' · ' + esc(r.p.name) : ''}</div></td><td class="r num">${r.from}% → <b>${r.to}%</b></td><td class="r num">${a ? eur(a.total) : '—'} → <b>${b ? eur(b.total) : '—'}</b></td></tr>`; };
+      const ok = await new Promise(res => { let y = false; modal(t('g.confirmTitle'), `<p class="muted">${t('g.confirmText', { stake: eur(stake) })}</p><div class="tblwrap"><table><thead><tr><th>${t('nav.games')}</th><th class="r">${t('g.payout')}</th><th class="r">${t('g.pays')}</th></tr></thead><tbody>${rows.map(line).join('')}</tbody></table></div>
+        <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-dark" data-no>${t('b.cancel')}</button><button class="btn btn-gold btn-ic" data-yes><img src="img/btn/save-games.webp" alt="">${t('b.confirm')}</button></div>`, (b, close) => { $('[data-no]', b).onclick = close; $('[data-yes]', b).onclick = () => { y = true; close(); }; });
+        const iv = setInterval(() => { if (!document.querySelector('.modal [data-yes]')) { clearInterval(iv); res(y); } }, 100); });
+      if (ok) { btn.disabled = false; return saveGames(v, btn, true); }
+    }
+  });
 }
 async function promos() {
-  const c = shell('Promotions');
+  const c = shell(navName('promos'));
   const s = await loadSettings(true);
   const arts = ['seven', 'clover', 'bell', 'crown', 'diamond', 'star', 'dollar', 'cherry'], acts = ['welcome', 'missions', 'jackpots', 'wheel', 'slots'];
   const slide = (p, i) => `<div class="card" data-slide><div class="row"><h2 class="grow">Slide ${i + 1}</h2><label class="row">Shown <button class="switch" role="switch" data-en aria-checked="${p.enabled !== false}"></button></label><button class="btn btn-sm btn-dark" data-rm>Remove</button></div>
@@ -306,7 +341,7 @@ async function promos() {
   $('[data-sa]').onclick = async e => { await save('announcement', $('[data-ann]').value, e.target); await save('maxTopup', +$('[data-mx]').value, null); };
 }
 async function wheel() {
-  const c = shell('Champion Wheel');
+  const c = shell(navName('wheel'));
   const s = await loadSettings(true), wl = s.wheel;
   const row = w => `<tr data-seg><td><select class="inp sm" data-k="kind">${[['fs', 'Free spins'], ['bonus', 'Bonus €'], ['jackpot', 'MINI jackpot']].map(([v, l]) => `<option value="${v}" ${w.kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td><td><input class="inp sm" data-k="value" type="number" min="0" value="${w.value}" style="width:90px"></td><td><select class="inp sm" data-k="color">${['black', 'red', 'gold'].map(v => `<option ${w.color === v ? 'selected' : ''}>${v}</option>`).join('')}</select></td><td><input class="inp sm" data-k="weight" type="number" min="0" value="${w.weight}" style="width:80px"></td><td class="prob" data-p></td><td><button class="btn btn-sm btn-dark" data-rm>✕</button></td></tr>`;
   c.innerHTML = `<div class="card"><div class="row"><div><label class="lbl">Hours between free spins</label><input class="inp" data-cd type="number" min="1" max="168" value="${wl.cooldownHours}" style="width:120px"></div><p class="muted grow" style="margin:28px 0 0">Bonus prizes are multiplied by the player's VIP tier. Chance = weight ÷ total weight.</p></div>
@@ -320,7 +355,7 @@ async function wheel() {
   $('[data-reset]').onclick = async e => { if (await confirmBox('Reset wheel', 'Put the default prizes back?', 'Reset')) busy(e.target, async () => { await api('resetSection', { section: 'wheel' }); toast('Wheel reset.'); wheel(); }); };
 }
 async function missions() {
-  const c = shell('Missions');
+  const c = shell(navName('missions'));
   const s = await loadSettings(true);
   c.innerHTML = `<div class="card"><div class="tblwrap"><table><thead><tr><th>On</th><th>Title</th><th>Description</th><th>Goal</th><th>Hours</th><th>Reward</th></tr></thead><tbody>
     ${s.missions.map(m => `<tr data-m="${m.id}"><td><button class="switch" role="switch" data-en aria-checked="${m.enabled !== false}"></button></td><td><input class="inp sm" data-k="title" value="${esc(m.title)}" maxlength="40"><div class="muted" style="font-size:11px">${m.type}${m.game ? ' · ' + esc(gameTitle(m.game)) : ''}</div></td><td><input class="inp sm" data-k="text" value="${esc(m.text)}" maxlength="120"></td><td><input class="inp sm" type="number" data-k="goal" value="${m.goal}" style="width:80px"></td><td><input class="inp sm" type="number" data-k="hours" value="${m.hours}" style="width:80px"></td><td class="row" style="flex-wrap:nowrap"><select class="inp sm" data-rk><option value="fs" ${m.reward.kind === 'fs' ? 'selected' : ''}>Free spins</option><option value="bonus" ${m.reward.kind === 'bonus' ? 'selected' : ''}>Bonus €</option></select><input class="inp sm" type="number" data-rv value="${m.reward.value}" style="width:80px"></td></tr>`).join('')}</tbody></table></div>
@@ -329,7 +364,7 @@ async function missions() {
   $('[data-save]').onclick = e => save('missions', $$('[data-m]').map(r => ({ id: r.dataset.m, enabled: $('[data-en]', r).getAttribute('aria-checked') === 'true', ...Object.fromEntries($$('[data-k]', r).map(x => [x.dataset.k, x.type === 'number' ? +x.value : x.value])), reward: { kind: $('[data-rk]', r).value, value: +$('[data-rv]', r).value } })), e.target);
 }
 async function jackpots() {
-  const c = shell('Jackpots');
+  const c = shell(navName('jackpots'));
   const s = await loadSettings(true), p = cache.pools, T = ['grand', 'major', 'minor', 'mini'];
   c.innerHTML = `<div class="card"><div class="row"><div><label class="lbl">Drop rate (1 = normal, 0 = jackpots off, 2 = twice as often)</label><input class="inp" data-rate type="number" min="0" max="10" step="0.1" value="${s.jackpotRate}" style="width:140px"></div><span class="grow"></span><button class="btn btn-gold" data-sr style="margin-top:22px">Save rate</button></div></div>
   ${Object.entries(s.jackpots).map(([k, j]) => `<div class="card" data-j="${k}"><div class="row"><input class="inp grow" data-name value="${esc(j.name)}" maxlength="40" style="max-width:340px"><label class="row">Active <button class="switch" role="switch" data-en aria-checked="${j.enabled !== false}"></button></label></div>
@@ -341,14 +376,14 @@ async function jackpots() {
   $$('[data-setp]').forEach(b => b.onclick = e => { const el = b.closest('[data-j]'), t = b.dataset.setp; busy(e.target, async () => { const r = await api('setPool', { group: el.dataset.j, tier: t, value: +$(`[data-cur=${t}]`, el).value }); cache.pools = r.pools; toast('Meter updated.'); }); });
 }
 async function vip() {
-  const c = shell('VIP tiers');
+  const c = shell(navName('vip'));
   const s = await loadSettings(true);
   c.innerHTML = `<div class="card"><p class="muted">Players get 1 VIP point per €1 staked in Real mode. The multiplier boosts bonus prizes on the Champion Wheel.</p><table><thead><tr><th>Tier</th><th>Name</th><th>Points needed</th><th>Wheel multiplier</th></tr></thead><tbody>${s.vip.map((v, i) => `<tr data-v><td>${i + 1}</td><td><input class="inp sm" data-k="name" value="${esc(v.name)}" maxlength="20"></td><td><input class="inp sm" type="number" data-k="at" value="${v.at}" ${i === 0 ? 'disabled' : ''}></td><td><input class="inp sm" type="number" data-k="mult" value="${v.mult}"></td></tr>`).join('')}</tbody></table>
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-gold" data-save>Save tiers</button></div></div>`;
   $('[data-save]').onclick = e => save('vip', $$('[data-v]').map(r => Object.fromEntries($$('[data-k]', r).map(x => [x.dataset.k, x.type === 'number' ? +x.value : x.value]))), e.target);
 }
 async function messages() {
-  const c = shell('Messages');
+  const c = shell(navName('messages'));
   c.innerHTML = `${can('admin') ? `<div class="card"><h2>Push notification</h2><p class="muted">Sent to phones and browsers that turned on Vegas Games notifications. Use it for promotions, bonuses and news.</p><p class="muted" data-pstat>Loading devices…</p>
     <div class="grid2"><label class="lbl">Title<input class="inp" data-pt maxlength="60" placeholder="Weekend bonus is live"></label><label class="lbl">Opens<select class="inp" data-pu><option value="/#/">Home</option><option value="/#/wheel">Champion Wheel</option><option value="/#/missions">Missions</option><option value="/#/jackpots">Jackpots</option><option value="/#/wallet">Wallet</option><option value="/#/slots">Slots</option></select></label></div>
     <label class="lbl">Message<textarea class="inp" rows="2" data-pb maxlength="180" placeholder="Claim 50 free spins on Royal Crown 40 until Sunday."></textarea></label>
@@ -361,12 +396,12 @@ async function messages() {
   $('[data-s2]')?.addEventListener('click', async e => { if (await confirmBox('Send to all', 'Send this message to every player?', 'Send')) busy(e.target, async () => { const r = await api('message', { all: true, text: $('[data-t2]').value, push: true }); toast(`Sent to ${r.sent} players.`); $('[data-t2]').value = ''; }); });
 }
 async function audit() {
-  const c = shell('Audit log');
+  const c = shell(navName('audit'));
   const j = await api('audit', {});
   c.innerHTML = `<div class="card">${auditTable(j.rows)}</div>`;
 }
 async function admins() {
-  const c = shell('Admins');
+  const c = shell(navName('admins'));
   const j = await api('admins');
   c.innerHTML = `<div class="card"><h2>Staff accounts</h2><div class="tblwrap"><table><thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Last login</th><th>Created</th><th></th></tr></thead><tbody>${j.rows.map(a => `<tr><td><b>${esc(a.username)}</b>${a.mustChange ? ' <span class="badge b-dim">must set password</span>' : ''}</td><td><span class="badge b-gold">${a.role.toUpperCase()}</span></td><td>${a.disabled ? '<span class="badge b-bad">DISABLED</span>' : '<span class="badge b-ok">ACTIVE</span>'}</td><td>${when(a.lastLogin)}</td><td>${when(a.created)}</td><td><button class="btn btn-sm btn-dark" data-edit="${esc(a.username)}">Edit</button></td></tr>`).join('')}</tbody></table></div>
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-gold" data-new>+ New admin</button></div></div>
@@ -384,16 +419,109 @@ async function admins() {
   $$('[data-edit]').forEach(b => b.onclick = () => form(j.rows.find(a => a.username === b.dataset.edit)));
 }
 async function settings() {
-  const c = shell('Settings');
+  const c = shell(navName('settings'));
   const s = can('admin') ? await loadSettings(true) : null;
-  c.innerHTML = `${can('owner') ? `<div class="card"><h2>Maintenance mode</h2><p class="muted">When on, players can't spin or register and see this message on every page.</p><div class="row"><button class="switch" role="switch" data-on aria-checked="${!!s.maintenance.on}" aria-label="Maintenance mode"></button><input class="inp grow" data-msg maxlength="200" value="${esc(s.maintenance.message)}"><button class="btn btn-red" data-sm>Save</button></div></div>` : ''}
+  c.innerHTML = `<div class="card"><h2 class="h-ic"><img src="img/btn/language.webp" alt="">${t('lang.title')}</h2><p class="muted">${t('lang.intro')}</p>
+    <div class="langs" role="radiogroup" aria-label="${t('lang.title')}">${LANGS.map(([id, name]) => `<button class="btn btn-dark" role="radio" aria-checked="${id === lang()}" data-lang="${id}" lang="${id}">${name}</button>`).join('')}</div><p class="muted" style="font-size:12px;margin-bottom:0">${t('lang.partial')}</p></div>
+  ${can('owner') ? `<div class="card"><h2>Maintenance mode</h2><p class="muted">When on, players can't spin or register and see this message on every page.</p><div class="row"><button class="switch" role="switch" data-on aria-checked="${!!s.maintenance.on}" aria-label="Maintenance mode"></button><input class="inp grow" data-msg maxlength="200" value="${esc(s.maintenance.message)}"><button class="btn btn-red" data-sm>Save</button></div></div>` : ''}
   <div class="card" data-devcard><h2>Notifications on this phone</h2><p class="muted">Loading…</p></div>
   <div class="card"><h2>My password</h2><div class="form"><div><label class="lbl">Current password</label><input class="inp" type="password" data-c autocomplete="current-password"></div><div><label class="lbl">New password</label><input class="inp" type="password" data-n autocomplete="new-password"></div></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-gold" data-sp>Change password</button></div></div>
   <div class="card"><h2>About this panel</h2><p class="muted">Casino: <a href="${CASINO}" target="_blank" rel="noopener">${CASINO}</a>. Balances are EUR. Every staff action is written to the audit log. Admin sessions end after 12 hours.</p></div>`;
+  $$('[data-lang]').forEach(b => b.onclick = () => busy(b, async () => { const l = b.dataset.lang; localStorage.setItem('vga-lang', l); await api('prefs', { lang: l }); toast(t('lang.saved')); render(); }));
   $('[data-on]')?.addEventListener('click', e => e.target.setAttribute('aria-checked', String(e.target.getAttribute('aria-checked') !== 'true')));
   $('[data-sm]')?.addEventListener('click', e => save('maintenance', { on: $('[data-on]').getAttribute('aria-checked') === 'true', message: $('[data-msg]').value }, e.target));
   $('[data-sp]').onclick = e => busy(e.target, async () => { await api('password', { current: $('[data-c]').value, next: $('[data-n]').value }); toast('Password changed.'); $('[data-c]').value = $('[data-n]').value = ''; });
   deviceCard($('[data-devcard]'));
+}
+
+
+// ---------------- deposits by transfer ----------------
+const DSTATES = ['review', 'clarify', 'awaiting', 'approved', 'rejected', 'cancelled'];
+const dState = st => `<span class="dstate ds-${st}">${t('s.' + st)}</span>`;
+const depTable = (rows, showUser = true) => rows.length ? `<div class="tblwrap"><table><thead><tr><th>${t('dep.col.when')}</th><th>${t('dep.col.ref')}</th>${showUser ? `<th>${t('dep.col.player')}</th>` : ''}<th>${t('dep.col.method')}</th><th>${t('dep.col.status')}</th><th class="r">${t('dep.col.amount')}</th></tr></thead><tbody>
+  ${rows.map(d => `<tr class="link" data-go="#/deposits/${encodeURIComponent(d.id)}"><td>${when(d.updated)}</td><td><a href="#/deposits/${encodeURIComponent(d.id)}"><b class="num">${esc(d.id)}</b></a></td>${showUser ? `<td>${esc(d.username)}</td>` : ''}<td>${t('m.' + d.method)}${d.terms?.test ? ' <span class="badge b-red">TEST</span>' : ''}</td><td>${dState(d.status)}</td><td class="r num"><b>${eur(d.cents / 100)}</b></td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${t('dep.none')}</div>`;
+let dq = { status: 'review', q: '' };
+async function depositsPage() {
+  const c = shell(navName('deposits'));
+  c.innerHTML = `<div class="notice" style="margin-bottom:12px">${t('dep.intro')}</div>
+    <div class="card"><div class="row wrap" style="gap:8px;margin-bottom:10px"><div class="tabs" role="tablist" data-dtabs>${[...DSTATES, 'all'].map(k => `<button role="tab" data-ds="${k}" aria-selected="${dq.status === k}">${k === 'all' ? t('dep.filter.all') : t('s.' + k)} <span class="navn" data-dn="${k}" hidden></span></button>`).join('')}</div>
+    <input class="inp grow" type="search" data-dq placeholder="${esc(t('dep.search'))}" value="${esc(dq.q)}" aria-label="${esc(t('dep.search'))}"></div><div data-dlist><div class="empty">…</div></div></div>
+    ${can('admin') ? `<div class="card" data-cfg><h2>${t('dep.settings')}</h2><div class="empty">…</div></div>` : ''}`;
+  const load = async () => {
+    const j = await api('deposits', { status: dq.status === 'all' ? null : dq.status, q: dq.q });
+    $('[data-dlist]').innerHTML = depTable(j.rows);
+    for (const k of ['review', 'clarify', 'awaiting']) { const e = $(`[data-dn="${k}"]`); if (e) { e.hidden = !j.counts[k]; e.textContent = j.counts[k]; } }
+  };
+  $$('[data-ds]').forEach(b => b.onclick = () => { dq.status = b.dataset.ds; $$('[data-ds]').forEach(x => x.setAttribute('aria-selected', String(x === b))); load().catch(e => toast(e.message, 'red')); });
+  let qt = 0; $('[data-dq]').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { dq.q = e.target.value.trim(); load().catch(x => toast(x.message, 'red')); }, 300); };
+  await load();
+  liveT = setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 20000);
+  if (can('admin')) cashierCard($('[data-cfg]'));
+}
+
+async function depositPage(id) {
+  const c = shell(navName('deposits'));
+  const paint = async () => {
+    const j = await api('deposit', { id }), d = j.dep, p = j.player, tm = d.terms || {};
+    const canDecide = can('admin'), open = ['awaiting', 'review', 'clarify'].includes(d.status);
+    const row = (k, v) => v ? `<tr><td class="muted">${k}</td><td>${v}</td></tr>` : '';
+    c.innerHTML = `<a class="btn btn-sm btn-dark" href="#/deposits">${t('b.back')}</a>
+    <div class="grid2" style="margin-top:10px"><div class="card"><div class="row" style="justify-content:space-between"><h2 class="num" style="margin:0">${esc(d.id)}</h2>${dState(d.status)}</div>
+      <div class="depamt num">${eur(d.cents / 100)}</div>
+      <table><tbody>${row(t('dep.col.player'), `<a href="#/players/${encodeURIComponent(d.username)}">${esc(d.username)}</a>${p?.status === 'blocked' ? ' <span class="badge b-red">BLOCKED</span>' : ''}`)}
+        ${row(t('dep.col.currency'), 'EUR')}${row(t('dep.col.method'), t('m.' + d.method) + (tm.test ? ' <span class="badge b-red">TEST</span>' : ''))}
+        ${row(t('dep.col.created'), when(d.created))}${row(t('dep.col.sent'), d.sentAt ? when(d.sentAt) : '')}${row(t('dep.col.decided'), d.decidedAt ? `${when(d.decidedAt)} · ${esc(d.decidedBy || '')}` : '')}
+        ${row(t('dep.col.payref'), d.payRef ? `<b class="num">${esc(d.payRef)}</b>` : '')}${row(t('dep.playerNote'), d.playerNote ? esc(d.playerNote) : '')}
+        ${row(t('dep.balance'), p ? `Cash <b class="num">${eur(p.cash)}</b> · Bonus <b class="num">${eur(p.bonus)}</b>` : '—')}</tbody></table>
+      <details style="margin-top:8px"><summary class="muted">${t('dep.terms')}</summary><table><tbody>${['beneficiary', 'iban', 'bic', 'bank', 'link', 'label'].map(k => tm[k] ? row(k.toUpperCase(), esc(tm[k])) : '').join('')}${row('Min / Max', `${eur((tm.minCents || 0) / 100)} / ${eur((tm.maxCents || 0) / 100)}`)}${row('Settings version', String(tm.rev ?? '—'))}</tbody></table></details>
+      <div class="decide" data-decide>${canDecide ? (open ? `
+        ${d.status === 'review' ? `<button class="btn btn-ok btn-ic" data-act="approve"><img src="img/btn/approve.webp" alt="">${t('dep.approve')}</button><button class="btn btn-warn btn-ic" data-act="clarify"><img src="img/btn/clarify.webp" alt="">${t('dep.clarify')}</button>` : `<p class="muted">${t('dep.waitPlayer')}</p>`}
+        <button class="btn btn-red btn-ic" data-act="reject"><img src="img/btn/reject.webp" alt="">${t('dep.reject')}</button>` : '') : `<p class="muted">${t('dep.readonly')}</p>`}</div></div>
+      <div class="card"><h2 class="h-ic"><img src="img/btn/history.webp" alt="">${t('b.history')}</h2><ol class="dtl">${(d.history || []).map(h => `<li><div><b>${h.from ? t('s.' + h.from) + ' → ' : ''}${t('s.' + h.to)}</b> <span class="muted">${when(h.at)} · ${esc(h.by)}${h.role ? ' (' + esc(h.role) + ')' : ''}</span></div>${h.note ? `<q>${esc(h.note)}</q>` : ''}${h.payRef ? `<div class="muted">${t('dep.col.payref')}: <b class="num">${esc(h.payRef)}</b></div>` : ''}</li>`).join('')}</ol>
+        <h2 style="margin-top:14px">${t('dep.audit')}</h2>${auditTable(j.audit)}</div></div>`;
+    $$('[data-act]', c).forEach(b => b.onclick = () => decide(b.dataset.act, d, b));
+  };
+  const decide = (act, d, btn) => {
+    const amount = eur(d.cents / 100);
+    const body = act === 'approve' ? `<p>${esc(t('dep.approveText', { amount, player: d.username, ref: d.id }))}</p><label class="lbl" for="pref">${t('dep.payRef')}</label><input class="inp" id="pref" data-v maxlength="60" autocomplete="off">`
+      : act === 'clarify' ? `<p class="muted">${t('dep.clarifyText')}</p><label class="lbl" for="pq">${t('dep.question')}</label><textarea class="inp" id="pq" data-v rows="3" maxlength="300"></textarea>`
+      : `<p class="muted">${t('dep.rejectText')}</p><label class="lbl" for="pr">${t('dep.reason')}</label><textarea class="inp" id="pr" data-v rows="3" maxlength="300"></textarea>`;
+    const title = { approve: t('dep.approveTitle'), clarify: t('dep.clarify'), reject: t('dep.reject') }[act];
+    modal(title, `${body}<div class="err" role="alert" data-err></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-dark" data-x>${t('b.cancel')}</button><button class="btn ${act === 'approve' ? 'btn-ok' : act === 'clarify' ? 'btn-warn' : 'btn-red'} btn-ic" data-ok><img src="img/btn/${act}.webp" alt="">${t('b.confirm')}</button></div>`, (b, close) => {
+      setTimeout(() => $('[data-v]', b)?.focus(), 50);
+      $('[data-ok]', b).onclick = async e => {
+        const v = $('[data-v]', b).value.trim(), go = e.currentTarget; go.disabled = true; go.setAttribute('aria-busy', 'true'); $('[data-err]', b).textContent = '';
+        try { await api('depDecide', { id: d.id, action: act, ...(act === 'approve' ? { payRef: v } : { note: v }) }); close(); toast(t('dep.done.' + { approve: 'approved', clarify: 'clarify', reject: 'rejected' }[act])); paintNav(); await paint(); }
+        catch (x) { $('[data-err]', b).textContent = x.message; if (x.status === 409) paint().catch(() => {}); }
+        finally { go.disabled = false; go.removeAttribute('aria-busy'); }
+      };
+    });
+  };
+  await paint();
+}
+
+// owner: payment details (IBAN / Revolut link), limits and quick amounts
+async function cashierCard(box) {
+  const j = await api('cashier'), cf = j.config, own = can('owner'), dis = own ? '' : 'disabled';
+  const sw = (k, v, label) => `<label class="row"><button type="button" class="switch" role="switch" data-sw="${k}" aria-checked="${!!v}" ${dis} aria-label="${esc(label)}"></button>${esc(label)}</label>`;
+  box.innerHTML = `<h2>${t('dep.settings')}</h2><p class="muted">${t('dep.settingsIntro')}</p>
+    ${Object.entries(j.missing).filter(([m, l]) => cf[m]?.on && l.length).map(([m, l]) => `<div class="notice red" style="margin-bottom:8px">${t('dep.missing', { method: t('m.' + m), list: l.join(', ') })}</div>`).join('')}
+    <div class="row wrap" style="gap:16px">${sw('enabled', cf.enabled, t('dep.enabled'))}${sw('test', cf.test, t('dep.testMode'))}</div>
+    <div class="form" style="margin-top:10px"><div><label class="lbl">Min (€)</label><input class="inp" data-c="min" inputmode="decimal" value="${cf.minCents / 100}" ${dis}></div><div><label class="lbl">Max (€)</label><input class="inp" data-c="max" inputmode="decimal" value="${cf.maxCents / 100}" ${dis}></div>
+      <div><label class="lbl">Quick amounts (€)</label><input class="inp" data-c="presets" value="${cf.presets.map(x => x / 100).join(', ')}" ${dis}></div><div><label class="lbl">Note to players</label><input class="inp" data-c="hours" maxlength="160" value="${esc(cf.hours)}" ${dis}></div></div>
+    <h3 style="margin:14px 0 6px">${t('m.bank')}</h3>${sw('bank.on', cf.bank.on, t('m.bank'))}
+    <div class="form"><div><label class="lbl">Beneficiary</label><input class="inp" data-c="bank.beneficiary" value="${esc(cf.bank.beneficiary)}" maxlength="70" ${dis}></div><div><label class="lbl">IBAN</label><input class="inp" data-c="bank.iban" value="${esc(cf.bank.iban)}" maxlength="42" ${dis}></div>
+      <div><label class="lbl">BIC / SWIFT</label><input class="inp" data-c="bank.bic" value="${esc(cf.bank.bic)}" maxlength="11" ${dis}></div><div><label class="lbl">Bank</label><input class="inp" data-c="bank.bank" value="${esc(cf.bank.bank)}" maxlength="60" ${dis}></div></div>
+    <h3 style="margin:14px 0 6px">Revolut</h3>${sw('revolut.on', cf.revolut.on, 'Revolut')}
+    <div class="form"><div><label class="lbl">Link (https://revolut.me/…)</label><input class="inp" data-c="revolut.link" value="${esc(cf.revolut.link)}" maxlength="120" ${dis}></div><div><label class="lbl">Label</label><input class="inp" data-c="revolut.label" value="${esc(cf.revolut.label)}" maxlength="30" ${dis}></div></div>
+    ${own ? `<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-gold" data-csave>${t('b.save')}</button></div>` : ''}`;
+  $$('[data-sw]', box).forEach(b => b.onclick = () => b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')));
+  $('[data-csave]', box)?.addEventListener('click', e => busy(e.target, async () => {
+    const v = k => $(`[data-c="${k}"]`, box).value, on = k => $(`[data-sw="${k}"]`, box).getAttribute('aria-checked') === 'true', cents = x => Math.round(Number(String(x).replace(',', '.')) * 100);
+    await api('cashierSave', { config: { enabled: on('enabled'), test: on('test'), minCents: cents(v('min')), maxCents: cents(v('max')), presets: v('presets').split(/[;\s]+|,\s+/).filter(Boolean).map(cents), hours: v('hours'),
+      bank: { on: on('bank.on'), beneficiary: v('bank.beneficiary'), iban: v('bank.iban'), bic: v('bank.bic'), bank: v('bank.bank') }, revolut: { on: on('revolut.on'), link: v('revolut.link'), label: v('revolut.label') } } });
+    toast(t('dep.saved')); cashierCard(box);
+  }));
 }
 
 // ---------------- live polling & nav badges ----------------
@@ -402,9 +530,9 @@ const stopLive = () => { clearInterval(liveT); liveT = 0; };
 async function paintNav() {
   clearTimeout(navT); if (!token || !me) return;
   try {
-    const [ib, al] = await Promise.all([api('inbox', { filter: 'all' }), api('alerts')]);
+    const [ib, al, dc] = await Promise.all([api('inbox', { filter: 'all' }), api('alerts'), api('depCount').catch(() => ({ review: 0 }))]);
     const set = (id, n) => { const e = $(`[data-navn="${id}"]`); if (e) { e.hidden = !n; e.textContent = n; } };
-    const na = al.rows.filter(a => a.status === 'new').length; set('support', ib.counts.unread); set('alerts', na); $('[data-menu]')?.classList.toggle('dot', !!(ib.counts.unread + na));
+    const na = al.rows.filter(a => a.status === 'new').length; set('support', ib.counts.unread); set('alerts', na); set('deposits', dc.review); $('[data-menu]')?.classList.toggle('dot', !!(ib.counts.unread + na + dc.review));
   } catch {}
   navT = setTimeout(paintNav, 20000);
 }
@@ -415,7 +543,7 @@ const ST = { new: ['New', 'b-gold'], open: ['In progress', 'b-blue'], resolved: 
 // ---------------- support inbox ----------------
 let sq = { filter: 'all', q: '' };
 async function supportPage(id) {
-  const c = shell('Support inbox');
+  const c = shell(navName('support'));
   const mobile = matchMedia('(max-width:900px)').matches;
   c.innerHTML = `<div class="sup ${id ? 'has-conv' : ''}">
     <section class="sup-list" ${mobile && id ? 'hidden' : ''}><div class="sup-tools"><div class="sup-tabs" role="tablist">${[['all', 'All'], ['new', 'New'], ['unread', 'Unread'], ['open', 'In progress'], ['resolved', 'Resolved']].map(([k, t]) => `<button role="tab" data-sf="${k}" aria-selected="${sq.filter === k}">${t} <span data-cnt="${k}"></span></button>`).join('')}</div>
@@ -466,7 +594,7 @@ async function supportPage(id) {
 // ---------------- alerts ----------------
 const AST = { new: ['New', 'b-gold'], review: ['In review', 'b-blue'], resolved: ['Resolved', 'b-dim'], false_positive: ['False positive', 'b-dim'] };
 async function alertsPage(id) {
-  const c = shell('Alerts');
+  const c = shell(navName('alerts'));
   if (id) {
     const a = (await api('alert', { id })).alert;
     const paint = a => { c.innerHTML = `<a class="btn btn-sm btn-dark" href="#/alerts">← All alerts</a><div class="card" style="margin-top:10px">${a.test ? '<span class="badge b-red">TEST</span> ' : ''}<span class="badge ${AST[a.status][1]}">${AST[a.status][0]}</span> <span class="badge b-${a.severity === 'high' ? 'red' : a.severity === 'medium' ? 'gold' : 'dim'}">${a.severity.toUpperCase()}</span>
@@ -484,7 +612,7 @@ async function alertsPage(id) {
 
 // ---------------- notification centre ----------------
 async function notesPage() {
-  const c = shell('Notifications');
+  const c = shell(navName('notifications'));
   const j = await api('notes');
   const ic = { support: '💬', alert: '⚠', admin: '🔔' };
   c.innerHTML = `<p class="muted">Everything sent to staff phones is also kept here, so nothing is lost when notifications are off or the phone is offline.</p>

@@ -3,10 +3,15 @@
 import {
   cors, body, Fail, send, hashPw, randHex, safeEq, checkPw, newSession, readSession, endSession, endAllSessions,
   settings, saveSettings, defaultSettings, pools, poolUpdate, pid, total, note, publicAccount, events, audit,
-  call, getDoc, putDoc, update, delDoc, round2, now, GAMES, TIERS, STAKES
+  call, getDoc, putDoc, update, delDoc, round2, now, GAMES, TIERS, STAKES, payouts, gameFor
 } from './_core.js';
+import { PREVIEW } from './_db.js';
+import { RULES, kOf, replayRound } from '../js/v2/index.js';
 
 const ORIGINS = (process.env.ADMIN_ORIGINS || 'https://vegas-games-admin.vercel.app,https://vegasgames-admin.vercel.app,http://localhost:8766').split(',');
+// the preview casino (test data only) also accepts the admin panel's own preview deployments
+const PREVIEW_ADMIN = /^https:\/\/vegas-games-admin-(git-[a-z0-9-]+|[a-z0-9]+)-4-men\.vercel\.app$/;
+const okOrigin = o => ORIGINS.includes(o) || (PREVIEW && PREVIEW_ADMIN.test(o));
 const RANK = { support: 1, admin: 2, owner: 3 };
 const need = (adm, role) => { if (RANK[adm.role] < RANK[role]) throw new Fail('Your role can\'t do this.', 403); };
 const num = (v, min, max, label) => { const n = Number(v); if (!Number.isFinite(n) || n < min || n > max) throw new Fail(`${label} must be between ${min} and ${max}.`); return n; };
@@ -19,7 +24,8 @@ async function who(req) {
   if (!d || d.data.disabled) throw new Fail('Please log in again.', 401);
   return { ...d.data, sessionId: ses.id };
 }
-const pubAdmin = a => ({ username: a.username, role: a.role, created: a.created, lastLogin: a.lastLogin, disabled: !!a.disabled, mustChange: !!a.mustChange });
+const pubAdmin = a => ({ username: a.username, role: a.role, created: a.created, lastLogin: a.lastLogin, disabled: !!a.disabled, mustChange: !!a.mustChange, lang: a.lang || null });
+const LANGS = ['en', 'ro', 'de', 'fr', 'it', 'es'];
 
 const A = {};
 
@@ -42,6 +48,13 @@ A.password = async (req, b) => {
   const salt = randHex(16), pass = await hashPw(b.next, salt);
   const r = await update('admin', pid(adm.username), a => { a.salt = salt; a.pass = pass; a.mustChange = false; });
   await audit(adm, 'password_change', adm.username);
+  return { admin: pubAdmin(r.data) };
+};
+
+// language of the panel for this staff account (labels only; stored states and amounts never change)
+A.prefs = async (req, b) => {
+  const adm = await who(req), lang = LANGS.includes(b.lang) ? b.lang : 'en';
+  const r = await update('admin', pid(adm.username), a => { a.lang = lang; });
   return { admin: pubAdmin(r.data) };
 };
 
@@ -157,7 +170,10 @@ A.events = async (req, b) => { await who(req); return { rows: await call('events
 // ---------- settings ----------
 A.settings = async req => {
   await who(req);
-  return { settings: await settings(true), pools: await pools(), catalog: GAMES.map(g => ({ id: g.id, title: g.title, studio: g.studio, mode: g.mode, lines: g.lines, vol: g.vol, buy: g.buy, jackpot: g.jackpot, icon: g.icon, colors: g.colors })), stakes: STAKES };
+  const st = await settings(true), pv = await payouts(), live = { ...st, payouts: pv };
+  // the Games table shows the payout factor in force (cfg/payout), with its version
+  const shown = { ...st, games: Object.fromEntries(Object.entries(st.games).map(([id, c]) => [id, { ...c, payout: gameFor(live, id)?.payout ?? c.payout, payoutRev: pv.games?.[id]?.rev || 0 }])) };
+  return { settings: shown, pools: await pools(), catalog: GAMES.map(g => ({ id: g.id, title: g.title, studio: g.studio, mode: g.mode, lines: g.lines, vol: g.vol, buy: g.buy, jackpot: g.jackpot, icon: g.icon, colors: g.colors })), stakes: STAKES };
 };
 function cleanSection(section, v, s) {
   switch (section) {
@@ -191,13 +207,41 @@ function cleanSection(section, v, s) {
 A.saveSettings = async (req, b) => {
   const adm = await who(req); need(adm, b.section === 'maintenance' ? 'owner' : 'admin');
   const cur = await settings(true), val = cleanSection(b.section, b.value, cur);
+  let changes = [];
+  if (b.section === 'games') {
+    // payout factor: a new version per changed slot, effective for rounds opened from now on
+    const pv = await payouts(), live = { ...cur, payouts: pv };
+    changes = GAMES.map(g => ({ game: g.id, from: gameFor(live, g.id).payout, to: val[g.id]?.payout })).filter(c => c.to != null && c.to !== c.from);
+    if (changes.length && !b.confirmPayout) throw new Fail('Confirm the payout factor change first.', 409, { code: 'confirm_payout', changes });
+    if (changes.length) await update('cfg', 'payout', p => {
+      p.games ||= {};
+      for (const c of changes) { const rev = (p.games[c.game]?.rev || 0) + 1; p.games[c.game] = { pct: c.to, rev, at: now(), by: adm.username }; c.rev = rev; }
+    }, { create: () => ({ games: {} }) });
+  }
   const s = await saveSettings(x => { x[b.section] = val; });
   await audit(adm, 'settings_' + b.section, b.section, { value: val });
-  return { settings: s };
+  for (const c of changes) await audit(adm, 'payout_change', c.game, { from: c.from, to: c.to, rev: c.rev });
+  return { settings: s, payouts: await payouts(), changes };
+};
+// Effect of a payout factor on a known combination of the slot (the worked example from its rules), at a stake.
+A.payoutPreview = async (req, b) => {
+  const adm = await who(req); need(adm, 'admin');
+  const def = RULES[b.game]; if (!def) throw new Fail('Unknown slot.');
+  const stake = STAKES.includes(Number(b.stake)) ? Number(b.stake) : 1;
+  // a known combination that pays: the rules' worked example if it pays, else the first paying fixture
+  const pays = f => { try { return replayRound(def, stake, f, kOf(def, def.choices ? (f.choice ?? 1) : undefined)).total > 0; } catch { return false; } };
+  const fxs = def.fixtures || [], fx = fxs.find(f => f.example && pays(f)) || fxs.find(pays);
+  if (!fx) throw new Fail('This slot has no known paying combination to preview.');
+  const cur = await settings(true), live = { ...cur, payouts: await payouts() };
+  const pcts = [...new Set([100, gameFor(live, b.game).payout, ...(Array.isArray(b.pcts) ? b.pcts : [b.pct])].map(Number).filter(x => x >= 50 && x <= 120))];
+  const choice = def.choices ? (fx.choice ?? 1) : undefined;
+  const rows = pcts.map(pct => { const r = replayRound(def, stake, fx, kOf(def, choice) * pct / 100); return { pct, total: r.total, wins: (r.steps || []).flatMap(x => x.wins || []).slice(0, 6).map(w => ({ kind: w.kind, count: w.count, entry: w.entry || w.sym, amount: w.amount })) }; });
+  return { game: b.game, stake, name: fx.name || '', grid: fx.grid || fx.grids?.[0] || null, current: gameFor(live, b.game).payout, rev: live.payouts.games?.[b.game]?.rev || 0, rows };
 };
 A.resetSection = async (req, b) => {
   const adm = await who(req); need(adm, 'admin');
   const def = defaultSettings(); if (!(b.section in def)) throw new Fail('Unknown section.');
+  if (b.section === 'games') return A.saveSettings(req, { section: 'games', value: def.games, confirmPayout: b.confirmPayout });   // payout back to 100% = a new version, with confirmation
   const s = await saveSettings(x => { x[b.section] = def[b.section]; });
   await audit(adm, 'settings_reset_' + b.section, b.section);
   return { settings: s };
@@ -211,6 +255,17 @@ A.setPool = async (req, b) => {
   return { pools: await pools() };
 };
 A.audit = async (req, b) => { const adm = await who(req); need(adm, 'admin'); return { rows: await call('audit', { admin: b.admin || null, target: b.target || null, before: b.before || null, limit: 200 }) }; };
+
+// ---------- deposits by transfer ----------
+// support: read only · admin and owner: decide · owner: payment details and limits
+const CASH = () => import('./_cashier.js');
+A.deposits = async (req, b) => { await who(req); const C = await CASH(); return C.adminList({ status: b.status, q: b.q, offset: b.offset }); };
+A.depCount = async req => { await who(req); const r = await call('list', { col: 'dep', eq: { status: 'review' }, limit: 1 }); return { review: r.total }; };
+A.deposit = async (req, b) => { await who(req); const C = await CASH(); return C.adminGet(b.id); };
+A.playerDeposits = async (req, b) => { await who(req); const r = await call('list', { col: 'dep', eq: { username: pid(b.id) }, sort: 'updated', limit: 50 }); return { rows: r.rows.map(x => x.data) }; };
+A.depDecide = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const C = await CASH(); return C.adminDecide(adm, b); };
+A.cashier = async req => { const adm = await who(req); need(adm, 'admin'); const C = await CASH(); const cfg = await C.cashierConfig(); return { config: cfg, methods: C.methodsOn(cfg), missing: { bank: C.missing(cfg, 'bank'), revolut: C.missing(cfg, 'revolut') }, preview: PREVIEW }; };
+A.cashierSave = async (req, b) => { const adm = await who(req); need(adm, 'owner'); const C = await CASH(); const val = await C.saveConfig(b.config || {}); await audit(adm, 'cashier_settings', 'cashier', { value: { ...val, bank: { ...val.bank, iban: val.bank.iban ? '…' + val.bank.iban.slice(-4) : '' } } }); return A.cashier(req); };
 
 // ---------- admins ----------
 A.admins = async req => { const adm = await who(req); need(adm, 'owner'); const r = await call('list', { col: 'admin', sort: 'id', limit: 200 }); return { rows: r.rows.map(x => pubAdmin(x.data)) }; };
@@ -259,9 +314,9 @@ A.testEvent = async (req, b) => {
 };
 
 export default async function handler(req, res) {
-  cors(req, res, ORIGINS);
+  cors(req, res, req.headers.origin && okOrigin(req.headers.origin) ? [req.headers.origin] : ORIGINS);
   if (req.method === 'OPTIONS') return send(res, 204, {});
-  if (req.headers.origin && !ORIGINS.includes(req.headers.origin)) return send(res, 403, { error: 'Forbidden origin.' });
+  if (req.headers.origin && !okOrigin(req.headers.origin)) return send(res, 403, { error: 'Forbidden origin.' });
   try {
     const b = await body(req);
     const fn = A[b.a];
@@ -271,6 +326,6 @@ export default async function handler(req, res) {
     send(res, 200, await fn(req, b));
   } catch (e) {
     if (!(e instanceof Fail)) console.error(e);
-    send(res, e.status || 500, { error: e instanceof Fail ? e.message : 'Something went wrong. Please try again.' });
+    send(res, e.status || 500, { error: e instanceof Fail ? e.message : 'Something went wrong. Please try again.', code: e instanceof Fail ? e.code : undefined, p: e instanceof Fail ? e.p : undefined, changes: e instanceof Fail ? e.changes : undefined });
   }
 }
