@@ -103,7 +103,8 @@ a = await acct(tok); ok('second withdrawal of 15 €: 20.00 available, 15.00 res
 r = await adm('wdDecide', { id: w2.id, action: 'paid', payRef: 'OUT-' + tag }, admin1); ok('can\'t mark paid before approval', r.s === 409);
 r = await adm('wdDecide', { id: w2.id, action: 'approve' }, admin1); ok('approve → "Approved, to pay"', r.j.wd?.status === 'approved');
 a = await acct(tok); ok('approval keeps the reserve (20.00 / 15.00)', a.eligible === 20 && a.reserved === 15);
-r = await adm('deposits', { list: 'topay' }, admin1); ok('listed in "Approved, to pay" with net and destination', r.j.rows.some(x => x.id === w2.id && x.netCents === 1500 && x.dest.iban === 'RO49AAAA1B31007593840000'));
+r = await adm('deposits', { list: 'topay' }, admin1); ok('listed in "Approved, to pay" with net and destination', r.j.rows.some(x => x.id === w2.id && x.netCents === 1500 && /••••/.test(x.dest.iban) && x.dest.iban.endsWith('0000')));
+{ const d = await adm('deposit', { id: w2.id, kind: 'wd' }, admin1); ok('list shows the IBAN masked; the request page shows it in full to an admin', JSON.stringify(d.j).includes('RO49AAAA1B31007593840000'), JSON.stringify(d.j).slice(0, 200)); }
 const pd = await Promise.all([adm('wdDecide', { id: w2.id, action: 'paid', payRef: 'OUT-' + tag }, admin1), adm('wdDecide', { id: w2.id, action: 'paid', payRef: 'OUT-' + tag + 'B' }, admin2)]);
 a = await acct(tok);
 ok('paid (two operators at once): once → 20.00 available, 0 reserved, Cash not reduced again', pd.filter(x => x.s === 200).length === 1 && a.eligible === 20 && a.cash === 20 && a.reserved === 0, `available ${a.eligible} · cash ${a.cash} · reserved ${a.reserved}`);
@@ -160,6 +161,6 @@ await ap.goto(AORIGIN + '/#/cashier/history'); await ap.waitForTimeout(1500); aw
 ok('no page errors', !errs.length, errs.join(' | '));
 await br.close();
 // restore test conditions
-await adm('saveSettings', { section: 'welcome', value: st0.welcome }, owner);
+await adm('saveSettings', { section: 'welcome', value: { ...st0.welcome, signupCash: st0.welcome.signupCash || 1000, signupBonus: st0.welcome.signupBonus || 250 } }, owner);
 fs.writeFileSync(OUT + '/result.txt', log.join('\n') + `\n${pass} passed, ${fail} failed\n`);
 console.log(`${pass} passed, ${fail} failed`);

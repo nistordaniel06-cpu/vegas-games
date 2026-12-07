@@ -213,7 +213,8 @@ export async function adminCounts() {
   return { deposits: dep, clarify: depClarify, withdrawals: wdPending, toPay: wdApproved, history: hd.total + hw.total };
 }
 export async function adminList({ list = 'deposits', status, type, q, period, offset }, canBank) {
-  const mask = r => canBank ? r : { ...r, dest: r.dest ? { ...r.dest, iban: maskIban(r.dest.iban) } : r.dest };
+  // lists always show the IBAN masked; the full IBAN is only on the request page, for roles that pay
+  const mask = r => ({ ...r, dest: r.dest ? { ...r.dest, iban: maskIban(r.dest.iban) } : r.dest });
   const one = (col, eq, sort) => call('list', { col, q: String(q || '').slice(0, 40), eq, sort, limit: 200, offset: +offset || 0 }).then(r => r.rows.map(x => ({ ...x.data, kind: col })));
   let rows;
   if (list === 'deposits') rows = await one('dep', { status: 'review' }, 'oldest');
@@ -225,7 +226,7 @@ export async function adminList({ list = 'deposits', status, type, q, period, of
     const since = { '7d': 7, '30d': 30, '90d': 90 }[period];
     rows = [...d, ...w].filter(r => !since || r.updated >= now() - since * DAY).sort((x, y) => y.updated - x.updated);
   }
-  return { rows: rows.map(mask).map(r => ({ ...r, terms: r.terms ? { ...r.terms, iban: r.terms.iban && !canBank ? maskIban(r.terms.iban) : r.terms.iban } : r.terms })), counts: await adminCounts() };
+  return { rows: rows.map(mask).map(r => ({ ...r, terms: r.terms ? { ...r.terms, iban: r.terms.iban ? maskIban(r.terms.iban) : r.terms.iban } : r.terms })), counts: await adminCounts() };
 }
 export async function adminGet(id, canBank, kind = 'dep') {
   const col = kind === 'wd' ? 'wd' : 'dep';
