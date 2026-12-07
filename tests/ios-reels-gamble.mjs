@@ -140,8 +140,8 @@ async function winFor(tok) { for (let i = 0; i < 200; i++) { const r = await pos
   await p.evaluate(() => { const x = document.querySelector('[data-pick="black"]'); x.click(); x.click(); });
   await p.waitForTimeout(2400);
   ok(calls.filter(x => x.step === 'pick').length === 1, 'two fast taps on a colour → one pick');
-  const lost = await p.locator('.glost').count();
-  if (!lost) { await p.evaluate(() => { const x = document.querySelector('[data-take]'); x.click(); x.click(); }); await p.waitForTimeout(1500); ok(calls.filter(x => x.step === 'collect').length === 1, 'two fast taps on Collect → one collect'); }
+  const lost = await p.locator('[data-glostz]:not([hidden])').count();
+  if (!lost) { await p.waitForFunction(() => document.querySelector('[data-gbtns]')?.style.visibility !== 'hidden', null, { timeout: 8000 }); await p.evaluate(() => { const x = document.querySelector('[data-take]'); x.click(); x.click(); }); await p.waitForTimeout(1500); ok(calls.filter(x => x.step === 'collect').length === 1, 'two fast taps on Collect → one collect'); }
   else await p.locator('[data-back2]').click();
   await p.waitForTimeout(600);
   const after = (await post('/api/play', { a: 'me' }, tG)).j.account;

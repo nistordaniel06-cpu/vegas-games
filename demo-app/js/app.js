@@ -1,5 +1,7 @@
 // Vegas Games demo: hash router and every page except the slot view (game.js).
 const QICON = { all: 'slots', classic: 'fruits', crown: 'crown', clover: 'clover', diamond: 'diamond' };
+import { BUILD } from './build.js';
+import './diag.js';
 import { CATEGORIES, QUICK, STUDIOS, TOP10, JACKPOTS, TIERS, GAMES } from './data.js';
 import * as st from './store.js';
 import { sfx } from './sound.js';
@@ -180,6 +182,7 @@ function footer() {
   return `<footer class="foot"><img src="img/logo-sm.webp" alt="Vegas Games">
     <nav aria-label="Footer"><a href="#/page/about">About</a><a href="#/page/terms">Terms</a><a href="#/page/privacy">Privacy</a><a href="#/page/responsible">Responsible Gaming</a><a href="#/account/limits">Limits</a><button data-chat style="color:var(--silver)">Support</button></nav>
     <div><span class="age" aria-label="18 plus">18+</span></div>
+    <p class="build">Build ${BUILD}</p>
     <p>Vegas Games is an entertainment demo. All balances are in EUR for play only: they can't be bought, sold or paid out. Game titles and studios are fictional.</p>
     <p>© ${new Date().getFullYear()} Vegas Games</p></footer>`;
 }
@@ -656,8 +659,11 @@ function applyMotion() { document.documentElement.classList.toggle('reduced', st
 try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', applyMotion); } catch {}
 
 applyMotion();
-view.innerHTML = '<div class="boot"><img src="img/logo-sm.webp" alt="Vegas Games"></div>';
-Promise.all([st.init(), loadManifest()]).finally(render);
+view.innerHTML = '<div class="boot"><img src="img/logo-sm.webp" alt="Vegas Games" width="360" height="236"></div>';
+// First paint waits for the web fonts too (at most 1.5 s): drawing with the fallback font and swapping
+// later changed text heights after the screen was shown.
+const fontsReady = Promise.race([document.fonts?.ready || Promise.resolve(), new Promise(r => setTimeout(r, 1500))]);
+Promise.all([st.init(), loadManifest(), fontsReady]).finally(render);
 
 // ---------- daily login bonus (signed-in players; once per UTC day, 7-day ladder) ----------
 const DAILY_DEF = [{ kind: 'bonus', value: 0.5 }, { kind: 'bonus', value: 1 }, { kind: 'fs', value: 5 }, { kind: 'bonus', value: 2 }, { kind: 'bonus', value: 3 }, { kind: 'fs', value: 15 }, { kind: 'bonus', value: 10 }];

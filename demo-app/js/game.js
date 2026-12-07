@@ -1,5 +1,6 @@
 // Unified slot shell: jackpot header, themed reels, quick stakes + full stake ladder, spin/autoplay/turbo,
 // Gamble x2, free spins, Buy Bonus, paytable. Real mode plays through the server; Demo mode plays locally.
+import { BUILD } from './build.js';
 import { GAMES, JACKPOTS, TIERS, STAKES, SYMBOL_NAMES } from './data.js';
 import { buildReels, spin as localSpin, LINES, PAYS, SCATTER_PAYS, FREE_SPINS, gambleDraw, rng } from './engine.js';
 import * as st from './store.js';
@@ -512,7 +513,8 @@ function mount(g, opts) {
     const a = acct();
     if (mode === 'real' && !a) { go('#/auth?next=' + encodeURIComponent(location.hash)); return; }
     busy = true; clearLines();
-    const before = balance(), prev = grid;
+    // what the player sees now (expanded wild reels included): an error lands back on exactly this
+    const before = balance(), prev = [...root.querySelectorAll('[data-strip]')].map(el => [...el.children].slice(1).map(c => c.dataset.s));
     ctl.start(set.speed); sfx.spin();         // reels travel from the first frame
     render();
     let res, stake, kind;
@@ -637,20 +639,55 @@ function mount(g, opts) {
     root.append(o);
     const cardFace = c => `<div class="cface ${c.color}"><span class="tl">${c.rank}<br>${SUIT_CH[c.suit]}</span><span class="mid"><img class="suitimg" src="/img/sym/suit-${c.suit}.webp" alt=""></span><span class="br">${c.rank}<br>${SUIT_CH[c.suit]}</span></div>`;
     const attempts = n => `<b>${n}</b> ATTEMPT${n === 1 ? '' : 'S'} LEFT`;
+    // The gamble screen is built once and then only updated: rebuilding it for every phase recreated the
+    // card and its images (blank for a frame on iPhone) and re-created the card already turned, so it
+    // never turned in view. Now the card turns once per pick (CSS transition on .flip) and every number
+    // is a text update.
+    ['spade', 'heart', 'diamond', 'club'].forEach(x => { const im = new Image(); im.src = `/img/sym/suit-${x}.webp`; });
+    o.innerHTML = `<small class="gh">HISTORY</small><div class="hist" data-ghist></div>
+      <div class="gcard" data-gcard><div class="in"><div class="b"><img src="img/logo-sm.webp" alt=""></div><div class="f" data-gface></div></div></div>
+      <div class="gzone">
+        <div class="gpick" data-gpickz><div class="gamts"><div><b class="num" data-gcur></b><small data-gcurl>CURRENT</small></div><div><b class="num" data-gnext></b><small data-gnextl>IF CORRECT</small></div></div>
+          <div class="gleft" data-gleft></div>
+          <div class="gbtns" data-gbtns>
+            <button class="rbtn gsuit" data-pick="black" aria-label="Black"><img class="suitimg" src="/img/sym/suit-spade.webp" alt=""></button>
+            <button class="rbtn take" data-take aria-label="Collect">${I.tray}</button>
+            <button class="rbtn gsuit red" data-pick="red" aria-label="Red"><img class="suitimg" src="/img/sym/suit-heart.webp" alt=""></button>
+          </div></div>
+        <div class="glostz" data-glostz hidden><div class="glost"><span data-gchose></span><b class="num" data-glost></b></div>
+          <button class="backgame img" data-back2 aria-label="Back to game"><img src="/img/ui/back-to-game.webp" alt="Back to game" draggable="false"></button></div>
+      </div>
+      <div class="gfoot"><span>BALANCE: <b class="num" data-gbal></b></span><span>WIN: <b class="num" data-gwin></b></span></div>`;
+    const G = sel => o.querySelector(sel), gcard = G('[data-gcard]'), gface = G('[data-gface]');
+    const setText = (sel, v) => { const e = G(sel); if (e.textContent !== v) e.textContent = v; };
+    let histKey = '';
+    const turnDown = () => {                       // back to face-down for the next pick, without a second turn in view
+      if (!gcard.classList.contains('flip')) return;
+      const inEl = gcard.firstElementChild; inEl.style.transition = 'none'; gcard.classList.remove('flip'); void inEl.offsetWidth; inEl.style.transition = '';
+      gface.innerHTML = '';
+    };
     const paint = (phase, card) => {
-      o.innerHTML = `<small class="gh">HISTORY</small>
-      <div class="hist">${hist.slice(0, 6).map(c => `<span class="hc ${c.color}">${SUIT_CH[c.suit]}</span>`).join('')}</div>
-      <div class="gcard ${card ? 'flip' : ''}"><div class="in"><div class="b"><img src="img/logo-sm.webp" alt=""></div><div class="f">${card ? cardFace(card) : ''}</div></div></div>
-      <div class="gzone">${phase === 'lost' ? `<div class="glost"><span>YOU CHOSE ${card.pick.toUpperCase()}</span><b class="num">${st.fmt(card.lost)} LOST</b></div>
-        <button class="backgame img" data-back2 aria-label="Back to game"><img src="/img/ui/back-to-game.webp" alt="Back to game" draggable="false"></button>`
-      : `<div class="gamts"><div><b class="num">${st.fmt(amount)}</b><small>${phase === 'won' ? 'WON' : 'CURRENT'}</small></div><div><b class="num">${st.fmt(amount * 2)}</b><small>${phase === 'won' ? 'NEXT' : 'IF CORRECT'}</small></div></div>
-        <div class="gleft">${attempts(left)}</div>
-        <div class="gbtns" ${waiting ? 'style="visibility:hidden"' : ''}>
-          <button class="rbtn gsuit" data-pick="black" aria-label="Black"><img class="suitimg" src="/img/sym/suit-spade.webp" alt=""></button>
-          <button class="rbtn take" data-take aria-label="Collect">${I.tray}</button>
-          <button class="rbtn gsuit red" data-pick="red" aria-label="Red"><img class="suitimg" src="/img/sym/suit-heart.webp" alt=""></button>
-        </div>`}</div>
-      <div class="gfoot"><span>BALANCE: <b class="num">${st.fmt(balance())}</b></span><span>WIN: <b class="num">${st.fmt(phase === 'lost' ? 0 : amount)}</b></span></div>`;
+      const hk = hist.slice(0, 6).map(c => c.color + c.suit).join();
+      if (hk !== histKey) { histKey = hk; G('[data-ghist]').innerHTML = hist.slice(0, 6).map(c => `<span class="hc ${c.color}">${SUIT_CH[c.suit]}</span>`).join(''); }
+      if (card) {                                  // one turn per pick; the result is written once the card faces up
+        gface.innerHTML = cardFace(card); void gcard.offsetWidth; gcard.classList.add('flip');
+        clearTimeout(revealT); revealT = setTimeout(() => o.isConnected && paintTexts(phase, card), 460); return;
+      }
+      if (phase === 'pick' && !waiting) turnDown();
+      paintTexts(phase, card);
+    };
+    let revealT = 0;
+    const paintTexts = (phase, card) => {
+      const lost = phase === 'lost';
+      G('[data-gpickz]').hidden = lost; G('[data-glostz]').hidden = !lost;
+      if (lost) { setText('[data-gchose]', `YOU CHOSE ${card.pick.toUpperCase()}`); setText('[data-glost]', `${st.fmt(card.lost)} LOST`); }
+      else {
+        setText('[data-gcur]', st.fmt(amount)); setText('[data-gcurl]', phase === 'won' ? 'WON' : 'CURRENT');
+        setText('[data-gnext]', st.fmt(amount * 2)); setText('[data-gnextl]', phase === 'won' ? 'NEXT' : 'IF CORRECT');
+        const at = G('[data-gleft]'), ah = attempts(left); if (at.innerHTML !== ah) at.innerHTML = ah;
+        G('[data-gbtns]').style.visibility = waiting ? 'hidden' : '';
+      }
+      setText('[data-gbal]', st.fmt(balance())); setText('[data-gwin]', st.fmt(lost ? 0 : amount));
     };
     const finish = collected => {
       if (mode === 'demo') { if (collected > 0) S.guest.demo = st.round2(S.guest.demo + collected); st.save(); }
@@ -684,7 +721,7 @@ function mount(g, opts) {
       if (!won) amount = 0;
       if (won) {
         sfx.win(false); paint('won', card);
-        setTimeout(() => { waiting = false; if (left <= 0) finish(amount); else paint('pick'); }, 1300);
+        setTimeout(() => { waiting = false; if (left <= 0) finish(amount); else paint('pick'); }, 1800);   // the won result stays readable ~1.3 s after the card faces up
       } else { sfx.lose(); paint('lost', { ...card, pick: p.dataset.pick, lost }); setBal(balance()); }
     });
     paint('pick');
@@ -741,6 +778,7 @@ function mount(g, opts) {
       ${row(PANEL_ICON.stake, 'Use free spins first', sw2('data-s-free', set.useFree, 'Use free spins first'))}
       ${row(PANEL_ICON.stake, `Stake<b class="sval">${st.fmt(bet)}</b>`, '<span class="fsdiv" aria-hidden="true"></span><button type="button" class="vbtn" data-s-coins>Change</button>')}
     </div>
+    <p class="build">Build ${BUILD}</p>
     <nav class="sgo" aria-label="Leave the game">${[['#/', 'Lobby'], ['#/slots', 'All slots'], ['#/jackpots', 'Jackpots'], ['#/wheel', 'Wheel'], ['#/menu', 'My account']].map(([h, l]) => `<button type="button" class="vbtn" data-s-go="${h}">${l}</button>`).join('')}</nav>`,
     (b, close) => b.addEventListener('click', e => {
       const t = e.target;
@@ -833,7 +871,7 @@ function mount(g, opts) {
     let ov = null;
     if (!seen) {
       ov = document.createElement('div'); ov.className = 'gload';
-      ov.innerHTML = `<div class="gl-in"><img class="gl-logo" src="img/logo-sm.webp" alt="Vegas Games"><b>${esc(g.title)}</b><div class="gl-bar"><i data-glp></i></div><small data-glt>LOADING 0%</small></div>`;
+      ov.innerHTML = `<div class="gl-in"><span class="gl-glow" aria-hidden="true"></span><img class="gl-logo" src="img/logo-sm.webp" alt="Vegas Games" width="360" height="236"><b>${esc(g.title)}</b><div class="gl-bar"><i data-glp></i></div><small data-glt>LOADING 0%</small></div>`;
       root.append(ov);
     }
     let n = 0; const t0 = performance.now();
