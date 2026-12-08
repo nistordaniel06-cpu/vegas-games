@@ -23,11 +23,11 @@ function wheelSvg() {
     frets += `<line x1="${fx.toFixed(2)}" y1="${fy.toFixed(2)}" x2="${gx.toFixed(2)}" y2="${gy.toFixed(2)}"/>`;
   });
   return `<svg class="rl-svg" viewBox="-360 -360 720 720" aria-hidden="true">
-    <image href="/assets/tables/rl-table.webp" x="-360" y="-360" width="720" height="720"/>
+    <image href="/assets/tables/rl-table.png" x="-360" y="-360" width="720" height="720"/>
     <g data-rot>${ring}${pockets}<g class="fr">${frets}</g>${nums}
       <circle r="${R_OUT}" fill="none" stroke="#d9a441" stroke-width="3"/><circle r="${R_POCKET}" fill="none" stroke="#d9a441" stroke-width="1.5"/>
-      <image href="/assets/tables/rl-cone.webp" x="-${R_IN}" y="-${R_IN}" width="${R_IN * 2}" height="${R_IN * 2}"/></g>
-    <g data-ball><image data-bc href="/assets/tables/rl-ball.webp" x="${-BALL / 2}" y="${-R_TRACK - BALL / 2}" width="${BALL}" height="${BALL}"/></g>
+      <image href="/assets/tables/rl-cone.png" x="-${R_IN}" y="-${R_IN}" width="${R_IN * 2}" height="${R_IN * 2}"/></g>
+    <g data-ball><image data-bc href="/assets/tables/rl-ball.png" x="${-BALL / 2}" y="${-R_TRACK - BALL / 2}" width="${BALL}" height="${BALL}"/></g>
   </svg>`;
 }
 

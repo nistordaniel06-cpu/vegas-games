@@ -53,8 +53,8 @@ html.tg-open body>.app,html.tg-open body>.tabs,html.tg-open body>.fab{display:no
 .pcr.b{left:auto;top:auto;right:6%;bottom:3%;transform:rotate(180deg)}
 .pcm{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cw)*.5)}
 .pcm b{font:700 calc(var(--cw)*.42)/1 Georgia,serif;border:2px solid currentColor;border-radius:6px;padding:3px 5px;opacity:.85}
-.pc.pcback{background:#7a0d14 url(/assets/tables/bj-card-back.webp) center/cover no-repeat}
-.pc.pcback.pk{background:#0c1f44 url(/assets/tables/pk-card-back.webp) center/cover no-repeat}
+.pc.pcback{background:#7a0d14 url(/assets/tables/bj-card-back.png) center/cover no-repeat}
+.pc.pcback.pk{background:#0c1f44 url(/assets/tables/pk-card-back.png) center/cover no-repeat}
 .pcf{perspective:800px;flex:none}
 .pcfi{position:relative;transition:transform .42s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d;transform:rotateY(180deg)}
 .pcf.up .pcfi{transform:none}
@@ -84,7 +84,7 @@ html.tg-open body>.app,html.tg-open body>.tabs,html.tg-open body>.fab{display:no
   background:radial-gradient(120% 80% at 50% 30%,#1f7a46 0%,#13582f 45%,#0b3a1e 75%,#072613 100%)}
 .bj-table::before{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;border-top:2px solid #d9a44188;border-radius:50% 50% 0 0/100% 100% 0 0;pointer-events:none}
 .bj-sub{text-align:center;font:600 12px/1 Manrope,system-ui,sans-serif;letter-spacing:.06em;color:#e7c87acc;padding:4px 0 0}
-.bj-shoe{position:absolute;right:8px;top:6px;width:clamp(30px,10cqw,46px);aspect-ratio:.74;border-radius:5px;background:#2b160b url(/assets/tables/bj-card-back.webp) center/cover;box-shadow:3px 3px 0 #1c0e06,6px 6px 10px #000a;transform:rotate(8deg);z-index:0}
+.bj-shoe{position:absolute;right:8px;top:6px;width:clamp(30px,10cqw,46px);aspect-ratio:.74;border-radius:5px;background:#2b160b url(/assets/tables/bj-card-back.png) center/cover;box-shadow:3px 3px 0 #1c0e06,6px 6px 10px #000a;transform:rotate(8deg);z-index:0}
 .bj-table .pc,.bj-table .pcf{--cw:clamp(34px,min(16cqw,17cqh),76px)}
 .bj-dealer,.bj-player{display:grid;place-items:center;align-content:center;gap:3px;min-height:0}
 .bj-cards{display:flex;justify-content:center}
@@ -193,7 +193,7 @@ html.tg-open body>.app,html.tg-open body>.tabs,html.tg-open body>.fab{display:no
 .pk-trow .tg-btn{grid-area:b}
 .pk{display:grid;grid-template-rows:minmax(0,1fr) auto;background:#0f0b08}
 .pk-table{position:relative;container-type:size;overflow:hidden;display:grid;place-items:center}
-.pk-oval{position:relative;width:min(66cqw,63cqh);height:min(84cqh,calc(min(66cqw,63cqh)*1.75));background:url(/assets/tables/pk-table.webp) center/100% 100% no-repeat}
+.pk-oval{position:relative;width:min(66cqw,63cqh);height:min(84cqh,calc(min(66cqw,63cqh)*1.75));background:url(/assets/tables/pk-table.png) center/100% 100% no-repeat}
 .pk-blinds{position:absolute;left:50%;top:20%;transform:translateX(-50%);font-size:10.5px;color:#d9f0e6bb;white-space:nowrap;letter-spacing:.04em}
 .pk-seat{position:absolute;display:grid;justify-items:center;gap:1px;z-index:2;transform:translate(-50%,-50%);width:max(76px,24cqw)}
 .pk-seat.p0{left:50%;top:85%}.pk-seat.p1{left:-4%;top:68%}.pk-seat.p2{left:-4%;top:31%}.pk-seat.p3{left:50%;top:9%}.pk-seat.p4{left:104%;top:31%}.pk-seat.p5{left:104%;top:68%}
@@ -204,7 +204,7 @@ html.tg-open body>.app,html.tg-open body>.tabs,html.tg-open body>.fab{display:no
 .pk-ring circle{fill:none;stroke:#ffe08a;stroke-width:2.6;stroke-dasharray:116.2;stroke-dashoffset:0}
 .pk-seat.turn .pk-ring{opacity:1}
 .pk-seat.turn .pk-av img,.pk-seat.turn .pk-av span{box-shadow:0 0 12px #ffd36b}
-.pk-d{position:absolute;left:-8px;bottom:-4px;width:20px;height:20px;background:url(/assets/tables/pk-dealer.webp) center/contain no-repeat;filter:drop-shadow(0 2px 2px #0008)}
+.pk-d{position:absolute;left:-8px;bottom:-4px;width:20px;height:20px;background:url(/assets/tables/pk-dealer.png) center/contain no-repeat;filter:drop-shadow(0 2px 2px #0008)}
 .pk-plate{display:grid;justify-items:center;max-width:100%;min-width:70px;padding:1px 6px;border-radius:9px;border:1.5px solid #d9a441aa;background:#0b0604ee;line-height:1.15}
 .pk-nm{font-size:11px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pk-st{font-size:12px;font-weight:800;color:#fff1cc;font-variant-numeric:tabular-nums;white-space:nowrap}

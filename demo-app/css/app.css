@@ -804,10 +804,10 @@ ol.steps{display:grid;gap:10px;padding-left:20px;margin:4px 0 12px;line-height:1
 .daily{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
 .daily .dd{position:relative;border-radius:12px;padding:8px 4px 8px;text-align:center;background:linear-gradient(180deg,#2a2220,#0e0b0a);border:1.5px solid #ffffff22;display:grid;justify-items:center;gap:3px}
 .daily .dd small{font:800 10px/1 var(--fd);letter-spacing:.06em;color:#cfc6b8}
-.daily .dd img{width:34px;height:34px;object-fit:contain}
+.daily .dd img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 2px 3px #0009)}
 .daily .dd b{font:800 13px/1 var(--fd);color:#fff}
 .daily .dd.big{grid-column:span 2;background:linear-gradient(180deg,#4a3410,#1a1208);border-color:#ffd34a88}
-.daily .dd.big img{width:46px;height:46px}
+.daily .dd.big img{width:54px;height:54px}
 .daily .dd.cur{border:2px solid #ffe58f;box-shadow:0 0 16px #f5b82e88;animation:ddpulse 1.4s ease-in-out infinite}
 .daily .dd.got{opacity:.55}.daily .dd.got::after{content:"✓";position:absolute;top:4px;right:6px;color:#7dff8a;font:900 14px/1 var(--f)}
 .daily .dd.cur.got{opacity:1;animation:none}

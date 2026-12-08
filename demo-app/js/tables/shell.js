@@ -30,7 +30,7 @@ export function cardHtml(c, opts = {}) {
 // a chip with its value printed on it
 export const CHIP_COL = { 100: 'w', 500: 'r', 1000: 'b', 2500: 'g', 10000: 'k' };
 // the bet marker drawn from the Vegas chip artwork, with the amount printed on it
-export const chipImg = (c, cls = '') => `<span class="tgchip ${cls}"><img src="/assets/tables/bj-chip.webp" alt="" draggable="false"><b>${eur(c).replace(/[,.]00(?=\D*$)/, '')}</b></span>`;
+export const chipImg = (c, cls = '') => `<span class="tgchip ${cls}"><img src="/assets/tables/bj-chip.png" alt="" draggable="false"><b>${eur(c).replace(/[,.]00(?=\D*$)/, '')}</b></span>`;
 export const chipHtml = (c, extra = '') => { const l = c >= 100 ? '€' + c / 100 : eur(c); return `<span class="tchip c-${CHIP_COL[c] || 'r'} ${extra}${l.length > 3 ? ' l4' : ''}"><b>${l}</b></span>`; };
 
 let current = null;

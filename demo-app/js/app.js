@@ -895,7 +895,7 @@ function maybeDaily() {
   dailyShown = true;
   const next = d.lastDay === yday ? (d.streak % 7) + 1 : 1;
   const lbl = r => r.kind === 'fs' ? `${r.value} FS` : st.fmt(r.value);
-  const draw = (rw, cur, done) => `<div class="daily">${rw.map((r, i) => `<div class="dd ${i + 1 < cur || (done && i + 1 === cur) ? 'got' : ''} ${i + 1 === cur ? 'cur' : ''} ${i === 6 ? 'big' : ''}"><small>DAY ${i + 1}</small><img src="/img/sym/${r.kind === 'fs' ? 'star' : i === 6 ? 'crown' : 'dollar'}.webp" alt=""><b>${lbl(r)}</b></div>`).join('')}</div>`;
+  const draw = (rw, cur, done) => `<div class="daily">${rw.map((r, i) => `<div class="dd ${i + 1 < cur || (done && i + 1 === cur) ? 'got' : ''} ${i + 1 === cur ? 'cur' : ''} ${i === 6 ? 'big' : ''}"><small>DAY ${i + 1}</small><img src="/img/daily/${r.kind === 'fs' ? 'star' : i === 6 ? 'crown' : 'coins'}.png" alt="" draggable="false"><b>${lbl(r)}</b></div>`).join('')}</div>`;
   setTimeout(() => { if (document.querySelector('.modal,.game')) { dailyShown = false; try { sessionStorage.removeItem('vg-daily'); } catch {} return; } modal('Daily bonus', `<p class="muted" style="text-align:center;margin:0 0 10px">Come back every day: the prize grows up to day 7.</p><div data-d>${draw(DAILY_DEF, next, false)}</div><button class="btn btn-gold btn-block" data-claim>Collect day ${next}</button>`, (b, close) => {
     st.api('daily', {}).then(j => { if (j.rewards) b.querySelector('[data-d]').innerHTML = draw(j.rewards, next, false); }).catch(() => {});
     b.querySelector('[data-claim]').onclick = async e => {
