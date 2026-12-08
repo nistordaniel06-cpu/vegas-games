@@ -57,7 +57,7 @@ export function confirmBox(title, text, okLabel = 'Confirm') {
 
 export function cover(g) {
   const r = entry(g), sub = g.label || (g.mode === 'ways' ? '243 WAYS' : g.lines + ' LINES');
-  if (r.coverImage) return `<div class="cover img"><img src="${r.coverImage}" alt="" loading="lazy" decoding="async"><span class="poster-title">${esc(g.title)}</span><span class="poster-lines">${sub}</span>${g.badge ? `<span class="badge">${g.badge}</span>` : ''}</div>`;
+  if (r.coverImage) return `<div class="cover img"><img src="${r.coverImage}" alt="" loading="lazy" decoding="async"><span class="poster-title">${esc(g.title)}</span><span class="poster-lines${sub.length > 12 ? ' long' : ''}">${sub}</span>${g.badge ? `<span class="badge">${g.badge}</span>` : ''}</div>`;
   return `<div class="cover t-${r.themeId}" style="--c1:${g.colors[0]};--c2:${g.colors[1]};--tbg:${r.theme.bg};--tpat:${r.theme.pattern};--tglow:${r.theme.glow}">
     <span class="rays"></span><span class="glow"></span>
     <img class="hero-sym" src="${art(g.icon)}" alt="" loading="lazy"><img class="side-sym l" src="${art(g.set[g.set.length - 1] === g.icon ? 'cherry' : g.set[g.set.length - 1])}" alt="" loading="lazy"><img class="side-sym r" src="${art(g.wild ? 'clover' : g.scatter || 'star')}" alt="" loading="lazy">
