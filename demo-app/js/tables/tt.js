@@ -37,6 +37,8 @@ const T = {
   'l.join': ['{n} sits down', '{n} ia loc'], 'l.left': ['{n} leaves', '{n} pleacă'], 'l.timeout': ['Time ran out', 'Timpul a expirat'], 'l.return': ['{x} returned (uncalled)', '{x} returnat (neplătit)'],
   'hands': { en: ['High card', 'Pair', 'Two pair', 'Three of a kind', 'Straight', 'Flush', 'Full house', 'Four of a kind', 'Straight flush'], ro: ['Carte mare', 'Pereche', 'Două perechi', 'Trei de un fel', 'Chintă', 'Culoare', 'Full house', 'Careu', 'Chintă de culoare'] },
   'buyQ': ['Buy-in for {t}', 'Buy-in la {t}'], 'buyHelp': ['Chips at the table are apart from your wallet until you leave.', 'Fișele de la masă sunt separate de portofel până pleci.'],
+  'mainPot': ['Main pot', 'Pot principal'], 'sidePot': ['Side pot {n}', 'Pot secundar {n}'], 'toCall': ['To call', 'De plătit'], 'chooseSeat': ['Tap a free seat to sit down', 'Atinge un loc liber ca să iei loc'],
+  'raiseBy': ['Raise to', 'Mărește la'], 'betBy': ['Bet', 'Pariază'], 'seat': ['Seat {n}', 'Locul {n}'],
   'seatTaken': ['Someone just took that seat.', 'Cineva tocmai a ocupat acel loc.'], 'reconnected': ['Reconnected: same seat, same cards.', 'Reconectat: același loc, aceleași cărți.']
 };
 export const L = () => lang() === 'ro' ? 1 : 0;

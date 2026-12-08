@@ -33,7 +33,7 @@ say('=== BLACKJACK (Chrome, iPhone 13 profile, 390 px) ===');
   let r, tries = 0, b0;
   for (;;) { b0 = await bal(tok); r = await T('bjDeal', { bet: 1000, k: 'n' + tries++ }, tok); if (r.round.status === 'done' && r.round.hands[0].result === 'blackjack') break; while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: 'stand', seq: r.round.seq }, tok); if (await bal(tok) < 10000) await T('refill', {}, tok); }
   await p.goto(BASE + '/#/table/blackjack'); await p.waitForTimeout(1800); await shot(p, 'bj1-natural');
-  const shown = await p.textContent('[data-msg]');
+  const shown = await p.textContent('[data-info]');
   say(`Natural: balance before ${E(b0)} · stake ${E(1000)} · returned ${E(r.round.back)} · balance after ${E(r.demo)} · screen: "${shown.trim()}"`);
   ok(r.round.back === 2500 && /\+\s?15/.test(shown.replace(/\s/g, ' ')), 'natural at 10 € shows +15 € (25 € returned)', shown);
   // split: deal until a pair, then split on screen
@@ -81,7 +81,7 @@ say('\n=== ROULETTE (Chrome, iPhone 13 profile, 360 px and 390 px) ===');
   const p = await phone(tok, 390);
   await p.goto(BASE + '/#/table/roulette'); await p.waitForTimeout(1800); await shot(p, 'rl1-17-outside');
   await p.click('[data-v="num"]'); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('[data-stage]').scrollTo(0, 0)); await shot(p, 'rl2-17-numbers');
-  const resTxt = await p.textContent('[data-res]');
+  const resTxt = await p.textContent('[data-resc]');
   ok(/17/.test(resTxt) && /36/.test(resTxt) && /30/.test(resTxt), 'screen shows 17, 36 € returned, net +30 €', resTxt);
   // the ball rests in pocket 17 (computed from the drawn wheel, not from text)
   const pocketNum = () => p.evaluate(() => {
@@ -89,11 +89,12 @@ say('\n=== ROULETTE (Chrome, iPhone 13 profile, 360 px and 390 px) ===');
     const ang = el => { const m = /rotate\(([-\d.]+)\)/.exec(el.getAttribute('transform') || ''); return m ? +m[1] : 0; };
     const rel = ((ang(document.querySelector('[data-ball]')) - ang(document.querySelector('[data-rot]'))) % 360 + 360) % 360;
     const idx = Math.round(rel / (360 / 37)) % 37, off = Math.abs(rel - idx * 360 / 37);
-    return { n: W[idx], off, r: +document.querySelector('[data-bc]').getAttribute('cy') };
+    return { n: W[idx], off, r: -(+document.querySelector('[data-bc]').getAttribute('y') + 13) };
   });
-  let pk = await pocketNum(); ok(pk.n === 17 && pk.off < 0.01 && pk.r === -109, 'drawn ball sits exactly in pocket 17', JSON.stringify(pk));
+  let pk = await pocketNum(); ok(pk.n === 17 && pk.off < 0.01 && Math.abs(pk.r - 217) < .01, 'drawn ball sits exactly in pocket 17', JSON.stringify(pk));
   // a live spin on screen: the animation ends in the pocket the server chose, and the history agrees
   for (let k = 0; k < 2; k++) {
+    if (await p.locator('[data-again]').isVisible()) await p.click('[data-again]');
     await p.click('[data-mode="straight"]'); await p.click('[data-n="0"]');
     await p.click('[data-spin]'); await p.waitForTimeout(2600); if (k === 0) await shot(p, 'rl3-spinning');
     await p.waitForTimeout(3600);
@@ -115,7 +116,7 @@ say('\n=== ROULETTE (Chrome, iPhone 13 profile, 360 px and 390 px) ===');
   await p.context().close();
   // 360 px: chips, Undo and Spin fit; a number can be tapped
   const p3 = await phone(tok, 360); await p3.goto(BASE + '/#/table/roulette'); await p3.waitForTimeout(1500);
-  await p3.click('[data-v="num"]'); await p3.click('[data-n="23"]'); await p3.click('[data-n="24"]');
+  await p3.click('[data-v="num"]'); await p3.click('[data-g="1"]'); await p3.click('[data-n="23"]'); await p3.click('[data-n="24"]');
   const fits = await p3.evaluate(() => { const b = document.querySelector('.rl-bar').getBoundingClientRect(); return [...document.querySelectorAll('.rl-bar button')].every(x => { const r = x.getBoundingClientRect(); return r.right <= innerWidth + .5 && r.left >= -.5 && x.scrollWidth <= x.clientWidth + 1; }) && b.bottom <= innerHeight; });
   ok(fits, '360 px: chips, Undo and Spin fit, labels not cut');
   const tot = await p3.textContent('[data-total]'); await p3.click('[data-v="out"]'); const tot2 = await p3.textContent('[data-total]');
@@ -136,7 +137,7 @@ say('\n=== POKER (three independent sessions: Chrome iPhone 13 profile at 390 px
     await p.goto(BASE + '/#/table/poker?t=' + TBL); await p.waitForTimeout(1500);
     await p.click(`[data-sit]`); await p.waitForTimeout(400);
     await p.evaluate(v => { const r = document.querySelector('[data-br]'); r.value = v; r.dispatchEvent(new Event('input')); }, buy[i]);
-    await p.click('[data-bgo]'); await p.waitForTimeout(600);
+    await p.click('[data-a="join"]'); await p.waitForTimeout(600);
   }
   const w0 = []; for (let i = 0; i < 3; i++) w0[i] = await bal(tok[i]);
   say(`Buy-ins: ${names.map((n, i) => `${n} ${E(buy[i])} (wallet now ${E(w0[i])})`).join(' · ')}`);

@@ -163,7 +163,9 @@ export function view(T, u, at = now()) {
     inHand: !!H?.dealt[i], folded: !!H?.folded[i], allin: !!H?.allin[i], bet: H ? H.bets[i] : 0, cards: H?.dealt[i] ? (H.shown[i] || null) : null, me: i === me });
   const hv = H && { no: H.no, id: H.id, street: H.street, board: H.board, btn: H.btn, sb: H.sbSeat, bb: H.bbSeat, curBet: H.curBet, toAct: H.toAct,
     turn: H.turn, left: H.deadline ? Math.max(0, H.deadline - at) : 0, turnMs: H.cfg.turnSec * 1000, pot: H.contrib.reduce((a, b) => a + b, 0), ended: H.ended,
-    result: H.ended ? H.result : null, mine: me >= 0 && H.dealt[me] ? H.holes[me] : null, canShow: H.ended && me >= 0 && H.dealt[me] && !H.shown[me] };
+    result: H.ended ? H.result : null,
+    // pots already in the middle (earlier streets): public, from what each seat put in; this street's bets stay at the seats
+    pots: H.ended ? H.result.pots.map(p => ({ amount: p.amount, eligible: p.eligible })) : buildPots(H.contrib.map((c, i) => c - H.bets[i]), live(H)).map(p => ({ amount: p.amount, eligible: p.eligible })), mine: me >= 0 && H.dealt[me] ? H.holes[me] : null, canShow: H.ended && me >= 0 && H.dealt[me] && !H.shown[me] };
   return { id: T.id, name: T.cfg.name, sb: T.cfg.sb, bb: T.cfg.bb, minBuy: T.cfg.minBuy, maxBuy: T.cfg.maxBuy, turnSec: T.cfg.turnSec, rake: 0, rev: T.rev,
     seats, me, hand: hv, options: me >= 0 ? options(T, me) : null, log: T.log.slice(-15) };
 }

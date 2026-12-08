@@ -23,12 +23,14 @@ export const rankTxt = r => r === 'T' ? '10' : r;
 // a playing card: face (rank + suit in the corners, a large suit in the middle) or the ruby back
 export function cardHtml(c, opts = {}) {
   const cls = `pc${opts.cls ? ' ' + opts.cls : ''}`;
-  if (!c) return `<div class="${cls} pcback" aria-label="Hidden card"><span class="pcb"></span></div>`;
+  if (!c) return `<div class="${cls} pcback${opts.back === 'pk' ? ' pk' : ''}" aria-label="Hidden card"></div>`;
   const red = c[1] === 'h' || c[1] === 'd', r = rankTxt(c[0]), s = SUIT[c[1]];
   return `<div class="${cls} ${red ? 'red' : 'blk'}" aria-label="${r}${s}"><span class="pcr">${r}<i>${s}</i></span><span class="pcm">${'JQK'.includes(c[0]) ? `<b>${r}</b>` : s}</span><span class="pcr b">${r}<i>${s}</i></span></div>`;
 }
 // a chip with its value printed on it
 export const CHIP_COL = { 100: 'w', 500: 'r', 1000: 'b', 2500: 'g', 10000: 'k' };
+// the bet marker drawn from the Vegas chip artwork, with the amount printed on it
+export const chipImg = (c, cls = '') => `<span class="tgchip ${cls}"><img src="/assets/tables/bj-chip.webp" alt="" draggable="false"><b>${eur(c).replace(/[,.]00(?=\D*$)/, '')}</b></span>`;
 export const chipHtml = (c, extra = '') => { const l = c >= 100 ? '€' + c / 100 : eur(c); return `<span class="tchip c-${CHIP_COL[c] || 'r'} ${extra}${l.length > 3 ? ' l4' : ''}"><b>${l}</b></span>`; };
 
 let current = null;
@@ -38,10 +40,11 @@ export async function openTable(game, q) {
   const root = document.createElement('section');
   root.className = 'tg tg-' + game;
   root.setAttribute('aria-label', tt(game === 'blackjack' ? 'bj' : game === 'roulette' ? 'rl' : 'pk'));
+  const title = tt(game === 'blackjack' ? 'bj' : game === 'roulette' ? 'rl' : 'pk');
   root.innerHTML = `<header class="tg-top">
       <a class="tg-logo" href="#/" aria-label="Vegas Games lobby"><img src="img/logo-sm.webp" alt="Vegas Games" draggable="false"></a>
-      <span class="tg-pill" title="${esc(tt('demoBal'))}">${tt('demo')}</span>
-      <button class="tg-wal" data-walbtn aria-label="${esc(tt('demoBal'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 6.5A2.5 2.5 0 0 1 5.5 4H18v2H5.5a.5.5 0 0 0 0 1H20a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5.5A2.5 2.5 0 0 1 3 17.5v-11Zm14 6.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"/></svg><b data-bal>…</b></button>
+      <b class="tg-name">${esc(title)}</b>
+      <button class="tg-wal" data-walbtn aria-label="${esc(tt('demoBal'))}"><span class="tg-pill">${tt('demo')}</span><b data-bal>…</b></button>
       <a class="tg-plus" href="#/wallet" aria-label="Add EUR (cashier)">+ €</a>
     </header>
     <div class="tg-stage" data-stage></div>
