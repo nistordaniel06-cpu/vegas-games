@@ -1,0 +1,59 @@
+{
+ "id": "sweet-tumble",
+ "version": 1,
+ "evaluator": "cluster-scatter",
+ "family": "cluster",
+ "title": "Sweet Tumble",
+ "board": { "reels": 6, "rows": 5 },
+ "minCluster": 8,
+ "symbols": {
+  "banana": "low",
+  "grape": "low",
+  "watermelon": "low",
+  "plum": "low",
+  "apple": "low",
+  "blue": "high",
+  "green": "high",
+  "purple": "high",
+  "heart": "high",
+  "lollipop": "scatter",
+  "bomb": "multiplier"
+ },
+ "weights": {
+  "base": { "banana": 30, "grape": 28, "watermelon": 26, "plum": 24, "apple": 22, "blue": 18, "green": 16, "purple": 14, "heart": 10, "lollipop": 3 },
+  "free": { "banana": 30, "grape": 28, "watermelon": 26, "plum": 24, "apple": 22, "blue": 18, "green": 16, "purple": 14, "heart": 10, "lollipop": 3, "bomb": 1.1 }
+ },
+ "paytable": {
+  "banana": { "8": 0.25, "10": 0.75, "12": 6 },
+  "grape": { "8": 0.4, "10": 0.9, "12": 8 },
+  "watermelon": { "8": 0.5, "10": 1, "12": 9 },
+  "plum": { "8": 0.8, "10": 1.2, "12": 10 },
+  "apple": { "8": 1, "10": 1.5, "12": 12 },
+  "blue": { "8": 1.5, "10": 2, "12": 15 },
+  "green": { "8": 2, "10": 5, "12": 20 },
+  "purple": { "8": 2.5, "10": 10, "12": 30 },
+  "heart": { "8": 10, "10": 25, "12": 50 }
+ },
+ "scatter": {
+  "sym": "lollipop",
+  "pays": { "4": 3, "5": 5, "6": 100 },
+  "countOn": "firstScreen"
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "lollipop",
+   "count": 4
+  },
+  "spins": 10,
+  "retrigger": { "count": 3, "spins": 5 }
+ },
+ "bomb": {
+  "sym": "bomb",
+  "values": { "2": 40, "3": 25, "4": 15, "5": 10, "6": 6, "8": 4, "10": 3, "12": 2, "15": 1.5, "20": 1, "25": 0.7, "50": 0.3, "100": 0.1 },
+  "onlyIn": "free"
+ },
+ "buyBonus": { "costMult": 100 },
+ "tumble": { "maxSteps": 60 },
+ "gamble": false,
+ "rtp": { "target": 0.96, "scale": 1 }
+}

@@ -1,0 +1,43 @@
+{
+ "id": "blazing-fruits",
+ "version": 1,
+ "evaluator": "standard-line",
+ "family": "classic",
+ "title": "Blazing Fruits",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 5,
+ "symbols": {
+  "cherry": "low",
+  "lemon": "low",
+  "orange": "low",
+  "plum": "mid",
+  "grape": "mid",
+  "watermelon": "high",
+  "seven": "high",
+  "star": "scatter"
+ },
+ "weights": {
+  "base": [
+   { "cherry": 12, "lemon": 11, "orange": 11, "plum": 24.14, "grape": 21.46, "watermelon": 16.09, "seven": 10.73, "star": 8.05 },
+   { "cherry": 12, "lemon": 11, "orange": 11, "plum": 24.14, "grape": 21.46, "watermelon": 16.09, "seven": 10.73, "star": 8.05 },
+   { "cherry": 12, "lemon": 11, "orange": 11, "plum": 24.14, "grape": 21.46, "watermelon": 16.09, "seven": 10.73, "star": 8.05 },
+   { "cherry": 12, "lemon": 11, "orange": 11, "plum": 24.14, "grape": 21.46, "watermelon": 16.09, "seven": 10.73, "star": 8.05 },
+   { "cherry": 12, "lemon": 11, "orange": 11, "plum": 24.14, "grape": 21.46, "watermelon": 16.09, "seven": 10.73, "star": 8.05 }
+  ]
+ },
+ "paytable": {
+  "cherry": { "2": 2, "3": 5, "4": 25, "5": 100 },
+  "lemon": { "3": 5, "4": 20, "5": 100 },
+  "orange": { "3": 5, "4": 20, "5": 100 },
+  "plum": { "3": 10, "4": 40, "5": 150 },
+  "grape": { "3": 10, "4": 40, "5": 150 },
+  "watermelon": { "3": 20, "4": 100, "5": 500 },
+  "seven": { "3": 50, "4": 200, "5": 1000 }
+ },
+ "scatter": {
+  "sym": "star",
+  "pays": { "3": 2, "4": 10, "5": 50 }
+ },
+ "gamble": true,
+ "rtp": { "target": 0.96, "scale": 1, "measured": 0.9637, "simRounds": 400000 }
+}

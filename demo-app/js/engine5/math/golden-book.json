@@ -1,0 +1,80 @@
+{
+ "id": "golden-book",
+ "version": 1,
+ "evaluator": "standard-line",
+ "family": "classic",
+ "title": "Golden Book",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 10,
+ "symbols": {
+  "book": "wild+scatter",
+  "explorer": "high",
+  "pharaoh": "high",
+  "scarab": "high",
+  "ankh": "high",
+  "A": "low",
+  "K": "low",
+  "Q": "low",
+  "J": "low",
+  "ten": "low"
+ },
+ "weights": {
+  "base": [
+   { "book": 1.93, "explorer": 1.93, "pharaoh": 3.22, "scarab": 3.87, "ankh": 3.87, "A": 9, "K": 9, "Q": 10, "J": 10, "ten": 10 },
+   { "book": 1.93, "explorer": 1.93, "pharaoh": 3.22, "scarab": 3.87, "ankh": 3.87, "A": 9, "K": 9, "Q": 10, "J": 10, "ten": 10 },
+   { "book": 1.93, "explorer": 1.93, "pharaoh": 3.22, "scarab": 3.87, "ankh": 3.87, "A": 9, "K": 9, "Q": 10, "J": 10, "ten": 10 },
+   { "book": 1.93, "explorer": 1.93, "pharaoh": 3.22, "scarab": 3.87, "ankh": 3.87, "A": 9, "K": 9, "Q": 10, "J": 10, "ten": 10 },
+   { "book": 1.93, "explorer": 1.93, "pharaoh": 3.22, "scarab": 3.87, "ankh": 3.87, "A": 9, "K": 9, "Q": 10, "J": 10, "ten": 10 }
+  ],
+  "free": [
+   { "book": 1.93, "explorer": 1.93, "pharaoh": 3.22, "scarab": 3.87, "ankh": 3.87, "A": 9, "K": 9, "Q": 10, "J": 10, "ten": 10 },
+   { "book": 1.93, "explorer": 1.93, "pharaoh": 3.22, "scarab": 3.87, "ankh": 3.87, "A": 9, "K": 9, "Q": 10, "J": 10, "ten": 10 },
+   { "book": 1.93, "explorer": 1.93, "pharaoh": 3.22, "scarab": 3.87, "ankh": 3.87, "A": 9, "K": 9, "Q": 10, "J": 10, "ten": 10 },
+   { "book": 1.93, "explorer": 1.93, "pharaoh": 3.22, "scarab": 3.87, "ankh": 3.87, "A": 9, "K": 9, "Q": 10, "J": 10, "ten": 10 },
+   { "book": 1.93, "explorer": 1.93, "pharaoh": 3.22, "scarab": 3.87, "ankh": 3.87, "A": 9, "K": 9, "Q": 10, "J": 10, "ten": 10 }
+  ]
+ },
+ "paytable": {
+  "explorer": { "2": 10, "3": 100, "4": 1000, "5": 5000 },
+  "pharaoh": { "3": 30, "4": 100, "5": 750 },
+  "scarab": { "3": 30, "4": 100, "5": 750 },
+  "ankh": { "3": 30, "4": 100, "5": 750 },
+  "book": { "2": 5, "3": 100, "4": 1000, "5": 5000 },
+  "A": { "3": 5, "4": 25, "5": 100 },
+  "K": { "3": 5, "4": 25, "5": 100 },
+  "Q": { "3": 5, "4": 25, "5": 100 },
+  "J": { "3": 5, "4": 25, "5": 100 },
+  "ten": { "3": 5, "4": 25, "5": 100 }
+ },
+ "wild": {
+  "sym": "book"
+ },
+ "scatter": {
+  "sym": "book",
+  "pays": { "3": 2, "4": 20, "5": 200 }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "book",
+   "count": 3
+  },
+  "spins": 10,
+  "retrigger": true,
+  "expanding": {
+   "weights": { "explorer": 3, "pharaoh": 4, "scarab": 5, "ankh": 5, "A": 8, "K": 8, "Q": 9, "J": 9, "ten": 9 },
+   "pays": {
+    "explorer": { "2": 10, "3": 100, "4": 1000, "5": 5000 },
+    "pharaoh": { "3": 30, "4": 100, "5": 750 },
+    "scarab": { "3": 30, "4": 100, "5": 750 },
+    "ankh": { "3": 30, "4": 100, "5": 750 },
+    "A": { "3": 5, "4": 25, "5": 100 },
+    "K": { "3": 5, "4": 25, "5": 100 },
+    "Q": { "3": 5, "4": 25, "5": 100 },
+    "J": { "3": 5, "4": 25, "5": 100 },
+    "ten": { "3": 5, "4": 25, "5": 100 }
+   }
+  }
+ },
+ "gamble": true,
+ "rtp": { "target": 0.96, "scale": 1, "measured": 0.9531, "simRounds": 400000 }
+}

@@ -1,0 +1,109 @@
+// StandardLineEvaluator: fixed paylines, left to right, wild substitution, scatter pays anywhere.
+// Used by the three classic games (golden-book, blazing-fruits, regal-crown) and as the base game of crown-bell-link-40.
+//
+// Features switched on by the math file:
+//   wild.expand            wild symbols on the listed reels grow to fill the reel (when it improves the win, or always)
+//   scatter                pays a multiple of the TOTAL bet for N symbols anywhere
+//   freeSpins              scatter count triggers spins; optional expanding special symbol chosen at the trigger
+import { PaylineEvaluator, round2 } from './base.js';
+import { LINES } from '../../v2/core.js';       // the 40 shared payline shapes for 5x3; the first N are used
+
+export class StandardLineEvaluator extends PaylineEvaluator {
+  constructor(def) {
+    super(def);
+    if (def.lines > LINES.length) throw new Error(`Only ${LINES.length} paylines exist.`);
+    if (def.board.rows !== 3 || def.board.reels !== 5) throw new Error('StandardLineEvaluator supports 5x3 boards.');
+    this.lines = LINES.slice(0, def.lines);
+    this.paying = Object.keys(def.paytable);
+  }
+
+  /** best pay of one line: longest run from reel 1 per paying symbol (wild substitutes), highest award wins */
+  bestOnLine(syms, exclude = []) {
+    const { wild } = this.def;
+    let best = null;
+    for (const s of this.paying) {
+      if (exclude.includes(s)) continue;
+      const subs = wild && s !== wild.sym && !(wild.notFor || []).includes(s);
+      let n = 0, natural = 0;
+      for (const x of syms) { if (x === s) { n++; natural++; } else if (subs && x === wild.sym) n++; else break; }
+      if (!natural) continue;                         // a run of pure wilds is paid as the wild's own symbol
+      let c = n; while (c > 0 && !this.def.paytable[s][c]) c--;
+      const m = c ? this.def.paytable[s][c] : 0;
+      if (m && (!best || m > best.mult)) best = { sym: s, count: c, mult: m };
+    }
+    return best;
+  }
+
+  evaluateLines(grid, bet, exclude = []) {
+    const lineBet = bet / this.def.lines, wins = [];
+    this.lines.forEach((L, li) => {
+      const b = this.bestOnLine(L.map((row, r) => grid[r][row]), exclude);
+      if (b) wins.push({ kind: 'line', line: li, sym: b.sym, count: b.count, mult: b.mult, cells: L.slice(0, b.count).map((row, r) => [r, row]), amount: this.credit(lineBet, b.mult) });
+    });
+    return wins;
+  }
+
+  scatterCells(grid, sym) { const cells = []; grid.forEach((col, r) => col.forEach((s, row) => { if (s === sym) cells.push([r, row]); })); return cells; }
+
+  evaluateScatter(grid, bet) {
+    const sc = this.def.scatter; if (!sc) return [];
+    const cells = this.scatterCells(grid, sc.sym), top = Math.max(...Object.keys(sc.pays).map(Number));
+    const c = Math.min(cells.length, top), m = sc.pays[c];
+    return m ? [{ kind: 'scatter', sym: sc.sym, count: cells.length, mult: m, cells, amount: this.credit(bet, m) }] : [];
+  }
+
+  /** wild expansion: reels that hold a wild become all-wild. Returns the grid to pay (expanded only if it pays more, or always). */
+  expandWilds(grid, bet) {
+    const ex = this.def.wild?.expand; if (!ex) return { grid, expanded: [] };
+    const reels = ex.reels.filter(r => grid[r].includes(this.def.wild.sym));
+    if (!reels.length) return { grid, expanded: [] };
+    const g2 = grid.map((col, r) => reels.includes(r) ? col.map(() => this.def.wild.sym) : col);
+    if (ex.mode === 'always') return { grid: g2, expanded: reels };
+    const a = this.evaluateLines(grid, bet).reduce((t, w) => t + w.amount, 0), b = this.evaluateLines(g2, bet).reduce((t, w) => t + w.amount, 0);
+    return b > a ? { grid: g2, expanded: reels } : { grid, expanded: [] };
+  }
+
+  /** pay one grid: lines + scatter (+ the free-spin expanding symbol when ctx.special is set) */
+  evaluate(grid, bet, ctx = {}) {
+    const wins = [...this.evaluateLines(grid, bet, ctx.special ? [ctx.special] : []), ...this.evaluateScatter(grid, bet)];
+    if (ctx.special) wins.push(...this.evaluateSpecial(grid, bet, ctx.special));
+    return { wins, total: PaylineEvaluator.sum(wins) };
+  }
+
+  /** free-spin special symbol: every reel that holds it expands; pays by number of reels, anywhere on them */
+  evaluateSpecial(grid, bet, sym) {
+    const pays = this.def.freeSpins.expanding.pays[sym]; if (!pays) return [];
+    const reels = grid.map((col, r) => col.includes(sym) ? r : -1).filter(r => r >= 0);
+    const c = Math.min(reels.length, Math.max(...Object.keys(pays).map(Number))), m = pays[c];
+    if (!m) return [];
+    return [{ kind: 'special', sym, count: reels.length, mult: m, reels, cells: reels.flatMap(r => grid[r].map((_, row) => [r, row])), amount: this.credit(bet, m) }];
+  }
+
+  /** one spin of the base game */
+  spin(rng, bet) {
+    const raw = this.draw(rng, 'base'), { grid, expanded } = this.expandWilds(raw, bet), r = this.evaluate(grid, bet);
+    return { type: 'spin', grid, ...(expanded.length ? { expanded, rawGrid: raw } : {}), wins: r.wins, total: r.total };
+  }
+
+  /** a whole round: the base spin and, when it triggers, the free spins (all decided here, on the server) */
+  play(rng, bet) {
+    const def = this.def, steps = [this.spin(rng, bet)];
+    const fs = def.freeSpins; let awarded = 0, special = null;
+    if (fs) {
+      const trig = this.scatterCells(steps[0].grid, fs.trigger.sym).length;
+      if (trig >= fs.trigger.count) {
+        awarded = fs.spins; special = fs.expanding ? rng.pick(fs.expanding.weights) : null;
+        let left = fs.spins, guard = 0;
+        while (left > 0 && guard++ < 200) {
+          left--;
+          const grid = this.draw(rng, 'free'), r = this.evaluate(grid, bet, { special });
+          const again = fs.retrigger ? this.scatterCells(grid, fs.trigger.sym).length >= fs.trigger.count : false;
+          if (again) { left += fs.spins; awarded += fs.spins; }
+          steps.push({ type: 'free', grid, wins: r.wins, total: r.total, special, ...(again ? { retrigger: fs.spins } : {}) });
+        }
+      }
+    }
+    const total = round2(steps.reduce((a, s) => a + s.total, 0));
+    return { game: def.id, v: def.version, bet, steps, total, freeSpins: { awarded, special }, done: true };
+  }
+}

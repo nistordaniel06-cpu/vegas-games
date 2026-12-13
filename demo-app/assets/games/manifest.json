@@ -1,0 +1,306 @@
+{
+ "version": 1,
+ "base": "/assets/games/",
+ "note": "Maps every game symbol and banner to a file. Entries with placeholder:true are stand-ins (drawn SVG) until the real art is delivered: replace the file and set placeholder to false. Titles are display names and can be changed here without touching the math.",
+ "fallbacks": {
+  "symbol": "missing",
+  "banner": "banner-gold"
+ },
+ "symbols": {
+  "clover": {
+   "src": "symbols/clover.webp",
+   "art": true,
+   "bg": "light",
+   "cutout": false
+  },
+  "seven": {
+   "src": "symbols/seven.webp",
+   "art": true,
+   "bg": "dark",
+   "cutout": false
+  },
+  "bell": {
+   "src": "symbols/bell.webp",
+   "art": true,
+   "bg": "dark",
+   "cutout": false
+  },
+  "apple": {
+   "src": "symbols/apple.webp",
+   "art": true,
+   "bg": "light",
+   "cutout": false
+  },
+  "plum": {
+   "src": "symbols/plum.webp",
+   "art": true,
+   "bg": "light",
+   "cutout": false
+  },
+  "watermelon": {
+   "src": "symbols/watermelon.webp",
+   "art": true,
+   "bg": "light",
+   "cutout": false
+  },
+  "grape": {
+   "src": "symbols/grape.webp",
+   "art": true,
+   "bg": "light",
+   "cutout": false
+  },
+  "banana": {
+   "src": "symbols/banana.webp",
+   "art": true,
+   "bg": "light",
+   "cutout": false
+  },
+  "candy-purple": {
+   "src": "symbols/candy-purple.webp",
+   "art": true,
+   "bg": "light",
+   "cutout": false
+  },
+  "candy-green": {
+   "src": "symbols/candy-green.webp",
+   "art": true,
+   "bg": "light",
+   "cutout": false
+  },
+  "candy-blue": {
+   "src": "symbols/candy-blue.webp",
+   "art": true,
+   "bg": "light",
+   "cutout": false
+  },
+  "book": {
+   "src": "symbols/book.webp",
+   "art": true,
+   "bg": "dark",
+   "cutout": false
+  },
+  "crown": {
+   "src": "symbols/crown.webp",
+   "art": true,
+   "bg": "alpha",
+   "cutout": true
+  },
+  "bomb": {
+   "src": "symbols/bomb.webp",
+   "art": true,
+   "bg": "light",
+   "cutout": false
+  },
+  "lollipop": {
+   "src": "symbols/lollipop.webp",
+   "art": true,
+   "bg": "dark",
+   "cutout": false
+  },
+  "heart": {
+   "src": "symbols/heart.webp",
+   "art": true,
+   "bg": "light",
+   "cutout": false
+  },
+  "star": {
+   "src": "fallback/star.svg",
+   "art": false,
+   "bg": "alpha",
+   "cutout": true,
+   "placeholder": true
+  },
+  "cherry": {
+   "src": "fallback/cherry.svg",
+   "art": false,
+   "bg": "alpha",
+   "cutout": true,
+   "placeholder": true
+  },
+  "lemon": {
+   "src": "fallback/lemon.svg",
+   "art": false,
+   "bg": "alpha",
+   "cutout": true,
+   "placeholder": true
+  },
+  "orange": {
+   "src": "fallback/orange.svg",
+   "art": false,
+   "bg": "alpha",
+   "cutout": true,
+   "placeholder": true
+  },
+  "card-A": {
+   "src": "fallback/card-A.svg",
+   "art": false,
+   "bg": "alpha",
+   "cutout": true,
+   "placeholder": true
+  },
+  "card-K": {
+   "src": "fallback/card-K.svg",
+   "art": false,
+   "bg": "alpha",
+   "cutout": true,
+   "placeholder": true
+  },
+  "card-Q": {
+   "src": "fallback/card-Q.svg",
+   "art": false,
+   "bg": "alpha",
+   "cutout": true,
+   "placeholder": true
+  },
+  "card-J": {
+   "src": "fallback/card-J.svg",
+   "art": false,
+   "bg": "alpha",
+   "cutout": true,
+   "placeholder": true
+  },
+  "card-10": {
+   "src": "fallback/card-10.svg",
+   "art": false,
+   "bg": "alpha",
+   "cutout": true,
+   "placeholder": true
+  },
+  "ankh": {
+   "src": "fallback/ankh.svg",
+   "art": false,
+   "bg": "alpha",
+   "cutout": true,
+   "placeholder": true
+  },
+  "scarab": {
+   "src": "fallback/scarab.svg",
+   "art": false,
+   "bg": "alpha",
+   "cutout": true,
+   "placeholder": true
+  },
+  "pharaoh": {
+   "src": "fallback/pharaoh.svg",
+   "art": false,
+   "bg": "alpha",
+   "cutout": true,
+   "placeholder": true
+  },
+  "explorer": {
+   "src": "fallback/explorer.svg",
+   "art": false,
+   "bg": "alpha",
+   "cutout": true,
+   "placeholder": true
+  },
+  "missing": {
+   "src": "fallback/missing.svg",
+   "art": false,
+   "bg": "alpha",
+   "cutout": true,
+   "placeholder": true
+  }
+ },
+ "banners": {
+  "banner-candy": {
+   "src": "banners/banner-candy.webp",
+   "art": true
+  },
+  "banner-crown-red": {
+   "src": "banners/banner-crown-red.webp",
+   "art": true
+  },
+  "banner-crown-purple": {
+   "src": "banners/banner-crown-purple.webp",
+   "art": true
+  },
+  "banner-gold": {
+   "src": "fallback/banner-gold.svg",
+   "art": false,
+   "placeholder": true
+  },
+  "banner-red": {
+   "src": "fallback/banner-red.svg",
+   "art": false,
+   "placeholder": true
+  }
+ },
+ "games": {
+  "golden-book": {
+   "title": "Golden Book",
+   "banner": "banner-gold",
+   "symbols": {
+    "book": "book",
+    "explorer": "explorer",
+    "pharaoh": "pharaoh",
+    "scarab": "scarab",
+    "ankh": "ankh",
+    "A": "card-A",
+    "K": "card-K",
+    "Q": "card-Q",
+    "J": "card-J",
+    "ten": "card-10"
+   }
+  },
+  "blazing-fruits": {
+   "title": "Blazing Fruits",
+   "banner": "banner-red",
+   "symbols": {
+    "cherry": "cherry",
+    "lemon": "lemon",
+    "orange": "orange",
+    "plum": "plum",
+    "grape": "grape",
+    "watermelon": "watermelon",
+    "seven": "seven",
+    "star": "star"
+   }
+  },
+  "regal-crown": {
+   "title": "Regal Crown",
+   "banner": "banner-crown-red",
+   "symbols": {
+    "apple": "apple",
+    "plum": "plum",
+    "grape": "grape",
+    "watermelon": "watermelon",
+    "bell": "bell",
+    "seven": "seven",
+    "clover": "clover",
+    "crown": "crown"
+   }
+  },
+  "crown-bell-link-40": {
+   "title": "Crown Bell Link 40",
+   "banner": "banner-crown-purple",
+   "symbols": {
+    "apple": "apple",
+    "plum": "plum",
+    "grape": "grape",
+    "watermelon": "watermelon",
+    "clover": "clover",
+    "seven": "seven",
+    "crown": "crown",
+    "bellcoin": "bell"
+   }
+  },
+  "sweet-tumble": {
+   "title": "Sweet Tumble",
+   "banner": "banner-candy",
+   "symbols": {
+    "banana": "banana",
+    "grape": "grape",
+    "watermelon": "watermelon",
+    "plum": "plum",
+    "apple": "apple",
+    "blue": "candy-blue",
+    "green": "candy-green",
+    "purple": "candy-purple",
+    "heart": "heart",
+    "lollipop": "lollipop",
+    "bomb": "bomb"
+   }
+  }
+ }
+}

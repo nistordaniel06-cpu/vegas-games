@@ -1,0 +1,56 @@
+{
+ "id": "regal-crown",
+ "version": 1,
+ "evaluator": "standard-line",
+ "family": "classic",
+ "title": "Regal Crown",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 5,
+ "symbols": {
+  "apple": "low",
+  "plum": "low",
+  "grape": "mid",
+  "watermelon": "mid",
+  "bell": "high",
+  "seven": "high",
+  "clover": "scatter",
+  "crown": "wild"
+ },
+ "weights": {
+  "base": [
+   { "apple": 240, "plum": 200, "grape": 180, "watermelon": 140, "bell": 120, "seven": 80, "clover": 60 },
+   { "apple": 240, "plum": 200, "grape": 180, "watermelon": 140, "bell": 120, "seven": 80, "clover": 60, "crown": 12.13 },
+   { "apple": 240, "plum": 200, "grape": 180, "watermelon": 140, "bell": 120, "seven": 80, "clover": 60, "crown": 12.13 },
+   { "apple": 240, "plum": 200, "grape": 180, "watermelon": 140, "bell": 120, "seven": 80, "clover": 60, "crown": 12.13 },
+   { "apple": 240, "plum": 200, "grape": 180, "watermelon": 140, "bell": 120, "seven": 80, "clover": 60 }
+  ]
+ },
+ "paytable": {
+  "apple": { "3": 5, "4": 20, "5": 100 },
+  "plum": { "3": 5, "4": 20, "5": 100 },
+  "grape": { "3": 10, "4": 40, "5": 150 },
+  "watermelon": { "3": 10, "4": 40, "5": 150 },
+  "bell": { "3": 20, "4": 100, "5": 500 },
+  "seven": { "3": 50, "4": 200, "5": 1000 }
+ },
+ "wild": {
+  "sym": "crown",
+  "notFor": [
+   "clover"
+  ],
+  "expand": {
+   "reels": [
+    1,
+    2,
+    3
+   ],
+   "mode": "ifImproves"
+  }
+ },
+ "scatter": {
+  "sym": "clover",
+  "pays": { "3": 2, "4": 10, "5": 50 }
+ },
+ "gamble": true,
+ "rtp": { "target": 0.96, "scale": 1, "measured": 0.9582, "simRounds": 400000 }
+}
