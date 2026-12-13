@@ -7,7 +7,7 @@
 //    never bring scatters, so a tumble can not start a bonus by itself
 //  - multiplier bombs exist only in free spins (weights.free). They stay on the board while it tumbles; when the
 //    sequence ends, all bomb values on screen are summed and multiply the spin's total win (no win: no multiplier)
-// The free-spin loop and the Buy Bonus are driven by the caller (sweet game round, step 2) with sequence().
+// play() runs a whole round: base spin, free spins (bombs, retrigger) and the Buy Bonus (100x the bet).
 import { PaylineEvaluator, round2 } from './base.js';
 
 export class ClusterScatterEvaluator extends PaylineEvaluator {
@@ -79,7 +79,32 @@ export class ClusterScatterEvaluator extends PaylineEvaluator {
     return { steps, raw, bombSum, multiplier, scatter: { count: scatter.count, mult: scatter.mult, amount: scatter.amount, cells: scatter.cells }, total };
   }
 
-  /** a single paid spin without bonus handling (the free-spin loop and Buy Bonus arrive with the round driver in step 2) */
-  spin(rng, bet) { return this.sequence(rng, bet, 'base'); }
-  play(rng, bet, opts) { return this.spin(rng, bet, opts); }
+  /** the price of the Buy Bonus for a bet (EUR) */
+  buyCost(bet) { return round2(bet * this.def.buyBonus.costMult); }
+
+  /**
+   * A whole round, decided on the server:
+   *  - normal: one base spin; 4+ scatters on its first screen award 10 free spins
+   *  - opts.buy: the player paid buyCost(bet) and goes straight to 10 free spins (no base spin, no scatter pay)
+   *  - free spins: every spin is a tumble sequence in mode 'free' (bombs); 3+ scatters on its first screen add 5 spins
+   * Returns { game, v, bet, cost, bought, spins:[{mode, ...sequence}], steps (flat, each tagged with its spin), total,
+   *           freeSpins:{ awarded, retriggers } }. `cost` is what the round charges (bet, or the Buy Bonus price).
+   */
+  play(rng, bet, opts = {}) {
+    const fs = this.def.freeSpins, spins = [], buy = !!opts.buy;
+    let awarded = 0, retriggers = 0;
+    if (!buy) {
+      const base = this.sequence(rng, bet, 'base'); spins.push({ mode: 'base', ...base });
+      if (base.scatter.count >= fs.trigger.count) awarded = fs.spins;
+    } else awarded = fs.spins;
+    let left = awarded, guard = 0;
+    while (left > 0 && guard++ < 500) {
+      left--;
+      const q = this.sequence(rng, bet, 'free'); spins.push({ mode: 'free', left, ...q });
+      if (q.scatter.count >= fs.retrigger.count) { left += fs.retrigger.spins; awarded += fs.retrigger.spins; retriggers++; }
+    }
+    const steps = spins.flatMap((sp, i) => sp.steps.map(st => ({ ...st, spin: i, mode: sp.mode })));
+    const total = round2(spins.reduce((a, sp) => a + sp.total, 0));
+    return { game: this.def.id, v: this.def.version, bet, cost: buy ? this.buyCost(bet) : bet, bought: buy, spins, steps, total, freeSpins: { awarded, retriggers }, done: true };
+  }
 }

@@ -8,10 +8,10 @@
  },
  "symbols": {
   "clover": {
-   "src": "symbols/clover.webp",
+   "src": "symbols/clover.png",
    "art": true,
-   "bg": "light",
-   "cutout": false
+   "bg": "alpha",
+   "cutout": true
   },
   "seven": {
    "src": "symbols/seven.webp",
@@ -26,52 +26,52 @@
    "cutout": false
   },
   "apple": {
-   "src": "symbols/apple.webp",
+   "src": "symbols/apple.png",
    "art": true,
-   "bg": "light",
-   "cutout": false
+   "bg": "alpha",
+   "cutout": true
   },
   "plum": {
-   "src": "symbols/plum.webp",
+   "src": "symbols/plum.png",
    "art": true,
-   "bg": "light",
-   "cutout": false
+   "bg": "alpha",
+   "cutout": true
   },
   "watermelon": {
-   "src": "symbols/watermelon.webp",
+   "src": "symbols/watermelon.png",
    "art": true,
-   "bg": "light",
-   "cutout": false
+   "bg": "alpha",
+   "cutout": true
   },
   "grape": {
-   "src": "symbols/grape.webp",
+   "src": "symbols/grape.png",
    "art": true,
-   "bg": "light",
-   "cutout": false
+   "bg": "alpha",
+   "cutout": true
   },
   "banana": {
-   "src": "symbols/banana.webp",
+   "src": "symbols/banana.png",
    "art": true,
-   "bg": "light",
-   "cutout": false
+   "bg": "alpha",
+   "cutout": true
   },
   "candy-purple": {
-   "src": "symbols/candy-purple.webp",
+   "src": "symbols/candy-purple.png",
    "art": true,
-   "bg": "light",
-   "cutout": false
+   "bg": "alpha",
+   "cutout": true
   },
   "candy-green": {
-   "src": "symbols/candy-green.webp",
+   "src": "symbols/candy-green.png",
    "art": true,
-   "bg": "light",
-   "cutout": false
+   "bg": "alpha",
+   "cutout": true
   },
   "candy-blue": {
-   "src": "symbols/candy-blue.webp",
+   "src": "symbols/candy-blue.png",
    "art": true,
-   "bg": "light",
-   "cutout": false
+   "bg": "alpha",
+   "cutout": true
   },
   "book": {
    "src": "symbols/book.webp",
@@ -86,10 +86,10 @@
    "cutout": true
   },
   "bomb": {
-   "src": "symbols/bomb.webp",
+   "src": "symbols/bomb.png",
    "art": true,
-   "bg": "light",
-   "cutout": false
+   "bg": "alpha",
+   "cutout": true
   },
   "lollipop": {
    "src": "symbols/lollipop.webp",
@@ -98,38 +98,34 @@
    "cutout": false
   },
   "heart": {
-   "src": "symbols/heart.webp",
+   "src": "symbols/heart.png",
    "art": true,
-   "bg": "light",
-   "cutout": false
+   "bg": "alpha",
+   "cutout": true
   },
   "star": {
-   "src": "fallback/star.svg",
-   "art": false,
+   "src": "symbols/star.png",
+   "art": true,
    "bg": "alpha",
-   "cutout": true,
-   "placeholder": true
+   "cutout": true
   },
   "cherry": {
-   "src": "fallback/cherry.svg",
-   "art": false,
+   "src": "symbols/cherry.png",
+   "art": true,
    "bg": "alpha",
-   "cutout": true,
-   "placeholder": true
+   "cutout": true
   },
   "lemon": {
-   "src": "fallback/lemon.svg",
-   "art": false,
+   "src": "symbols/lemon.png",
+   "art": true,
    "bg": "alpha",
-   "cutout": true,
-   "placeholder": true
+   "cutout": true
   },
   "orange": {
-   "src": "fallback/orange.svg",
-   "art": false,
+   "src": "symbols/orange.png",
+   "art": true,
    "bg": "alpha",
-   "cutout": true,
-   "placeholder": true
+   "cutout": true
   },
   "card-A": {
    "src": "fallback/card-A.svg",
@@ -174,25 +170,22 @@
    "placeholder": true
   },
   "scarab": {
-   "src": "fallback/scarab.svg",
-   "art": false,
+   "src": "symbols/scarab.png",
+   "art": true,
    "bg": "alpha",
-   "cutout": true,
-   "placeholder": true
+   "cutout": true
   },
   "pharaoh": {
-   "src": "fallback/pharaoh.svg",
-   "art": false,
+   "src": "symbols/pharaoh.png",
+   "art": true,
    "bg": "alpha",
-   "cutout": true,
-   "placeholder": true
+   "cutout": true
   },
   "explorer": {
-   "src": "fallback/explorer.svg",
-   "art": false,
+   "src": "symbols/explorer.png",
+   "art": true,
    "bg": "alpha",
-   "cutout": true,
-   "placeholder": true
+   "cutout": true
   },
   "missing": {
    "src": "fallback/missing.svg",
@@ -224,12 +217,20 @@
    "src": "fallback/banner-red.svg",
    "art": false,
    "placeholder": true
+  },
+  "banner-777": {
+   "src": "banners/banner-777.webp",
+   "art": true
+  },
+  "banner-egypt": {
+   "src": "banners/banner-egypt.webp",
+   "art": true
   }
  },
  "games": {
   "golden-book": {
    "title": "Golden Book",
-   "banner": "banner-gold",
+   "banner": "banner-egypt",
    "symbols": {
     "book": "book",
     "explorer": "explorer",
@@ -245,7 +246,7 @@
   },
   "blazing-fruits": {
    "title": "Blazing Fruits",
-   "banner": "banner-red",
+   "banner": "banner-777",
    "symbols": {
     "cherry": "cherry",
     "lemon": "lemon",
@@ -301,6 +302,22 @@
     "lollipop": "lollipop",
     "bomb": "bomb"
    }
+  }
+ },
+ "frames": {
+  "candy-board": {
+   "src": "frames/candy-board.webp",
+   "game": "sweet-tumble",
+   "grid": {
+    "reels": 6,
+    "rows": 5
+   },
+   "note": "6x5 board frame; the cell grid is drawn inside the frame (about 20%..80% width, 12%..88% height)"
+  },
+  "poker-table-red": {
+   "src": "frames/poker-table-red.webp",
+   "game": null,
+   "note": "stored for the table games, not used by these five"
   }
  }
 }

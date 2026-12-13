@@ -28,3 +28,7 @@ export async function loadMath(id) {
   return cache.get(id);
 }
 export const loadGame = async id => createEvaluator(await loadMath(id));
+
+export { GambleModule, mountGambleUI } from './gamble.js';
+export { AudioManager, winTier, TIERS } from './audio/audio-manager.js';
+export { loadManifest, resolveSymbol, resolveBanner } from './assets.js';

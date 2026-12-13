@@ -20,8 +20,8 @@
   "bomb": "multiplier"
  },
  "weights": {
-  "base": { "banana": 30, "grape": 28, "watermelon": 26, "plum": 24, "apple": 22, "blue": 18, "green": 16, "purple": 14, "heart": 10, "lollipop": 3 },
-  "free": { "banana": 30, "grape": 28, "watermelon": 26, "plum": 24, "apple": 22, "blue": 18, "green": 16, "purple": 14, "heart": 10, "lollipop": 3, "bomb": 1.1 }
+  "base": { "banana": 30, "grape": 28, "watermelon": 26, "plum": 24, "apple": 22, "blue": 18, "green": 16, "purple": 14, "heart": 10, "lollipop": 5.06 },
+  "free": { "banana": 30, "grape": 28, "watermelon": 26, "plum": 24, "apple": 22, "blue": 115.4, "green": 102.58, "purple": 89.76, "heart": 64.11, "lollipop": 3, "bomb": 1.1 }
  },
  "paytable": {
   "banana": { "8": 0.25, "10": 0.75, "12": 6 },
@@ -55,5 +55,5 @@
  "buyBonus": { "costMult": 100 },
  "tumble": { "maxSteps": 60 },
  "gamble": false,
- "rtp": { "target": 0.96, "scale": 1 }
+ "rtp": { "target": 0.96, "scale": 1, "measured": 0.9563, "simRounds": 200000 }
 }
