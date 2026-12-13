@@ -16,7 +16,7 @@ const rounds = {};
 for (const id of GAME_IDS) { for (let i = 0; i < 400000 && !rounds[id]; i++) { const r = playRound(id, 1, Math.random, { k: 1 }); if (want[id](r)) rounds[id] = r; } ok(!!rounds[id], `${id}: found a round with its feature`, rounds[id] ? `${rounds[id].steps.length} steps, total ${rounds[id].total}` : ''); }
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const c = await b.newContext({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 } });
-await c.addInitScript(([k, r]) => { localStorage.setItem(k, JSON.stringify({ settings: { motion: 'system', motionV: 2, speed: 3, sound: false }, tut: 1, guest: { demo: 5000, favorites: [] } })); localStorage.setItem('vg-tut', '1'); window.__vgRound = r; }, [KEY, rounds]);
+await c.addInitScript(([k, r]) => { localStorage.setItem(k, JSON.stringify({ settings: { motion: 'system', motionV: 2, speed: 3, sound: true }, tut: 1, guest: { demo: 5000, favorites: [] } })); localStorage.setItem('vg-tut', '1'); window.__vgRound = r; }, [KEY, rounds]);
 const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
 await p.goto(U + '/#/'); await p.waitForTimeout(1500);
 for (const id of GAME_IDS) { await p.evaluate(id => document.querySelector(`a[href="#/game/${id}"]`)?.scrollIntoView({ block: 'center' }), id); await p.waitForTimeout(500); }
@@ -36,6 +36,7 @@ for (const id of GAME_IDS) {
   await p.waitForFunction(() => { const s = document.querySelector('[data-spin]'); return s && !s.classList.contains('busy') && !document.querySelector('.holdboard'); }, null, { timeout: 60000 }).catch(() => {});
   await p.waitForTimeout(2500);
   const msg = await p.evaluate(() => document.querySelector('[data-msg]')?.textContent);
+  ok(await p.evaluate(async id => (await import('/js/sound.js')).activeTheme() === id, id), `${id}: its own sound theme is active in the game screen`);
   ok(!/undefined|NaN/.test(await p.evaluate(() => document.body.innerText)), `${id}: no "undefined"/"NaN" on screen`, msg);
   await p.screenshot({ path: `${OUT}/${id}-end.png` });
   if (id === 'sweet-tumble') {
@@ -43,6 +44,11 @@ for (const id of GAME_IDS) {
   }
   if (id !== 'sweet-tumble') ok(!(await p.$('[data-buy]')), `${id}: no Buy Bonus button`);
 }
+await p.goto(U + '/#/'); await p.waitForTimeout(800);
+ok(await p.evaluate(async () => (await import('/js/sound.js')).activeTheme() === null), 'leaving the game switches its sound theme off');
+const bg = await p.evaluate(() => { const a = document.querySelector('.app'); return a ? getComputedStyle(a, '::before').backgroundImage : ''; });
+ok(/casino-bg/.test(bg), 'app background image is applied to the lobby', bg.slice(0, 60));
+await p.screenshot({ path: `${OUT}/lobby-bg.png` });
 ok(errs.length === 0, 'no console or page errors', errs.slice(0, 3).join(' | '));
 console.log(`${pass}/${pass + fail} passed`);
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);

@@ -2,7 +2,7 @@
 // cards drawn in code, the API and the Demo wallet chip. Layers: decor (CSS) → cards/wheel → chips → text → controls.
 import * as st from '../store.js';
 import { esc, toast, modal, go, lobbyTarget } from '../ui.js';
-import { sfx } from '../sound.js';
+import { sfx, useGameSound, syncMusic } from '../sound.js';
 import { money } from '../i18n.js';
 import { tt, rulesHtml } from './tt.js';
 
@@ -55,6 +55,7 @@ export async function openTable(game, q) {
       <button data-snd aria-pressed="${st.settings().sound !== false}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path data-wave fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>${tt('sound')}</span></button>
     </nav>`;
   document.body.append(root); document.documentElement.classList.add('tg-open');
+  useGameSound(game); root.addEventListener('click', () => syncMusic());   // the table's own sound theme
   const ctx = { root, game, q, stage: root.querySelector('[data-stage]'), rules: {}, alive: true, timers: new Set(), onDestroy: [] };
   ctx.later = (f, ms) => { const t = setTimeout(() => { ctx.timers.delete(t); if (ctx.alive) f(); }, ms); ctx.timers.add(t); return t; };
   ctx.setBal = c => { root.querySelector('[data-bal]').textContent = eur(c); ctx.demo = c; };
@@ -64,8 +65,8 @@ export async function openTable(game, q) {
   root.querySelector('[data-hist]').onclick = () => showHistory(ctx);
   root.querySelector('[data-walbtn]').onclick = () => walletSheet(ctx);
   const snd = root.querySelector('[data-snd]');
-  snd.onclick = () => { const s = st.settings(); s.sound = s.sound === false; st.save(); snd.setAttribute('aria-pressed', String(s.sound !== false)); };
-  current = { destroy() { ctx.alive = false; ctx.timers.forEach(clearTimeout); ctx.onDestroy.forEach(f => { try { f(); } catch {} }); root.remove(); document.documentElement.classList.remove('tg-open'); } };
+  snd.onclick = () => { const s = st.settings(); s.sound = s.sound === false; st.save(); snd.setAttribute('aria-pressed', String(s.sound !== false)); syncMusic(); };
+  current = { destroy() { useGameSound(null); ctx.alive = false; ctx.timers.forEach(clearTimeout); ctx.onDestroy.forEach(f => { try { f(); } catch {} }); root.remove(); document.documentElement.classList.remove('tg-open'); } };
   if (!st.me()) return askSignIn(ctx);
   const mod = game === 'blackjack' ? await import('./blackjack.js') : game === 'roulette' ? await import('./roulette.js') : await import('./poker.js');
   if (!ctx.alive) return;

@@ -4,7 +4,7 @@ import { BUILD } from './build.js';
 import { GAMES, JACKPOTS, TIERS, STAKES, SYMBOL_NAMES } from './data.js';
 import { buildReels, spin as localSpin, LINES, PAYS, SCATTER_PAYS, FREE_SPINS, gambleDraw, rng } from './engine.js';
 import * as st from './store.js';
-import { sfx } from './sound.js';
+import { sfx, useGameSound, syncMusic } from './sound.js';
 import { I } from './icons.js';
 import { entry } from './registry.js';
 import { createReels } from './reels.js';
@@ -31,6 +31,7 @@ export function openGame(id, opts = {}) {
 
 function mount(g, opts) {
   const reels = buildReels(g), reg = entry(g), set = st.settings(), S = st.state();
+  useGameSound(g.id);                                      // this game's own sound theme and music
   const def = RULES[g.id];                                 // v2 rules for migrated titles, else original engine
   const symName = s => (def?.symbols[s] || SYMBOL_NAMES[s] || s);
   const hasBuy = def ? !!(def.features.buy || def.features.buyRound) : g.buy, hasGamble = def ? !!def.features.gamble : true;
@@ -494,7 +495,7 @@ function mount(g, opts) {
       const fresh = (stp.expanded || []).filter(r => !(stp.heldReels || []).includes(r));
       if (fresh.length) { q('[data-msg]').textContent = 'WILD REEL!'; await expand(fresh); }
       shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
-      if (stp.total > 0) { sfx.win(stp.total >= stake * 10); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
+      if (stp.total > 0) { sfx.win(stp.total >= stake * 10, stp.total / stake); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
       if (stp.ignite) flames = overlay(stp.ignite, 'flame');
       if (stp.values) { labels = valueLabels(stp.values, stake, k, !!def.orb); if (def.orb && stp.meter) meterPill(stp.meter); }
       if (stp.vineStep) { q('[data-msg]').textContent = `VINE STEP ${stp.vine}/3`; sfx.coin(); await wait(700); }
@@ -590,7 +591,7 @@ function mount(g, opts) {
     else {
       await settle(res.grid, res.expanded);
       if (!alive) return;
-      if (res.total > 0) { sfx.win(res.total >= stake * 10); showWins(res); }
+      if (res.total > 0) { sfx.win(res.total >= stake * 10, res.total / stake); showWins(res); }
     }
     if (!alive) return;
     busy = false;
@@ -725,9 +726,9 @@ function mount(g, opts) {
       const lost = won ? 0 : amount;
       if (!won) amount = 0;
       if (won) {
-        sfx.win(false); paint('won', card);
+        sfx.gambleWin(); paint('won', card);
         setTimeout(() => { waiting = false; if (left <= 0) finish(amount); else paint('pick'); }, 1800);   // the won result stays readable ~1.3 s after the card faces up
-      } else { sfx.lose(); paint('lost', { ...card, pick: p.dataset.pick, lost }); setBal(balance()); }
+      } else { sfx.gambleLose(); paint('lost', { ...card, pick: p.dataset.pick, lost }); setBal(balance()); }
     });
     paint('pick');
   }
@@ -778,6 +779,7 @@ function mount(g, opts) {
     const row = (ic, label, ctl, col) => `<div class="srow${col ? ' col' : ''}"><span class="sic">${ic}</span><span class="slbl">${label}</span>${ctl}</div>`;
     modal('Game settings', `<div class="srows">
       ${row(PANEL_ICON.sound, 'Sound effects', sw2('data-s-sound', set.sound, 'Sound effects'))}
+      ${row(PANEL_ICON.sound, 'Background music', sw2('data-s-music', set.music !== false, 'Background music'))}
       ${row(PANEL_ICON.vibrate, 'Vibration', sw2('data-s-hap', set.haptics !== false, 'Vibration'))}
       ${row(PANEL_ICON.speed, 'Spin speed', seg('data-s-speed', set.speed || 1, [[1, 'Normal'], [2, 'Fast'], [3, 'Turbo']].map(([v, l]) => [v, l]), 'Spin speed').replaceAll('data-s-speed="', 'data-s-speed="'), true)}
       ${row(PANEL_ICON.motion, 'Motion', seg('data-s-motion', st.motionPref(), [['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']], 'Motion'), true)}
@@ -790,13 +792,14 @@ function mount(g, opts) {
       const t = e.target;
       const segPick = (sel, el) => $$(sel, b).forEach(x => { const on = x === el; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); });
       if (t.closest('[data-s-sound]')) { set.sound = !set.sound; t.closest('[data-s-sound]').setAttribute('aria-checked', set.sound); }
+      if (t.closest('[data-s-music]')) { set.music = set.music === false; t.closest('[data-s-music]').setAttribute('aria-checked', set.music !== false); }
       if (t.closest('[data-s-hap]')) { set.haptics = set.haptics === false; t.closest('[data-s-hap]').setAttribute('aria-checked', set.haptics); }
       const sp = t.closest('[data-s-speed]'); if (sp) { set.speed = +sp.dataset.sSpeed; segPick('[data-s-speed]', sp); }
       const mo = t.closest('[data-s-motion]'); if (mo) { set.motion = mo.dataset.sMotion; document.documentElement.classList.toggle('reduced', st.isReduced()); segPick('[data-s-motion]', mo); }
       if (t.closest('[data-s-free]')) set.useFree = !set.useFree;
       if (t.closest('[data-s-coins]')) { close(); coins(); return; }
       const gt = t.closest('[data-s-go]'); if (gt) { close(); leave(gt.dataset.sGo); return; }
-      st.save(); render();
+      st.save(); render(); syncMusic();
     }), null, { vgp: true, cls: 'setbox' });
   }
   async function buyBonus() {
@@ -816,6 +819,7 @@ function mount(g, opts) {
 
   // ---------- events ----------
   root.addEventListener('click', e => {
+    syncMusic();                               // music starts with the first tap (browsers need a gesture)
     const t = e.target;
     if (t.closest('[data-home]')) { leave(); return; }
     if (t.closest('[data-spin]')) { sfx.click(); if (auto > 0) { auto = 0; render(); if (!busy) return; } doSpin(); return; }
@@ -829,7 +833,7 @@ function mount(g, opts) {
     }
     if (t.closest('[data-info]')) return info();
     if (t.closest('[data-settings]')) return settingsBox();
-    if (t.closest('[data-sound]')) { set.sound = !set.sound; st.save(); render(); return; }
+    if (t.closest('[data-sound]')) { set.sound = !set.sound; st.save(); render(); syncMusic(); return; }
     if (t.closest('[data-speedbtn]')) { e.preventDefault(); e.stopPropagation(); set.speed = set.speed >= 3 ? 1 : (set.speed || 1) + 1; st.save(); paintSpeed(); sfx.click(); return; }
     if (t.closest('[data-usefree]')) { set.useFree = !set.useFree; st.save(); render(); return; }
     if (t.closest('[data-buy]')) { buyBonus(); return; }
@@ -943,7 +947,7 @@ function mount(g, opts) {
     render();
   }
   setTimeout(resumeOpen, 400);
-  return { destroy() { alive = false; auto = 0; clearInterval(cycleTimer); unsub(); ro.disconnect(); ctl.destroy(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
+  return { destroy() { alive = false; auto = 0; useGameSound(null); clearInterval(cycleTimer); unsub(); ro.disconnect(); ctl.destroy(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
 }
 
 // Painted frame drawn around the reels (not the reels squeezed inside the frame), so every game gets

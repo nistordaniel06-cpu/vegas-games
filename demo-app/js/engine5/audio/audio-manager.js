@@ -7,6 +7,7 @@
 // Win tiers: onWin(multiple of the bet) picks win / big (>=10x) / mega (>=50x) for the game's own theme.
 import { Synth } from './synth.js';
 import { THEMES, DEFAULT } from './themes.js';
+import { themeFor } from './slot-themes.js';
 
 export const TIERS = { big: 10, mega: 50 };
 export const winTier = m => m >= TIERS.mega ? 'megaWin' : m >= TIERS.big ? 'bigWin' : 'win';
@@ -15,7 +16,7 @@ const KEY = 'vg5:audio';
 export class AudioManager {
   /** @param {string} gameId @param {{ctx?:BaseAudioContext, storage?:Storage, volume?:number}} [opts] ctx: inject an OfflineAudioContext (tests, previews) */
   constructor(gameId, opts = {}) {
-    this.gameId = gameId; this.theme = { ...DEFAULT, ...(THEMES[gameId] || {}) };
+    this.gameId = gameId; this.theme = { ...DEFAULT, ...(THEMES[gameId] || themeFor(gameId) || {}) };
     this.ctx = opts.ctx || null; this.volume = opts.volume ?? 0.8;
     this.storage = opts.storage ?? (typeof localStorage !== 'undefined' ? localStorage : null);
     this.muted = this._load();
@@ -71,6 +72,8 @@ export class AudioManager {
   onHoldLock() { return this.play('holdLock'); }
   onHoldRespin() { return this.play('holdRespin'); }
   onBonusEnd() { return this.play('bonusEnd'); }
+  onCoin() { return this.play('coin'); }
+  onTick(i = 0) { return this.play('tick', i); }
 
   // ---- background music: a looping bar generator scheduled a little ahead of the clock ----
   startMusic() {

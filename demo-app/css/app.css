@@ -1312,3 +1312,13 @@ html.fx-nowin .sym.win::before,html.fx-nowin [data-lines]{display:none}
 /* engine5 hold & spin tokens: multiplier and jackpot coins */
 .hb.k-mult b{color:#7df9ff;text-shadow:0 0 6px #0891b2}
 .hb.k-jp b{color:#ffd24a;font-size:.8em;letter-spacing:.04em;text-shadow:0 0 8px #b45309}
+
+/* app background: an online-casino backdrop (wine red light rays, gold bokeh, deep violet floor) behind every page.
+   Cards keep their own opaque colours, so only the gaps show it; game and table screens paint their own scene on top.
+   On the lobby the 777 picture is blended over it (its black parts let the backdrop through). */
+.app{position:relative;isolation:isolate}
+.app::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:#090705 url(/img/bg/casino-bg.webp) center top/cover no-repeat}
+.main.lobbybg{position:relative;background:none}
+.main.lobbybg::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url(/img/skin/lobby-bg.webp) no-repeat;background-size:100% auto;background-position:right 0 top var(--lbg-y,420px);mix-blend-mode:screen}
+@media (min-width:900px){.main.lobbybg::before{background-size:min(100%,900px) auto;background-position:right 0 top var(--lbg-y,520px)}}
+@media (min-width:900px) and (orientation:landscape){.app::before{background-image:url(/img/bg/casino-bg-wide.webp)}}

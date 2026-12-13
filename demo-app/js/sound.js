@@ -1,6 +1,7 @@
 // Casino-style sound and haptics, made in the browser with Web Audio (no audio files to download).
 // Every sound goes through one master bus with a compressor, so stacked effects stay punchy, not harsh.
 import { settings } from './store.js';
+import { AudioManager } from './engine5/audio/audio-manager.js';
 let ctx = null, bus = null, noiseBuf = null;
 function ac() {
   if (!ctx) {
@@ -47,12 +48,37 @@ export function haptic(kind = 'light') {
   try { const n = Array.isArray(pat) ? Math.ceil(pat.length / 2) : 1; for (let i = 0; i < n; i++) setTimeout(iosTick, i * 90); } catch {}
 }
 
+// ---------- per-game sound: every game has its own theme (js/engine5/audio); the older sounds below are the fallback ----------
+let gid = null, mgr = null;
+const memStore = { getItem: () => null, setItem: () => {} };
+const gm = () => {
+  if (!gid || !on()) return null;
+  try {
+    const c = ac();
+    if (!mgr || mgr.gameId !== gid) { mgr?.stopMusic(); mgr = new AudioManager(gid, { ctx: c, storage: memStore, volume: .9 }); }
+    return mgr;
+  } catch { return null; }
+};
+const themed = (name, arg) => { const m = gm(); if (!m || typeof m.theme[name] !== 'function') return false; m.play(name, arg); return true; };
+/** the game (or table) whose sound theme is active; null when the player leaves it */
+export function useGameSound(id) {
+  if (id !== gid) { mgr?.stopMusic(); mgr = null; }
+  gid = id;
+}
+/** background music of the active game: on when sound and music are both enabled */
+export function syncMusic() {
+  const m = gm(), want = !!m && settings().music !== false;
+  if (m && want) m.startMusic(); else mgr?.stopMusic();
+}
+export const activeTheme = () => gid;
+
 let loopT = null, endT = null, stopIx = 0;
 export const sfx = {
   click: safe(() => { osc(1800, { type: 'triangle', dur: .035, vol: .06 }); }),
   // lever pull: a short whoosh plus a rising chord, then a soft reel rattle until the reels stop
   spin: safe(() => {
-    stopIx = 0;
+    stopIx = 0; clearInterval(loopT);
+    if (themed('spinStart')) return;
     noise({ dur: .32, vol: .18, f: 500, f2: 3500, q: .8 });
     osc(196, { type: 'triangle', dur: .18, vol: .08, slide: 1.5 });
     clearInterval(loopT); let n = 0;
@@ -61,6 +87,7 @@ export const sfx = {
   // each reel lands with a weighty thunk; later reels a touch higher
   stop: safe(() => {
     const k = stopIx++; clearTimeout(endT); endT = setTimeout(() => clearInterval(loopT), 480);
+    if (themed('reelStop', k)) { haptic('stop'); return; }
     osc(120 + k * 9, { type: 'sine', dur: .16, vol: .32, slide: .55, attack: .002 });
     noise({ dur: .05, vol: .16, type: 'lowpass', f: 1800 });
     osc(900 + k * 60, { type: 'triangle', dur: .05, vol: .05 });
@@ -68,31 +95,38 @@ export const sfx = {
   }),
   allStopped: () => clearInterval(loopT),
   // wins: bright bell arpeggios; bigger wins climb higher and ring longer
-  win: safe(big => {
+  // mult = win as a multiple of the stake: from 20x the big-win fanfare plays instead (fanfare below)
+  win: safe((big, mult = big ? 10 : 1) => {
     clearInterval(loopT);
+    if (gid) { if (mult < 20) themed(big ? 'bigWin' : 'win', mult); haptic(big ? 'big' : 'win'); return; }
     const n = big ? [523, 659, 784, 1046, 1318, 1568] : [784, 988, 1175];
     n.forEach((f, i) => bell(f, i * (big ? .085 : .07), big ? .14 : .11, big ? 1.2 : .7));
     if (big) [262, 330, 392].forEach(f => osc(f, { type: 'sawtooth', when: .1, dur: .9, vol: .03 }));
     haptic(big ? 'big' : 'win');
   }),
+  gambleWin: safe(() => { if (!themed('gambleWin')) sfx.win(false); }),
+  gambleLose: safe(() => { if (!themed('gambleLose')) osc(220, { type: 'triangle', dur: .35, vol: .1, slide: .6 }); }),
   lose: safe(() => { osc(220, { type: 'triangle', dur: .35, vol: .1, slide: .6 }); }),
-  coin: safe(() => { bell(1975, 0, .08, .45); bell(2637, .05, .05, .35); }),
-  tick: safe(i => { bell(1568 + (i % 4) * 110, 0, .045, .18); }),
-  wheel: safe(() => { osc(1400, { type: 'square', dur: .02, vol: .03 }); }),
+  coin: safe(() => { if (themed('coin')) return; bell(1975, 0, .08, .45); bell(2637, .05, .05, .35); }),
+  tick: safe(i => { if (themed('tick', i)) return; bell(1568 + (i % 4) * 110, 0, .045, .18); }),
+  wheel: safe(() => { if (themed('tick', 0)) return; osc(1400, { type: 'square', dur: .02, vol: .03 }); }),
   bonus: safe(() => {
     clearInterval(loopT);
+    if (themed('special')) { haptic('bonus'); return; }
     [392, 494, 587, 784, 988, 1175, 1568].forEach((f, i) => { bell(f, i * .09, .12, 1); osc(f / 2, { type: 'sawtooth', when: i * .09, dur: .25, vol: .025 }); });
     noise({ when: .6, dur: 1.2, vol: .07, type: 'highpass', f: 6000 });
     haptic('bonus');
   }),
   jackpot: safe(() => {
     clearInterval(loopT);
+    if (themed('megaWin')) { setTimeout(() => themed('fireworks'), 700); haptic('bonus'); return; }
     [523, 659, 784, 1046, 784, 1046, 1318, 1568, 2093].forEach((f, i) => bell(f, i * .11, .14, 1.3));
     [131, 165, 196].forEach(f => osc(f, { type: 'sawtooth', dur: 1.6, vol: .035, attack: .05 }));
     haptic('bonus');
   }),
   // big-win fanfare under the coin shower
   fanfare: safe(level => {
+    if (gid) { themed(level >= 2 ? 'megaWin' : 'bigWin', level >= 2 ? 50 : 20); if (level >= 3) setTimeout(() => themed('fireworks'), 900); haptic('big'); return; }
     const base = level >= 3 ? 1.26 : level >= 2 ? 1.12 : 1;
     [[523, 0], [659, .12], [784, .24], [1046, .4], [784, .62], [1046, .74], [1318, .9]].forEach(([f, t]) => { osc(f * base, { type: 'square', when: t, dur: .22, vol: .045 }); bell(f * base, t, .08, .8); });
     [131, 196, 262].forEach(f => osc(f * base, { type: 'sawtooth', when: .4, dur: 1.8, vol: .03, attack: .1 }));
