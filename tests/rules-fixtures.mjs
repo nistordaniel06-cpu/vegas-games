@@ -47,6 +47,7 @@ for (const [id, def] of Object.entries(RULES)) {
       ok(id, `${fx.name} @€${stake}`, expOk && stepsOk && totalOk, detail);
     }
   }
+  if (def.engine5) continue;   // the five engine5 games: art and symbol coverage are checked in tests/engine5-step*.mjs
   const st = stripsOf(def);
   const fs0 = await import('node:fs');
   ok(id, 'every symbol has art', Object.keys(def.symbols).every(s => fs0.existsSync(new URL(`../demo-app/img/art/${s}.svg`, import.meta.url))), Object.keys(def.symbols).filter(s => !fs0.existsSync(new URL(`../demo-app/img/art/${s}.svg`, import.meta.url))).join(','))

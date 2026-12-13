@@ -61,7 +61,12 @@ export const GAMES = [
   G('grape-escape', 'Grape Escape', 'Lucky Forge', { lines: 20, set: CLASSIC, icon: 'grapes', colors: ['#7e22ce', '#22053a'], jackpot: 'clover', vol: 'low', tags: ['classic'] }),
   G('treasure-vault', 'Treasure Vault', 'Golden Arcade', { mode: 'ways', set: FULL, scatter: 'dollar', freeSpins: true, buy: true, icon: 'dollar', colors: ['#047857', '#022c22'], jackpot: 'cards', vol: 'high', tags: ['buy', 'ways', 'high'] }),
   G('hot-melon-5', 'Hot Melon 5', 'Vegas Games Studio', { lines: 5, set: CLASSIC, icon: 'melon', colors: ['#be123c', '#3b0614'], jackpot: 'bells', vol: 'low', tags: ['classic'] }),
-  G('star-burst-20', 'Star Burst 20', 'Crown Reels', { lines: 20, set: FULL, wild: true, expand: false, wildCount: 2, icon: 'star', colors: ['#0f766e', '#022723'], jackpot: 'bells', tags: [] })
+  G('star-burst-20', 'Star Burst 20', 'Crown Reels', { lines: 20, set: FULL, wild: true, expand: false, wildCount: 2, icon: 'star', colors: ['#0f766e', '#022723'], jackpot: 'bells', tags: [] }),
+  G('golden-book', 'Golden Book', 'Vegas Games Studio', { lines: 10, set: [], icon: 'star', colors: ['#b45309', '#2b1503'], jackpot: 'cards', badge: 'NEW', vol: 'high', tags: ['bonus', 'high'] }),
+  G('blazing-fruits', 'Blazing Fruits', 'Vegas Games Studio', { lines: 5, set: [], icon: 'cherry', colors: ['#b91c1c', '#2a0204'], jackpot: 'bells', badge: 'NEW', vol: 'low', tags: ['classic'] }),
+  G('regal-crown', 'Regal Crown', 'Crown Reels', { lines: 5, set: [], icon: 'crown', colors: ['#7e22ce', '#1f0638'], jackpot: 'cards', badge: 'NEW', tags: ['classic'] }),
+  G('crown-bell-link-40', 'Crown Bell Link 40', 'Crown Reels', { lines: 40, set: [], icon: 'bell', colors: ['#6d28d9', '#14052e'], jackpot: 'bells', badge: 'NEW', vol: 'high', tags: ['high'] }),
+  G('sweet-tumble', 'Sweet Tumble', 'Golden Arcade', { mode: 'grid', set: [], icon: 'diamond', colors: ['#db2777', '#3b0322'], jackpot: 'cards', badge: 'NEW', vol: 'high', tags: ['buy', 'high'] })
 ];
 
 // Migrated titles take their board, symbols and features from the v2 rules definition.
@@ -73,6 +78,7 @@ for (const g of GAMES) {
   if (d.resolve) tags.push('bonus');
   Object.assign(g, { v2: d.version, mode: d.family === 'ways' ? 'ways' : d.family === 'grid' ? 'grid' : 'lines', lines: d.lines ?? g.lines, label: d.label, set: Object.keys(d.symbols), wild: false, expand: false,
     scatter: d.scatters?.[0]?.sym || null, freeSpins: false, buy: !!d.features.buy, tags });
+  if (d.features.buyRound) Object.assign(g, { buyRound: true, buyCost: d.buyCost });   // the five new games: Buy Bonus is played as one round
 }
 
 // Most played order for the Top 10 rail.

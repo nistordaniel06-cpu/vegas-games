@@ -3,6 +3,7 @@
 // assets/slots/manifest.json (see assets/slots/README.md). Files not listed there are never
 // requested; the built-in CSS art is shown instead.
 import { GAMES } from './data.js';
+import { resolveSymbol } from './engine5/assets.js';
 
 // Dark themed interiors. bg: game backdrop; reel: reel window; frame: frame tint; glow: payline glow.
 export const THEMES = {
@@ -23,12 +24,14 @@ const BY_ID = {
   'thunder-peak': 'olympus', 'diamond-fortune': 'olympus', 'midnight-diamonds': 'olympus',
   'big-catch-reels': 'reef', 'fruit-fiesta': 'reef', 'grape-escape': 'reef',
   'candy-cascade': 'candy', 'neon-sevens': 'neon', 'vegas-nights-40': 'neon', 'star-burst-20': 'neon',
-  'lucky-clover-link': 'ember', 'clover-stacks': 'ember'
+  'lucky-clover-link': 'ember', 'clover-stacks': 'ember',
+  'golden-book': 'temple', 'blazing-fruits': 'ember', 'regal-crown': 'crimson', 'crown-bell-link-40': 'neon', 'sweet-tumble': 'candy'
 };
 
-let available = new Set(), frames = {};
+let available = new Set(), frames = {}, gamesManifest = null;
 export async function loadManifest() {
   try { const r = await fetch('assets/slots/manifest.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); available = new Set(j.files || []); frames = j.frames || {}; } } catch {}
+  try { const r = await fetch('assets/games/manifest.json', { cache: 'no-cache' }); if (r.ok) gamesManifest = await r.json(); } catch {}
 }
 const has = p => available.has(p);
 
@@ -36,6 +39,7 @@ export function entry(g) {
   const base = `assets/slots/${g.id}/`, abs = p => p ? '/' + p : null;
   const symbols = {};
   for (const s of [...g.set, 'clover', 'star', 'dollar']) { const p = `${base}symbols/${s}.webp`; if (has(p)) symbols[s] = p; }
+  if (gamesManifest?.games[g.id]) for (const s of Object.keys(gamesManifest.games[g.id].symbols)) symbols[s] = '/' + resolveSymbol(gamesManifest, g.id, s).src.replace(/^\//, '');   // the five engine5 games: art from the games manifest
   return {
     theme: THEMES[BY_ID[g.id] || 'crimson'],
     themeId: BY_ID[g.id] || 'crimson',

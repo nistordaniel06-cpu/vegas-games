@@ -33,7 +33,7 @@ function mount(g, opts) {
   const reels = buildReels(g), reg = entry(g), set = st.settings(), S = st.state();
   const def = RULES[g.id];                                 // v2 rules for migrated titles, else original engine
   const symName = s => (def?.symbols[s] || SYMBOL_NAMES[s] || s);
-  const hasBuy = def ? !!def.features.buy : g.buy, hasGamble = def ? !!def.features.gamble : true;
+  const hasBuy = def ? !!(def.features.buy || def.features.buyRound) : g.buy, hasGamble = def ? !!def.features.gamble : true;
   const minBet = g.minBet ?? STAKES[0], maxBet = g.maxBet ?? STAKES[STAKES.length - 1];
   const ladder = STAKES.filter(v => v >= minBet && v <= maxBet);
   let mode = opts.demo || !st.me() ? 'demo' : 'real';
@@ -363,7 +363,8 @@ function mount(g, opts) {
     let html = '';
     for (let row = 0; row < 3; row++) for (let r = 0; r < 5; r++) {
       const kk = r + ',' + row, v = stp.board[kk];
-      html += v != null ? `<div class="hb on ${fresh.has(kk) ? 'pop' : ''} ${stp.start && stp.start.join() === kk ? 'start' : ''}" style="grid-column:${r + 1};grid-row:${row + 1}"><img src="${symSrc(tokenSym)}" alt=""><b>${st.fmt(Math.round(v * stake * k * 100) / 100)}</b></div>`
+      const kind = stp.kinds?.[kk] || '', tag = kind === 'mult' ? `x${v}` : kind.startsWith('jp:') ? kind.slice(3) : st.fmt(Math.round(v * stake * k * 100) / 100);
+      html += v != null ? `<div class="hb on ${kind ? 'k-' + kind.split(':')[0] : ''} ${fresh.has(kk) ? 'pop' : ''} ${stp.start && stp.start.join() === kk ? 'start' : ''}" style="grid-column:${r + 1};grid-row:${row + 1}"><img src="${symSrc(tokenSym)}" alt=""><b>${tag}</b></div>`
         : lost.has(kk) ? `<div class="hb lost" style="grid-column:${r + 1};grid-row:${row + 1}"><img src="${symSrc(tokenSym)}" alt=""></div>` : `<div class="hb empty" style="grid-column:${r + 1};grid-row:${row + 1}"></div>`;
     }
     if (stp.start) {   // connection lines between orthogonal neighbours in the clover group
@@ -375,13 +376,13 @@ function mount(g, opts) {
   }
   async function revealPick(sym) {          // Desert Scroll: the chosen animal is shown before the free spins
     const d = document.createElement('div'); d.className = 'pickreveal';
-    d.innerHTML = `<small>CHOSEN SYMBOL</small><img src="${symSrc(sym)}" alt=""><b>${symName(sym)}</b><small>expands during the 8 free spins</small>`;
+    d.innerHTML = `<small>CHOSEN SYMBOL</small><img src="${symSrc(sym)}" alt=""><b>${symName(sym)}</b><small>expands during the free spins</small>`;
     q('[data-reels]').append(d); sfx.bonus(); await wait(set.speed === 3 ? 1200 : 2000); d.remove();
   }
   async function present(round, stake) {
     const k = kOf(def) * (g.payout ?? 100) / 100;
     let labels = [];
-    const tokenSym = g.id === 'lucky-clover-link' ? 'clover-coin' : 'gbell';
+    const tokenSym = def?.token || (g.id === 'lucky-clover-link' ? 'clover-coin' : 'gbell');
     let shownTotal = 0, flames = [];
     const label = { respin: 'RESPIN', replay: 'FREE REPLAY' };
     for (let i = 0; i < round.steps.length && alive; i++) {
@@ -464,7 +465,7 @@ function mount(g, opts) {
           for (const [r, row] of stp.mirrored) { const e = cellEl(r, row); if (e) { e.dataset.s = 'm-diamond'; e.firstChild.src = symSrc('m-diamond'); e.classList.add('mirror'); } }
           grid = stp.view; q('[data-msg]').textContent = 'MIRRORED DIAMONDS'; sfx.coin(); await wait(700);
         }
-        if (stp.values) labels = valueLabels(stp.values, stake, k);
+        if (stp.values) { labels = valueLabels(stp.values, stake, k, !!def.orb); if (def.orb && stp.meter) meterPill(stp.meter); }
         if (stp.captains?.length && Object.keys(stp.values || {}).length) { stp.captains.forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = stp.captains.length > 1 ? 'FISHERMEN COLLECT ONCE!' : 'FISHERMAN COLLECTS!'; sfx.bonus(); await wait(800); }
         shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
         if (stp.total > 0) { sfx.win(false); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
@@ -510,7 +511,7 @@ function mount(g, opts) {
 
   // ---------- spin ----------
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  async function doSpin() {
+  async function doSpin(o = {}) {
     if (gambling) return;                     // the gamble screen owns the round until it closes
     if (busy) { ctl.hurry(); return; }        // a second press only shortens this round
     const a = acct();
@@ -526,14 +527,15 @@ function mount(g, opts) {
         demoGamble = 0;
         stake = demoFeature ? demoFeature.bet : bet; kind = demoFeature ? 'feature' : 'paid';
         if (!demoFeature) {
-          if (S.guest.demo < stake) { S.guest.demo = 5000; toast('Demo balance refilled to €5,000.'); }
-          S.guest.demo = st.round2(S.guest.demo - stake);
+          const pay = o.buy ? st.round2(g.buyCost * stake) : stake;
+          if (S.guest.demo < pay) { S.guest.demo = 5000; toast('Demo balance refilled to €5,000.'); }
+          S.guest.demo = st.round2(S.guest.demo - pay);
         }
         if (def && !demoFeature) {
           // test hook (Practice only): window.__vgFixture = { gameId: fixture } replays a rules fixture
           const fxh = window.__vgFixture?.[g.id];
           const choice = def.choices ? pairOf() : undefined, kk = kOf(def, choice) * (g.payout ?? 100) / 100, sk = String(stake);
-          const rd = fxh ? replayRound(def, stake, { ...fxh, ...(def.stateful ? { state: S.guest.vstate?.[g.id]?.[sk] || fxh.state } : {}) }, kk) : playRound(g.id, stake, rng, { k: kk, choice, state: S.guest.vstate?.[g.id]?.[sk] || null, paid: true }), stp = rd.steps[rd.steps.length - 1];
+          const forced = window.__vgRound?.[g.id], rd = forced ? structuredClone(forced) : fxh ? replayRound(def, stake, { ...fxh, ...(def.stateful ? { state: S.guest.vstate?.[g.id]?.[sk] || fxh.state } : {}) }, kk) : playRound(g.id, stake, rng, { k: kk, choice, state: S.guest.vstate?.[g.id]?.[sk] || null, paid: true, buy: !!o.buy }), stp = rd.steps[rd.steps.length - 1];
           if (rd.nextState) { S.guest.vstate ||= {}; (S.guest.vstate[g.id] ||= {})[sk] = rd.nextState; }
           if (rd.done === false) { S.guest.pending ||= {}; S.guest.pending[g.id] = { round: rd, stake }; }
           res = { round: rd, grid: stp.grid, wins: stp.wins, scatter: null, expanded: [], total: rd.done === false ? 0 : rd.total, freeSpins: 0 };
@@ -545,10 +547,10 @@ function mount(g, opts) {
         if (demoFeature && demoFeature.left <= 0) { res.featureEnd = demoFeature.win; demoFeature = null; }
         demoGamble = hasGamble && res.total > 0 && kind !== 'feature' && !res.freeSpins ? res.total : 0;
         st.save();
-        setBal(before - (kind === 'paid' ? stake : 0));
+        setBal(before - (kind === 'paid' ? (o.buy ? st.round2(g.buyCost * stake) : stake) : 0));
       } else {
         const nonce = (crypto.randomUUID?.() || String(Math.random()).slice(2) + Date.now()).replace(/[^\w-]/g, '');
-        try { res = await st.api('spin', { game: g.id, bet, useFree: set.useFree, nonce, ...(def?.choices ? { pair: pairOf() } : {}) }, { timeout: 20000 }); }
+        try { res = await st.api('spin', { game: g.id, bet, useFree: set.useFree, nonce, ...(o.buy ? { buy: true } : {}), ...(def?.choices ? { pair: pairOf() } : {}) }, { timeout: 20000 }); }
         catch (e) {
           if (e.status) throw e;
           // lost answer: ask whether the server recorded this exact round; never place another stake
@@ -751,6 +753,7 @@ function mount(g, opts) {
     }, null, { vgp: true, cls: 'autobox', emblem: PANEL_ICON.auto, sub: 'Play a set number of spins automatically.' });
   }
   function info() {
+    if (def?.sheet) return modal('How to play', def.sheet({ title: g.title, stake: bet, fmt: st.fmt, src: symSrc }));
     if (def) return modal('How to play', rulesSheet(def, { title: g.title, stake: bet, minBet, maxBet, fmt: st.fmt, src: symSrc, jackpotName: JACKPOTS[g.jackpot].name, payout: g.payout ?? 100, choice: def.choices ? pairOf() : undefined }), b => {
       const tabs = [...b.querySelectorAll('[data-htab]')];
       const pick = t => { tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; b.querySelector(`[data-hpanel="${x.dataset.htab}"]`).hidden = !on; }); b.scrollTop = 0; };
@@ -799,6 +802,10 @@ function mount(g, opts) {
   async function buyBonus() {
     const cost = st.round2(g.buyCost * bet);
     if (mode === 'real' && !acct()) { go('#/auth'); return; }
+    if (def?.features.buyRound) {   // played as one round: the price is charged by the spin itself
+      if (!await confirmBox('Buy Bonus', `Start the free spins now for ${st.fmt(cost)} (${g.buyCost}× your stake of ${st.fmt(bet)})?`, 'Buy')) return;
+      sfx.bonus(); doSpin({ buy: true }); return;
+    }
     if (!await confirmBox('Buy Bonus', `Start ${FREE_SPINS.count} free spins now for ${st.fmt(cost)} (${g.buyCost}× your stake of ${st.fmt(bet)})?`, 'Buy')) return;
     if (mode === 'demo') {
       if (S.guest.demo < cost) { toast('Not enough demo balance.', 'red'); return; }

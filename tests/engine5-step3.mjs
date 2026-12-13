@@ -1,0 +1,48 @@
+// Step 3 integration: the five engine5 games in the real game screen (Practice mode, Chrome with an iPhone profile, emulation only).
+// node tests/engine5-step3.mjs [outDir]
+import { chromium, devices } from 'playwright-core';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import { playRound } from '../demo-app/js/v2/index.js';
+import { GAME_IDS } from '../demo-app/js/engine5/index.js';
+const OUT = process.argv[2] || '/tmp/out/s3', PORT = 8792, U = `http://localhost:${PORT}`, KEY = 'vegas-games-demo-v2';
+fs.mkdirSync(OUT, { recursive: true });
+let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (d ? ' — ' + d : '')); };
+const srv = spawn('node', [new URL('./serve.mjs', import.meta.url).pathname, new URL('../demo-app', import.meta.url).pathname, String(PORT)], { stdio: 'ignore' });
+await new Promise(r => setTimeout(r, 900));
+// find rounds that show every kind of step
+const want = { 'golden-book': r => r.steps.some(s => s.type === 'feature'), 'blazing-fruits': r => r.total > 0, 'regal-crown': r => r.steps[0].expanded?.length, 'crown-bell-link-40': r => r.steps.some(s => s.type === 'collect'), 'sweet-tumble': r => r.steps.some(s => s.type === 'meter') };
+const rounds = {};
+for (const id of GAME_IDS) { for (let i = 0; i < 400000 && !rounds[id]; i++) { const r = playRound(id, 1, Math.random, { k: 1 }); if (want[id](r)) rounds[id] = r; } ok(!!rounds[id], `${id}: found a round with its feature`, rounds[id] ? `${rounds[id].steps.length} steps, total ${rounds[id].total}` : ''); }
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await b.newContext({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 } });
+await c.addInitScript(([k, r]) => { localStorage.setItem(k, JSON.stringify({ settings: { motion: 'system', motionV: 2, speed: 3, sound: false }, tut: 1, guest: { demo: 5000, favorites: [] } })); localStorage.setItem('vg-tut', '1'); window.__vgRound = r; }, [KEY, rounds]);
+const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+await p.goto(U + '/#/'); await p.waitForTimeout(1500);
+for (const id of GAME_IDS) { await p.evaluate(id => document.querySelector(`a[href="#/game/${id}"]`)?.scrollIntoView({ block: 'center' }), id); await p.waitForTimeout(500); }
+const tiles = await p.evaluate(ids => ids.map(id => { const a = document.querySelector(`a[href="#/game/${id}"]`); const im = a?.querySelector('img'); return { id, found: !!a, img: !!im && im.complete && im.naturalWidth > 0 }; }), GAME_IDS);
+for (const t of tiles) ok(t.found && t.img, `lobby: ${t.id} tile with its cover`, JSON.stringify(t));
+await p.screenshot({ path: `${OUT}/lobby.png` });
+for (const id of GAME_IDS) {
+  await p.goto(U + `/#/game/${id}?demo`); await p.waitForTimeout(1600);
+  await p.evaluate(() => document.querySelectorAll('.modal [data-x], .modal .x, .modal [data-close]').forEach(x => x.click())); await p.waitForTimeout(300);
+  const art = await p.evaluate(() => [...document.querySelectorAll('.sym img')].filter(i => i.offsetParent).map(i => i.complete && i.naturalWidth > 0));
+  ok(art.length > 0 && art.every(Boolean), `${id}: reel art loaded`, `${art.length} images`);
+  const before = await p.evaluate(() => document.querySelector('[data-bal], .bal b')?.textContent);
+  await p.click('[data-spin]');
+  const shots = Math.min(5, Math.max(2, rounds[id].steps.length));
+  for (let i = 0; i < shots; i++) { await p.waitForTimeout(rounds[id].steps.length > 10 ? 900 : 700); if (i === 1 || i === shots - 1) await p.screenshot({ path: `${OUT}/${id}-${i}.png` }); }
+  // wait until the round is over (spin button usable again)
+  await p.waitForFunction(() => { const s = document.querySelector('[data-spin]'); return s && !s.classList.contains('busy') && !document.querySelector('.holdboard'); }, null, { timeout: 60000 }).catch(() => {});
+  await p.waitForTimeout(2500);
+  const msg = await p.evaluate(() => document.querySelector('[data-msg]')?.textContent);
+  ok(!/undefined|NaN/.test(await p.evaluate(() => document.body.innerText)), `${id}: no "undefined"/"NaN" on screen`, msg);
+  await p.screenshot({ path: `${OUT}/${id}-end.png` });
+  if (id === 'sweet-tumble') {
+    const buy = await p.$('[data-buy]'); ok(!!buy, 'sweet-tumble: Buy Bonus button is shown');
+  }
+  if (id !== 'sweet-tumble') ok(!(await p.$('[data-buy]')), `${id}: no Buy Bonus button`);
+}
+ok(errs.length === 0, 'no console or page errors', errs.slice(0, 3).join(' | '));
+console.log(`${pass}/${pass + fail} passed`);
+await b.close(); srv.kill(); process.exit(fail ? 1 : 0);

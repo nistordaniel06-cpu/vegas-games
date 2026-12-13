@@ -1308,3 +1308,7 @@ html.fx-nowin .sym.win::before,html.fx-nowin [data-lines]{display:none}
 @media (max-width:360px){.cbal{grid-template-columns:1fr 1fr}.cbal>div:first-child{grid-column:1/-1}}
 .seg.ctabs,.seg.cfil{display:grid;grid-template-columns:repeat(3,1fr)}
 .seg.ctabs button,.seg.cfil button{white-space:nowrap;padding-inline:4px}
+
+/* engine5 hold & spin tokens: multiplier and jackpot coins */
+.hb.k-mult b{color:#7df9ff;text-shadow:0 0 6px #0891b2}
+.hb.k-jp b{color:#ffd24a;font-size:.8em;letter-spacing:.04em;text-shadow:0 0 8px #b45309}

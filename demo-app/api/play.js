@@ -136,6 +136,7 @@ A.spin = async (req, b) => {
     if (def && a.pending?.[g.id]) throw new Fail('Your bonus in this game is still open. Finish it first.', 409);
     if (a.gamble || a.pendingWin) settleGamble(a);
     let stake = Number(b.bet), kind = 'paid', mult = 1;
+    let buy = false, cost = null;
     let gk = g, share = 0;   // the game as this round pays it · share of the stake paid with withdrawable Cash
     if (a.feature) {
       if (a.feature.game !== g.id) throw new Fail(`Finish your free spins in ${gameFor(s, a.feature.game)?.title || 'the other slot'} first.`);
@@ -144,14 +145,16 @@ A.spin = async (req, b) => {
     } else if (b.useFree && a.freeSpins > 0) { stake = a.fsStake || 0.2; kind = 'reward'; a.freeSpins--; }
     else {
       if (!STAKES.includes(stake) || stake < g.minBet || stake > g.maxBet) throw new Fail(`Stakes on this slot go from €${g.minBet.toFixed(2)} to €${g.maxBet.toFixed(2)}.`);
-      const d = debit(a, stake); if (!d) throw new Fail('Not enough balance. Deposit EUR in your wallet.', 402);
+      // Buy Bonus played as one round (Sweet Tumble): the player pays the bonus price instead of the stake
+      if (b.buy) { if (!def?.features.buyRound) throw new Fail('Buy Bonus is not available on this slot.'); buy = true; cost = round2(def.buyCost * stake); }
+      const d = debit(a, cost ?? stake); if (!d) throw new Fail('Not enough balance. Deposit EUR in your wallet.', 402);
       share = d.share;
     }
     if (def && kind !== 'feature') {
       // v2 rules: the round carries its exact steps and payout breakdown
       const choice = def.choices ? (def.choices.includes(Number(b.pair)) ? Number(b.pair) : 1) : undefined;
       const k = kOf(def, choice) * (g.payout ?? 100) / 100, sk = String(stake);
-      round = playRound(g.id, stake, rand, { k, choice, state: a.vstate?.[g.id]?.[sk] || null, paid: kind === 'paid' });
+      round = playRound(g.id, stake, rand, { k, choice, state: a.vstate?.[g.id]?.[sk] || null, paid: kind === 'paid', buy });
       if (round.nextState) { a.vstate ||= {}; (a.vstate[g.id] ||= {})[sk] = round.nextState; }
       if (round.done === false) { a.pending ||= {}; a.pending[g.id] = { round, k, stake, kind, nonce: nonce || String(now()), at: now(), pf: g.payout, prv: g.payoutRev, share }; }
       const full = round; round = publicRound(round);
@@ -172,11 +175,11 @@ A.spin = async (req, b) => {
     }
     if (a.feature && a.feature.left <= 0) { featureEnd = a.feature.win; a.feature = null; }
     a.pendingWin = win > 0 && kind !== 'feature' && !res.freeSpins && (!def || def.features.gamble) ? { amount: win, game: g.id, rid: nonce || ('r' + now().toString(36) + Math.random().toString(36).slice(2, 8)), share } : null;
-    const done = trackSpin(s, a, g, stake, win, kind !== 'paid');
+    const done = trackSpin(s, a, g, cost ?? stake, win, kind !== 'paid');
     const meta = { ...(kind === 'paid' ? {} : { free: kind }), ...(nonce ? { nonce } : {}), pf: gk.payout, prv: gk.payoutRev };   // payout factor and its version used by this round
     if (round) Object.assign(meta, { rv: round.v, ...(round.done === false ? { pending: true } : {}), ...(round.choice != null ? { pair: round.choice } : {}), steps: round.steps.map(x => ({ type: x.type, grid: x.grid, stops: x.stops, wins: x.wins.map(w => ({ kind: w.kind, line: w.line, sym: w.sym, entry: w.entry, count: w.count, amount: w.amount })), total: x.total })) });
-    ev.push({ kind: 'spin', username: ses.u, game: g.id, stake: kind === 'paid' ? stake : 0, win, meta });
-    info = { stake, kind, win, jp, done, featureEnd, share };
+    ev.push({ kind: 'spin', username: ses.u, game: g.id, stake: kind === 'paid' ? (cost ?? stake) : 0, win, meta: buy ? { ...meta, bought: true, bet: stake } : meta });
+    info = { stake: cost ?? stake, kind, win, jp, done, featureEnd, share };
     if (nonce) a.rounds = [{ nonce, res: { game: g.id, v2: !!round, round, grid: res.grid, wins: res.wins, scatter: res.scatter, expanded: res.expanded, total: res.total, freeSpins: res.freeSpins, stake, kind, featureEnd, jackpot: null, missionsDone: done } }, ...(a.rounds || [])].slice(0, 8);
   });
   if (r.replay) { const cur = await getDoc('player', ses.u); return { ...r.replay, replayed: true, account: publicAccount(cur.data) }; }
