@@ -8,6 +8,7 @@ import * as st from './store.js';
 import { roundsBox } from './rounds.js';
 import { maybeWelcome } from './welcome.js';
 import { recommend, plays } from './reco.js';
+import { COLLECTIONS, VOLS, FEATS, SORTS, volLabel, collection, applyFilters, loadFilters, saveFilters } from './collections.js';
 import { badgesHtml, onVisit } from './badges.js';
 import { applyUiSize, setUiSize, sizeSeg } from './uisize.js';
 import { sfx } from './sound.js';
@@ -179,6 +180,7 @@ function home() {
   const favSec = favGames.length ? `<section class="sec" data-favsec><div class="sec-h"><h2>Your <span class="goldtext">favorites</span></h2><a href="#/slots?cat=fav">View all</a></div><div class="rail">${favGames.map(g => tile(g)).join('')}</div></section>` : '';
   const rec = recommend(list, plays());
   const recSec = rec ? `<section class="sec" data-recsec><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${[rec.top, ...rec.similar].map((g, i) => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Based on the slot you play most: ${esc(rec.top.title)} and three like it.</p></section>` : '';
+  const colRows = COLLECTIONS.filter(c => c.id !== 'new').map(c => { const l = collection(list, c.id); return l.length ? `<section class="sec" data-col="${c.id}"><div class="sec-h"><h2>${esc(c.name)} <span class="goldtext">slots</span></h2><a href="#/slots?col=${c.id}">View all</a></div><div class="rail">${l.map(g => tile(g)).join('')}</div></section>` : ''; }).join('');
   view.innerHTML = `
   <h1 class="sr-only">Vegas Games – online casino demo: slots, table games and jackpots</h1>
   <section class="hero" aria-roledescription="carousel" aria-label="Promotions">
@@ -190,11 +192,13 @@ function home() {
     <div class="hero-dots">${promos.map((_, i) => `<button data-dot="${i}" aria-label="Show promotion ${i + 1}"></button>`).join('')}</div>
   </section>
   <div class="jtick jt2" aria-label="Live jackpots"><div class="jtick-v"><div class="jtick-in">${jpTotal()}${jpTotal()}</div></div></div>
+  <form class="searchbox lobby-search" data-lsearch role="search">${I.search}<label class="sr" for="lsq">Search slots</label><input id="lsq" type="search" placeholder="Search slots or studios" autocomplete="off"></form>
   ${recentSec}${favSec}${recSec}
   <section class="sec"><div class="sec-h"><h2>Top 10 <span class="goldtext">Slots</span></h2><a href="#/slots">View all</a></div>
     <div class="rail top10">${top.map((g, i) => `<div class="item"><span class="rank" aria-hidden="true">${i + 1}</span>${tile(g)}</div>`).join('')}</div></section>
   <section class="sec"><nav class="quick qimg" aria-label="Shortcuts">${[...QUICK.map(c => [`#/slots?cat=${c.id}`, c.name, QICON[c.id]]), ['#/jackpots', 'Jackpots', 'jackpots'], ['#/missions', 'Missions', 'missions'], ['#/wheel', 'Wheel', 'wheel']].map(([h, n, ic]) => `<a href="${h}"><img src="/img/skin/cat-${ic}.webp" alt="" width="228" height="228" draggable="false"><span>${n}</span></a>`).join('')}</nav></section>
-  ${newest.length ? `<section class="sec"><div class="sec-h"><h2>New <span class="goldtext">releases</span></h2><a href="#/slots">View all</a></div><div class="rail">${newest.map(g => tile(g)).join('')}</div></section>` : ''}
+  ${newest.length ? `<section class="sec"><div class="sec-h"><h2>New <span class="goldtext">releases</span></h2><a href="#/slots?col=new">View all</a></div><div class="rail">${newest.map(g => tile(g)).join('')}</div></section>` : ''}
+  ${colRows}
   ${appCard('home')}
   <section class="sec tgsec"><div class="sec-h"><h2>${ttT('cat')}</h2></div>
     <div class="tg-row">${['blackjack', 'roulette', 'poker'].map(id => { const k = { blackjack: 'bj', roulette: 'rl', poker: 'pk' }[id]; return `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"><span class="badge">DEMO</span></span><span class="tg-nm">${esc(ttT(k))}</span></a>`; }).join('')}</div>
@@ -208,6 +212,7 @@ function home() {
     <div class="wins" aria-label="Simulated big wins feed"><ul>${winsFeed()}</ul></div></section>
   ${footer()}`;
   placeLobbyBg();
+  $('[data-lsearch]')?.addEventListener('submit', e => { e.preventDefault(); const q = $('#lsq').value.trim(); go('#/slots' + (q ? '?q=' + encodeURIComponent(q) : '')); });
   let i = 0, x0 = null;
   const track = $('[data-track]'), dots = $$('[data-dot]');
   if (promos.length) {
@@ -249,37 +254,50 @@ function footer() {
 
 // ---------------- slots catalog ----------------
 function slots(q) {
-  let cat = q.get('cat') || 'all', studio = q.get('studio') || '', text = q.get('q') || '';
+  let cat = q.get('cat') || 'all', studio = q.get('studio') || '', text = q.get('q') || '', col = q.get('col') || '';
+  const F = loadFilters();   // volatility, features and sort stay for the browser session (sessionStorage)
   const quickName = QUICK.find(c => c.id === cat && !CATEGORIES.some(x => x.id === cat))?.name;
   view.innerHTML = `<h1 class="page-title"><span class="goldtext">Slots</span></h1>
     <img class="hero-bn" src="/assets/games/banners/banner-slots.webp" alt="" width="800" height="450" draggable="false">
     <div class="searchbox">${I.search}<label class="sr" for="sq">Search slots</label><input id="sq" type="search" placeholder="Search slots or studios" value="${esc(text)}" autocomplete="off"></div>
-    <div class="rail" style="margin-top:12px" role="group" aria-label="Categories">${CATEGORIES.map(c => `<button class="pill" data-cat="${c.id}">${c.id === 'fav' ? I.heart.replace('<svg', '<svg width="18" height="18"') : `<img class="uic pill-ic" src="/assets/ui/${CAT_IC[c.id] || 'seven'}.webp" alt="" width="20" height="20" draggable="false">`}${c.name}</button>`).join('')}${quickName ? `<button class="pill" data-cat="${cat}">${quickName}</button>` : ''}</div>
+    <div class="rail" style="margin-top:12px" role="group" aria-label="Categories">${CATEGORIES.map(c => `<button class="pill" data-cat="${c.id}">${c.id === 'fav' ? I.heart.replace('<svg', '<svg width="18" height="18"') : `<img class="uic pill-ic" src="/assets/ui/${CAT_IC[c.id] || 'seven'}.webp" alt="" width="22" height="22">`} ${c.name}</button>`).join('')}</div>
+    <div class="rail" style="margin-top:8px" role="group" aria-label="Collections"><button class="chip" data-col="">All collections</button>${COLLECTIONS.map(c => `<button class="chip" data-col="${c.id}">${esc(c.name)}</button>`).join('')}</div>
+    <div class="rail" style="margin-top:8px" role="group" aria-label="Volatility"><button class="chip" data-vol="">Any volatility</button>${VOLS.map(([id, n]) => `<button class="chip" data-vol="${id}">${n}</button>`).join('')}</div>
+    <div class="rail" style="margin-top:8px" role="group" aria-label="Features">${FEATS.map(([id, n]) => `<button class="chip" data-feat="${id}">${esc(n)}</button>`).join('')}</div>
+    <div class="rail" style="margin-top:8px" role="group" aria-label="Sort">${SORTS.map(([id, n]) => `<button class="chip" data-sort="${id}">${n}</button>`).join('')}</div>
     <div class="rail" style="margin-top:8px" role="group" aria-label="Studios"><button class="chip" data-studio="">All studios</button>${STUDIOS.map(s => `<button class="chip" data-studio="${esc(s)}">${esc(s)}</button>`).join('')}</div>
     <p class="muted" data-count style="margin:12px 2px 8px;font-size:14px"></p>
     <div class="grid" data-grid></div>${footer()}`;
   const paint = () => {
-    const t = text.toLowerCase(), fav = st.favs();
-    const list = games().filter(g => {
+    const fav = st.favs();
+    let list = games().filter(g => {
       if (studio && g.studio !== studio) return false;
-      if (t && !(g.title + ' ' + g.studio).toLowerCase().includes(t)) return false;
       if (cat === 'all') return true;
       if (cat === 'fav') return fav.includes(g.id);
       if (cat === 'clover') return g.wild || g.icon === 'clover';
       if (cat === 'crown' || cat === 'diamond') return g.icon === cat || g.set.includes(cat) && g.icon !== 'seven';
       return g.tags.includes(cat);
     });
+    list = applyFilters(list, { q: text, vol: F.vol, feat: F.feat, sort: F.sort, col }, TOP10);
     $$('[data-cat]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cat === cat)));
     $$('[data-studio]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.studio === studio)));
+    $$('[data-col]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.col === col)));
+    $$('[data-vol]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vol === F.vol)));
+    $$('[data-feat]').forEach(b => b.setAttribute('aria-pressed', String(F.feat.includes(b.dataset.feat))));
+    $$('[data-sort]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sort === F.sort)));
     $('[data-count]').textContent = `${list.length} slot${list.length === 1 ? '' : 's'}`;
-    $('[data-grid]').innerHTML = list.length ? list.map(g => tile(g, { acts: true })).join('')
-      : `<div class="empty" style="grid-column:1/-1">${cat === 'fav' ? 'No favorites yet. Tap the heart on any slot to save it here.' : 'No slots match your search.'}</div>`;
+    $('[data-grid]').innerHTML = list.length ? list.map(g => tile(g, { acts: true, vol: volLabel(g) })).join('')
+      : `<div class="empty" style="grid-column:1/-1">${cat === 'fav' ? 'No favorites yet. Tap the heart on any slot to save it here.' : 'No slots match your search or filters. Try removing one.'}</div>`;
   };
-  const sync = () => history.replaceState(null, '', '#/slots?' + new URLSearchParams(Object.entries({ cat, studio, q: text }).filter(([, v]) => v && v !== 'all')));
+  const sync = () => { saveFilters(F); history.replaceState(null, '', '#/slots?' + new URLSearchParams(Object.entries({ cat, studio, q: text, col }).filter(([, v]) => v && v !== 'all'))); };
   $('#sq').addEventListener('input', e => { text = e.target.value.trim(); paint(); sync(); });
   onView('click', e => {
     const c = e.target.closest('[data-cat]'); if (c) { cat = c.dataset.cat; paint(); sync(); }
     const s = e.target.closest('[data-studio]'); if (s) { studio = s.dataset.studio; paint(); sync(); }
+    const k = e.target.closest('[data-col]'); if (k && k.matches('.chip')) { col = k.dataset.col; paint(); sync(); }
+    const v = e.target.closest('[data-vol]'); if (v && v.matches('.chip')) { F.vol = v.dataset.vol; paint(); sync(); }
+    const f = e.target.closest('[data-feat]'); if (f) { const id = f.dataset.feat; F.feat = F.feat.includes(id) ? F.feat.filter(x => x !== id) : [...F.feat, id]; paint(); sync(); }
+    const o = e.target.closest('[data-sort]'); if (o) { F.sort = o.dataset.sort; paint(); sync(); }
   });
   paint();
 }

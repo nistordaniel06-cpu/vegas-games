@@ -1418,3 +1418,9 @@ html.ui-large .grid{grid-template-columns:repeat(2,minmax(0,1fr))}html.ui-compac
 @media (min-width:900px){.app.hall::before{background:radial-gradient(ellipse 60% 55% at 50% 52%,#090705c0,#09070500),linear-gradient(180deg,#090705a0 0%,#09070570 40%,#090705c8 100%),#090705 url(/img/skin/hall-d.webp) center top/cover no-repeat}}
 .app.hall .main.lobbybg::before{display:none}
 .app.hall .main .muted{color:#e6dac2;text-shadow:0 1px 3px #000,0 0 10px #000}
+
+/* r31 (2): lobby search, collection rows, volatility label */
+.lobby-search{margin:12px 0 4px}
+@media (min-width:900px){.lobby-search{display:none}}
+.tile .vol{text-align:center;font-size:12px;color:var(--muted,#b9ad98);margin-top:-2px}
+.tile .vol[data-volt=High]{color:#ffb4a0}.tile .vol[data-volt=Low]{color:#a9e3b4}

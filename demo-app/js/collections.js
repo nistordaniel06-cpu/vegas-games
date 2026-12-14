@@ -1,0 +1,32 @@
+// r31 (2): lobby collections, volatility/feature filters and sorting. Pure functions over the game list (no RTP anywhere).
+export const COLLECTIONS = [
+  { id: 'new', name: 'New', pick: g => g.badge === 'NEW' },
+  { id: 'hot', name: 'Hot', pick: g => g.badge === 'HOT' },
+  { id: 'fruit', name: 'Classic Fruit', pick: g => (g.tags || []).includes('classic') && ['cherry', 'lemon', 'melon', 'grapes', 'orange', 'plum'].some(s => (g.set || []).includes(s) || g.icon === s) },
+  { id: 'buy', name: 'Bonus Buy', pick: g => !!(g.buy || g.buyRound) },
+  { id: 'hold', name: 'Hold & Spin', pick: g => (g.set || []).includes('bellcoin') }
+];
+export const VOLS = [['low', 'Low'], ['med', 'Medium'], ['high', 'High']];
+export const FEATS = [
+  ['bonus', 'Bonus Round', g => !!g.scatter || (g.tags || []).includes('bonus') || !!g.buyRound],
+  ['buy', 'Bonus Buy', g => !!(g.buy || g.buyRound)],
+  ['ways', 'Ways', g => g.mode === 'ways'],
+  ['tumble', 'Tumble', g => g.mode === 'grid'],
+  ['hold', 'Hold & Spin', g => (g.set || []).includes('bellcoin')]
+];
+export const SORTS = [['popular', 'Popular'], ['new', 'New'], ['az', 'A–Z']];
+export const volLabel = g => (VOLS.find(v => v[0] === (g.vol || 'med')) || VOLS[1])[1];
+export const collection = (list, id) => { const c = COLLECTIONS.find(x => x.id === id); return c ? list.filter(c.pick) : []; };
+// f = { q, vol, feat: [ids], sort, col }; empty fields do not filter. A game has to match every chosen feature.
+export function applyFilters(list, f = {}, order = []) {
+  const q = (f.q || '').trim().toLowerCase(), feat = (f.feat || []).map(id => FEATS.find(x => x[0] === id)).filter(Boolean), col = COLLECTIONS.find(c => c.id === f.col);
+  let out = list.filter(g => (!q || (g.title + ' ' + g.studio).toLowerCase().includes(q)) && (!f.vol || (g.vol || 'med') === f.vol) && feat.every(x => x[2](g)) && (!col || col.pick(g)));
+  const rank = g => { const i = order.indexOf(g.id); return i < 0 ? 999 : i; };
+  if (f.sort === 'az') out = [...out].sort((a, b) => a.title.localeCompare(b.title));
+  else if (f.sort === 'new') out = [...out].sort((a, b) => (b.badge === 'NEW') - (a.badge === 'NEW') || rank(a) - rank(b));
+  else if (f.sort === 'popular') out = [...out].sort((a, b) => rank(a) - rank(b));
+  return out;
+}
+const KEY = 'vg-lobby-filters';
+export const loadFilters = () => { try { const o = JSON.parse(sessionStorage.getItem(KEY) || '{}'); return { vol: o.vol || '', feat: Array.isArray(o.feat) ? o.feat : [], sort: o.sort || 'popular' }; } catch { return { vol: '', feat: [], sort: 'popular' }; } };
+export const saveFilters = f => { try { sessionStorage.setItem(KEY, JSON.stringify({ vol: f.vol || '', feat: f.feat || [], sort: f.sort || 'popular' })); } catch {} };
