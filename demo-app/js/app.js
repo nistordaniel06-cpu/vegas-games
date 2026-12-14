@@ -6,6 +6,7 @@ import './fxdiag.js';
 import { CATEGORIES, QUICK, STUDIOS, TOP10, JACKPOTS, TIERS, GAMES, CASHBACK, CASHBACK_CAP } from './data.js';
 import * as st from './store.js';
 import { roundsBox } from './rounds.js';
+import { maybeWelcome } from './welcome.js';
 import { sfx } from './sound.js';
 import { I } from './icons.js';
 import { openTable, closeTable } from './tables/shell.js';
@@ -125,7 +126,7 @@ function render() {
     return;
   }
   (pages[p0] || home)();
-  wireAppCard(view); relinkPush(); maybeDaily();
+  wireAppCard(view); relinkPush(); maybeDaily(); maybeWelcome();
   view.focus({ preventScroll: true });
   scrollTo(0, 0);
 }
