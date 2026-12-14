@@ -150,6 +150,10 @@ function placeLobbyBg() {
   view.querySelectorAll('img').forEach(im => im.complete || im.addEventListener('load', set, { once: true }));
 }
 
+// support button steps aside while the player scrolls down (it used to cover Play buttons and labels)
+{ let y = scrollY, tmr; addEventListener('scroll', () => { const f = document.querySelector('.fab'); if (!f) return; const d = scrollY - y; y = scrollY;
+    if (scrollY < 80 || d < -6) f.classList.remove('fab-away'); else if (d > 6) f.classList.add('fab-away');
+    clearTimeout(tmr); }, { passive: true }); }
 // ---------------- home ----------------
 function home() {
   const list = games(), promos = st.conf().promos || [];
@@ -157,7 +161,10 @@ function home() {
   const popular = list.filter(g => g.badge === 'HOT').concat(list.filter(g => !g.badge)).slice(0, 12);
   const jpTotal = () => Object.keys(JACKPOTS).map(k => `<span><i class="jn">${esc((st.conf().jackpots?.[k]?.name || JACKPOTS[k].name).toUpperCase())}</i> · ${SUIT.grand} <i class="jl">GRAND</i> <b class="num" data-pool="${k}.grand">${st.fmt(st.pools()[k]?.grand)}</b></span>`).join('');
   const top = TOP10.map(byId).filter(g => g && g.enabled !== false);
+  let recent = []; try { recent = JSON.parse(localStorage.getItem('vg-recent') || '[]').map(byId).filter(g => g && g.enabled !== false).slice(0, 8); } catch {}
+  const recentSec = recent.length ? `<section class="sec"><div class="sec-h"><h2>Continue <span class="goldtext">playing</span></h2></div><div class="rail">${recent.map(g => tile(g)).join('')}</div></section>` : '';
   view.innerHTML = `
+  <h1 class="sr-only">Vegas Games – online casino demo: slots, table games and jackpots</h1>
   <section class="hero" aria-roledescription="carousel" aria-label="Promotions">
     <div class="hero-track" data-track>${promos.map((p, i) => `<div class="slide ${PROMO_BG[p.art] ? 'photo' : ''}" ${PROMO_BG[p.art] ? `style="--pbg:url(${PROMO_BG[p.art]})"` : ''} role="group" aria-roledescription="slide" aria-label="${i + 1} of ${promos.length}">
       <div><div class="t"><span class="goldtext">${esc(p.title)}</span><br><b class="goldtext">${esc(p.strong)}</b></div>
@@ -167,16 +174,17 @@ function home() {
     <div class="hero-dots">${promos.map((_, i) => `<button data-dot="${i}" aria-label="Show promotion ${i + 1}"></button>`).join('')}</div>
   </section>
   <div class="jtick jt2" aria-label="Live jackpots"><div class="jtick-v"><div class="jtick-in">${jpTotal()}${jpTotal()}</div></div></div>
-  ${appCard('home')}
-  <section class="sec"><nav class="quick qimg" aria-label="Shortcuts">${[...QUICK.map(c => [`#/slots?cat=${c.id}`, c.name, QICON[c.id]]), ['#/jackpots', 'Jackpots', 'jackpots'], ['#/missions', 'Missions', 'missions'], ['#/wheel', 'Wheel', 'wheel']].map(([h, n, ic]) => `<a href="${h}"><img src="/img/skin/cat-${ic}.webp" alt="" width="228" height="228" draggable="false"><span>${n}</span></a>`).join('')}</nav></section>
+  ${recentSec}
   <section class="sec"><div class="sec-h"><h2>Top 10 <span class="goldtext">Slots</span></h2><a href="#/slots">View all</a></div>
     <div class="rail top10">${top.map((g, i) => `<div class="item"><span class="rank" aria-hidden="true">${i + 1}</span>${tile(g)}</div>`).join('')}</div></section>
+  <section class="sec"><nav class="quick qimg" aria-label="Shortcuts">${[...QUICK.map(c => [`#/slots?cat=${c.id}`, c.name, QICON[c.id]]), ['#/jackpots', 'Jackpots', 'jackpots'], ['#/missions', 'Missions', 'missions'], ['#/wheel', 'Wheel', 'wheel']].map(([h, n, ic]) => `<a href="${h}"><img src="/img/skin/cat-${ic}.webp" alt="" width="228" height="228" draggable="false"><span>${n}</span></a>`).join('')}</nav></section>
+  ${newest.length ? `<section class="sec"><div class="sec-h"><h2>New <span class="goldtext">releases</span></h2><a href="#/slots">View all</a></div><div class="rail">${newest.map(g => tile(g)).join('')}</div></section>` : ''}
+  ${appCard('home')}
   <section class="sec tgsec"><div class="sec-h"><h2>${ttT('cat')}</h2></div>
     <div class="tg-row">${['blackjack', 'roulette', 'poker'].map(id => { const k = { blackjack: 'bj', roulette: 'rl', poker: 'pk' }[id]; return `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"><span class="badge">DEMO</span></span><span class="tg-nm">${esc(ttT(k))}</span></a>`; }).join('')}</div>
     <div class="tg-row tg-rrow">${['blackjack', 'roulette', 'poker'].map(id => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Popular slots</h2><a href="#/slots">View all</a></div><div class="grid">${popular.map(g => tile(g)).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Studios</h2></div><div class="studios">${STUDIOS.map(s => `<a href="#/slots?studio=${encodeURIComponent(s)}">${s}</a>`).join('')}</div></section>
-  ${newest.length ? `<section class="sec"><div class="sec-h"><h2>New <span class="goldtext">releases</span></h2><a href="#/slots">View all</a></div><div class="rail">${newest.map(g => tile(g)).join('')}</div></section>` : ''}
   <section class="sec"><div class="sec-h"><h2>Jackpot slots</h2><a href="#/jackpots">Jackpots</a></div><div class="rail">${list.filter(g => g.jackpot === 'cards').map(g => tile(g)).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Big wins</h2><span class="muted" style="font-size:12px">Simulated feed</span></div>
     <div class="wins" aria-label="Simulated big wins feed"><ul>${winsFeed()}</ul></div></section>
@@ -187,7 +195,8 @@ function home() {
   if (promos.length) {
     const show = n => { i = (n + promos.length) % promos.length; track.style.transform = `translateX(${-i * 100}%)`; dots.forEach((d, k) => d.setAttribute('aria-current', String(k === i))); };
     show(0);
-    const timer = setInterval(() => show(i + 1), 6000); later(() => clearInterval(timer));
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = still ? 0 : setInterval(() => show(i + 1), 6000); later(() => clearInterval(timer));
     dots.forEach(d => d.onclick = () => show(+d.dataset.dot));
     track.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
     track.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1)); x0 = null; });
@@ -332,7 +341,7 @@ function wheel() {
 function missions() {
   let tab = sessionStorage.getItem('vg-mtab') || 'available';
   const list = st.conf().missions;
-  view.innerHTML = `<div class="banner">SLOT MISSIONS</div>
+  view.innerHTML = `<h1 class="sr-only">Slot missions</h1><div class="banner" aria-hidden="true">SLOT MISSIONS</div>
     <div class="tabsbar" role="tablist">${['available', 'active', 'complete', 'expired', 'history'].map(t => `<button role="tab" data-tab="${t}">${t === 'complete' ? 'Completed' : t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
     <div data-list></div>${footer()}`;
   const paint = () => {
@@ -429,7 +438,7 @@ function menu() {
   const a = st.me();
   const infoLinks = `<a href="#/account/language"><img class="btnic" src="/img/btn/language.webp" alt="">${t('menu.language')}<span class="muted mlang">${LANGS.find(l => l[0] === lang())[1]}</span><span class="chev">${I.chev}</span></a><a href="#/page/responsible">${I.hand}${t('menu.rg')}<span class="chev">${I.chev}</span></a><a href="#/page/terms">${I.info}Terms &amp; conditions<span class="chev">${I.chev}</span></a><a href="#/page/privacy">${I.shield}Privacy policy<span class="chev">${I.chev}</span></a><button data-chat>${I.support}Contact support<span class="chev">${I.chev}</span></button>`;
   if (!a) {
-    view.innerHTML = `<div class="narrow"><div class="card" style="text-align:center"><img src="img/logo-sm.webp" alt="" class="m-logo"><h2 style="font-size:24px;margin-top:8px">Join Vegas Games</h2>
+    view.innerHTML = `<div class="narrow"><div class="card" style="text-align:center"><img src="img/logo-sm.webp" alt="" class="m-logo"><h1 style="font-size:24px;margin-top:8px">Join Vegas Games</h1>
       <p class="muted">Register free and get EUR to play, daily wheel spins and missions.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><a class="btn btn-ghost" href="#/auth">Sign In</a><a class="btn btn-red" href="#/auth?tab=register">Create Account</a></div></div>
       ${appCard('menu')}<div class="card list">${infoLinks}</div>${footer()}</div>`;
     return;

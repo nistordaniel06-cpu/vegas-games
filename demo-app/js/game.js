@@ -26,6 +26,7 @@ export function openGame(id, opts = {}) {
   const g = GAMES.find(x => x.id === id);
   if (!g || g.enabled === false) { toast('This slot is not available right now.'); go('#/slots'); return; }
   closeGame();
+  try { const r = JSON.parse(localStorage.getItem('vg-recent') || '[]').filter(x => x !== id); r.unshift(id); localStorage.setItem('vg-recent', JSON.stringify(r.slice(0, 10))); } catch {}
   current = mount(g, opts);
 }
 

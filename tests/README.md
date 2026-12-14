@@ -7,3 +7,4 @@
   orientation change, background/resume, network failure, route exit, 20 s timeout.
   `node tests/reel-motion.mjs 8765` (needs `playwright-core` and Chrome).
 - `record.mjs` – screen recordings of Practice and Account spins (2 s server delay) at both sizes.
+- `ui-update1.mjs` – Update 1 (UI/UX) checks: touch targets, one h1, lobby, support button, Continue playing. `node tests/ui-update1.mjs`.

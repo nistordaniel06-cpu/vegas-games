@@ -1328,3 +1328,36 @@ html.fx-nowin .sym.win::before,html.fx-nowin [data-lines]{display:none}
 .status .fsuse{margin-bottom:0}
 .g-body:has(.status .fsuse:not([hidden])){gap:5px}
 .g-body:has(.status .fsuse:not([hidden])) .status{row-gap:2px}
+
+/* ===== r25 Update 1: touch targets >= 44px, calmer lobby, chat button that stays out of the way ===== */
+.top .btn,.top .btn-ghost{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.chip{min-height:44px}
+.studios a{display:inline-flex;align-items:center;min-height:44px}
+/* small visual controls keep their look; the touch area grows invisibly */
+.hero-dots button,.sec-h a{position:relative}
+.hero-dots button::before{content:"";position:absolute;inset:-18px -3px}
+.fav::before{content:"";position:absolute;inset:-6px}
+.sec-h a::before{content:"";position:absolute;inset:-6px -4px}
+.appcard .x{width:44px;height:44px;right:-10px;top:-12px}
+.foot nav a,.foot nav button{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}
+.tg-rlink{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+/* install-app card: one slim row on the lobby */
+.appcard[data-appcard=home]{padding:10px 12px}
+.appcard[data-appcard=home] .appicon{width:40px;height:40px}
+.appcard[data-appcard=home] .appcard-t span{display:none}
+.appcard[data-appcard=home] .appcard-b{margin-top:8px}
+.appcard[data-appcard=home] .appcard-b .btn{min-height:44px}
+/* support button: hides while scrolling down, returns on scroll up or at the top */
+.fab{transition:transform .25s ease,opacity .25s ease}
+.fab.fab-away{transform:translateX(90px);opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.fab{transition:none}}
+.hero-dots{gap:16px}
+.hero-dots button::before{inset:-18px -8px}
+.tg-row .tg-rlink{min-height:44px}
+.pill{min-height:44px}
+.tile .acts .btn{min-height:44px}
+
+.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* visible keyboard focus on the dark buttons that draw their own gold rim */
+.btn:focus-visible,.pill:focus-visible,.chip:focus-visible,.fab:focus-visible,.tabs a:focus-visible,.tabs button:focus-visible{outline:3px solid var(--gold-2);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.hero-track{transition:none!important}.fab{transition:none}}
