@@ -1,0 +1,32 @@
+// Music style: the lobby lounge + room sound (default) or the game's own loop; chosen in the game settings, saved, applied at once.
+import { chromium, devices } from 'playwright-core';
+import './age-patch.mjs';
+import { spawn } from 'node:child_process';
+import assert from 'node:assert/strict';
+const PORT = 8798, KEY = 'vegas-games-demo-v2'; let pass = 0, fail = 0;
+const ok = async (m, f) => { try { await f(); pass++; console.log('PASS ' + m); } catch (e) { fail++; console.log('FAIL ' + m + ' — ' + e.message.split('\n')[0]); } };
+const srv = spawn('node', [new URL('./serve.mjs', import.meta.url).pathname, new URL('../demo-app', import.meta.url).pathname, String(PORT)], { stdio: 'ignore', env: { ...process.env, VGD_LOCAL_FILE: '/tmp/mstyle.json' } });
+await new Promise(r => setTimeout(r, 900));
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+const c = await b.newContext({ ...devices['iPhone 13'] });
+await c.addInitScript(k => { localStorage.setItem(k, JSON.stringify({ settings: { sound: true, music: true, lang: 'en', motion: 'system', motionV: 2 }, tut: 1, guest: { demo: 5000, favorites: [] } })); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, KEY);
+const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+await p.goto(`http://localhost:${PORT}/#/game/sweet-tumble?demo`); await p.waitForTimeout(1800);
+await p.evaluate(() => document.querySelectorAll('.modal [data-x], .modal .x, .modal [data-close]').forEach(x => x.click()));
+await p.locator('[data-spin]').click(); await p.waitForTimeout(1500);
+const info = () => p.evaluate(async () => (await import('/js/sound.js')).audioInfo());
+await ok('default: lobby lounge + room sound behind the game', async () => { const i = await info(); assert.equal(i.style, 'lobby'); assert.equal(i.lobby, true); assert.equal(i.ambience, true); });
+await p.waitForTimeout(4500);
+await p.locator('[data-settings]').click(); await p.waitForTimeout(400);
+await ok('settings show music volume and the two music styles', async () => { assert.equal(await p.locator('[data-mxs]').count(), 2); assert.equal(await p.locator('[data-mxv="musicVol"]').count(), 1); assert.equal(await p.locator('[data-mxs="lobby"]').getAttribute('aria-checked'), 'true'); });
+await p.locator('[data-mxs="game"]').click(); await p.waitForTimeout(500);
+await ok('"Game music": the game loop plays, the room sound stops, the choice is saved', async () => {
+  const i = await info(); assert.equal(i.style, 'game'); assert.equal(i.lobby, false); assert.equal(i.ambience, false);
+  assert.equal(await p.evaluate(k => JSON.parse(localStorage.getItem(k)).settings.musicStyle, KEY), 'game');
+});
+await p.locator('[data-mxs="lobby"]').click(); await p.waitForTimeout(500);
+await ok('back to "Lobby": the ambience returns', async () => { const i = await info(); assert.equal(i.lobby, true); assert.equal(i.ambience, true); });
+await p.locator('[data-mxv="musicVol"]').fill('30'); await p.waitForTimeout(200);
+await ok('music volume is saved separately from the effects volume', async () => { const s = await p.evaluate(k => JSON.parse(localStorage.getItem(k)).settings, KEY); assert.equal(s.musicVol, 0.3); assert.ok(s.vol === undefined || s.vol !== 0.3); });
+await ok('no page errors', () => assert.equal(errs.length, 0, errs[0]));
+await b.close(); srv.kill(); console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);

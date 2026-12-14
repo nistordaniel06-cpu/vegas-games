@@ -16,6 +16,8 @@ function ac() {
 const on = () => settings().sound !== false;
 // ---------- mixer: master + music volume (0..1, saved in settings) and ducking of the music under big sounds ----------
 export const vol = () => { const v = Number(settings().vol); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1; };
+/** which loop plays behind the game: the casino 'lobby' lounge + room sound (default) or the game's own 'game' music */
+export const musicStyle = () => settings().musicStyle === 'game' ? 'game' : 'lobby';
 export const musicVol = () => { const v = Number(settings().musicVol); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1; };
 export function applyMix() {
   try {
@@ -69,7 +71,7 @@ const gm = () => {
   if (!gid || !on()) return null;
   try {
     const c = ac();
-    if (!mgr || mgr.gameId !== gid) { mgr?.stopMusic(); mgr = new AudioManager(gid, { ctx: c, storage: memStore, volume: .9 * vol() }); applyMix(); }
+    if (!mgr || mgr.gameId !== gid) { mgr?.stopMusic(); mgr = new AudioManager(gid, { ctx: c, storage: memStore, volume: .9 * vol(), lobby: musicStyle() !== 'game' }); applyMix(); }
     return mgr;
   } catch { return null; }
 };
@@ -82,7 +84,7 @@ export function useGameSound(id) {
 /** background music of the active game: on when sound and music are both enabled */
 export function syncMusic() {
   const m = gm(), want = !!m && settings().music !== false;
-  if (m && want) m.startMusic(); else mgr?.stopMusic();
+  if (m && want) { const lobby = musicStyle() !== 'game'; if (m.lobby !== lobby) { m.stopMusic(); m.lobby = lobby; } m.startMusic(); } else mgr?.stopMusic();
 }
 export const activeTheme = () => gid;
 
@@ -157,3 +159,5 @@ export const sfx = {
     haptic('big');
   })
 };
+/** what is playing behind the game (read by tests and diagnostics) */
+export const audioInfo = () => ({ game: gid, style: musicStyle(), lobby: mgr ? mgr.lobby : null, ambience: !!mgr?._amb });
