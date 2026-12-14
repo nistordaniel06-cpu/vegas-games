@@ -5,7 +5,7 @@ import './age-patch.mjs';
 const OUT = process.argv[2] || '/tmp/shots-mech1'; fs.mkdirSync(OUT, { recursive: true });
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (d ? ' — ' + d : '')); };
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
-for (const id of ['lucky-lemons', 'ruby-classic-15', 'super-hot-20']) {
+for (const id of (process.argv[3] ? process.argv[3].split(',') : ['lucky-lemons', 'ruby-classic-15', 'super-hot-20'])) {
   const c = await b.newContext(devices['iPhone 13']);
   await c.addInitScript(() => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { motionV: 2, sound: false, speed: 3 }, tut: 1, guest: { demo: 5000, favorites: [] } })); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
   const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));

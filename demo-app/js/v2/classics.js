@@ -96,40 +96,47 @@ export const CLASSICS = [
   },
   {
     id: 'hot-melon-5', version: 2, family: 'lines', board: { reels: 5, rows: 3 }, lines: 5, label: '5 LINES',
-    symbols: { cherry: 'Cherry', lemon: 'Lemon', orange: 'Orange', plum: 'Plum', melon: 'Watermelon', bell: 'Golden Bell', seven: 'Red 7' },
-    weights: { cherry: 6, lemon: 6, orange: 6, plum: 6, melon: 5, bell: 3, seven: 2 },
+    symbols: { cherry: 'Cherry', lemon: 'Lemon', orange: 'Orange', plum: 'Plum', melon: 'Watermelon', bell: 'Golden Bell', seven: 'Red 7', star: 'Star (scatter)' },
+    weights: { cherry: 6, lemon: 6, orange: 6, plum: 6, melon: 5, bell: 3, seven: 2, star: 1 },
+    scatters: [{ id: 'star', sym: 'star', name: 'Stars anywhere', pays: { 3: 2, 4: 10, 5: 50 } }],
+    fs: { sym: 'star', spins: { 3: 8, 4: 10, 5: 12 }, retrigger: { 3: 2, 4: 4, 5: 6 }, maxSpins: 24, mult: { start: 1, step: 1, cap: 8, on: 'spin' }, capX: 5000 },
     entries: [
       { id: 'melonrow', name: 'Full melon row (middle line only)', set: ['melon'], lines: [0], pays: { 5: 500 } },
       F('seven', { 3: 50, 4: 200, 5: 1000 }), F('bell', { 3: 25, 4: 100, 5: 300 }), F('melon', { 3: 15, 4: 50, 5: 150 }),
       F('cherry', { 2: 1, 3: 5, 4: 20, 5: 50 }), F('lemon', LOW), F('orange', LOW), F('plum', LOW)
     ],
-    feature: 'Five watermelons across the middle line (line 1) pay the special Full melon row, which replaces the ordinary five-melon award on that line. Five melons on any other line pay the ordinary row. Other lines settle normally.',
-    ending: 'Every round is one spin.',
-    features: { gamble: true, jackpot: true }, legacy,
+    feature: 'Five watermelons across the middle line (line 1) pay the special Full melon row, which replaces the ordinary five-melon award on that line. Five melons on any other line pay the ordinary row. Other lines settle normally. Three or more Stars anywhere pay a scatter award and start 8, 10 or 12 Melon Spins. In Melon Spins the multiplier rises by 1 after EVERY spin, win or not (x1, x2, x3 … up to x8) and multiplies every win; 3 or more Stars during the feature add 2, 4 or 6 spins (24 at most).',
+    ending: 'The feature ends when its spins run out. The base spin and all Melon Spins are added and paid once; one round never pays more than 5,000 times your stake.',
+    features: { gamble: true, jackpot: true, gambleAfterFeature: true, freeSpinsRound: true }, legacy,
     fixtures: [
       { name: 'zero win', grid: [['lemon', 'plum', 'orange'], ['bell', 'orange', 'melon'], ['plum', 'lemon', 'cherry'], ['orange', 'melon', 'bell'], ['melon', 'orange', 'plum']], expect: [] },
       { name: 'full melon row on the middle line', grid: [['lemon', 'melon', 'orange'], ['bell', 'melon', 'plum'], ['plum', 'melon', 'cherry'], ['orange', 'melon', 'bell'], ['lemon', 'melon', 'plum']], expect: [{ line: 0, entry: 'melonrow', count: 5 }] },
-      { name: 'five melons on the top line pay the ordinary row', grid: [['melon', 'lemon', 'orange'], ['melon', 'bell', 'plum'], ['melon', 'plum', 'cherry'], ['melon', 'orange', 'bell'], ['melon', 'cherry', 'plum']], expect: [{ line: 1, entry: 'melon', count: 5 }] }
+      { name: 'five melons on the top line pay the ordinary row', grid: [['melon', 'lemon', 'orange'], ['melon', 'bell', 'plum'], ['melon', 'plum', 'cherry'], ['melon', 'orange', 'bell'], ['melon', 'cherry', 'plum']], expect: [{ line: 1, entry: 'melon', count: 5 }] },
+      { name: 'three stars start 8 Melon Spins; the multiplier rises every spin', fx: { base: [['star', 'lemon', 'orange'], ['bell', 'star', 'plum'], ['plum', 'lemon', 'star'], ['orange', 'plum', 'bell'], ['lemon', 'orange', 'plum']], spins: [[['lemon', 'melon', 'orange'], ['bell', 'melon', 'plum'], ['plum', 'melon', 'cherry'], ['orange', 'melon', 'bell'], ['lemon', 'orange', 'plum']], [['lemon', 'melon', 'orange'], ['bell', 'melon', 'plum'], ['plum', 'melon', 'cherry'], ['orange', 'melon', 'bell'], ['lemon', 'orange', 'plum']], [['lemon', 'melon', 'orange'], ['bell', 'melon', 'plum'], ['plum', 'melon', 'cherry'], ['orange', 'melon', 'bell'], ['lemon', 'orange', 'plum']]] }, expect: { featureSteps: 8, wins: ['S:star:3', 'L:melon:4', 'L:melon:4', 'L:melon:4'] } }
     ],
-    play: playBasic
+    play: playFreeSpins, replay: replayFreeSpins
   },
   {
     id: 'crown-of-sevens', version: 2, family: 'lines', board: { reels: 5, rows: 3 }, lines: 5, label: '5 LINES',
-    symbols: { seven: 'Red 7', crown: 'Crown (substitutes for 7)', bell: 'Golden Bell', grapes: 'Grapes', cherry: 'Cherry', lemon: 'Lemon', orange: 'Orange', plum: 'Plum' },
-    weights: { cherry: 6, lemon: 6, orange: 6, plum: 6, grapes: 4, bell: 3, seven: 2, crown: 2 },
+    symbols: { seven: 'Red 7', crown: 'Crown (substitutes for 7)', bell: 'Golden Bell', grapes: 'Grapes', cherry: 'Cherry', lemon: 'Lemon', orange: 'Orange', plum: 'Plum', star: 'Star (scatter)' },
+    weights: { cherry: 6, lemon: 6, orange: 6, plum: 6, grapes: 4, bell: 3, seven: 2, crown: 2, star: 1 },
+    scatters: [{ id: 'star', sym: 'star', name: 'Stars anywhere', pays: { 3: 2, 4: 10, 5: 50 } }],
+    fs: { sym: 'star', spins: { 3: 8, 4: 10, 5: 12 }, retrigger: { 3: 3, 4: 5, 5: 7 }, maxSpins: 24, mult: { start: 2, step: 0, cap: 2 }, capX: 5000,
+      weights: { cherry: 5, lemon: 5, orange: 5, plum: 5, grapes: 4, bell: 3, seven: 4, crown: 6, star: 1 } },
     entries: [
       F('seven', { 3: 60, 4: 250, 5: 1000 }, { name: 'Natural 7s' }),
       { id: 'crown7', name: 'Crown-assisted 7s', set: ['seven'], subs: ['crown'], subsAlone: true, pays: { 3: 25, 4: 100, 5: 400 } },
       F('bell', { 3: 25, 4: 100, 5: 300 }), F('grapes', MID), F('cherry', { 2: 1, 3: 5, 4: 20, 5: 50 }), F('lemon', LOW), F('orange', LOW), F('plum', LOW)
     ],
-    feature: 'The crown substitutes only for the 7. A line of natural sevens pays the Natural 7s row; a line completed with one or more crowns (or made only of crowns) pays the lower Crown-assisted row, and the substituted positions are highlighted in gold. Crowns never complete fruit or bell lines.',
-    ending: 'Every round is one spin.',
-    features: { gamble: true, jackpot: true }, legacy,
+    feature: 'The crown substitutes only for the 7. A line of natural sevens pays the Natural 7s row; a line completed with one or more crowns (or made only of crowns) pays the lower Crown-assisted row, and the substituted positions are highlighted in gold. Crowns never complete fruit or bell lines. Three or more Stars anywhere pay a scatter award and start 8, 10 or 12 Crown Spins: crowns and sevens come up much more often and every win pays double; 3 or more Stars during the feature add 3, 5 or 7 spins (24 at most).',
+    ending: 'The feature ends when its spins run out. The base spin and all Crown Spins are added and paid once; one round never pays more than 5,000 times your stake.',
+    features: { gamble: true, jackpot: true, gambleAfterFeature: true, freeSpinsRound: true }, legacy,
     fixtures: [
       { name: 'zero win (crown does not help fruits)', grid: [['lemon', 'plum', 'orange'], ['bell', 'crown', 'grapes'], ['lemon', 'plum', 'cherry'], ['orange', 'grapes', 'bell'], ['grapes', 'orange', 'plum']], expect: [] },
       { name: 'natural sevens', grid: [['lemon', 'seven', 'orange'], ['bell', 'seven', 'grapes'], ['plum', 'seven', 'cherry'], ['orange', 'grapes', 'bell'], ['grapes', 'orange', 'plum']], expect: [{ line: 0, entry: 'seven', count: 3 }] },
-      { name: 'crown-assisted sevens', grid: [['lemon', 'seven', 'orange'], ['bell', 'crown', 'grapes'], ['plum', 'seven', 'cherry'], ['orange', 'seven', 'bell'], ['grapes', 'orange', 'plum']], expect: [{ line: 0, entry: 'crown7', count: 4 }] }
+      { name: 'crown-assisted sevens', grid: [['lemon', 'seven', 'orange'], ['bell', 'crown', 'grapes'], ['plum', 'seven', 'cherry'], ['orange', 'seven', 'bell'], ['grapes', 'orange', 'plum']], expect: [{ line: 0, entry: 'crown7', count: 4 }] },
+      { name: 'three stars start 8 Crown Spins; wins in the feature pay double', fx: { base: [['star', 'lemon', 'orange'], ['bell', 'star', 'plum'], ['plum', 'lemon', 'star'], ['orange', 'plum', 'bell'], ['lemon', 'orange', 'plum']], spins: [[['lemon', 'seven', 'orange'], ['bell', 'seven', 'grapes'], ['plum', 'seven', 'cherry'], ['orange', 'grapes', 'bell'], ['grapes', 'orange', 'plum']]] }, expect: { featureSteps: 8, wins: ['S:star:3', 'L:seven:3'] } }
     ],
-    play: playBasic
+    play: playFreeSpins, replay: replayFreeSpins
   }
 ];

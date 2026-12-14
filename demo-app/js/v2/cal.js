@@ -46,22 +46,28 @@ export const CAL = {
   "kOff": 4.64495
  },
  "hot-melon-5": {
-  "k": 2.93505,
-  "method": "exact",
+  "k": 2.55136,
+  "method": "simulated (2400000 rounds)",
   "targetRtp": 0.955,
-  "simRtp": 0.9684,
-  "simRtpMinStake": 0.9468,
-  "hitRate": 0.208,
-  "simSpins": 200000
+  "simRtp": 0.9413,
+  "simRtpMinStake": 0.955,
+  "hitRate": 0.2182,
+  "featureEvery": 180,
+  "featureShareOfReturn": 0.201,
+  "simSpins": 300000,
+  "kOff": 3.09165
  },
  "crown-of-sevens": {
-  "k": 3.08813,
-  "method": "exact",
+  "k": 2.34662,
+  "method": "simulated (2400000 rounds)",
   "targetRtp": 0.955,
-  "simRtp": 0.9772,
-  "simRtpMinStake": 0.9345,
-  "hitRate": 0.2007,
-  "simSpins": 200000
+  "simRtp": 0.9586,
+  "simRtpMinStake": 0.966,
+  "hitRate": 0.1785,
+  "featureEvery": 201,
+  "featureShareOfReturn": 0.303,
+  "simSpins": 300000,
+  "kOff": 3.23902
  },
  "royal-crown-40": {
   "k": 0.72849,
@@ -133,33 +139,40 @@ export const CAL = {
   "simSpins": 200000
  },
  "candy-cascade": {
-  "k": 2.04449,
+  "k": 1.75444,
   "method": "simulated (1600000 rounds)",
   "targetRtp": 0.955,
-  "simRtp": 0.9544,
-  "simRtpMinStake": 0.961,
-  "hitRate": 0.2445,
-  "simSpins": 200000
+  "simRtp": 0.9684,
+  "simRtpMinStake": 0.9464,
+  "hitRate": 0.2361,
+  "featureEvery": 170,
+  "featureShareOfReturn": 0.213,
+  "simSpins": 200000,
+  "kOff": 2.20762
  },
  "thunder-peak": {
-  "k": 0.29286,
+  "k": 0.35879,
   "method": "simulated (1600000 rounds)",
   "targetRtp": 0.955,
-  "simRtp": 0.9531,
-  "simRtpMinStake": 0.9848,
-  "hitRate": 0.3955,
-  "featureEvery": 10,
-  "featureShareOfReturn": 0.609,
-  "simSpins": 200000
+  "simRtp": 0.9453,
+  "simRtpMinStake": 0.9377,
+  "hitRate": 0.3407,
+  "featureEvery": 184,
+  "featureShareOfReturn": 0.134,
+  "simSpins": 200000,
+  "kOff": 0.41847
  },
  "fruit-fiesta": {
-  "k": 4.72939,
+  "k": 2.95907,
   "method": "simulated (1600000 rounds)",
   "targetRtp": 0.955,
-  "simRtp": 0.9558,
-  "simRtpMinStake": 0.9548,
-  "hitRate": 0.3263,
-  "simSpins": 200000
+  "simRtp": 0.9506,
+  "simRtpMinStake": 0.9597,
+  "hitRate": 0.3931,
+  "featureEvery": 188,
+  "featureShareOfReturn": 0.106,
+  "simSpins": 200000,
+  "kOff": 3.30038
  },
  "desert-scroll": {
   "k": 1.85876,

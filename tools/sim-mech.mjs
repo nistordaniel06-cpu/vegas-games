@@ -20,7 +20,8 @@ if (!isMainThread) {
     const r = playRound(id, stake, rand, { k, noFeature: off });
     const t = r.total; paid += t; paid2 += t * t; if (t > 0) hits++; if (t > max) max = t;
     let j = 0; while (j < caps.length - 1 && t >= caps[j + 1] && caps[j + 1] > 0) j++; dist[j]++;
-    if (r.feature) { feats++; fpaid += t - r.steps[0].total; fspins += r.steps.length - 1; maxSpins = Math.max(maxSpins, r.steps.length - 1); if (r.steps.some(s => s.capped)) capHits++; }
+    const fi = r.steps.findIndex(s => s.type === 'feature');             // free spins started: from the first 'feature' step on
+    if (fi >= 0) { const nfs = r.steps.filter(s => s.type === 'feature').length; feats++; fpaid += r.steps.slice(fi).reduce((a, s) => a + s.total, 0); fspins += nfs; maxSpins = Math.max(maxSpins, nfs); if (r.steps.some(s => s.capped)) capHits++; }
   }
   parentPort.postMessage({ n, paid, paid2, hits, feats, fpaid, fspins, max, maxSpins, capHits, dist });
 } else {
@@ -31,7 +32,7 @@ if (!isMainThread) {
   })));
   const sum = (rs, key) => rs.reduce((a, r) => a + r[key], 0);
   fs.mkdirSync(new URL('../docs/sim/', import.meta.url), { recursive: true });
-  for (const id of Object.keys(RULES).filter(i => RULES[i].fs && (!ONLY || ONLY.includes(i)))) {
+  for (const id of Object.keys(RULES).filter(i => (RULES[i].fs || RULES[i].gfs) && (!ONLY || ONLY.includes(i)))) {
     const out = { id, rounds: 0, generated: new Date().toISOString().slice(0, 10), note: 'admin-only: observed return of the bonus feature; players never see it' };
     for (const [mode, off] of [['on', false], ['off', true]]) {
       const rs = await run(id, off, mode === 'on' ? 1001 : 2002), n = sum(rs, 'n'), paid = sum(rs, 'paid'), paid2 = sum(rs, 'paid2');

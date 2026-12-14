@@ -60,10 +60,10 @@ for (const [id, def] of Object.entries(RULES)) {
     method = `simulated (${N * 8} rounds${def.choices ? ' per reel pair' : ''})`;
   }
   const k = +(TARGET_RTP / base).toFixed(5);
-  const sim = (stake, n, seed) => { const r = rng(seed); let paid = 0, hits = 0, feats = 0, fpaid = 0; for (let i = 0; i < n; i++) { const x = playRound(id, stake, r, { k: kChoice ? kChoice[1] : k, choice: kChoice ? 1 : undefined }); paid += x.total; if (x.total > 0) hits++; if (x.feature) { feats++; fpaid += x.total; } } return { rtp: paid / (stake * n), hit: hits / n, feat: feats / n, featShare: paid ? fpaid / paid : 0 }; };
+  const sim = (stake, n, seed) => { const r = rng(seed); let paid = 0, hits = 0, feats = 0, fpaid = 0; for (let i = 0; i < n; i++) { const x = playRound(id, stake, r, { k: kChoice ? kChoice[1] : k, choice: kChoice ? 1 : undefined }); paid += x.total; if (x.total > 0) hits++; if (def.gfs ? x.steps.some(s => s.type === 'feature') : x.feature) { feats++; fpaid += x.total; } } return { rtp: paid / (stake * n), hit: hits / n, feat: feats / n, featShare: paid ? fpaid / paid : 0 }; };
   const a = sim(1, N, 11), b = sim(0.2, N, 13);
   out[id] = { k, ...(kChoice ? { kChoice } : {}), method, targetRtp: TARGET_RTP, simRtp: +a.rtp.toFixed(4), simRtpMinStake: +b.rtp.toFixed(4), hitRate: +a.hit.toFixed(4), ...(a.feat ? { featureEvery: Math.round(1 / a.feat), featureShareOfReturn: +a.featShare.toFixed(3) } : {}), simSpins: N };
-  if (def.fs) {                                  // the same slot with its bonus feature switched off in the admin: own pay factor, same target return
+  if (def.fs || def.gfs) {                       // the same slot with its bonus feature switched off in the admin: own pay factor, same target return
     const r = rng(202); let paid = 0; const n = N * 8;
     for (let i = 0; i < n; i++) paid += playRound(id, 100, r, { k: 1, noFeature: true }).total;
     out[id].kOff = +(TARGET_RTP / (paid / (100 * n))).toFixed(5);

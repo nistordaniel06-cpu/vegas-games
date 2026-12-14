@@ -465,7 +465,8 @@ function mount(g, opts) {
         }
         sfx.spin(); await wait(set.speed === 3 ? 220 : 380);
         $$('.sym.fall', root).forEach(e => e.classList.remove('fall'));
-        q('[data-msg]').textContent = `TUMBLE ${stp.n}`;
+        q('[data-msg]').textContent = `TUMBLE ${stp.n}${stp.mult > 1 ? ` · x${stp.mult}` : ''}`;
+        if (stp.mult > 1 && !stp.values) { const f = q('[data-fsbar]'); if (f) { f.hidden = false; f.className = 'fsbar'; f.textContent = `FREE SPIN · MULTIPLIER x${stp.mult}`; } }   // r33: grid free spins show the multiplier that pays this screen
         if (stp.values) { labels = valueLabels(stp.values, stake, k, true); if (stp.meter !== round.steps[i - 1]?.meter) meterPill(stp.meter); }
         shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
         if (stp.total > 0) { sfx.win(false); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }

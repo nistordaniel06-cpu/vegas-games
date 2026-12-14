@@ -270,7 +270,7 @@ A.settings = async req => {
   const st = await settings(true), pv = await payouts(), live = { ...st, payouts: pv };
   // the Games table shows the payout factor in force (cfg/payout), with its version
   const shown = { ...st, games: Object.fromEntries(Object.entries(st.games).map(([id, c]) => [id, { ...c, payout: gameFor(live, id)?.payout ?? c.payout, payoutRev: pv.games?.[id]?.rev || 0 }])) };
-  return { settings: shown, pools: await pools(), catalog: GAMES.map(g => ({ id: g.id, title: g.title, studio: g.studio, mode: g.mode, lines: g.lines, vol: g.vol, buy: g.buy, jackpot: g.jackpot, icon: g.icon, colors: g.colors, mech: RULES[g.id]?.fs ? 'Free spins' : undefined })), stakes: STAKES };
+  return { settings: shown, pools: await pools(), catalog: GAMES.map(g => ({ id: g.id, title: g.title, studio: g.studio, mode: g.mode, lines: g.lines, vol: g.vol, buy: g.buy, jackpot: g.jackpot, icon: g.icon, colors: g.colors, mech: (RULES[g.id]?.fs || RULES[g.id]?.gfs) ? 'Free spins' : undefined })), stakes: STAKES };
 };
 function cleanSection(section, v, s) {
   switch (section) {
@@ -294,7 +294,7 @@ function cleanSection(section, v, s) {
     case 'welcome': return { signupOn: v.signupOn !== false, signupCash: num(v.signupCash, 0, 100000, 'Sign-up cash'), signupBonus: num(v.signupBonus, 0, 100000, 'Sign-up bonus'), bonus: num(v.bonus, 0, 100000, 'Welcome bonus'), freeSpins: Math.round(num(v.freeSpins, 0, 10000, 'Free spins')), fsStake: num(v.fsStake, 0.2, 10, 'Free spin stake') };
     case 'jackpots': return Object.fromEntries(Object.entries(s.jackpots).map(([k, j]) => { const n = v[k] || j; return [k, { name: str(n.name, 40) || j.name, enabled: !!n.enabled, seed: Object.fromEntries(TIERS.map(t => [t, num(n.seed?.[t], 1, 1e7, t.toUpperCase() + ' seed')])) }]; }));
     case 'jackpotRate': return num(v, 0, 10, 'Jackpot drop rate');
-    case 'mechOff': return Object.fromEntries(Object.keys(RULES).filter(id => RULES[id].fs && v && v[id]).map(id => [id, true]));   // bonus features switched off, per slot
+    case 'mechOff': return Object.fromEntries(Object.keys(RULES).filter(id => (RULES[id].fs || RULES[id].gfs) && v && v[id]).map(id => [id, true]));   // bonus features switched off, per slot
     case 'vip': return s.vip.map((t, i) => ({ ...t, name: str(v[i]?.name, 20) || t.name, at: i === 0 ? 0 : num(v[i]?.at, 1, 1e9, 'Points'), mult: num(v[i]?.mult, 1, 1000, 'Multiplier') }));
     case 'maxTopup': return num(v, 1, 1e6, 'Max top-up');
     case 'maintenance': return { on: !!v.on, message: str(v.message, 200) || 'Maintenance in progress.' };

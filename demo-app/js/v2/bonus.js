@@ -5,7 +5,7 @@
 //   spins      { count: free spins }              e.g. { 3: 8, 4: 12, 5: 16 }
 //   retrigger  { count: extra spins } | null      scatters landing during the feature add spins
 //   maxSpins   hard limit of free spins in one feature
-//   mult       { start, step, cap }               win multiplier; it grows by `step` after every free spin that wins, up to `cap`
+//   mult       { start, step, cap, on }           win multiplier; it grows by `step` after every free spin that wins (on: 'spin' = after every free spin), up to `cap`
 //   boost      { symbolId: times }                awards of these symbols are multiplied again during the feature
 //   capX       the whole round pays at most this multiple of the stake (the feature stops when it is reached)
 //   weights    optional separate strip weights for the free spins
@@ -74,7 +74,7 @@ export function playFreeSpins(def, ctx, fx) {
       capped = true; left = 0;
     }
     paid = round2(paid + total);
-    if (cfg.mult?.step && total > 0 && !capped) mult = Math.min(cfg.mult.cap || 99, mult + cfg.mult.step);
+    if (cfg.mult?.step && (total > 0 || cfg.mult.on === 'spin') && !capped) mult = Math.min(cfg.mult.cap || 99, mult + cfg.mult.step);   // on: 'spin' = rises after every free spin, win or not
     steps.push({
       type: 'feature', n, of: given,
       bar: `FREE SPIN ${n}/${given}${used > 1 ? ' · x' + used : ''}${added ? ' · +' + added : ''}`,
