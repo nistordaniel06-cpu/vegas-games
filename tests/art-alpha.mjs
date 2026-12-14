@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../demo-app/', import.meta.url));
 let files = process.argv.slice(2);
 if (!files.length) {
-  const legacy = ['blazing-sevens/symbols/{bell,cherry,grapes,lemon,melon,orange,plum,seven-blue,seven,star}', '40-golden-bells/symbols/gbell'];
+  const legacy = ['blazing-sevens/symbols/{bell,cherry,grapes,lemon,melon,orange,plum,seven-blue,seven,star}', '40-golden-bells/symbols/gbell', '40-golden-bells/symbols/star', 'crown-of-sevens/symbols/star', 'candy-cascade/symbols/c-star', 'royal-crown-40/symbols/crown'];
   const L = []; for (const l of legacy) { const m = l.match(/^(.*)\{(.*)\}$/); if (m) m[2].split(',').forEach(n => L.push(m[1] + n)); else L.push(l); }
   files = L.map(f => root + 'assets/slots/' + f + '.webp');
   const d = root + 'assets/games/symbols/'; if (existsSync(d)) readdirSync(d).filter(f => f.endsWith('.webp')).forEach(f => files.push(d + f));
