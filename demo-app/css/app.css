@@ -1392,3 +1392,5 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 .bigwin2[data-th="jungle"]{background:radial-gradient(60% 45% at 50% 45%,#0a3a14cc,#000a02ee)}.bigwin2[data-th="jungle"] .bw-rays{background:repeating-conic-gradient(#7dff8a33 0 8deg,transparent 8deg 22deg)}
 .bigwin2[data-th="velvet"]{background:radial-gradient(60% 45% at 50% 45%,#4a0a14cc,#100004ee)}
 .bigwin2[data-th="lanterns"]{background:radial-gradient(60% 45% at 50% 45%,#5a2a00cc,#100500ee)}.bigwin2[data-th="lanterns"] .bw-rays{background:repeating-conic-gradient(#ff9a3a33 0 8deg,transparent 8deg 22deg)}
+.hero-bn{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:14px;border:1px solid #d9a93a66;box-shadow:0 6px 18px #0008;margin:6px 0 12px}
+.cbk .hero-bn{margin-top:0}

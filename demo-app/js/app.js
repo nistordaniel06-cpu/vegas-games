@@ -241,6 +241,7 @@ function slots(q) {
   let cat = q.get('cat') || 'all', studio = q.get('studio') || '', text = q.get('q') || '';
   const quickName = QUICK.find(c => c.id === cat && !CATEGORIES.some(x => x.id === cat))?.name;
   view.innerHTML = `<h1 class="page-title"><span class="goldtext">Slots</span></h1>
+    <img class="hero-bn" src="/assets/games/banners/banner-slots.webp" alt="" width="800" height="450" draggable="false">
     <div class="searchbox">${I.search}<label class="sr" for="sq">Search slots</label><input id="sq" type="search" placeholder="Search slots or studios" value="${esc(text)}" autocomplete="off"></div>
     <div class="rail" style="margin-top:12px" role="group" aria-label="Categories">${CATEGORIES.map(c => `<button class="pill" data-cat="${c.id}">${c.id === 'fav' ? I.heart.replace('<svg', '<svg width="18" height="18"') : `<img class="uic pill-ic" src="/assets/ui/${CAT_IC[c.id] || 'seven'}.webp" alt="" width="20" height="20" draggable="false">`}${c.name}</button>`).join('')}${quickName ? `<button class="pill" data-cat="${cat}">${quickName}</button>` : ''}</div>
     <div class="rail" style="margin-top:8px" role="group" aria-label="Studios"><button class="chip" data-studio="">All studios</button>${STUDIOS.map(s => `<button class="chip" data-studio="${esc(s)}">${esc(s)}</button>`).join('')}</div>
@@ -276,6 +277,7 @@ function slots(q) {
 function jackpots() {
   const p = st.pools(), cfg = st.conf().jackpots || JACKPOTS;
   view.innerHTML = `<h1 class="page-title"><span class="goldtext">Jackpots</span></h1>
+  <img class="hero-bn" src="/assets/games/banners/banner-jackpot.webp" alt="" width="800" height="450" draggable="false">
   <p class="muted" style="text-align:center;margin-top:-8px">Every paid spin in Real mode grows the meters and can drop a jackpot at random.</p>
   <div class="jgrid">${Object.keys(JACKPOTS).filter(k => cfg[k]?.enabled !== false).map(k => `<section class="jcard">
     <h2><img src="${art(JACKPOTS[k].icon)}" alt=""><span class="goldtext">${esc(cfg[k]?.name || JACKPOTS[k].name)}</span></h2>
@@ -445,7 +447,7 @@ function auth(q) {
 function cashbackCard(a, tier) {
   const rate = CASHBACK[tier.id] || 0, mon = t => { const d = new Date(Math.floor(t / 864e5) * 864e5); return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10); }, wk = mon(Date.now()), pw = mon(Date.now() - 7 * 864e5), p = [a.cb, a.cbPrev].find(x => x && x.wk === pw && wk !== pw) || null;
   const loss = p ? Math.max(0, p.out - p.in) : 0, due = Math.min(loss * rate, CASHBACK_CAP), open = p && !p.claimed && due > 0;
-  return `<div class="card cbk"><h2 style="font-size:19px;margin:0">VIP cashback</h2>
+  return `<div class="card cbk"><img class="hero-bn" src="/assets/games/banners/banner-vip.webp" alt="" width="800" height="450" draggable="false" loading="lazy"><h2 style="font-size:19px;margin:0">VIP cashback</h2>
     <p class="muted" style="margin:4px 0 8px;font-size:14px">${rate ? `${tier.name} gets back ${Math.round(rate * 100)}% of last week's net loss as Bonus, up to ${st.fmt(CASHBACK_CAP)}.` : 'Reach Pro to get a share of last week\'s net loss back as Bonus every week.'}</p>
     ${open ? `<button class="btn btn-gold btn-block" data-cbk>Claim ${st.fmt(due)}</button>` : `<div class="muted" style="font-size:14px">${p?.claimed ? 'Last week\'s cashback is claimed.' : 'Nothing to claim right now. A new week starts on Monday.'}</div>`}</div>
   <div class="card" style="display:flex;align-items:center;gap:10px"><div class="grow" style="flex:1"><b>Tournament alerts</b><div class="muted" style="font-size:13px">A message when a prize is waiting and on the last day of the week. Needs notifications turned on.</div></div><button class="chip" data-tpush aria-pressed="${a.tourPush !== false}">${a.tourPush !== false ? 'On' : 'Off'}</button></div>`;
