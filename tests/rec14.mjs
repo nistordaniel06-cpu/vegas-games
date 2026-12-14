@@ -1,6 +1,7 @@
 // Recording of the new build: cold start (slow server), game loading screen, a win with x2, gamble won,
 // won again, then lost and back to the reels; and a Collect. Chrome, iPhone 13 profile.
 import { chromium, devices } from 'playwright-core'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
+import './age-patch.mjs';
 const U = 'http://localhost:8765', OUT = process.argv[2] || '/tmp/shots14', dir = '/tmp/rec14'; fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir);
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const c = await b.newContext(devices['iPhone 13']);

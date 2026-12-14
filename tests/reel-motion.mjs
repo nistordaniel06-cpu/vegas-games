@@ -1,5 +1,6 @@
 // Reel-motion acceptance checks. node motion.mjs <port>
 import { chromium } from 'playwright-core';
+import './age-patch.mjs';
 const port = process.argv[2] || 8765, U = `http://localhost:${port}/`;
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
 const results = [];

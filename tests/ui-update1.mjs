@@ -1,6 +1,7 @@
 // Update 1 (UI/UX) acceptance: touch targets >= 44px (incl. invisible hit areas), lobby order, one h1,
 // support button hides on scroll down, "Continue playing" after opening a game.   node tests/ui-update1.mjs
 import { chromium, devices } from 'playwright-core';
+import './age-patch.mjs';
 import { spawn } from 'node:child_process';
 const port = 8810, srv = spawn('node', ['tests/serve.mjs', new URL('../demo-app', import.meta.url).pathname, String(port)], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 900));
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });

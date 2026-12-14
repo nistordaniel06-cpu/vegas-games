@@ -1,5 +1,6 @@
 // Successive frames of one spin (Chrome screencast), iPhone (Reduce Motion on) vs Android profile.
 import { chromium, devices } from 'playwright-core'; import fs from 'node:fs';
+import './age-patch.mjs';
 const U = 'http://localhost:8765', OUT = process.argv[2] || '/tmp/shots11', KEY = 'vegas-games-demo-v2';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const reg = async u => (await (await fetch(U + '/api/play', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true }) })).json()).token;

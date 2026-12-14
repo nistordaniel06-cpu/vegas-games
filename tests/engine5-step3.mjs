@@ -1,6 +1,7 @@
 // Step 3 integration: the five engine5 games in the real game screen (Practice mode, Chrome with an iPhone profile, emulation only).
 // node tests/engine5-step3.mjs [outDir]
 import { chromium, devices } from 'playwright-core';
+import './age-patch.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { playRound } from '../demo-app/js/v2/index.js';

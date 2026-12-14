@@ -3,6 +3,7 @@
 // node tests/tables-ui.mjs [base] [out]
 import fs from 'node:fs';
 import { chromium, devices } from 'playwright-core';
+import './age-patch.mjs';
 const [BASE = 'http://localhost:8765', OUT = '/tmp/tables'] = process.argv.slice(2);
 fs.mkdirSync(OUT, { recursive: true });
 const log = []; let pass = 0, fail = 0;

@@ -1,5 +1,6 @@
 // Two-session test: player site (8765) + Vegas Admin (8766). Run after tests' local servers are up.
 import { chromium } from 'playwright-core';
+import './age-patch.mjs';
 const P = 'http://localhost:8765', A = 'http://localhost:8766', out = process.argv[2] || '/tmp/shots10';
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? '  ✓ ' : '  ✗ ') + m); };
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });

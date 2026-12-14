@@ -1,6 +1,7 @@
 // Reel stop and win, per frame, on the symbol that lands top-left (a 7): size, transform, motion class.
 // node tests/stop16.mjs [new|oldstop|oldwin|nowin] [speed]
 import { chromium, devices } from 'playwright-core';
+import './age-patch.mjs';
 const [mode = 'new', speed = '1'] = process.argv.slice(2);
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const c = await b.newContext(devices['iPhone 13']);

@@ -4,6 +4,7 @@
 // Chrome with device profiles (Android: Pixel 5 UA; iPhone: iPhone 13 UA). node tests/tables-mobile.mjs [base] [out]
 import fs from 'node:fs';
 import { chromium, devices } from 'playwright-core';
+import './age-patch.mjs';
 const [BASE = 'http://localhost:8765', OUT = '/tmp/m22'] = process.argv.slice(2);
 fs.mkdirSync(OUT, { recursive: true });
 let pass = 0, fail = 0; const log = [];

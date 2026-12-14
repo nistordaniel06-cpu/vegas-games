@@ -1,5 +1,6 @@
 // Record spins: node rec.mjs <label> <port>
 import {chromium} from 'playwright-core';
+import './age-patch.mjs';
 const [label, port] = process.argv.slice(2), U = `http://localhost:${port}/`;
 const b = await chromium.launch({executablePath:'/usr/bin/google-chrome'});
 for (const [w,h] of [[360,800],[393,873]]) {

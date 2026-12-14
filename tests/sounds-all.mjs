@@ -2,6 +2,7 @@
 // (Chrome OfflineAudioContext, so this is emulation of the audio engine, not a listening test on a phone).
 // node tests/sounds-all.mjs [outDir]   -> writes one demo WAV and one music WAV per game
 import { chromium } from 'playwright-core';
+import './age-patch.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';

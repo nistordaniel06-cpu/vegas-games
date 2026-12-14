@@ -1,6 +1,7 @@
 // Round 14: stability of the loading screens, the win display and the gamble screen (Chrome, iPhone 13
 // profile; animations are inspected through the Web Animations API, the same data WebKit animates from).
 import { chromium, devices } from 'playwright-core';
+import './age-patch.mjs';
 const U = 'http://localhost:8765', KEY = 'vegas-games-demo-v2';
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (d ? ' — ' + d : '')); };
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });

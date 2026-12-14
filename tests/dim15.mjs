@@ -1,6 +1,7 @@
 // Settle → win highlight, frame by frame (Chrome screencast, iPhone 13 profile). Same board every time.
 // node tests/dim15.mjs <label> [nodim] [fixture:seven|multi|none] [outdir]
 import { chromium, devices } from 'playwright-core'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
+import './age-patch.mjs';
 const [label = 'x', nodim = '', fx = 'seven', OUT = '/tmp/shots15'] = process.argv.slice(2);
 const BOARDS = {
   seven: [['seven', 'grapes', 'melon'], ['seven', 'lemon', 'lemon'], ['seven', 'lemon', 'plum'], ['orange', 'orange', 'seven'], ['lemon', 'plum', 'plum']],

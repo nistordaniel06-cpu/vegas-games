@@ -1,5 +1,6 @@
 // Same round recorded in two modes (OLD = what is live now, NEW = fix); frames with page timestamps.
 import { chromium, devices } from 'playwright-core'; import fs from 'node:fs';
+import './age-patch.mjs';
 const [mode] = process.argv.slice(2); const dir = `/tmp/rec16-${mode}`; fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir);
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const c = await b.newContext(devices['iPhone 13']);

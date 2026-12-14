@@ -2,6 +2,7 @@
 // STOP, Demo, free spins, Blazing Sevens, background return, and the Gamble x2 state.
 // node tests/ios-reels-gamble.mjs [port] [outdir]   — Chrome with device profiles; WebKit is not available here.
 import { chromium, devices } from 'playwright-core';
+import './age-patch.mjs';
 const port = process.argv[2] || 8765, U = `http://localhost:${port}`, OUT = process.argv[3] || '/tmp/shots11', KEY = 'vegas-games-demo-v2';
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (d ? ' — ' + d : '')); };
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });

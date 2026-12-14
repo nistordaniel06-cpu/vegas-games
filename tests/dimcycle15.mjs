@@ -1,6 +1,7 @@
 // Multi-line win: background cells keep the same brightness while the lines take turns; no-win round
 // stays clear; single-line win highlights once. Chrome, iPhone 13 and Pixel 7 profiles.
 import { chromium, devices } from 'playwright-core';
+import './age-patch.mjs';
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (d ? ' — ' + d : '')); };
 const B = {
   multi: [['seven', 'seven', 'seven'], ['seven', 'crown', 'lemon'], ['seven', 'plum', 'seven'], ['orange', 'grapes', 'cherry'], ['bell', 'lemon', 'melon']],

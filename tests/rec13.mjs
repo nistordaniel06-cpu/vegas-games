@@ -1,5 +1,6 @@
 // Short recording: win with lines, x2 appears, gamble opens, collect, back to the game (iPhone 13 profile, Chrome).
 import { chromium, devices } from 'playwright-core'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
+import './age-patch.mjs';
 const U = 'http://localhost:8765', OUT = process.argv[2] || '/tmp/shots13', dir = '/tmp/recframes';
 fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir);
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });

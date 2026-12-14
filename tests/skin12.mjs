@@ -1,5 +1,6 @@
 // Round 12 skin checks at 360/390/430: lobby, game before spin, game with Gamble x2 offered, transitions.
 import { chromium, devices } from 'playwright-core';
+import './age-patch.mjs';
 const U = 'http://localhost:8765', OUT = process.argv[2] || '/tmp/shots12', KEY = 'vegas-games-demo-v2';
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (d ? ' — ' + d : '')); };
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });

@@ -1,5 +1,6 @@
 // Lobby backdrop: one picture, no repeat, behind categories + Top 10; screenshots at 390 px and desktop
 import { chromium, devices } from 'playwright-core';
+import './age-patch.mjs';
 const [BASE = 'http://localhost:8765', OUT = '/tmp/lbg'] = process.argv.slice(2);
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' — ' + d)); };

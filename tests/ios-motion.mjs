@@ -2,6 +2,7 @@
 // Runs Chrome with the iPhone 13 profile (viewport, touch, user agent) and the phone's
 // "Reduce Motion" switched ON, which is what the iOS recording showed. WebKit itself is not available here.
 import { chromium, devices } from 'playwright-core';
+import './age-patch.mjs';
 const port = process.argv[2] || 8765, U = `http://localhost:${port}/`, KEY = 'vegas-games-demo-v2';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
 const results = [];
