@@ -125,8 +125,12 @@ export const total = a => round2((a.cash || 0) + (a.bonus || 0));
 // requests: not playable, not withdrawable again. A stake is paid from Cash first (eligible part first),
 // then Bonus; a win goes back to the parts in the same proportion as the stake that produced it.
 export const eligible = a => Math.max(0, Math.min(round2(a.real || 0), round2(a.cash || 0)));
+// VIP cashback: the server keeps this week's staked and won totals (UTC weeks, Monday start); last week's net loss pays out once.
+export const weekMon = (t = Date.now()) => { const d = new Date(Math.floor(t / DAY) * DAY); return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10); };
+export function cbRoll(a) { const w = weekMon(); if (!a.cb || a.cb.wk !== w) { if (a.cb) a.cbPrev = { ...a.cb, claimed: false }; a.cb = { wk: w, out: 0, in: 0 }; } return a.cb; }
 export function debit(a, amount) {
   if (total(a) + 1e-9 < amount) return false;
+  cbRoll(a).out = round2(a.cb.out + amount);
   const el = eligible(a), fromCash = Math.min(a.cash, amount), realUsed = Math.min(el, fromCash);
   a.cash = round2(a.cash - fromCash); a.bonus = round2(a.bonus - (amount - fromCash));
   a.real = round2(el - realUsed);
@@ -134,6 +138,7 @@ export function debit(a, amount) {
 }
 // pay a win into Cash; `share` (0..1) of it is eligible for withdrawal (rounded down to the cent)
 export function creditWin(a, win, share = 0) {
+  cbRoll(a).in = round2(a.cb.in + win);
   a.cash = round2((a.cash || 0) + win);
   const r = Math.floor(win * Math.max(0, Math.min(1, share || 0)) * 100 + 1e-6) / 100;
   if (r > 0) a.real = round2(Math.min((a.real || 0) + r, a.cash));

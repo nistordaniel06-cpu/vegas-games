@@ -4,9 +4,10 @@ import { buildReels, spin as engineSpin, gambleDraw, FREE_SPINS } from '../js/en
 import { RULES, playRound, kOf, resolveRound, publicRound } from '../js/v2/index.js';
 import {
   cors, body, Fail, send, hashPw, randHex, rand, safeEq, checkPw, newSession, readSession, endSession,
-  settings, playSettings, gameFor, pools, creditWin, eligible, poolUpdate, pid, total, debit, note, tierOf, publicAccount, topupUsed, applyPendingLimits, timeUp, tlimit, setTlimit, pingPlay,
+  settings, playSettings, gameFor, pools, creditWin, eligible, poolUpdate, pid, total, debit, note, tierOf, publicAccount, topupUsed, applyPendingLimits, cbRoll, weekMon, timeUp, tlimit, setTlimit, pingPlay,
   events, getDoc, putDoc, update, round2, now, DAY, STAKES, TIERS
 } from './_core.js';
+import { CASHBACK, CASHBACK_CAP } from '../js/data.js';
 import { LANG_IDS } from '../js/i18n.js';
 
 const reelCache = new Map();
@@ -340,6 +341,22 @@ A.rg = async (req, b) => { // reminder, break, self-exclusion
   if (b.excludeDays) { const ses2 = await readSession(req, 'player'); if (ses2) await endSession(ses2.id); }
   await events(b.excludeDays ? [{ kind: 'rg', username: ses.u, meta: { excludeDays: b.excludeDays } }] : b.breakDays ? [{ kind: 'rg', username: ses.u, meta: { breakDays: b.breakDays } }] : []);
   return { account: publicAccount(r.data) };
+};
+
+A.cashback = async req => {          // pays last week's VIP cashback once, as Bonus
+  const ses = await me(req), s = await settings(); let amount = 0, ev = [];
+  const r = await update('player', ses.u, a => {
+    playable(a, s); cbRoll(a); const p = a.cbPrev;
+    if (!p || p.claimed || p.wk !== weekMon(now() - 7 * DAY)) throw new Fail('There is no cashback to claim.', 409, { code: 'none' });
+    const tier = tierOf(s, a.vip), loss = Math.max(0, round2(p.out - p.in));
+    amount = round2(Math.min(loss * (CASHBACK[tier.id] || 0), CASHBACK_CAP));
+    p.claimed = true; if (amount <= 0) throw new Fail('There is no cashback to claim.', 409, { code: 'none' });
+    a.bonus = round2(a.bonus + amount); note(a, `VIP cashback: €${amount.toFixed(2)} Bonus for last week (${tier.name}).`);
+    ev = [{ kind: 'bonus', username: ses.u, amount, meta: { why: 'VIP cashback', week: p.wk, tier: tier.id } }];
+  });
+  if (r.missing) throw new Fail('Please log in again.', 401);
+  await events(ev);
+  return { claimed: amount, account: publicAccount(r.data) };
 };
 
 A.wheel = async req => {

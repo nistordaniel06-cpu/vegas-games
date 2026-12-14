@@ -102,6 +102,9 @@ export const VIP = [
   { id: 'invincible', name: 'Invincible', at: 100000, mult: 52 }
 ];
 
+// VIP cashback: share of last week's net loss paid back once as Bonus (never more than the cap per week).
+export const CASHBACK = { amateur: 0, pro: 0.02, champion: 0.04, master: 0.06, invincible: 0.08 }, CASHBACK_CAP = 100;
+
 // Prize wheel. Bonus prizes are multiplied by the player's VIP tier.
 export const WHEEL = [
   { id: 'fs25', label: '25', sub: 'FREE SPINS', kind: 'fs', value: 25, color: 'black', weight: 26 },

@@ -3,7 +3,7 @@ const QICON = { all: 'slots', classic: 'fruits', crown: 'crown', clover: 'clover
 import { BUILD } from './build.js';
 import './diag.js';
 import './fxdiag.js';
-import { CATEGORIES, QUICK, STUDIOS, TOP10, JACKPOTS, TIERS, GAMES } from './data.js';
+import { CATEGORIES, QUICK, STUDIOS, TOP10, JACKPOTS, TIERS, GAMES, CASHBACK, CASHBACK_CAP } from './data.js';
 import * as st from './store.js';
 import { sfx } from './sound.js';
 import { I } from './icons.js';
@@ -440,6 +440,14 @@ function auth(q) {
 }
 
 // ---------------- account ----------------
+// VIP cashback card: last week's net loss times the tier rate, paid once as Bonus (the server decides and pays)
+function cashbackCard(a, tier) {
+  const rate = CASHBACK[tier.id] || 0, mon = t => { const d = new Date(Math.floor(t / 864e5) * 864e5); return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10); }, wk = mon(Date.now()), pw = mon(Date.now() - 7 * 864e5), p = [a.cb, a.cbPrev].find(x => x && x.wk === pw && wk !== pw) || null;
+  const loss = p ? Math.max(0, p.out - p.in) : 0, due = Math.min(loss * rate, CASHBACK_CAP), open = p && !p.claimed && due > 0;
+  return `<div class="card cbk"><h2 style="font-size:19px;margin:0">VIP cashback</h2>
+    <p class="muted" style="margin:4px 0 8px;font-size:14px">${rate ? `${tier.name} gets back ${Math.round(rate * 100)}% of last week's net loss as Bonus, up to ${st.fmt(CASHBACK_CAP)}.` : 'Reach Pro to get a share of last week\'s net loss back as Bonus every week.'}</p>
+    ${open ? `<button class="btn btn-gold btn-block" data-cbk>Claim ${st.fmt(due)}</button>` : `<div class="muted" style="font-size:14px">${p?.claimed ? 'Last week\'s cashback is claimed.' : 'Nothing to claim right now. A new week starts on Monday.'}</div>`}</div>`;
+}
 function menu() {
   const a = st.me();
   const infoLinks = `<a href="#/account/language"><img class="btnic" src="/img/btn/language.webp" alt="">${t('menu.language')}<span class="muted mlang">${LANGS.find(l => l[0] === lang())[1]}</span><span class="chev">${I.chev}</span></a><a href="#/page/responsible">${I.hand}${t('menu.rg')}<span class="chev">${I.chev}</span></a><a href="#/page/terms">${I.info}Terms &amp; conditions<span class="chev">${I.chev}</span></a><a href="#/page/privacy">${I.shield}Privacy policy<span class="chev">${I.chev}</span></a><button data-chat>${I.support}Contact support<span class="chev">${I.chev}</span></button>`;
@@ -454,6 +462,7 @@ function menu() {
     <div class="profile-h"><span class="tframe">${avatar(a)}<img class="tring" src="/assets/ui/${TFRAME[tier.id] || 'frame-bronze'}.webp" alt="" draggable="false"></span><div><span class="tierchip"><img class="uic" src="/assets/ui/vip.webp" alt="" draggable="false"> ${esc(tier.name)}</span><h1>${esc(a.display)}</h1><span class="muted">@${esc(a.username)} · Member since ${new Date(a.created).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span>
       <a class="balchip" href="#/wallet">${I.wallet} ${t('menu.balance')}: <b class="num">${st.fmt(st.total(a))}</b></a></div></div>
     ${appCard('menu')}
+    ${cashbackCard(a, tier)}
     <div class="tiles4"><a href="#/wallet">${I.wallet}${t('nav.wallet')}</a><a href="#/missions">${I.medal}${t('nav.missions')}</a><a href="#/wheel">${I.wheel}${t('nav.wheel')}</a><a href="#/notifications">${I.bell}${t('menu.inbox')}${n ? `<span class="dot">${n}</span>` : ''}</a></div>
     <div class="card list biglist">
       <a href="#/wallet">${I.wallet}${t('nav.wallet')}<span class="chev">${I.chev}</span></a>
@@ -465,6 +474,7 @@ function menu() {
       <a href="#/account/security">${I.lock}${t('menu.security')}<span class="chev">${I.chev}</span></a>
       <a href="#/vip">${I.crown}${t('nav.vip')}<span class="chev">${I.chev}</span></a></div>
     <div class="card list">${infoLinks}<button data-logout>${I.logout}${t('nav.logout')}</button></div>${footer()}</div>`;
+  $('[data-cbk]')?.addEventListener('click', async e => { e.target.disabled = true; try { const r = await st.api('cashback'); if (r.account) st.state().account = r.account; toast(`Cashback ${st.fmt(r.claimed)} added to your Bonus.`); render(); } catch (err) { toast(err.message, 'red'); e.target.disabled = false; } });
 }
 const backHead = (title, to = '#/menu') => `<div class="backhead"><a href="${to}" aria-label="Back" class="bkimg"><img src="/img/header/inapoi.webp" alt="" draggable="false"></a><h1>${title}</h1></div>`;
 
