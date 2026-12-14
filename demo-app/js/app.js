@@ -10,6 +10,7 @@ import { maybeWelcome } from './welcome.js';
 import { recommend, plays } from './reco.js';
 import { COLLECTIONS, VOLS, FEATS, SORTS, volLabel, collection, applyFilters, loadFilters, saveFilters } from './collections.js';
 import { badgesHtml, onVisit } from './badges.js';
+import { levelCardHtml, wireLevelCard, frameFor } from './levels.js';
 import { applyUiSize, setUiSize, sizeSeg } from './uisize.js';
 import { sfx } from './sound.js';
 import { I } from './icons.js';
@@ -418,10 +419,12 @@ function vip() {
     <div class="card" style="text-align:center"><p class="muted" style="margin:0">Your tier</p><p style="font:800 40px/1.1 var(--fd);margin:4px 0" class="goldtext">${a ? esc(tier.name).toUpperCase() : 'GUEST'}</p>
     <p class="muted">${a ? `${Math.floor(pts).toLocaleString('en-US')} VIP points${next ? ` · ${Math.ceil(next.at - pts).toLocaleString('en-US')} to ${esc(next.name)}` : ' · top tier reached'}` : 'Sign in and play in Real mode to earn VIP points.'}</p>
     ${next ? `<div class="bar"><i style="width:${Math.min(100, (pts - tier.at) / (next.at - tier.at) * 100)}%"></i></div>` : ''}</div>
+    ${levelCardHtml()}
     <div class="card"><table class="tbl"><thead><tr><th>Tier</th><th>Points</th><th class="r">Wheel bonus</th></tr></thead><tbody>
     ${VIPS.map(v => `<tr${v.id === tier.id && a ? ' style="color:var(--gold-2)"' : ''}><td><b>${esc(v.name)}</b></td><td>${v.at.toLocaleString('en-US')}+</td><td class="r">x${v.mult}</td></tr>`).join('')}</tbody></table>
     <p class="muted" style="font-size:13px">You earn 1 VIP point for every €1 staked in Real mode. Free spins don't earn points.</p></div>
     <a class="btn btn-gold btn-block" href="#/wheel" style="margin-top:14px">Spin the Champion Wheel</a>${footer()}`;
+  wireLevelCard(view);
 }
 
 // ---------------- auth ----------------
@@ -487,14 +490,16 @@ function menu() {
   if (!a) {
     view.innerHTML = `<div class="narrow"><div class="card" style="text-align:center"><img src="img/logo-sm.webp" alt="" class="m-logo"><h1 style="font-size:24px;margin-top:8px">Join Vegas Games</h1>
       <p class="muted">Register free and get EUR to play, daily wheel spins and missions.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><a class="btn btn-ghost" href="#/auth">Sign In</a><a class="btn btn-red" href="#/auth?tab=register">Create Account</a></div></div>
-      ${appCard('menu')}<div class="card list">${infoLinks}</div>${footer()}</div>`;
+      ${levelCardHtml()}${appCard('menu')}<div class="card list">${infoLinks}</div>${footer()}</div>`;
+    wireLevelCard(view);
     return;
   }
   const tier = st.tierOf(a.vip), n = st.unread();
   view.innerHTML = `<div class="narrow">
-    <div class="profile-h"><span class="tframe">${avatar(a)}<img class="tring" src="/assets/ui/${TFRAME[tier.id] || 'frame-bronze'}.webp" alt="" draggable="false"></span><div><span class="tierchip"><img class="uic" src="/assets/ui/vip.webp" alt="" draggable="false"> ${esc(tier.name)}</span><h1>${esc(a.display)}</h1><span class="muted">@${esc(a.username)} · Member since ${new Date(a.created).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span>
+    <div class="profile-h"><span class="tframe">${avatar(a)}<img class="tring" src="/assets/ui/${frameFor(Object.keys(TFRAME).indexOf(tier.id), TFRAME[tier.id] || 'frame-bronze')}.webp" alt="" draggable="false"></span><div><span class="tierchip"><img class="uic" src="/assets/ui/vip.webp" alt="" draggable="false"> ${esc(tier.name)}</span><h1>${esc(a.display)}</h1><span class="muted">@${esc(a.username)} · Member since ${new Date(a.created).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span>
       <a class="balchip" href="#/wallet">${I.wallet} ${t('menu.balance')}: <b class="num">${st.fmt(st.total(a))}</b></a></div></div>
     ${appCard('menu')}
+    ${levelCardHtml()}
     ${cashbackCard(a, tier)}
     <div class="tiles4"><a href="#/wallet">${I.wallet}${t('nav.wallet')}</a><a href="#/missions">${I.medal}${t('nav.missions')}</a><a href="#/wheel">${I.wheel}${t('nav.wheel')}</a><a href="#/notifications">${I.bell}${t('menu.inbox')}${n ? `<span class="dot">${n}</span>` : ''}</a></div>
     <div class="card list biglist">
@@ -508,6 +513,7 @@ function menu() {
       <a href="#/account/security">${I.lock}${t('menu.security')}<span class="chev">${I.chev}</span></a>
       <a href="#/vip">${I.crown}${t('nav.vip')}<span class="chev">${I.chev}</span></a></div>
     <div class="card list">${infoLinks}<button data-logout>${I.logout}${t('nav.logout')}</button></div>${footer()}</div>`;
+  wireLevelCard(view);
   $('[data-tpush]')?.addEventListener('click', async e => { try { const r = await st.api('pushPrefs', { tour: a.tourPush === false }); a.tourPush = r.tour; render(); } catch (err) { toast(err.message, 'red'); } });
   $('[data-cbk]')?.addEventListener('click', async e => { e.target.disabled = true; try { const r = await st.api('cashback'); if (r.account) st.state().account = r.account; toast(`Cashback ${st.fmt(r.claimed)} added to your Bonus.`); render(); } catch (err) { toast(err.message, 'red'); e.target.disabled = false; } });
 }

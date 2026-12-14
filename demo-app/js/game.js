@@ -14,6 +14,7 @@ import { rulesSheet } from './v2/sheet.js';
 import { logRound, roundsBox } from './rounds.js';
 import { countPlay } from './reco.js';
 import { onRound } from './badges.js';
+import { addWager } from './levels.js';
 import { sizeSeg, setUiSize } from './uisize.js';
 import { PANEL_ICON } from './panels.js';
 import { $$, esc, art, toast, modal, confirmBox, confetti, go, goReplace, lobbyTarget } from './ui.js';
@@ -553,7 +554,7 @@ function mount(g, opts) {
         if (!demoFeature) {
           const pay = o.buy ? st.round2(g.buyCost * stake) : stake;
           if (S.guest.demo < pay) { S.guest.demo = 5000; toast('Demo balance refilled to €5,000.'); }
-          S.guest.demo = st.round2(S.guest.demo - pay);
+          S.guest.demo = st.round2(S.guest.demo - pay); addWager(pay);
         }
         if (def && !demoFeature) {
           // test hook (Practice only): window.__vgFixture = { gameId: fixture } replays a rules fixture
