@@ -32,6 +32,8 @@ const AVP = ['emerald', 'silver', 'ruby', 'fedora', 'sapphire', 'velvet', 'rose'
 const hasPic = a => a && a.portrait && AVP[a.avatar] != null;
 const avatar = a => a ? (hasPic(a) ? `<span class="avatar pic" aria-hidden="true"><img src="/img/avatars/${AVP[a.avatar]}.webp" alt="" draggable="false"></span>` : `<span class="avatar" style="background:${AV[a.avatar % AV.length]}" aria-hidden="true">${initials(a)}</span>`) : `<span class="avatar" aria-hidden="true">${I.user}</span>`;
 // header version: the same circle with the gold frame on top
+// avatar frame by VIP tier (Canva-generated art)
+const TFRAME = { amateur: 'frame-bronze', pro: 'frame-silver', champion: 'frame-gold', master: 'frame-ruby', invincible: 'frame-crown' };
 const avatarFramed = a => `<span class="avframe">${avatar(a)}<img class="ring" src="/img/header/rama-profil.webp" alt="" draggable="false"></span>`;
 const SUIT = Object.fromEntries(Object.entries({ grand: 'spade', major: 'diamond', minor: 'heart', mini: 'club' }).map(([k, v]) => [k, `<img class="suitimg" src="/img/sym/suit-${v}.webp" alt="">`]));
 let cleanup = [];
@@ -448,7 +450,7 @@ function menu() {
   }
   const tier = st.tierOf(a.vip), n = st.unread();
   view.innerHTML = `<div class="narrow">
-    <div class="profile-h">${avatar(a)}<div><span class="tierchip">${I.crown} ${esc(tier.name)}</span><h1>${esc(a.display)}</h1><span class="muted">@${esc(a.username)} · Member since ${new Date(a.created).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span>
+    <div class="profile-h"><span class="tframe">${avatar(a)}<img class="tring" src="/assets/ui/${TFRAME[tier.id] || 'frame-bronze'}.webp" alt="" draggable="false"></span><div><span class="tierchip"><img class="uic" src="/assets/ui/vip.webp" alt="" draggable="false"> ${esc(tier.name)}</span><h1>${esc(a.display)}</h1><span class="muted">@${esc(a.username)} · Member since ${new Date(a.created).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span>
       <a class="balchip" href="#/wallet">${I.wallet} ${t('menu.balance')}: <b class="num">${st.fmt(st.total(a))}</b></a></div></div>
     ${appCard('menu')}
     <div class="tiles4"><a href="#/wallet">${I.wallet}${t('nav.wallet')}</a><a href="#/missions">${I.medal}${t('nav.missions')}</a><a href="#/wheel">${I.wheel}${t('nav.wheel')}</a><a href="#/notifications">${I.bell}${t('menu.inbox')}${n ? `<span class="dot">${n}</span>` : ''}</a></div>
