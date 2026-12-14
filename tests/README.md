@@ -8,3 +8,4 @@
   `node tests/reel-motion.mjs 8765` (needs `playwright-core` and Chrome).
 - `record.mjs` – screen recordings of Practice and Account spins (2 s server delay) at both sizes.
 - `ui-update1.mjs` – Update 1 (UI/UX) checks: touch targets, one h1, lobby, support button, Continue playing. `node tests/ui-update1.mjs`.
+- mp-engine.mjs: live tables engine (no browser). mp-ui.mjs: live lobby, roulette and blackjack in Chrome (needs a fresh VGD_LOCAL_FILE server, about 1.5 min).

@@ -39,8 +39,9 @@ export async function openTable(game, q) {
   closeTable();
   const root = document.createElement('section');
   root.className = 'tg tg-' + game;
-  root.setAttribute('aria-label', tt(game === 'blackjack' ? 'bj' : game === 'roulette' ? 'rl' : 'pk'));
-  const title = tt(game === 'blackjack' ? 'bj' : game === 'roulette' ? 'rl' : 'pk');
+  const K = { blackjack: 'bj', roulette: 'rl', poker: 'pk', live: 'live' }[game];
+  root.setAttribute('aria-label', tt(K));
+  const title = tt(K);
   root.innerHTML = `<header class="tg-top">
       <a class="tg-logo" href="#/" aria-label="Vegas Games lobby"><img src="img/logo-sm.webp" alt="Vegas Games" draggable="false"></a>
       <b class="tg-name">${esc(title)}</b>
@@ -68,7 +69,8 @@ export async function openTable(game, q) {
   snd.onclick = () => { const s = st.settings(); s.sound = s.sound === false; st.save(); snd.setAttribute('aria-pressed', String(s.sound !== false)); syncMusic(); };
   current = { destroy() { useGameSound(null); ctx.alive = false; ctx.timers.forEach(clearTimeout); ctx.onDestroy.forEach(f => { try { f(); } catch {} }); root.remove(); document.documentElement.classList.remove('tg-open'); } };
   if (!st.me()) return askSignIn(ctx);
-  const mod = game === 'blackjack' ? await import('./blackjack.js') : game === 'roulette' ? await import('./roulette.js') : await import('./poker.js');
+  const live = q?.has?.('live');
+  const mod = game === 'live' ? await import('./live.js') : game === 'blackjack' ? await import(live ? './live-bj.js' : './blackjack.js') : game === 'roulette' ? await import('./roulette.js') : await import('./poker.js');
   if (!ctx.alive) return;
   try { await mod.mount(ctx); } catch (e) { ctx.err(e); }
   if (q?.has?.('rules')) root.querySelector('[data-rules]').click();

@@ -33,7 +33,9 @@ function wheelSvg() {
 
 export async function mount(ctx) {
   const { stage } = ctx;
-  stage.innerHTML = `<div class="rl">
+  const LV = String(ctx.q?.get?.('live') || '').replace(/[^a-z0-9]/gi, '');          // live table id: many players, one wheel
+  stage.innerHTML = `<div class="rl${LV ? ' live' : ''}">
+    ${LV ? '<div class="lv-bar"><b data-lvname></b><span data-lvt role="timer"></span><span class="lv-n" data-lvn></span></div><div class="lv-pl" data-lvpl aria-label="Players"></div>' : ''}
     <div class="rl-top"><div class="rl-wheel">${wheelSvg()}</div>
       <div class="rl-last" data-last aria-label="Last numbers"></div>
       <div class="rl-total2" aria-live="polite"><span>${tt('total')}</span><b data-total>${eur(0)}</b></div></div>
@@ -52,6 +54,7 @@ export async function mount(ctx) {
   let S = null, view = 'out', mode = 'straight', grp = 0, pick = null, chip = Number(localStorage.getItem('vg-rl-chip')) || 500, busy = false, raf = 0, last = null;
   let placed = [];                                     // chips in the order they were put down (Undo takes the last)
   try { placed = JSON.parse(sessionStorage.getItem('vg-rl-bets') || '[]').filter(b => betInfo(b.k) && b.c > 0 && b.c % 100 === 0); } catch {}
+  if (LV) placed = [];
   ctx.onDestroy.push(() => cancelAnimationFrame(raf));
   const sum = () => placed.reduce((t, b) => t + b.c, 0);
   const byKey = () => { const m = new Map(); for (const b of placed) m.set(b.k, (m.get(b.k) || 0) + b.c); return m; };
@@ -99,7 +102,7 @@ export async function mount(ctx) {
     return (i.type === 'straight' ? '' : tt('m.' + i.type) + ' ') + i.nums.join('-');
   }
   function paintLast() {
-    const ns = (S?.hist || []).filter(h => h.game === 'roulette').slice(0, 6).map(h => h.detail.n);
+    const ns = LV ? (LT?.hist || []).slice(0, 6) : (S?.hist || []).filter(h => h.game === 'roulette').slice(0, 6).map(h => h.detail.n);
     q('[data-last]').innerHTML = ns.map((n, i) => `<span class="${colorOf(n)}${i === 0 ? ' now' : ''}">${n}</span>`).join('');
   }
 
@@ -133,6 +136,7 @@ export async function mount(ctx) {
     q('[data-total]').textContent = eur(sum());
     q('[data-undo]').disabled = !placed.length || busy;
     q('[data-spin]').disabled = !placed.length || busy;
+    if (LV) q('[data-spin]').disabled = true;
   }
   function tapNumber(n) {
     if (mode === 'straight') return put('n:' + n);
@@ -147,9 +151,10 @@ export async function mount(ctx) {
   }
   function put(k) {
     if (busy || !k || !betInfo(k)) return;
-    const L = S?.settings?.roulette || RL;
+    if (LV && LT?.phase !== 'bet') return toast(tt('l.closed'), 'red');
+    const L = LV ? { maxTotal: LT?.maxTotal || RL.maxTotal, min: LT?.min || RL.min } : (S?.settings?.roulette || RL);
     if (sum() + chip > L.maxTotal) return toast(`Max ${eur(L.maxTotal)}`, 'red');
-    placed.push({ k, c: chip }); keep(); sfx.coin(); setPhase(''); paintBoard();
+    placed.push({ k, c: chip }); keep(); sfx.coin(); setPhase(''); paintBoard(); if (LV) queueSend();
   }
 
   // ---------- controls ----------
@@ -157,7 +162,7 @@ export async function mount(ctx) {
   const chipsUi = () => stage.querySelectorAll('[data-chip]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.chip === chip)));
   stage.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => { chip = +b.dataset.chip; localStorage.setItem('vg-rl-chip', String(chip)); sfx.click(); chipsUi(); if (root.classList.contains('res')) { setPhase(''); paintBoard(); } });
   chipsUi();
-  q('[data-undo]').onclick = () => { if (busy) return; placed.pop(); keep(); setPhase(''); paintBoard(); };
+  q('[data-undo]').onclick = () => { if (busy) return; if (LV && LT?.phase !== 'bet') return; placed.pop(); keep(); setPhase(''); paintBoard(); if (LV) queueSend(); };
   q('[data-spin]').onclick = async () => {
     if (busy || !placed.length) return;
     const L = S?.settings?.roulette || RL;
@@ -175,6 +180,60 @@ export async function mount(ctx) {
     } catch (e) { setPhase(''); ctx.err(e); } finally { busy = false; if (ctx.alive) paintBoard(); }
   };
 
+  // ---------- live table: the server runs the round, everyone sees the same spin ----------
+  let LT = null, curRound = null, spunFor = null, shownFor = null, animating = false, sendT = 0, sending = false, dirty = false, stopped = false, pollT = 0;
+  const initial = n => esc(String(n || '?').slice(0, 1).toUpperCase());
+  function queueSend() { clearTimeout(sendT); sendT = setTimeout(sendBets, 220); }
+  async function sendBets() {
+    if (sending) { dirty = true; return; }
+    sending = true;
+    do {
+      dirty = false;
+      try { const r = await tapi('mpRlBet', { table: LV, bets: placed, rid: uid() }); ctx.setBal(r.demo); if (!dirty) LT = r.table; }
+      catch (e) {
+        toast(e.message, 'red');
+        try { const r = await tapi('mpState', { table: LV }); LT = r.table; ctx.setBal(r.demo); placed = (LT.mine || []).map(b => ({ k: b.k, c: b.c })); keep(); paintBoard(); } catch {}
+        dirty = false;
+      }
+    } while (dirty);
+    sending = false;
+  }
+  function finish() {
+    const T = LT; if (!T || shownFor === T.roundId || animating) return;
+    shownFor = T.roundId;
+    const res = T.result || { back: 0, staked: 0, lines: [] };
+    showResult({ n: T.n, back: res.back, staked: res.staked, lines: res.lines }, res.staked > 0);
+    busy = false; paintBoard();
+  }
+  function applyLive(T) {
+    LT = T;
+    q('[data-lvname]').textContent = T.name;
+    q('[data-lvn]').textContent = tt('l.players', { n: T.count });
+    const sec = Math.ceil(T.left / 1000);
+    q('[data-lvt]').textContent = T.phase === 'bet' ? tt('l.bets', { s: sec }) : T.phase === 'spin' ? tt('l.spinning') : tt('l.next', { s: sec });
+    q('[data-lvt]').dataset.ph = T.phase;
+    q('[data-spin]').textContent = T.phase === 'bet' ? `${sec}s` : T.phase === 'spin' ? '…' : `${sec}s`;
+    ctx.rules = { min: T.min, maxTotal: T.maxTotal };
+    q('[data-lvpl]').innerHTML = T.players.map(p => `<span class="lp${p.me ? ' me' : ''}" title="${esc(p.name)}"><i>${initial(p.name)}</i><b>${esc(p.name)}</b>${p.bet ? `<em>${eur(p.bet)}</em>` : ''}${p.back != null && p.back > 0 ? `<em class="w">+${eur(p.back)}</em>` : ''}</span>`).join('');
+    if (T.roundId !== curRound) {                                    // a new round: the board is clear, chips come from the server
+      curRound = T.roundId;
+      if (T.phase === 'bet') { placed = (T.mine || []).map(b => ({ k: b.k, c: b.c })); keep(); busy = false; setPhase(''); paintBoard(); }
+    }
+    if (T.phase === 'spin' && spunFor !== T.roundId) {
+      spunFor = T.roundId; busy = true; setPhase('spin'); paintBoard();
+      if (T.spinElapsed > 1500 || reduced()) { restOn(T.n); } else { animating = true; spinTo(T.n).then(() => { animating = false; if (ctx.alive && LT?.phase === 'result') finish(); }); }
+    }
+    if (T.phase === 'result') { if (spunFor !== T.roundId) { spunFor = T.roundId; restOn(T.n); } finish(); }
+    paintLast();
+  }
+  async function livePoll() {
+    if (stopped || !ctx.alive) return;
+    try { const r = await tapi('mpState', { table: LV }); if (!sending) ctx.setBal(r.demo); applyLive(r.table); }
+    catch (e) { if (e.status === 401 || e.status === 404) { stopped = true; return ctx.err(e); } }
+    if (!stopped) pollT = setTimeout(livePoll, document.visibilityState === 'visible' ? 1000 : 4000);
+  }
+  if (LV) ctx.onDestroy.push(() => { stopped = true; clearTimeout(pollT); clearTimeout(sendT); });
+
   async function refresh() {
     S = await tapi('state', {});
     ctx.rules = { min: S.settings.roulette.min, maxTotal: S.settings.roulette.maxTotal };
@@ -185,6 +244,7 @@ export async function mount(ctx) {
     // coming back (also after leaving during a spin): the ball rests in the pocket of the last result
     if (S.rl) { last = S.rl; restOn(S.rl.n); showResult(S.rl, false); } else { setWheel(0, 0, R_TRACK); paintLast(); }
   }
+  if (LV) { setWheel(0, 0, R_TRACK); paintBoard(); await livePoll(); return; }
   ctx.onRefill = () => refresh();
   await refresh();
   onVisible(ctx, () => { if (!busy) tapi('state', {}).then(s => { S = s; ctx.setBal(s.demo); }).catch(() => {}); });
