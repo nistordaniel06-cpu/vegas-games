@@ -15,10 +15,35 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="/img/skin/lobby-bg.webp" fetchpriority="high">
+<link rel="preload" as="image" href="/assets/games/bg/lobby.webp">
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/i18n.js">
+<link rel="modulepreload" href="js/build.js">
+<link rel="modulepreload" href="js/diag.js">
+<link rel="modulepreload" href="js/fxdiag.js">
+<link rel="modulepreload" href="js/data.js">
+<link rel="modulepreload" href="js/store.js">
+<link rel="modulepreload" href="js/sound.js">
+<link rel="modulepreload" href="js/icons.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/registry.js">
+<link rel="modulepreload" href="js/rg.js">
+<link rel="modulepreload" href="js/pwa.js">
+<link rel="modulepreload" href="js/tables/shell.js">
+<link rel="modulepreload" href="js/tables/tt.js">
+<link rel="modulepreload" href="js/cal.js">
+<link rel="modulepreload" href="js/v2/meta.js">
+<link rel="modulepreload" href="js/mixer.js">
+<link rel="modulepreload" href="js/engine5/audio/audio-manager.js">
+<link rel="modulepreload" href="js/engine5/assets.js">
+<link rel="modulepreload" href="js/engine5/audio/synth.js">
 <link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="css/tables.css">
-<link rel="stylesheet" href="css/tables2.css">
+<!-- fonts and the table styles do not block the first paint (system fonts show until Manrope and Oswald arrive) -->
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/tables.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/tables2.css" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/tables.css"><link rel="stylesheet" href="css/tables2.css"></noscript>
 <style>html,body{background:#0A0806}</style>
 </head>
 <body>

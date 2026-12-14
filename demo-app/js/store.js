@@ -71,8 +71,10 @@ function applyPub(j) {
   GAMES.sort((x, y) => (x.order ?? 0) - (y.order ?? 0));
 }
 export async function init() {
-  try { applyPub(await api('pub')); } catch {}
-  if (S.token) { try { await api('me'); } catch (e) { if (e.status === 401) { S.token = null; S.account = null; } } }
+  // the public settings and the account are asked for at the same time (two round trips in a row slowed the first screen)
+  const [pub, mine] = await Promise.allSettled([api('pub'), S.token ? api('me') : Promise.resolve()]);
+  if (pub.status === 'fulfilled') applyPub(pub.value);
+  if (mine.status === 'rejected' && mine.reason?.status === 401) { S.token = null; S.account = null; }
   save();
   setInterval(async () => { try { const j = await api('pools'); P = j.pools; listeners.forEach(f => f()); } catch {} }, 5000);
   setInterval(() => { if (S.token && document.visibilityState === 'visible') api('me').catch(() => {}); }, 60000);
