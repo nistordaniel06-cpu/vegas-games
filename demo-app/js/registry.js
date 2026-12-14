@@ -35,8 +35,9 @@ const BY_ID = {
 
 let available = new Set(), frames = {}, gamesManifest = null;
 export async function loadManifest() {
-  try { const r = await fetch('assets/slots/manifest.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); available = new Set(j.files || []); frames = j.frames || {}; } } catch {}
-  try { const r = await fetch('assets/games/manifest.json', { cache: 'no-cache' }); if (r.ok) gamesManifest = await r.json(); } catch {}
+  const pre = { slots: window.__pre?.slots, games: window.__pre?.games }; if (window.__pre) window.__pre.slots = window.__pre.games = null;   // each early answer is used once
+  try { const r = await (pre.slots || fetch('assets/slots/manifest.json', { cache: 'no-cache' })); if (r.ok) { const j = await r.json(); available = new Set(j.files || []); frames = j.frames || {}; } } catch {}
+  try { const r = await (pre.games || fetch('assets/games/manifest.json', { cache: 'no-cache' })); if (r.ok) gamesManifest = await r.json(); } catch {}
 }
 const has = p => available.has(p);
 

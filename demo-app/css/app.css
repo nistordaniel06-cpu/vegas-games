@@ -1479,3 +1479,8 @@ html.hc :focus-visible{outline:3px solid #fff!important;outline-offset:3px!impor
 html.hc .tbl td,html.hc .tbl th{border-bottom:1px solid #ffd34a99;color:#fff}
 /* r31 (8): text fields keep a visible keyboard focus ring even where a component sets outline:0 */
 input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold-1,#ffd34a)!important;outline-offset:2px;transition:none!important}
+
+/* r31 (10): offline notice */
+.offbar{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:70;padding:10px 14px;border-radius:12px;background:#000d;border:1.5px solid var(--gold-1,#ffd34a);color:#fff;font:700 14px/1.3 var(--fb,inherit);text-align:center;pointer-events:none}
+.offbar[hidden]{display:none}
+@media (min-width:900px){.offbar{left:50%;right:auto;transform:translateX(-50%);bottom:18px;max-width:520px}}

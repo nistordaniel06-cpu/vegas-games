@@ -229,7 +229,9 @@ export function t(key, p = {}, l = cur) {
 }
 export const has = key => key in T;
 // money and dates in the chosen language; the currency stays EUR
-export const money = (v, l = cur, digits = 2) => new Intl.NumberFormat(localeOf(l), { style: 'currency', currency: 'EUR', currencyDisplay: 'narrowSymbol', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Number(v) || 0);
+// (a formatter is slow to build, so one is kept per language and number of decimals)
+const NF = new Map();
+export const money = (v, l = cur, digits = 2) => { const k = l + '|' + digits; let f = NF.get(k); if (!f) NF.set(k, f = new Intl.NumberFormat(localeOf(l), { style: 'currency', currency: 'EUR', currencyDisplay: 'narrowSymbol', minimumFractionDigits: digits, maximumFractionDigits: digits })); return f.format(Number(v) || 0); };
 export const moneyCents = (c, l = cur) => money((Number(c) || 0) / 100, l);
 export const dateTime = (t, l = cur) => new Date(t).toLocaleString(localeOf(l), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 // parse "10", "10.5", "10,50" → cents; null when not a clean euro amount

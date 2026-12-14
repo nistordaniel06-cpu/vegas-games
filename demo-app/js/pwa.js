@@ -13,6 +13,20 @@ export function initPWA() {
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; document.dispatchEvent(new Event('vg-app')); });
   addEventListener('appinstalled', () => { deferred = null; toast('Vegas Games is installed.'); document.dispatchEvent(new Event('vg-app')); });
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.go) location.href = e.data.go; });
+  warmOffline();
+}
+// Once the lobby has settled, tell the worker which pictures and files it used, so it can show the lobby offline.
+function warmOffline() {
+  if (!('serviceWorker' in navigator)) return;
+  const send = async () => {
+    try {
+      const reg = await navigator.serviceWorker.ready; const sw = reg.active; if (!sw) return;
+      const urls = [...new Set(performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(location.origin) && !u.includes('/api/')))];
+      sw.postMessage({ type: 'warm', urls: urls.map(u => new URL(u).pathname + new URL(u).search) });
+    } catch {}
+  };
+  const idle = () => (window.requestIdleCallback || (f => setTimeout(f, 1)))(send, { timeout: 4000 });
+  if (document.readyState === 'complete') setTimeout(idle, 4000); else addEventListener('load', () => setTimeout(idle, 4000), { once: true });
 }
 export const canInstall = () => !isStandalone() && (!!deferred || isIOS());
 export async function install() {

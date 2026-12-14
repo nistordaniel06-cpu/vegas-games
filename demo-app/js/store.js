@@ -72,7 +72,9 @@ function applyPub(j) {
 }
 export async function init() {
   // the public settings and the account are asked for at the same time (two round trips in a row slowed the first screen)
-  const [pub, mine] = await Promise.allSettled([api('pub'), S.token ? api('me') : Promise.resolve()]);
+  const early = window.__pre?.pub; if (window.__pre) window.__pre.pub = null;   // used once
+  const earlyPub = early ? early.then(r => { if (!r.ok) throw new Error('pub'); return r.j; }) : null;
+  const [pub, mine] = await Promise.allSettled([earlyPub ? earlyPub.catch(() => api('pub')) : api('pub'), S.token ? api('me') : Promise.resolve()]);
   if (pub.status === 'fulfilled') applyPub(pub.value);
   if (mine.status === 'rejected' && mine.reason?.status === 401) { S.token = null; S.account = null; }
   save();

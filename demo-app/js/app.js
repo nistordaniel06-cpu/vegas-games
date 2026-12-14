@@ -16,12 +16,15 @@ import { applyUiSize, setUiSize, sizeSeg } from './uisize.js';
 import { applyContrast, a11yCardHtml, wireA11yCard } from './a11y.js';
 import { sfx } from './sound.js';
 import { I } from './icons.js';
-import { openTable, closeTable } from './tables/shell.js';
 import { tt as ttT } from './tables/tt.js';
 import { $, $$, esc, art, go, goReplace, rememberLobby, toast, modal, confirmBox, tile, confetti, timeLeft, when } from './ui.js';
 // the slot engine (game.js and the v2 rules) loads only when a game or a round replay is opened
 let gameMod = null;
 const closeGame = () => gameMod?.closeGame();
+// the table screens are only needed once a table is opened, so they are not part of the lobby's first download
+let tableMod = null;
+const openTable = (id, q) => import('./tables/shell.js').then(m => { tableMod = m; return m.openTable(id, q); });
+const closeTable = () => tableMod?.closeTable();
 const openGame = (id, o) => import('./game.js').then(m => { gameMod = m; return m.openGame(id, o); });
 import { loadManifest } from './registry.js';
 import { startRg, resetReminder, timeLimit, setTimeLimit, playedMin } from './rg.js';
@@ -123,6 +126,10 @@ function render() {
     account: () => p1 === 'language' ? languagePage() : need() || ({ details, verification, security, history: historyPage, limits }[p1] || menu)(),
     page: () => info(p1)
   };
+  if ((p0 === 'table' || p0 === 'game') && !navigator.onLine) {   // playing needs the server: say so, stay on the lobby
+    goReplace('#/'); setTimeout(() => modal('You are offline', `<div style="text-align:center"><img src="img/logo-sm.webp" alt="" class="m-logo"><p class="muted" data-offline-msg>Playing needs an internet connection. The lobby is available offline; connect to the internet and open the game again.</p><button class="btn btn-red btn-block" data-close>OK</button></div>`), 80);
+    return;
+  }
   if (p0 === 'table') {                                    // Blackjack, roulette, poker: full-screen table over the lobby
     if (!view.querySelector('.grid,.hero')) home();
     openTable(['blackjack', 'roulette', 'poker', 'live'].includes(p1) ? p1 : 'blackjack', q);
@@ -141,6 +148,13 @@ function render() {
 addEventListener('hashchange', () => { rememberLobby(location.hash); render(); });
 rememberLobby(location.hash);
 initPWA();
+
+// ---------------- offline ----------------
+// The lobby opens from the phone's cache without a connection; the person is told clearly that playing needs one.
+const offBar = Object.assign(document.createElement('div'), { className: 'offbar', textContent: 'Offline. You can look around; connect to the internet to play.' });
+offBar.setAttribute('role', 'status'); document.body.append(offBar);
+const syncOffline = () => { offBar.hidden = navigator.onLine; document.documentElement.classList.toggle('offline', !navigator.onLine); };
+addEventListener('online', () => { syncOffline(); toast('Back online.'); }); addEventListener('offline', syncOffline); syncOffline();
 
 // ---------------- sign-in prompt for logged-out actions ----------------
 function askLogin(why, next) {
@@ -187,7 +201,7 @@ function home() {
   view.innerHTML = `
   <h1 class="sr-only">Vegas Games – online casino demo: slots, table games and jackpots</h1>
   <section class="hero" aria-roledescription="carousel" aria-label="Promotions">
-    <div class="hero-track" data-track>${promos.map((p, i) => `<div class="slide ${PROMO_BG[p.art] ? 'photo' : ''}" ${PROMO_BG[p.art] ? `style="--pbg:url(${PROMO_BG[p.art]})"` : ''} role="group" aria-roledescription="slide" aria-label="${i + 1} of ${promos.length}">
+    <div class="hero-track" data-track>${promos.map((p, i) => `<div class="slide ${PROMO_BG[p.art] ? 'photo' : ''}" ${PROMO_BG[p.art] ? (i === 0 ? `style="--pbg:url(${PROMO_BG[p.art]})"` : `data-pbg="${PROMO_BG[p.art]}"`) : ''} role="group" aria-roledescription="slide" aria-label="${i + 1} of ${promos.length}">
       <div><div class="t"><span class="goldtext">${esc(p.title)}</span><br><b class="goldtext">${esc(p.strong)}</b></div>
       <div class="s">${esc(p.line)}</div>${p.extra ? `<div class="x goldtext" style="margin-top:8px">${esc(p.extra)}</div><div class="s" style="margin-top:2px">${esc(p.extraSub)}</div>` : ''}
       <button class="btn btn-gold" data-promo="${esc(p.action)}">${esc(p.cta)}</button></div>
@@ -219,6 +233,9 @@ function home() {
   $('[data-lsearch]')?.addEventListener('submit', e => { e.preventDefault(); const q = $('#lsq').value.trim(); go('#/slots' + (q ? '?q=' + encodeURIComponent(q) : '')); });
   let i = 0, x0 = null;
   const track = $('[data-track]'), dots = $$('[data-dot]');
+  // the first slide's picture is fetched with the page; the others a moment later (or at the first touch), so they do not compete with it
+  { const warm = () => $$('[data-pbg]', track).forEach(sl => { sl.style.setProperty('--pbg', `url(${sl.dataset.pbg})`); sl.removeAttribute('data-pbg'); });
+    track?.addEventListener('pointerdown', warm, { once: true, passive: true }); setTimeout(warm, 2500); }
   if (promos.length) {
     const show = n => { i = (n + promos.length) % promos.length; track.style.transform = `translateX(${-i * 100}%)`; dots.forEach((d, k) => d.setAttribute('aria-current', String(k === i))); };
     show(0);
@@ -969,7 +986,8 @@ applyMotion(); applyUiSize(); applyContrast();
 view.innerHTML = '<div class="boot"><img src="img/logo-sm.webp" alt="Vegas Games" width="360" height="236"></div>';
 // First paint waits for the web fonts too (at most 1.5 s): drawing with the fallback font and swapping
 // later changed text heights after the screen was shown.
-const fontsReady = Promise.race([document.fonts?.ready || Promise.resolve(), new Promise(r => setTimeout(r, 1500))]);
+// The wait is counted from the start of the page load (not from this line), so a slow phone does not wait on top of the time it already spent downloading code.
+const fontsReady = Promise.race([document.fonts?.ready || Promise.resolve(), new Promise(r => setTimeout(r, Math.max(300, 1500 - performance.now())))]);
 Promise.all([st.init(), loadManifest(), fontsReady]).finally(render);
 
 // ---------- daily login bonus (signed-in players; once per UTC day, 7-day ladder) ----------

@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>
+// Start the two things the lobby waits for as soon as the HTML arrives (public settings and the game manifests); the modules pick the answers up from window.__pre.
+(function(){try{var pre=window.__pre={};
+pre.pub=fetch('/api/play',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a:'pub'})}).then(function(r){return r.json().then(function(j){return{ok:r.ok,status:r.status,j:j}})});
+pre.slots=fetch('assets/slots/manifest.json',{cache:'no-cache'});pre.games=fetch('assets/games/manifest.json',{cache:'no-cache'});
+pre.pub.catch(function(){});pre.slots.catch(function(){});pre.games.catch(function(){});}catch(e){}})();
+</script>
 <meta name="theme-color" content="#0A0806">
 <meta name="description" content="Vegas Games: slots entertainment with play money. No real money.">
 <title>Vegas Games · Slots</title>
@@ -15,8 +22,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="image" href="/img/skin/hall-m.webp" media="(max-width:899px)" fetchpriority="high">
-<link rel="preload" as="image" href="/img/skin/hall-d.webp" media="(min-width:900px)" fetchpriority="high">
+<!-- the first promo slide is the largest thing on the lobby: fetch it first. The hall background is decoration and waits (low priority). -->
+<link rel="preload" as="image" href="/img/promo/seven.webp" fetchpriority="high">
 <link rel="modulepreload" href="js/app.js">
 <link rel="modulepreload" href="js/i18n.js">
 <link rel="modulepreload" href="js/build.js">
@@ -30,14 +37,24 @@
 <link rel="modulepreload" href="js/registry.js">
 <link rel="modulepreload" href="js/rg.js">
 <link rel="modulepreload" href="js/pwa.js">
-<link rel="modulepreload" href="js/tables/shell.js">
 <link rel="modulepreload" href="js/tables/tt.js">
 <link rel="modulepreload" href="js/cal.js">
 <link rel="modulepreload" href="js/v2/meta.js">
-<link rel="modulepreload" href="js/mixer.js">
 <link rel="modulepreload" href="js/engine5/audio/audio-manager.js">
 <link rel="modulepreload" href="js/engine5/assets.js">
 <link rel="modulepreload" href="js/engine5/audio/synth.js">
+<link rel="modulepreload" href="js/rounds.js">
+<link rel="modulepreload" href="js/welcome.js">
+<link rel="modulepreload" href="js/reco.js">
+<link rel="modulepreload" href="js/collections.js">
+<link rel="modulepreload" href="js/badges.js">
+<link rel="modulepreload" href="js/levels.js">
+<link rel="modulepreload" href="js/dailytour.js">
+<link rel="modulepreload" href="js/uisize.js">
+<link rel="modulepreload" href="js/a11y.js">
+<link rel="modulepreload" href="js/engine5/audio/themes.js">
+<link rel="modulepreload" href="js/engine5/audio/slot-themes.js">
+<link rel="modulepreload" href="js/engine5/audio/lobby.js">
 <link rel="stylesheet" href="css/app.css">
 <!-- fonts and the table styles do not block the first paint (system fonts show until Manrope and Oswald arrive) -->
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">

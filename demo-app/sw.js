@@ -1,7 +1,23 @@
 // Vegas Games service worker: installable app, offline shell, push notifications.
-const CACHE = 'vg-shell-v2', IMG = 'vg-img-v6';
+const CACHE = 'vg-shell-v3', IMG = 'vg-img-v7';
 const SHELL = ['/', '/index.html', '/css/app.css', '/img/logo-sm.webp', '/img/icon-192.png', '/manifest.webmanifest'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
+// Everything the lobby needs to start, so the app opens offline even if the person only visited once (the first visit's own downloads do not pass through the worker).
+// tests/perf9.mjs checks that this list covers every module app.js imports.
+const LOBBY = ["/js/a11y.js", "/js/app.js", "/js/badges.js", "/js/build.js", "/js/cal.js", "/js/collections.js", "/js/dailytour.js", "/js/data.js", "/js/diag.js", "/js/engine5/assets.js", "/js/engine5/audio/audio-manager.js", "/js/engine5/audio/lobby.js", "/js/engine5/audio/slot-themes.js", "/js/engine5/audio/synth.js", "/js/engine5/audio/themes.js", "/js/fxdiag.js", "/js/i18n.js", "/js/icons.js", "/js/levels.js", "/js/pwa.js", "/js/reco.js", "/js/registry.js", "/js/rg.js", "/js/rounds.js", "/js/sound.js", "/js/store.js", "/js/tables/tt.js", "/js/ui.js", "/js/uisize.js", "/js/v2/meta.js", "/js/welcome.js"].concat(['/css/tables.css', '/css/tables2.css', '/assets/slots/manifest.json', '/assets/games/manifest.json']);
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(async c => { await c.addAll(SHELL).catch(() => {}); await Promise.allSettled(LOBBY.map(u => c.add(u))); }).catch(() => {}));   // one missing file never blocks the rest
+  self.skipWaiting();
+});
+// The page reports the pictures and files it has loaded; they are stored so the lobby also looks complete offline.
+self.addEventListener('message', e => {
+  if (e.data?.type !== 'warm' || !Array.isArray(e.data.urls)) return;
+  e.waitUntil(Promise.allSettled(e.data.urls.slice(0, 200).map(async raw => {
+    const u = new URL(raw, location.origin); if (u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
+    const img = /^\/(assets|img)\/.*\.(webp|png|jpg)$/.test(u.pathname), cache = await caches.open(img ? IMG : CACHE);
+    if (await cache.match(u.pathname + u.search)) return;
+    const r = await fetch(u.pathname + u.search); if (r.ok) await cache.put(u.pathname + u.search, r);
+  })));
+});
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== IMG).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 // network first (always fresh code); the cached shell is only used offline. API calls are never cached.
 self.addEventListener('fetch', e => {
