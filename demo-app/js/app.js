@@ -110,6 +110,7 @@ function render() {
   if (p0 !== 'table') closeTable();
   shell();
   document.querySelector('.app > .main')?.classList.toggle('lobbybg', !p0);   // patterned background on the lobby only
+  document.querySelector('.app')?.classList.toggle('hall', !p0 || p0 === 'menu' || p0 === 'auth');   // casino-hall backdrop: lobby, menu, sign-in
   if (q.get?.('chat') === '1' || /[?&]chat=1/.test(location.hash)) setTimeout(openChat, 300);
   const need = () => { if (!st.me()) { go('#/auth?next=' + encodeURIComponent(location.hash)); return true; } };
   const pages = {

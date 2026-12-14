@@ -1,5 +1,5 @@
 // Vegas Games service worker: installable app, offline shell, push notifications.
-const CACHE = 'vg-shell-v2', IMG = 'vg-img-v5';
+const CACHE = 'vg-shell-v2', IMG = 'vg-img-v6';
 const SHELL = ['/', '/index.html', '/css/app.css', '/img/logo-sm.webp', '/img/icon-192.png', '/manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== IMG).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
