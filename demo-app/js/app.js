@@ -10,10 +10,11 @@ import { I } from './icons.js';
 import { openTable, closeTable } from './tables/shell.js';
 import { tt as ttT } from './tables/tt.js';
 import { $, $$, esc, art, go, goReplace, rememberLobby, toast, modal, confirmBox, tile, confetti, timeLeft, when } from './ui.js';
-import { openGame, closeGame } from './game.js';
+// the slot engine (game.js and the v2 rules) loads only when a game or a round replay is opened
+let gameMod = null;
+const closeGame = () => gameMod?.closeGame();
+const openGame = (id, o) => import('./game.js').then(m => { gameMod = m; return m.openGame(id, o); });
 import { loadManifest } from './registry.js';
-import { RULES } from './v2/index.js';
-import { miniGrid } from './v2/sheet.js';
 import { initPWA, appCard, wireAppCard, relinkPush, enablePush, pushState } from './pwa.js';
 import { t, LANGS, dateTime, moneyCents, toCents, lang } from './i18n.js';
 // no double-tap zoom on iOS Safari (it ignores user-scalable=no)
@@ -103,7 +104,7 @@ function render() {
   if (q.get?.('chat') === '1' || /[?&]chat=1/.test(location.hash)) setTimeout(openChat, 300);
   const need = () => { if (!st.me()) { go('#/auth?next=' + encodeURIComponent(location.hash)); return true; } };
   const pages = {
-    undefined: home, slots: () => slots(q), jackpots, wheel, missions, vip, menu, notifications,
+    undefined: home, slots: () => slots(q), jackpots, wheel, missions, vip, tournaments: () => import('./tournaments.js').then(m => m.tournaments(view)), menu, notifications,
     auth: () => auth(q), wallet: () => need() || wallet(),
     account: () => p1 === 'language' ? languagePage() : need() || ({ details, verification, security, history: historyPage, limits }[p1] || menu)(),
     page: () => info(p1)
@@ -183,6 +184,7 @@ function home() {
   <section class="sec tgsec"><div class="sec-h"><h2>${ttT('cat')}</h2></div>
     <div class="tg-row">${['blackjack', 'roulette', 'poker'].map(id => { const k = { blackjack: 'bj', roulette: 'rl', poker: 'pk' }[id]; return `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"><span class="badge">DEMO</span></span><span class="tg-nm">${esc(ttT(k))}</span></a>`; }).join('')}</div>
     <div class="tg-row tg-rrow">${['blackjack', 'roulette', 'poker'].map(id => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div>
+    <a class="lv-banner" href="#/tournaments"><span class="lv-dot" aria-hidden="true"></span><span><b>Weekly Tournaments</b><small>Best slot win and most chips won at the live tables</small></span><i aria-hidden="true">›</i></a>
     <a class="lv-banner" href="#/table/live"><span class="lv-dot" aria-hidden="true"></span><span><b>${ttT('live')}</b><small>${ttT('l.sub')}</small></span><i aria-hidden="true">›</i></a></section>
   <section class="sec"><div class="sec-h"><h2>Popular slots</h2><a href="#/slots">View all</a></div><div class="grid">${popular.map(g => tile(g)).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Studios</h2></div><div class="studios">${STUDIOS.map(s => `<a href="#/slots?studio=${encodeURIComponent(s)}">${s}</a>`).join('')}</div></section>
@@ -727,7 +729,8 @@ function security() {
   };
 }
 // Replays a stored round exactly as it was recorded: every screen and its payout breakdown.
-function replayModal(ev) {
+async function replayModal(ev) {
+  const [{ RULES }, { miniGrid }] = await Promise.all([import('./v2/index.js'), import('./v2/sheet.js')]);
   const def = RULES[ev.game], src = sym => art(sym);
   const label = { spin: 'Spin', respin: 'Respin', replay: 'Free replay', hold: 'Hold & Respin', collect: 'Settlement', feature: 'Feature spin', tumble: 'Tumble', meter: 'Meter', tour: 'City tour stop', pick: 'Chest pick', reveal: 'Vault token' };
   const wl = w => `${esc(w.kind)}${w.line != null ? ' line ' + (w.line + 1) : ''}${w.count ? ' · ' + w.count + '×' : ''}${w.sym || w.entry ? ' ' + esc(def?.symbols[w.sym || w.entry] || w.sym || w.entry) : ''} = ${st.fmt(w.amount)}`;
@@ -736,7 +739,17 @@ function replayModal(ev) {
 }
 function historyPage() {
   let tab = 'spins';
-  view.innerHTML = `<div class="narrow" style="max-width:760px">${backHead('Game history')}<div class="tabsbar" role="tablist"><button role="tab" data-t="spins">Game rounds</button><button role="tab" data-t="tx">Transactions</button></div><div class="card" data-box></div></div>`;
+  view.innerHTML = `<div class="narrow" style="max-width:760px">${backHead('Game history')}<div class="tabsbar" role="tablist"><button role="tab" data-t="spins">Game rounds</button><button role="tab" data-t="tx">Transactions</button></div><div class="card" data-box></div><button class="btn btn-ghost" data-csv style="margin-top:10px">Download my activity (CSV)</button></div>`;
+  $('[data-csv]').onclick = async () => {
+    try {
+      const [a, b] = await Promise.all([st.api('history', { kind: 'spins' }), st.api('history', { kind: 'tx' })]);
+      const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"', iso = t => new Date(t).toISOString();
+      const rows = [['time_utc', 'type', 'game_or_note', 'stake_eur', 'win_or_amount_eur'], ...a.rows.map(r => [iso(r.at), 'game round', byId(r.game)?.title || r.game, r.stake, r.win]), ...b.rows.map(r => [iso(r.at), r.kind, txName(r), '', txAmt(r)])];
+      const url = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' }));
+      const l = document.createElement('a'); l.href = url; l.download = 'vegas-games-activity.csv'; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+      toast('Your activity was downloaded.');
+    } catch (e) { toast(e.message || 'Could not download.', 'red'); }
+  };
   const paint = async () => {
     $$('[data-t]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === tab)));
     const box = $('[data-box]'); box.innerHTML = '<div class="empty">Loading…</div>';

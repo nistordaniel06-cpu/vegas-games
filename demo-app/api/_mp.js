@@ -9,6 +9,7 @@ import { Fail, now, randHex, events, getDoc } from './_core.js';
 import { call, Conflict } from './_db.js';
 import { decks, shuffle, bjValue, tenValue, isNatural, betInfo, rlSettle, RL, BJ } from '../js/tables/core.js';
 import { rint, tgOf } from './_tables.js';
+import { recordTable } from './_tour.js';
 
 // ---------- tables (admin control comes with the Admin update) ----------
 export const LIVE = {
@@ -21,7 +22,34 @@ export const LIVE = {
     { id: 'bj2', game: 'blackjack', name: 'High Stakes 21', min: 1000, max: 500000, betSec: 15, turnSec: 15, seats: 7 }
   ]
 };
-export const cfgOf = id => [...LIVE.roulette, ...LIVE.blackjack].find(t => t.id === id);
+const BASE_TABLES = () => [...LIVE.roulette, ...LIVE.blackjack];
+export const cfgOf = id => BASE_TABLES().find(t => t.id === id);
+// admin overrides (cfg/live): { <id>: { on, min, max } } — cached 5 s; a closed table refuses new bets and seats
+let lc = { at: 0, v: {} };
+export const dropLive = () => { lc = { at: 0, v: {} }; };
+export async function liveOverrides() { if (now() - lc.at > 5000) { lc = { at: now(), v: (await getDoc('cfg', 'live'))?.data || {} }; } return lc.v; }
+export async function effCfg(id) {
+  const b = cfgOf(id); if (!b) return null; const o = (await liveOverrides())[id] || {};
+  const c = { ...b, on: o.on !== false }; if (o.min >= 100) c.min = o.min; if (o.max >= 100) { if (b.game === 'roulette') c.maxTotal = o.max; else c.max = o.max; }
+  return c;
+}
+export async function adminLive() {
+  return Promise.all(BASE_TABLES().map(async b => {
+    const c = await effCfg(b.id), T = (await getDoc('mpt', b.id))?.data, at = now();
+    return { id: b.id, game: b.game, name: b.name, on: c.on, min: c.min, max: b.game === 'roulette' ? c.maxTotal : c.max, round: T?.lastNo || 0, phase: T?.round?.phase || null,
+      players: !T ? [] : b.game === 'roulette' ? Object.entries(T.players || {}).filter(([, p]) => at - p.seen <= AWAY_MS).map(([u]) => u) : T.seats.filter(Boolean).map(x => x.u) };
+  }));
+}
+export function cleanLive(v) {
+  const out = {};
+  for (const b of BASE_TABLES()) {
+    const x = v?.[b.id]; if (!x) continue;
+    const min = Math.round(Number(x.min)), max = Math.round(Number(x.max));
+    if (!(min >= 100 && min % 100 === 0) || !(max >= min && max % 100 === 0 && max <= 5_000_000)) throw new Fail(`Limits for ${b.name}: whole euros, max at least the min.`, 400);
+    out[b.id] = { on: x.on !== false, min, max };
+  }
+  return out;
+}
 export const SPIN_MS = 7000, RL_RESULT_MS = 6000, BJ_RESULT_MS = 8000, CLOSE_GRACE = 400, FIRST_BET_MIN_MS = 8000, AWAY_MS = 30000, LOG = 12, HIST = 30;
 const REACTIONS = ['👍', '👏', '🔥', '😮', '😂', '🍀'];
 const pushHist = (g, row) => { g.hist = [row, ...(g.hist || [])].slice(0, HIST); };
@@ -63,7 +91,7 @@ function rlView(T, u, at) {
   const players = Object.entries(T.players).filter(([x, p]) => at - p.seen <= AWAY_MS || R.bets[x]).slice(0, 40)
     .map(([x, p]) => ({ name: p.name, av: p.av, pic: p.pic, bet: totals.find(t => t.x === x)?.t || 0, me: x === u, back: R.phase === 'result' ? (R.results[x]?.back ?? null) : null }));
   const res = R.phase === 'result' ? R.results[u] || null : null;
-  return { game: 'roulette', id: T.id, name: T.cfg.name, min: T.cfg.min, maxTotal: T.cfg.maxTotal, rev: T.rev, round: R.no, roundId: R.id, phase: R.phase,
+  return { game: 'roulette', on: T.cfg.on !== false, id: T.id, name: T.cfg.name, min: T.cfg.min, maxTotal: T.cfg.maxTotal, rev: T.rev, round: R.no, roundId: R.id, phase: R.phase,
     left: Math.max(0, R.end - at), phaseMs: R.phase === 'bet' ? T.cfg.betSec * 1000 : R.phase === 'spin' ? SPIN_MS : RL_RESULT_MS, n: pub ? R.n : null,
     spinElapsed: R.phase === 'spin' ? SPIN_MS - Math.max(0, R.end - at) : 0, hist: T.hist || [], players, count: players.length,
     mine: mine.map(b => ({ k: b.k, c: b.c })), staked: mine.reduce((t, b) => t + b.c, 0), result: res, log: T.log.slice(-8), names: undefined };
@@ -170,7 +198,7 @@ function bjView(T, u, at) {
   const seats = T.seats.map((s, i) => s && { name: s.name, av: s.av, pic: s.pic, me: i === me, away: at - s.seen > AWAY_MS, bet: R.phase === 'bet' ? (R.bets[i] || 0) : (R.hands[i] ? R.hands[i].reduce((t, h) => t + h.bet, 0) : 0),
     hands: (R.hands[i] || []).map(h => ({ cards: h.cards, bet: h.bet, total: total(h), soft: bjValue(h.cards).soft, done: h.done, doubled: h.doubled, res: R.phase === 'result' ? h.res : null, back: R.phase === 'result' ? h.back : null })),
     turn: R.phase === 'play' && R.turn === i, hi: R.turn === i ? R.hi : 0, result: R.phase === 'result' ? R.results[i] || null : null });
-  return { game: 'blackjack', id: T.id, name: T.cfg.name, min: T.cfg.min, max: T.cfg.max, rev: T.rev, round: R.no, roundId: R.id, phase: R.phase, left: Math.max(0, (R.phase === 'play' ? R.deadline : R.end) - at),
+  return { game: 'blackjack', on: T.cfg.on !== false, id: T.id, name: T.cfg.name, min: T.cfg.min, max: T.cfg.max, rev: T.rev, round: R.no, roundId: R.id, phase: R.phase, left: Math.max(0, (R.phase === 'play' ? R.deadline : R.end) - at),
     phaseMs: R.phase === 'bet' ? T.cfg.betSec * 1000 : R.phase === 'play' ? T.cfg.turnSec * 1000 : BJ_RESULT_MS, turnNo: R.turnNo,
     dealer: hidden ? [R.dealer[0], null] : R.dealer, dealerTotal: R.dealer.length ? bjValue(hidden ? [R.dealer[0]] : R.dealer).total : 0, seats, me, options: me >= 0 ? bjOptions(T, me) : null,
     myBet: me >= 0 && R.phase === 'bet' ? R.bets[me] || 0 : 0, log: T.log.slice(-8) };
@@ -229,7 +257,7 @@ export async function bjLeave(u, id) {
       if (R.phase === 'play' && R.hands[s]) { R.hands[s].forEach(h => { h.done = true; }); const o = { pay: [], hist: [], ev: [], changed: false }; bjAdvance(T, at, o); out.pay.push(...o.pay); out.hist = o.hist; out.ev = o.ev; }
     }
     return out;
-  });
+  }, { view: true });
 }
 
 // ================= shared =================
@@ -240,12 +268,14 @@ function tick(T, at) {
 }
 const viewOf = (T, u, at) => T.cfg.game === 'roulette' ? rlView(T, u, at) : bjView(T, u, at);
 // one atomic step: tick → fn → write table + wallets together (all or nothing) → events
-async function mutate(id, game, fn) {
-  const cfg = cfgOf(id); if (!cfg || cfg.game !== game) throw new Fail('This table does not exist.', 404);
+async function mutate(id, game, fn, opts = {}) {
+  const cfg = await effCfg(id); if (!cfg || cfg.game !== game) throw new Fail('This table does not exist.', 404);
+  const closed = cfg.on === false;
   for (let attempt = 0; attempt < 8; attempt++) {
     const d = await getDoc('mpt', id), at = now();
     const T = structuredClone(d ? d.data : blank(cfg)); T.cfg = cfg;
-    const tk = tick(T, at), out = (await fn(T, at)) || {};
+    const tk = tick(T, at); if (closed && !opts.view) throw new Fail('This table is closed right now.', 403, { code: 'closed' });
+    const out = (await fn(T, at)) || {};
     const pay = [...tk.pay, ...(out.pay || [])], charge = out.charge || [], hist = [...tk.hist, ...(out.hist || [])], ev = [...tk.ev, ...(out.ev || [])];
     const changed = tk.changed || out.changed || pay.length || charge.length;
     if (!changed) return { T, at };
@@ -268,6 +298,7 @@ async function mutate(id, game, fn) {
     const rows = [...ev];
     for (const c of charge) rows.push({ kind: 'mp_in', username: c.u, amount: c.c / 100, meta: { table: id, tid: c.tid, cents: c.c, wallet: 'demo' } });
     if (rows.length) await events(rows);
+    if (hist.length) await recordTable(hist.map(h => ({ u: h.u, net: h.row.net })), Object.fromEntries([...Object.entries(T.players || {}).map(([x, p]) => [x, p.name]), ...(T.seats || []).filter(Boolean).map(x => [x.u, x.name])]));
     return { T, at };
   }
   throw new Fail('The table is busy, please try again.', 503);
@@ -276,10 +307,10 @@ const wallet = async u => { const g = tgOf((await getDoc('tg', u))?.data); retur
 const pack = async (u, r) => ({ table: viewOf(r.T, u, r.at), ...(await wallet(u)) });
 
 export async function lobby(u) {
-  const rows = await Promise.all([...LIVE.roulette, ...LIVE.blackjack].map(async c => {
-    const T = (await getDoc('mpt', c.id))?.data, at = now();
+  const rows = await Promise.all(BASE_TABLES().map(async b => {
+    const c = await effCfg(b.id), T = (await getDoc('mpt', c.id))?.data, at = now();
     const players = !T ? 0 : c.game === 'roulette' ? Object.values(T.players || {}).filter(p => at - p.seen <= AWAY_MS).length : T.seats.filter(Boolean).length;
-    return { id: c.id, game: c.game, name: c.name, min: c.min, max: c.game === 'roulette' ? c.maxTotal : c.max, seats: c.seats || null, players, mine: !!T && (c.game === 'blackjack' ? T.seats.some(s => s?.u === u) : !!T.players?.[u]) };
+    return { id: c.id, on: c.on, game: c.game, name: c.name, min: c.min, max: c.game === 'roulette' ? c.maxTotal : c.max, seats: c.seats || null, players, mine: !!T && (c.game === 'blackjack' ? T.seats.some(s => s?.u === u) : !!T.players?.[u]) };
   }));
   return { tables: rows };
 }
@@ -288,7 +319,7 @@ export async function state(u, prof, id) {
   const r = await mutate(id, cfg.game, (T, at) => {
     if (cfg.game === 'roulette') { const p = T.players[u]; if (!p || at - p.seen > 5000) { T.players[u] = { ...(p || {}), name: prof.name, av: prof.av, pic: prof.pic, seen: at }; return { changed: true }; } }
     else { const s = seatOf(T, u); if (s >= 0 && at - T.seats[s].seen > 5000) { T.seats[s].seen = at; return { changed: true }; } }
-  });
+  }, { view: true });
   return pack(u, r);
 }
 export async function react(u, prof, id, emoji) {

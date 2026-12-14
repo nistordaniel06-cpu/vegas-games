@@ -23,7 +23,7 @@ await pa.goto(BASE + '/#/table/live'); await pa.waitForSelector('.lv-row', { tim
 ok(await pa.locator('.lv-row').count() === 4, 'lobby lists 2 roulette + 2 blackjack tables');
 await pa.screenshot({ path: OUT + '/lobby.png' });
 // the home page links to it
-await pa.goto(BASE + '/#/'); await pa.waitForSelector('.lv-banner'); ok(await pa.locator('.lv-banner').isVisible(), 'home has the Live Tables banner');
+await pa.goto(BASE + '/#/'); await pa.waitForSelector('.lv-banner'); ok(await pa.locator('a.lv-banner[href="#/table/live"]').isVisible(), 'home has the Live Tables banner');
 // roulette: A on screen, B and C by API
 await pa.goto(BASE + '/#/table/roulette?live=rl1'); await pa.waitForSelector('[data-lvt]', { timeout: 8000 });
 for (let i = 0; i < 80; i++) { const t = (await T('mpState', { table: 'rl1' }, tb)).table; if (t.phase === 'bet' && t.left > 14000) break; await new Promise(r => setTimeout(r, 700)); }

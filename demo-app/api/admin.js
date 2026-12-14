@@ -272,6 +272,16 @@ A.tablesSave = async (req, b) => {
   await audit(adm, 'tables_settings', 'tables', { before: cur, after: val });
   return { settings: val };
 };
+// live multiplayer tables (roulette + blackjack): who is at each table, open/closed and the stake limits
+A.liveTables = async req => { await who(req); const MP = await import('./_mp.js'); return { tables: await MP.adminLive() }; };
+A.liveSave = async (req, b) => {
+  const adm = await who(req); need(adm, 'admin');
+  const MP = await import('./_mp.js'), before = await MP.liveOverrides(), val = MP.cleanLive(b.tables || {});
+  await update('cfg', 'live', d => { Object.keys(d).forEach(k => delete d[k]); Object.assign(d, val); }, { create: () => ({}) });
+  MP.dropLive();
+  await audit(adm, 'live_tables_settings', 'live', { before, after: val });
+  return { tables: await MP.adminLive() };
+};
 // rounds: one row per Blackjack / roulette round and per player per poker hand
 A.tableRounds = async (req, b) => {
   await who(req);

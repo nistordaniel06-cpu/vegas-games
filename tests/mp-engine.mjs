@@ -92,5 +92,19 @@ const rejects = async (p, code) => { try { await p; return false; } catch (e) { 
   await MP.bjBetPack('a', id, { bet: 5000, rid: 'l1' }); const b1 = await bal('a'); await MP.bjLeavePack('a', id); ok(await bal('a') === b1 + 5000, 'blackjack: leaving before the deal refunds the bet');
   s = (await MP.state('b', prof('b'), id)).table; ok(s.seats[0] === null, 'blackjack: seat freed');
 }
+// ---------- admin: close a table, change limits ----------
+{
+  const MP2 = MP; await putDoc('cfg', 'live', { rl2: { on: false, min: 1000, max: 500000 }, bj2: { on: true, min: 2000, max: 100000 } }); MP2.dropLive();
+  ok(await rejects(MP.rlBetPack('a', prof('a'), 'rl2', { rid: 'cl1', bets: [{ k: 'red', c: 1000 }] }), 'closed'), 'admin: a closed roulette table refuses bets');
+  const v = await MP.state('a', prof('a'), 'rl2'); ok(v.table.on === false, 'admin: a closed table can still be viewed (and says it is closed)');
+  await MP.bjSitPack('a', prof('a'), 'bj2', { seat: 0 });
+  ok(await rejects(MP.bjBetPack('a', 'bj2', { bet: 1000, rid: 'cl2' }), 'limits'), 'admin: new minimum stake is enforced (€20)');
+  await MP.bjBetPack('a', 'bj2', { bet: 2000, rid: 'cl3' }); const b2 = await bal('a');
+  await putDoc('cfg', 'live', { bj2: { on: false, min: 2000, max: 100000 } }); MP.dropLive();
+  await MP.bjLeavePack('a', 'bj2'); ok(await bal('a') === b2 + 2000, 'admin: a player can still leave a closed table and gets the open bet back');
+  const adm = await MP.adminLive(); ok(adm.length === 4 && adm.find(t => t.id === 'bj2').on === false, 'admin: live tables list shows state');
+  ok((() => { try { MP.cleanLive({ rl1: { min: 50, max: 100 } }); return false; } catch { return true; } })(), 'admin: invalid limits are rejected');
+  await putDoc('cfg', 'live', {}); MP.dropLive();
+}
 const final = await sum(); console.log('wallet total', final, 'of', TOTAL);
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

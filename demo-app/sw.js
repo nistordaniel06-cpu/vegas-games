@@ -1,5 +1,5 @@
 // Vegas Games service worker: installable app, offline shell, push notifications.
-const CACHE = 'vg-shell-v1', IMG = 'vg-img-v1';
+const CACHE = 'vg-shell-v2', IMG = 'vg-img-v1';
 const SHELL = ['/', '/index.html', '/css/app.css', '/img/logo-sm.webp', '/img/icon-192.png', '/manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== IMG).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(fetch(r).then(res => {
-    if (res.ok && (r.mode === 'navigate' || SHELL.includes(u.pathname))) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r.mode === 'navigate' ? '/' : r, copy)); }
+    if (res.ok && (r.mode === 'navigate' || SHELL.includes(u.pathname) || /\.(js|css|json|webmanifest)$/.test(u.pathname))) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r.mode === 'navigate' ? '/' : r, copy)); }
     return res;
   }).catch(() => caches.match(r.mode === 'navigate' ? '/' : r).then(m => m || Response.error())));
 });

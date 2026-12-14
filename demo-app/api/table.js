@@ -4,6 +4,7 @@ import { cors, body, Fail, send, readSession, getDoc, settings, now } from './_c
 import * as TB from './_tables.js';
 import * as PK from './_poker.js';
 import * as MP from './_mp.js';
+import * as TR from './_tour.js';
 
 async function who(req) {
   const ses = await readSession(req, 'player');
@@ -50,6 +51,9 @@ A.mpBjSit = async (req, b) => { const { u, prof } = await who(req); return MP.bj
 A.mpBjBet = async (req, b) => { const { u } = await who(req); return MP.bjBetPack(u, mid(b), b); };
 A.mpBjAct = async (req, b) => { const { u } = await who(req); return MP.bjActPack(u, mid(b), b); };
 A.mpBjLeave = async (req, b) => { const { u } = await who(req); return MP.bjLeavePack(u, mid(b)); };
+
+A.tour = async req => { const { u } = await who(req); return TR.state(u); };
+A.tourClaim = async req => { const { u } = await who(req); const r = await TR.claim(u); return { ...r, ...TB.walletView(TB.tgOf((await getDoc('tg', u))?.data)) }; };
 
 export default async function handler(req, res) {
   cors(req, res, '*');

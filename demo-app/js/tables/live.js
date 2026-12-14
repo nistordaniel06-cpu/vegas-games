@@ -17,7 +17,7 @@ export async function mount(ctx) {
         <span class="lv-ic ${t.game}" aria-hidden="true"></span>
         <span class="pk-tn"><b>${esc(t.name)}</b><small>${tt(bj ? 'bj' : 'rl')} · ${eur(t.min)}–${eur(t.max)}</small></span>
         <span class="pk-ts"><i>${bj ? tt('l.seats', { n: t.players, m: t.seats }) : tt('l.pl', { n: t.players })}</i>${t.mine ? `<em>${tt('l.you')}</em>` : ''}</span>
-        <span class="tg-btn sm gold">${tt('l.open')}</span></a></li>`;
+        <span class="tg-btn sm gold">${t.on === false ? tt('closed').split('.')[0] : tt('l.open')}</span></a></li>`;
     };
     stage.innerHTML = `<div class="pk-lobby lv-lobby"><h1>${tt('live')}</h1><p class="tg-note">${tt('l.sub')}</p>
       <h2 class="lv-h">${tt('rl')}</h2><ul class="pk-tables">${L.tables.filter(t => t.game === 'roulette').map(row).join('')}</ul>

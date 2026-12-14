@@ -1,0 +1,63 @@
+// Weekly tournaments and leaderboards (Monday 00:00 UTC to Sunday 23:59 UTC), one document per week (tour/<YYYY-Www>).
+//  · Slots: your best single win as a multiple of the stake, from paid spins of at least €0.20 (one entry per account).
+//  · Live tables: chips won, the sum of your results at the live roulette and blackjack tables that week.
+// Prizes are Demo credits for the table games, paid once when the week is over (claim). Rules in short: one account
+// per player, only paid spins count (no free spins), and a table result counts after the round settles.
+import { Fail, now, getDoc } from './_core.js';
+import { update, getDoc as _g } from './_db.js';
+import { withTg } from './_tables.js';
+
+export const PRIZES = [5000, 2500, 1000];                 // Demo credits (cents) for places 1, 2, 3 of each board
+export const MIN_STAKE = 0.2, TOP = 20;
+const DAY = 864e5;
+export function weekKey(t = now()) {
+  const d = new Date(Math.floor(t / DAY) * DAY), dow = (d.getUTCDay() + 6) % 7;        // Monday = 0
+  const mon = new Date(d.getTime() - dow * DAY), thu = new Date(mon.getTime() + 3 * DAY);
+  const y = thu.getUTCFullYear(), j1 = Date.UTC(y, 0, 1), wk = Math.floor((thu.getTime() - j1) / (7 * DAY)) + 1;
+  return `${y}-W${String(wk).padStart(2, '0')}`;
+}
+export const weekEnd = (t = now()) => { const d = Math.floor(t / DAY) * DAY, dow = (new Date(d).getUTCDay() + 6) % 7; return d + (7 - dow) * DAY; };
+const blank = () => ({ slots: {}, tables: {}, paid: {} });
+const nm = (name, u) => String(name || u).slice(0, 16);
+export async function recordSlot(u, name, stake, win, at = now()) {
+  if (!(stake >= MIN_STAKE) || !(win > 0)) return;
+  const m = Math.round(win / stake * 100) / 100;
+  await update('tour', weekKey(at), d => { const c = d.slots[u]; if (!c || m > c.m) d.slots[u] = { m, name: nm(name, u), win: Math.round(win * 100) / 100, stake, at }; }, { create: blank }).catch(() => {});
+}
+export async function recordTable(rows, names = {}, at = now()) {
+  const net = {}; for (const r of rows) net[r.u] = (net[r.u] || 0) + r.net;
+  if (!Object.keys(net).length) return;
+  await update('tour', weekKey(at), d => { for (const [u, n] of Object.entries(net)) { const c = d.tables[u] || { net: 0 }; d.tables[u] = { net: c.net + n, name: names[u] ? nm(names[u], u) : (c.name || nm(null, u)) }; } }, { create: blank }).catch(() => {});
+}
+const board = (m, key) => Object.entries(m).map(([u, v]) => ({ u, ...v })).sort((a, b) => b[key] - a[key]);
+const pubRow = (r, i, me, key) => ({ rank: i + 1, name: r.name, [key]: r[key], me: r.u === me });
+export async function state(u) {
+  const wk = weekKey(), d = (await _g('tour', wk))?.data || blank();
+  const sl = board(d.slots, 'm'), tb = board(d.tables, 'net').filter(r => r.net > 0);
+  // the previous week: my place and whether the prize is still waiting
+  const pw = weekKey(now() - 7 * DAY), p = (await _g('tour', pw))?.data;
+  let prev = null;
+  if (p) {
+    const place = (list, key) => { const i = list.findIndex(r => r.u === u); return i >= 0 && i < PRIZES.length ? { place: i + 1, prize: PRIZES[i] } : null; };
+    const a = place(board(p.slots, 'm'), 'm'), b = place(board(p.tables, 'net').filter(r => r.net > 0), 'net');
+    const claimed = !!p.paid[u];
+    prev = { week: pw, slots: a, tables: b, claimed, due: claimed ? 0 : (a?.prize || 0) + (b?.prize || 0) };
+  }
+  const idx = (list) => list.findIndex(r => r.u === u);
+  return { week: wk, endsAt: weekEnd(), prizes: PRIZES, minStake: MIN_STAKE,
+    slots: { top: sl.slice(0, TOP).map((r, i) => pubRow(r, i, u, 'm')), me: idx(sl) >= 0 ? { rank: idx(sl) + 1, m: sl[idx(sl)].m } : null, count: sl.length },
+    tables: { top: tb.slice(0, TOP).map((r, i) => pubRow(r, i, u, 'net')), me: idx(tb) >= 0 ? { rank: idx(tb) + 1, net: tb[idx(tb)].net } : null, count: tb.length }, prev };
+}
+export async function claim(u) {
+  const pw = weekKey(now() - 7 * DAY); let due = 0;
+  const r = await update('tour', pw, d => {
+    if (d.paid[u]) return { abort: true };
+    const a = board(d.slots, 'm').findIndex(x => x.u === u), b = board(d.tables, 'net').filter(x => x.net > 0).findIndex(x => x.u === u);
+    due = (a >= 0 && a < PRIZES.length ? PRIZES[a] : 0) + (b >= 0 && b < PRIZES.length ? PRIZES[b] : 0);
+    if (!due) return { abort: true };
+    d.paid[u] = { at: now(), c: due };
+  });
+  if (!due || r.abort || r.missing) throw new Fail('There is no prize to claim.', 409, { code: 'none' });
+  await withTg(u, g => { g.demo += due; });
+  return { claimed: due };
+}

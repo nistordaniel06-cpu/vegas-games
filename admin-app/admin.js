@@ -689,7 +689,7 @@ render();
 async function tablesPage(tab) {
   const c = shell(navName('tables'));
   const ro = lang() === 'ro', L = (en, r) => ro ? r : en, cents = v => eur((Number(v) || 0) / 100);
-  const tabs = [['settings', L('Settings', 'Setări')], ['live', L('Poker tables', 'Mese de poker')], ['rounds', L('Rounds', 'Runde')], ['ops', L('Operations', 'Operațiuni')]];
+  const tabs = [['settings', L('Settings', 'Setări')], ['live', L('Poker tables', 'Mese de poker')], ['mp', L('Live tables', 'Mese live')], ['rounds', L('Rounds', 'Runde')], ['ops', L('Operations', 'Operațiuni')]];
   c.innerHTML = `<div class="notice" style="margin-bottom:12px">${L('Table games run on Demo credits in this version (each player has a separate Demo balance). Cash, Bonus and reserved amounts are not used. The slots Payout factor does not apply here.', 'Jocurile de masă folosesc credite Demo în această versiune (fiecare jucător are un sold Demo separat). Cash, Bonus și sumele rezervate nu sunt folosite. Payout factor de la sloturi nu se aplică aici.')}</div>
     <div class="seg" style="margin-bottom:12px">${tabs.map(([k, l]) => `<a class="btn btn-sm ${k === tab ? 'btn-gold' : 'btn-dark'}" href="#/tables/${k}">${l}</a>`).join(' ')}</div><div data-tb></div>`;
   const box = $('[data-tb]');
@@ -720,6 +720,19 @@ async function tablesPage(tab) {
       const tables = $$('[data-pt]', box).map(r => { const g = k => $(`[data-k="${k}"]`, r).value; return { on: $('[data-sw="t"]', r).getAttribute('aria-checked') === 'true', id: g('id'), name: g('name'), sb: Math.round(+g('sb') * 100), bb: Math.round(+g('bb') * 100), minBuy: Math.round(+g('minBuy') * 100), maxBuy: Math.round(+g('maxBuy') * 100), turnSec: +g('turnSec') }; });
       await api('tablesSave', { settings: { blackjack: { on: on('bj'), min: f('bjMin'), max: f('bjMax') }, roulette: { on: on('rl'), min: f('rlMin'), maxTotal: f('rlMax') }, poker: { on: on('pk'), tables } } });
       toast(L('Saved. Rounds in progress keep the rules they started with.', 'Salvat. Rundele în curs păstrează regulile cu care au început.'));
+    }));
+  } else if (tab === 'mp') {
+    const { tables } = await api('liveTables'), e = v => (v / 100).toFixed(0);
+    box.innerHTML = `<div class="card"><p class="muted">${L('Multiplayer roulette and blackjack. A closed table accepts no new bets or seats; players can still leave and get an open bet back. Changes apply from the next round and are written to the audit log.', 'Ruletă și blackjack multiplayer. O masă închisă nu mai primește pariuri sau locuri noi; jucătorii pot pleca și își recuperează pariul deschis. Modificările se aplică de la runda următoare și intră în jurnalul de audit.')}</p>
+      <div class="tblwrap"><table><thead><tr><th>${L('Open', 'Deschis')}</th><th>${L('Table', 'Masă')}</th><th>${L('Min € (total)', 'Min € (total)')}</th><th>${L('Max €', 'Max €')}</th><th>${L('Round', 'Rundă')}</th><th>${L('Phase', 'Fază')}</th><th>${L('Players', 'Jucători')}</th></tr></thead><tbody>
+      ${tables.map(t => `<tr data-lt="${esc(t.id)}"><td><button class="switch" role="switch" data-on aria-checked="${t.on}"></button></td><td>${esc(t.name)} <span class="muted">${esc(t.game)}</span></td>
+        <td><input class="inp sm" style="width:90px" type="number" min="1" step="1" data-min value="${e(t.min)}"></td><td><input class="inp sm" style="width:90px" type="number" min="1" step="1" data-max value="${e(t.max)}"></td>
+        <td>${t.round}</td><td>${esc(t.phase || '—')}</td><td>${t.players.length ? t.players.map(u => `<a href="#/players/${encodeURIComponent(u)}">${esc(u)}</a>`).join(', ') : '—'}</td></tr>`).join('')}</tbody></table></div>
+      ${can('admin') ? `<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn btn-gold" data-save>${L('Save', 'Salvează')}</button></div>` : ''}</div>`;
+    $$('[data-on]', box).forEach(b => b.onclick = () => b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')));
+    $('[data-save]', box)?.addEventListener('click', ev => busy(ev.currentTarget, async () => {
+      const out = {}; $$('[data-lt]', box).forEach(r => { out[r.dataset.lt] = { on: $('[data-on]', r).getAttribute('aria-checked') === 'true', min: Math.round(+$('[data-min]', r).value * 100), max: Math.round(+$('[data-max]', r).value * 100) }; });
+      await api('liveSave', { tables: out }); toast(L('Saved.', 'Salvat.'));
     }));
   } else if (tab === 'live') {
     const { live } = await api('tables');

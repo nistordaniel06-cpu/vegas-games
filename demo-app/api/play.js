@@ -199,6 +199,7 @@ A.spin = async (req, b) => {
     }
     void pr;
   }
+  if (info.kind === 'paid') await import('./_tour.js').then(m => m.recordSlot(ses.u, a.display, info.stake, info.win)).catch(() => {});
   await events(ev);
   // admin notice from an existing event source: a jackpot drop
   if (jackpot) await import('./_support.js').then(S => S.adminNotify('admin', { title: 'Jackpot won', body: `${ses.u} won the ${jackpot.tier.toUpperCase()} jackpot (€${jackpot.amount.toFixed(2)})`, url: `#/players/${encodeURIComponent(ses.u)}`, ref: 'jp-' + Date.now() })).catch(() => {});
