@@ -120,11 +120,11 @@ await ok('Cluster: refills never contain scatters; removed cells are exactly the
 
 // ---- HoldAndSpinEvaluator ----
 const hs = new HoldAndSpinEvaluator(defs['crown-bell-link-40']);
-await ok('Hold: below the trigger there is no bonus; the bonus locks, resets respins on a new symbol and ends', () => {
+await ok('Hold: below the trigger (5 Bell Coins) there is no bonus; the bonus locks, resets respins on a new symbol and ends', () => {
   const rng = RNGService.seeded('hold'); let bonuses = 0;
   for (let i = 0; i < 20000; i++) {
     const r = hs.play(rng, 1), spin = r.steps[0], b = r.steps[1]?.bonus, cnt = hs.bonusCells(spin.grid).length;
-    assert.equal(!!b, cnt >= 6);
+    assert.equal(!!b, cnt >= 5);
     if (b) {
       bonuses++; assert.ok(b.locked.length >= cnt && b.locked.length <= 15); assert.equal(b.full, b.locked.length === 15);
       assert.ok(new Set(b.locked.map(l => l.cell.join())).size === b.locked.length);

@@ -148,7 +148,7 @@ export const ENGINE5 = [
     play: playLines },
   { ...line('crown-bell-link-40', {
       howWin: '40 paylines pay from the first reel to the right. The crown is wild.',
-      feature: '6 or more Bell Coins anywhere start Hold & Spin: the coins lock with their prizes (cash, MINI, MINOR, MAJOR or GRAND, or a multiplier) and you get 3 respins. Each new coin resets the respins to 3.',
+      feature: '5 or more Bell Coins anywhere start Hold & Spin: the coins lock with their prizes (cash, MINI, MINOR, MAJOR or GRAND, or a multiplier) and you get 3 respins. Each new coin resets the respins to 3.',
       ending: 'The bonus ends when the respins run out or the board is full. The total is paid once.' }),
     token: 'bellcoin', play: playHold },
   { ...base, id: 'sweet-tumble', family: 'grid', board: MATH['sweet-tumble'].board, lines: 0, label: '6×5 · PAY ANYWHERE', title: MATH['sweet-tumble'].title,

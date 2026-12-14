@@ -8,6 +8,7 @@
 import { Synth } from './synth.js';
 import { THEMES, DEFAULT } from './themes.js';
 import { themeFor } from './slot-themes.js';
+import { LOBBY_MUSIC, startAmbience } from './lobby.js';
 
 export const TIERS = { big: 10, mega: 50 };
 export const winTier = m => m >= TIERS.mega ? 'megaWin' : m >= TIERS.big ? 'bigWin' : 'win';
@@ -20,7 +21,8 @@ export class AudioManager {
     this.ctx = opts.ctx || null; this.volume = opts.volume ?? 0.8;
     this.storage = opts.storage ?? (typeof localStorage !== 'undefined' ? localStorage : null);
     this.muted = this._load();
-    this.musicOn = false; this._bar = 0; this._timer = null; this._next = 0;
+    this.lobby = opts.lobby !== false;                         // background = the casino lobby ambience; { lobby:false } plays the game's own loop
+    this.musicOn = false; this._bar = 0; this._timer = null; this._next = 0; this._amb = null;
     this.log = [];                                             // events played, newest last (tests, debugging)
     if (this.ctx) this._build();
   }
@@ -78,14 +80,17 @@ export class AudioManager {
   // ---- background music: a looping bar generator scheduled a little ahead of the clock ----
   startMusic() {
     if (this.musicOn || !this.ctx) return; this.musicOn = true; this._bar = 0; this._next = this.ctx.currentTime + 0.1;
+    if (this.lobby) { try { this._amb = startAmbience(this.ctx, this.music, this.M); } catch { this._amb = null; } }   // the room sound is a bonus: the lounge loop still plays without it
     const tick = () => {
       if (!this.musicOn) return;
-      const m = this.theme.music, spb = 60 / m.bpm;
+      const m = this.lobby ? LOBBY_MUSIC : this.theme.music, spb = 60 / m.bpm;
       while (this._next < this.ctx.currentTime + 1.2) { if (!this.muted) m.bar(this.M, this._next, this._bar % m.bars, spb); this._next += spb * 4; this._bar++; }
     };
     tick(); this._timer = setInterval(tick, 250);
   }
-  stopMusic() { this.musicOn = false; if (this._timer) clearInterval(this._timer); this._timer = null; }
+  stopMusic() { this.musicOn = false; if (this._timer) clearInterval(this._timer); this._timer = null; if (this._amb) { try { this._amb.stop(); } catch {} this._amb = null; } }
+  /** offline rendering of the lobby ambience: room sound plus `bars` bars of the lounge loop, from t */
+  renderLobby(t, bars) { const spb = 60 / LOBBY_MUSIC.bpm, dur = bars * spb * 4; for (let i = 0; i < bars; i++) LOBBY_MUSIC.bar(this.M, t + i * spb * 4, i % LOBBY_MUSIC.bars, spb); startAmbience(this.ctx, this.music, this.M, { offline: true, t0: t }).render(t, dur); return dur; }
   /** schedule `bars` bars of the music from t (offline rendering) */
   renderMusic(t, bars) { const m = this.theme.music, spb = 60 / m.bpm; for (let i = 0; i < bars; i++) m.bar(this.M, t + i * spb * 4, i % m.bars, spb); return bars * spb * 4; }
 }

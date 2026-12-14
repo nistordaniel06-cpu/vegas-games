@@ -18,11 +18,11 @@
  },
  "weights": {
   "base": [
-   { "apple": 12, "plum": 10, "grape": 9, "watermelon": 7, "clover": 6, "seven": 4, "crown": 3, "bellcoin": 7.49 },
-   { "apple": 12, "plum": 10, "grape": 9, "watermelon": 7, "clover": 6, "seven": 4, "crown": 3, "bellcoin": 7.49 },
-   { "apple": 12, "plum": 10, "grape": 9, "watermelon": 7, "clover": 6, "seven": 4, "crown": 3, "bellcoin": 7.49 },
-   { "apple": 12, "plum": 10, "grape": 9, "watermelon": 7, "clover": 6, "seven": 4, "crown": 3, "bellcoin": 7.49 },
-   { "apple": 12, "plum": 10, "grape": 9, "watermelon": 7, "clover": 6, "seven": 4, "crown": 3, "bellcoin": 7.49 }
+   { "apple": 12, "plum": 10, "grape": 9, "watermelon": 7, "clover": 6, "seven": 4, "crown": 3, "bellcoin": 4.52 },
+   { "apple": 12, "plum": 10, "grape": 9, "watermelon": 7, "clover": 6, "seven": 4, "crown": 3, "bellcoin": 4.52 },
+   { "apple": 12, "plum": 10, "grape": 9, "watermelon": 7, "clover": 6, "seven": 4, "crown": 3, "bellcoin": 4.52 },
+   { "apple": 12, "plum": 10, "grape": 9, "watermelon": 7, "clover": 6, "seven": 4, "crown": 3, "bellcoin": 4.52 },
+   { "apple": 12, "plum": 10, "grape": 9, "watermelon": 7, "clover": 6, "seven": 4, "crown": 3, "bellcoin": 4.52 }
   ]
  },
  "paytable": {
@@ -42,7 +42,7 @@
  },
  "hold": {
   "sym": "bellcoin",
-  "trigger": 6,
+  "trigger": 5,
   "respins": 3,
   "land": 0.11,
   "maxMult": 10,
@@ -115,5 +115,5 @@
   ]
  },
  "gamble": true,
- "rtp": { "target": 0.96, "scale": 1, "measured": 0.9576, "simRounds": 400000 }
+ "rtp": { "target": 0.96, "scale": 1, "measured": 0.9575, "simRounds": 150000 }
 }
