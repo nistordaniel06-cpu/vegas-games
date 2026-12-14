@@ -1,0 +1,21 @@
+// Update 6: mixer panel in tables and slots, volume saved, table sounds callable, haptics opt-out. Chrome iPhone 13 emulation.
+import { chromium, devices } from 'playwright-core';
+const BASE = process.argv[2] || 'http://localhost:8765';
+let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' — ' + d)); };
+const r = await fetch(BASE + '/api/play', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a: 'register', username: 'mx' + Date.now() % 1e6, email: 'mx' + Date.now() % 1e6 + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true }) }).then(r => r.json());
+const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--autoplay-policy=no-user-gesture-required'] });
+const c = await br.newContext({ ...devices['iPhone 13'] }); const errs = [];
+await c.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: true, lang: 'en' } })); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, r.token);
+const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
+await p.goto(BASE + '/#/table/roulette?live=rl2'); await p.waitForSelector('[data-snd]'); await p.waitForTimeout(800);
+await p.click('[data-snd]'); await p.waitForSelector('[data-mxv="vol"]');
+ok(await p.locator('[data-mx]').count() === 3 && await p.locator('[data-mxv]').count() === 2, 'table Sound button opens the mixer (3 switches, 2 sliders)');
+await p.locator('[data-mxv="vol"]').fill('40'); await p.locator('[data-mx="haptics"]').click(); await p.locator('[data-mx="music"]').click();
+const s = await p.evaluate(() => JSON.parse(localStorage.getItem('vegas-games-demo-v2')).settings);
+ok(s.vol === .4 && s.haptics === false && s.music === false, 'volume 40%, vibration off, music off are saved', JSON.stringify(s));
+const calls = await p.evaluate(async () => { const m = await import('/js/sound.js'); const out = []; for (const k of ['deal', 'flip', 'chip', 'chipStack', 'turn', 'timer', 'ballDrop', 'bust', 'blackjack']) { try { m.sfx[k](); out.push(k); } catch (e) { out.push('ERR ' + k + e.message); } } m.duck(500); m.applyMix(); return out; });
+ok(calls.length === 9 && calls.every(x => !x.startsWith('ERR')), 'all nine table sounds run without errors', calls.join());
+let vib = 0; await p.evaluate(() => { navigator.vibrate = () => { window.__v = (window.__v || 0) + 1; return true; }; });
+await p.evaluate(async () => { (await import('/js/sound.js')).haptic('win'); }); ok(await p.evaluate(() => !window.__v), 'vibration off = no vibrate call');
+ok(errs.length === 0, 'no page errors', errs.join('|'));
+await br.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

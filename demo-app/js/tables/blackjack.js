@@ -32,7 +32,7 @@ export async function mount(ctx) {
     return new Promise(ok => ctx.later(() => {
       el.style.opacity = '';
       const a = el.animate([{ transform: `translate(${dx}px,${dy}px) rotate(-14deg) scale(.7)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.25,1)' });
-      sfx.click(); a.onfinish = a.oncancel = () => ok();
+      sfx.deal(); a.onfinish = a.oncancel = () => ok();
     }, delay));
   }
   // one card slot (stable key: its position in the hand); it turns over when its face becomes known

@@ -5,6 +5,7 @@ import { esc, toast, modal, go, lobbyTarget } from '../ui.js';
 import { sfx, useGameSound, syncMusic } from '../sound.js';
 import { money } from '../i18n.js';
 import { tt, rulesHtml } from './tt.js';
+import { mixerHtml, mixerWire } from '../mixer.js';
 
 export const eur = c => money((Number(c) || 0) / 100);
 export class TErr extends Error { constructor(m, status, code) { super(m); this.status = status; this.code = code; } }
@@ -66,7 +67,7 @@ export async function openTable(game, q) {
   root.querySelector('[data-hist]').onclick = () => showHistory(ctx);
   root.querySelector('[data-walbtn]').onclick = () => walletSheet(ctx);
   const snd = root.querySelector('[data-snd]');
-  snd.onclick = () => { const s = st.settings(); s.sound = s.sound === false; st.save(); snd.setAttribute('aria-pressed', String(s.sound !== false)); syncMusic(); };
+  snd.onclick = () => modal(tt('sound'), mixerHtml(), b => { mixerWire(b); b.addEventListener('click', () => snd.setAttribute('aria-pressed', String(st.settings().sound !== false))); }, null, { vgp: true });
   current = { destroy() { useGameSound(null); ctx.alive = false; ctx.timers.forEach(clearTimeout); ctx.onDestroy.forEach(f => { try { f(); } catch {} }); root.remove(); document.documentElement.classList.remove('tg-open'); } };
   if (!st.me()) return askSignIn(ctx);
   const live = q?.has?.('live');

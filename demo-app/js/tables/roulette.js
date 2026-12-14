@@ -71,14 +71,14 @@ export async function mount(ctx) {
       const T = 5200, wTurns = 360 * 2 + 90, wF = wTurns;                     // wheel turns clockwise
       const bF = wF + target, b0 = bF + 360 * 4;                               // the ball runs the other way and ends in pocket n
       const ease = t => 1 - Math.pow(1 - t, 3), easeB = t => 1 - Math.pow(1 - t, 2.4);
-      let t0 = 0, tick = 0;
+      let t0 = 0, tick = 0, dropped = false;
       const frame = ts => {
         if (!ctx.alive) return;
         if (!t0) t0 = ts;
         const t = Math.min(1, (ts - t0) / T);
         const w = wTurns * ease(t), b = b0 + (bF - b0) * easeB(t);
         // the ball runs on the track, leaves it at ~68% and settles into the pocket with a small bounce
-        let r = R_TRACK; if (t > .68) { const u = Math.min(1, (t - .68) / .24); r = R_TRACK - (R_TRACK - R_BALL_REST) * u + (u < 1 ? Math.sin(u * Math.PI * 3) * 8 * (1 - u) : 0); }
+        let r = R_TRACK; if (t > .68) { if (!dropped) { dropped = true; sfx.ballDrop(); } const u = Math.min(1, (t - .68) / .24); r = R_TRACK - (R_TRACK - R_BALL_REST) * u + (u < 1 ? Math.sin(u * Math.PI * 3) * 8 * (1 - u) : 0); }
         if (t < 1) { setWheel(w, b, r); const k = Math.floor((b0 - b) / SEG); if (k !== tick && t > .3) { tick = k; sfx.wheel(); } raf = requestAnimationFrame(frame); }
         else { setWheel(wF % 360, bF % 360, R_BALL_REST); done(); }        // exact last frame = the static resting frame
       };
@@ -212,6 +212,7 @@ export async function mount(ctx) {
     const sec = Math.ceil(T.left / 1000);
     q('[data-lvt]').textContent = T.phase === 'bet' ? tt('l.bets', { s: sec }) : T.phase === 'spin' ? tt('l.spinning') : tt('l.next', { s: sec });
     q('[data-lvt]').dataset.ph = T.phase;
+    if (T.phase === 'bet' && sec <= 3 && sec > 0 && LT.tickSec !== sec && placed.length) { LT.tickSec = sec; sfx.timer(); }
     q('[data-spin]').textContent = T.phase === 'bet' ? `${sec}s` : T.phase === 'spin' ? '…' : `${sec}s`;
     ctx.rules = { min: T.min, maxTotal: T.maxTotal };
     q('[data-lvpl]').innerHTML = T.players.map(p => `<span class="lp${p.me ? ' me' : ''}" title="${esc(p.name)}"><i>${initial(p.name)}</i><b>${esc(p.name)}</b>${p.bet ? `<em>${eur(p.bet)}</em>` : ''}${p.back != null && p.back > 0 ? `<em class="w">+${eur(p.back)}</em>` : ''}</span>`).join('');

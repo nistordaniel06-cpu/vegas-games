@@ -68,12 +68,19 @@ export async function mount(ctx) {
     finally { sending = false; }
   }
   let lastPhase = '';
+  let cardsSeen = 0, turnAlert = '';
   function apply(T) {
+    const n = T.dealer.length + T.seats.reduce((t, x) => t + (x ? x.hands.reduce((a, h) => a + h.cards.length, 0) : 0), 0);
+    if (n > cardsSeen && V && V.roundId === T.roundId) sfx.deal(); if (V && V.dealer.length === 2 && V.dealer[1] === null && T.dealer[1]) sfx.flip();
+    cardsSeen = n;
+    if (T.options && turnAlert !== T.roundId + ':' + T.turnNo) { turnAlert = T.roundId + ':' + T.turnNo; sfx.turn(); }
+    if (T.options && Math.ceil(T.left / 1000) <= 3 && V?.left !== T.left) sfx.timer();
+    if (V && T.me >= 0 && T.seats[T.me].hands.some(h => h.res === 'bust') && !V.seats[T.me].hands.some(h => h.res === 'bust')) sfx.bust();
     V = T; ctx.rev = T.rev;
     q('[data-name]').textContent = T.name;
     q('[data-n]').textContent = tt('l.seats', { n: T.seats.filter(Boolean).length, m: T.seats.length });
     q('[data-timer]').textContent = ({ bet: tt('l.bets', { s: Math.ceil(T.left / 1000) }), play: tt('l.round', { s: Math.ceil(T.left / 1000) }), result: tt('l.nextround', { s: Math.ceil(T.left / 1000) }) })[T.phase];
-    if (T.phase !== lastPhase) { if (T.phase === 'result' && T.me >= 0) { const r = T.seats[T.me].result; if (r && r.back > r.staked) sfx.win(false); else if (r && r.staked) sfx.lose(); } lastPhase = T.phase; }
+    if (T.phase !== lastPhase) { if (T.phase === 'result' && T.me >= 0) { const r = T.seats[T.me].result; if (r && r.back > r.staked) { T.seats[T.me].hands.some(h => h.res === 'blackjack') ? sfx.blackjack() : sfx.win(false); } else if (r && r.staked) sfx.lose(); } lastPhase = T.phase; }
     paintSeats(); paintCtl();
   }
   async function poll() {

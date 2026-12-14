@@ -4,7 +4,7 @@ import { BUILD } from './build.js';
 import { GAMES, JACKPOTS, TIERS, STAKES, SYMBOL_NAMES } from './data.js';
 import { buildReels, spin as localSpin, LINES, PAYS, SCATTER_PAYS, FREE_SPINS, gambleDraw, rng } from './engine.js';
 import * as st from './store.js';
-import { sfx, useGameSound, syncMusic } from './sound.js';
+import { sfx, useGameSound, syncMusic, applyMix } from './sound.js';
 import { I } from './icons.js';
 import { entry } from './registry.js';
 import { createReels } from './reels.js';
@@ -782,6 +782,7 @@ function mount(g, opts) {
       ${row(PANEL_ICON.sound, 'Sound effects', sw2('data-s-sound', set.sound, 'Sound effects'))}
       ${row(PANEL_ICON.sound, 'Background music', sw2('data-s-music', set.music !== false, 'Background music'))}
       ${row(PANEL_ICON.vibrate, 'Vibration', sw2('data-s-hap', set.haptics !== false, 'Vibration'))}
+      ${row(PANEL_ICON.sound, 'Volume', '<input type="range" min="0" max="100" step="5" data-mxv="vol" aria-label="Volume" style="width:100%;min-height:44px" value="'+Math.round((Number.isFinite(+set.vol)?+set.vol:1)*100)+'">', true)}
       ${row(PANEL_ICON.speed, 'Spin speed', seg('data-s-speed', set.speed || 1, [[1, 'Normal'], [2, 'Fast'], [3, 'Turbo']].map(([v, l]) => [v, l]), 'Spin speed').replaceAll('data-s-speed="', 'data-s-speed="'), true)}
       ${row(PANEL_ICON.motion, 'Motion', seg('data-s-motion', st.motionPref(), [['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']], 'Motion'), true)}
       ${row(PANEL_ICON.stake, 'Use free spins first', sw2('data-s-free', set.useFree, 'Use free spins first'))}
@@ -789,7 +790,7 @@ function mount(g, opts) {
     </div>
     <p class="build">Build ${BUILD}</p>
     <nav class="sgo" aria-label="Leave the game">${[['#/', 'Lobby'], ['#/slots', 'All slots'], ['#/jackpots', 'Jackpots'], ['#/wheel', 'Wheel'], ['#/menu', 'My account']].map(([h, l]) => `<button type="button" class="vbtn" data-s-go="${h}">${l}</button>`).join('')}</nav>`,
-    (b, close) => b.addEventListener('click', e => {
+    (b, close) => (b.addEventListener('input', e => { const r = e.target.closest('[data-mxv]'); if (r) { set.vol = +r.value / 100; st.save(); applyMix(); } }), b.addEventListener('click', e => {
       const t = e.target;
       const segPick = (sel, el) => $$(sel, b).forEach(x => { const on = x === el; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); });
       if (t.closest('[data-s-sound]')) { set.sound = !set.sound; t.closest('[data-s-sound]').setAttribute('aria-checked', set.sound); }
@@ -801,7 +802,7 @@ function mount(g, opts) {
       if (t.closest('[data-s-coins]')) { close(); coins(); return; }
       const gt = t.closest('[data-s-go]'); if (gt) { close(); leave(gt.dataset.sGo); return; }
       st.save(); render(); syncMusic();
-    }), null, { vgp: true, cls: 'setbox' });
+    })), null, { vgp: true, cls: 'setbox' });
   }
   async function buyBonus() {
     const cost = st.round2(g.buyCost * bet);

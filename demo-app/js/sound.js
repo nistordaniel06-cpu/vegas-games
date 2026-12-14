@@ -7,13 +7,27 @@ function ac() {
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .18;
-    bus = ctx.createGain(); bus.gain.value = .9; bus.connect(comp).connect(ctx.destination);
+    bus = ctx.createGain(); bus.gain.value = .9 * (Number.isFinite(Number(settings().vol)) ? Number(settings().vol) : 1); bus.connect(comp).connect(ctx.destination);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   return ctx;
 }
 const on = () => settings().sound !== false;
+// ---------- mixer: master + music volume (0..1, saved in settings) and ducking of the music under big sounds ----------
+export const vol = () => { const v = Number(settings().vol); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1; };
+export const musicVol = () => { const v = Number(settings().musicVol); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1; };
+export function applyMix() {
+  try {
+    if (bus) bus.gain.setTargetAtTime(.9 * vol(), ctx.currentTime, .03);
+    if (mgr?.master && !mgr.muted) mgr.master.gain.setTargetAtTime(.9 * vol(), ctx.currentTime, .03);
+    if (mgr?.music) mgr.music.gain.setTargetAtTime(.55 * musicVol(), ctx.currentTime, .05);
+  } catch {}
+}
+/** dip the background music while a big effect plays, then bring it back */
+export function duck(ms = 1500) {
+  try { if (!mgr?.music) return; const g = mgr.music.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(.55 * musicVol() * .2, t, .04); g.setTargetAtTime(.55 * musicVol(), t + ms / 1000, .35); } catch {}
+}
 // iOS and Android only allow audio after a touch: unlock on the first one
 ['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, () => { try { if (on()) ac(); } catch {} }, { once: true, passive: true }));
 
@@ -55,7 +69,7 @@ const gm = () => {
   if (!gid || !on()) return null;
   try {
     const c = ac();
-    if (!mgr || mgr.gameId !== gid) { mgr?.stopMusic(); mgr = new AudioManager(gid, { ctx: c, storage: memStore, volume: .9 }); }
+    if (!mgr || mgr.gameId !== gid) { mgr?.stopMusic(); mgr = new AudioManager(gid, { ctx: c, storage: memStore, volume: .9 * vol() }); applyMix(); }
     return mgr;
   } catch { return null; }
 };
@@ -98,12 +112,22 @@ export const sfx = {
   // mult = win as a multiple of the stake: from 20x the big-win fanfare plays instead (fanfare below)
   win: safe((big, mult = big ? 10 : 1) => {
     clearInterval(loopT);
-    if (gid) { if (mult < 20) themed(big ? 'bigWin' : 'win', mult); haptic(big ? 'big' : 'win'); return; }
+    if (gid) { if (mult < 20) themed(big ? 'bigWin' : 'win', mult); if (big) duck(1800); haptic(big ? 'big' : 'win'); return; }
     const n = big ? [523, 659, 784, 1046, 1318, 1568] : [784, 988, 1175];
     n.forEach((f, i) => bell(f, i * (big ? .085 : .07), big ? .14 : .11, big ? 1.2 : .7));
     if (big) [262, 330, 392].forEach(f => osc(f, { type: 'sawtooth', when: .1, dur: .9, vol: .03 }));
     haptic(big ? 'big' : 'win');
   }),
+  // ---- table sounds (cards, chips, turn alerts); generic, they sit under the table's own theme ----
+  deal: safe(() => { noise({ dur: .07, vol: .09, type: 'bandpass', f: 3200, f2: 1400, q: .9 }); osc(180, { type: 'sine', dur: .06, vol: .05, slide: .6 }); }),
+  flip: safe(() => { noise({ dur: .05, vol: .07, type: 'highpass', f: 4500 }); osc(520, { type: 'triangle', dur: .04, vol: .03 }); }),
+  chip: safe(() => { bell(2400, 0, .06, .22); noise({ dur: .02, vol: .05, type: 'highpass', f: 5000 }); haptic('light'); }),
+  chipStack: safe(() => { [0, .05, .1].forEach((w, i) => bell(2100 + i * 160, w, .05, .2)); }),
+  turn: safe(() => { osc(880, { type: 'sine', dur: .14, vol: .1 }); osc(1320, { type: 'sine', when: .12, dur: .2, vol: .1 }); haptic('win'); }),
+  timer: safe(() => { osc(1000, { type: 'square', dur: .05, vol: .035 }); }),
+  ballDrop: safe(() => { for (let i = 0; i < 5; i++) noise({ when: i * .09 * (1 + i * .25), dur: .03, vol: .09 / (1 + i * .5), type: 'bandpass', f: 3400 - i * 300, q: 6 }); osc(300, { type: 'sine', when: .5, dur: .1, vol: .08, slide: .6 }); }),
+  bust: safe(() => { osc(196, { type: 'sawtooth', dur: .35, vol: .05, slide: .5 }); osc(147, { type: 'sawtooth', when: .08, dur: .4, vol: .05, slide: .5 }); }),
+  blackjack: safe(() => { [659, 784, 988, 1319].forEach((f, i) => bell(f, i * .07, .1, .8)); duck(1200); haptic('big'); }),
   gambleWin: safe(() => { if (!themed('gambleWin')) sfx.win(false); }),
   gambleLose: safe(() => { if (!themed('gambleLose')) osc(220, { type: 'triangle', dur: .35, vol: .1, slide: .6 }); }),
   lose: safe(() => { osc(220, { type: 'triangle', dur: .35, vol: .1, slide: .6 }); }),
@@ -112,21 +136,21 @@ export const sfx = {
   wheel: safe(() => { if (themed('tick', 0)) return; osc(1400, { type: 'square', dur: .02, vol: .03 }); }),
   bonus: safe(() => {
     clearInterval(loopT);
-    if (themed('special')) { haptic('bonus'); return; }
+    if (themed('special')) { duck(2200); haptic('bonus'); return; }
     [392, 494, 587, 784, 988, 1175, 1568].forEach((f, i) => { bell(f, i * .09, .12, 1); osc(f / 2, { type: 'sawtooth', when: i * .09, dur: .25, vol: .025 }); });
     noise({ when: .6, dur: 1.2, vol: .07, type: 'highpass', f: 6000 });
     haptic('bonus');
   }),
   jackpot: safe(() => {
     clearInterval(loopT);
-    if (themed('megaWin')) { setTimeout(() => themed('fireworks'), 700); haptic('bonus'); return; }
+    if (themed('megaWin')) { setTimeout(() => themed('fireworks'), 700); duck(3500); haptic('bonus'); return; }
     [523, 659, 784, 1046, 784, 1046, 1318, 1568, 2093].forEach((f, i) => bell(f, i * .11, .14, 1.3));
     [131, 165, 196].forEach(f => osc(f, { type: 'sawtooth', dur: 1.6, vol: .035, attack: .05 }));
     haptic('bonus');
   }),
   // big-win fanfare under the coin shower
   fanfare: safe(level => {
-    if (gid) { themed(level >= 2 ? 'megaWin' : 'bigWin', level >= 2 ? 50 : 20); if (level >= 3) setTimeout(() => themed('fireworks'), 900); haptic('big'); return; }
+    if (gid) { duck(level >= 2 ? 3200 : 2000); themed(level >= 2 ? 'megaWin' : 'bigWin', level >= 2 ? 50 : 20); if (level >= 3) setTimeout(() => themed('fireworks'), 900); haptic('big'); return; }
     const base = level >= 3 ? 1.26 : level >= 2 ? 1.12 : 1;
     [[523, 0], [659, .12], [784, .24], [1046, .4], [784, .62], [1046, .74], [1318, .9]].forEach(([f, t]) => { osc(f * base, { type: 'square', when: t, dur: .22, vol: .045 }); bell(f * base, t, .08, .8); });
     [131, 196, 262].forEach(f => osc(f * base, { type: 'sawtooth', when: .4, dur: 1.8, vol: .03, attack: .1 }));
