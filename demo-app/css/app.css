@@ -1443,3 +1443,8 @@ html.ui-large .grid{grid-template-columns:repeat(2,minmax(0,1fr))}html.ui-compac
 
 /* r31 (5): daily tournament banner */
 .lv-banner.lvb-daily{background:linear-gradient(90deg,#150a0cf2 0%,#150a0ccc 55%,#3a1a0055 100%),url(/assets/games/banners/banner-slots.webp) right center/cover no-repeat;min-height:78px}
+
+/* r31 (6): reality check and session summary tables */
+.rg-box .rg-st{margin:8px 0 14px;text-align:left}
+.rg-box .rg-st td.neg{color:#ff9d8f}
+.rg-ov.sum .btn,.rg-ov.rc .btn{margin-top:8px}

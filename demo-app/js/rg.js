@@ -47,20 +47,57 @@ function limitScreen() {
 
 let lastPing = 0, last = Date.now(), sessionStart = Date.now(), lastRemind = Date.now();
 export function resetReminder() { sessionStart = lastRemind = Date.now(); }
+
+/* ---- session tally: what was staked and won since this page was opened, and in the game being played ---- */
+// Whole cents, so sums are exact. A "round" counts when it finishes; free spins add their win but no stake.
+const T0 = () => ({ staked: 0, won: 0, rounds: 0, start: Date.now() });
+let SESS = T0(), GAME = null, probe = null;
+export const noteRound = (stake, win) => { const s = Math.round((Number(stake) || 0) * 100), w = Math.round((Number(win) || 0) * 100); for (const t of [SESS, GAME]) if (t) { t.staked += s; t.won += w; t.rounds++; } };
+const view = (t, now = Date.now()) => ({ staked: t.staked / 100, won: t.won / 100, net: (t.won - t.staked) / 100, rounds: t.rounds, minutes: Math.max(0, Math.round((now - t.start) / 6e4)) });
+export const sessionStats = (now = Date.now()) => view(SESS, now);
+export const startGameTally = () => { GAME = T0(); };
+export const endGameTally = (now = Date.now()) => { const g = GAME && view(GAME, now); GAME = null; return g; };
+/** game.js tells us when a round is in progress (reels moving, free spins running): the reminder waits for it to end */
+export const setBusyProbe = f => { probe = f; };
+export const MIN_SUMMARY_ROUNDS = 5;
+
+/* ---- reality-check reminder: every 30 or 60 minutes (accounts can also pick 15). Visitors choose it on this device. ---- */
+const K_REM = 'vg-remind';
+export const localReminder = () => [0, 30, 60].includes(+rd(K_REM, 0)) ? +rd(K_REM, 0) : 0;
+export const reminderMin = () => st.me()?.reminder || localReminder();
+export function setReminder(min) {
+  min = [0, 15, 30, 60].includes(+min) ? +min : 0; wr(K_REM, min === 15 ? 30 : min); resetReminder();
+  if (st.me()) st.api('rg', { reminder: min }).then(r => { if (r?.account) st.state().account = r.account; }).catch(() => {});
+}
+const money = v => (v < 0 ? '−' : '+') + st.fmt(Math.abs(v));
+export function statsHtml(s) {
+  const lim = timeLimit().cur;
+  return `<table class="tbl rg-st"><tbody><tr><td>Time played</td><td class="r" data-st="min">${s.minutes} min</td></tr><tr><td>Rounds</td><td class="r" data-st="rounds">${s.rounds}</td></tr>
+    <tr><td>Staked</td><td class="r" data-st="staked">${st.fmt(s.staked)}</td></tr><tr><td>Won</td><td class="r" data-st="won">${st.fmt(s.won)}</td></tr>
+    <tr><td>Net result</td><td class="r ${s.net < 0 ? 'neg' : ''}" data-st="net">${money(s.net)}</td></tr>${lim ? `<tr><td>Daily limit</td><td class="r" data-st="lim">${playedMin()} of ${lim} min</td></tr>` : ''}</tbody></table>`;
+}
+/** shown when you leave a game after a real stretch of play */
+export function summaryScreen(s) {
+  if (document.querySelector('.rg-ov')) return;
+  const o = overlay(`<h2>Session summary</h2><p class="muted">Here is how this game session went. Demo credits are not money.</p>${statsHtml(s)}<button class="btn btn-gold btn-block" data-ok>Close</button>`, 'sum');
+  o.querySelector('[data-ok]').onclick = () => o.remove();
+}
+function remind(now) {
+  lastRemind = now; const s = sessionStats(now), m = Math.round((now - sessionStart) / 6e4);
+  window.dispatchEvent(new Event('vg:pause'));   // autoplay stops while the reminder is open
+  const o = overlay(`<h2>Reality check</h2><p class="muted">You've been playing for ${m} minutes. Take a break if you need one.</p>${statsHtml({ ...s, minutes: m })}
+    <button class="btn btn-gold btn-block" data-go>Continue</button>
+    <button class="btn btn-dark btn-block" data-brk>Take a break</button>`, 'rc');
+  o.querySelector('[data-go]').onclick = () => o.remove();
+  o.querySelector('[data-brk]').onclick = () => { o.remove(); go(st.me() ? '#/account/limits' : '#/page/responsible'); };
+}
 function tick() {
   const now = Date.now(), dt = Math.min(now - last, 6e4); last = now;
   if (document.visibilityState !== 'visible') return;
   const p = played(); p.ms += dt; wr(K_PLAY, p);
   if (st.me() && now - lastPing >= 55000) { lastPing = now; st.api('rgPing').then(r => { const a = st.me(); if (a && r) { a.tlim = r.limit; a.tplay = { day: day(), ms: r.played }; } }).catch(() => {}); }
   const lim = timeLimit().cur; if (lim && playedMs() >= lim * 6e4) return limitScreen();
-  const a = st.me();
-  if (a?.reminder && now - lastRemind >= a.reminder * 6e4 && !document.querySelector('.rg-ov')) {
-    lastRemind = now; const m = Math.round((now - sessionStart) / 6e4);
-    const o = overlay(`<h2>Reality check</h2><p class="muted">You've been playing for ${m} minutes. Take a break if you need one.</p>
-      <button class="btn btn-gold btn-block" data-go>Keep playing</button>
-      <button class="btn btn-dark btn-block" data-brk>Take a break</button>`, 'rc');
-    o.querySelector('[data-go]').onclick = () => o.remove();
-    o.querySelector('[data-brk]').onclick = () => { o.remove(); go('#/account/limits'); };
-  }
+  const every = reminderMin();
+  if (every && now - lastRemind >= every * 6e4 && !document.querySelector('.rg-ov') && !probe?.()) remind(now);   // waits while a round is running
 }
 export function startRg() { ageGate(); setInterval(tick, 15000); tick(); }

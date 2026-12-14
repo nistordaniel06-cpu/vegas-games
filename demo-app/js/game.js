@@ -17,6 +17,7 @@ import { onRound } from './badges.js';
 import { addWager } from './levels.js';
 import { bigWinTier, isBigWin } from './bigwin.js';
 import { onRound as dailyRound } from './dailytour.js';
+import { noteRound, startGameTally, endGameTally, setBusyProbe, setReminder, reminderMin, summaryScreen, MIN_SUMMARY_ROUNDS } from './rg.js';
 import { sizeSeg, setUiSize } from './uisize.js';
 import { PANEL_ICON } from './panels.js';
 import { $$, esc, art, toast, modal, confirmBox, confetti, go, goReplace, lobbyTarget } from './ui.js';
@@ -61,6 +62,9 @@ function mount(g, opts) {
   let prevBet = Number(localStorage.getItem('vg-bet-prev')) || 0; if (!ladder.includes(prevBet) || prevBet === bet) prevBet = 0;
   const setBet = v => { if (v === bet) return; prevBet = bet; bet = v; localStorage.setItem('vg-bet', bet); localStorage.setItem('vg-bet-prev', prevBet); };
   let busy = false, auto = 0, lastWin = 0, alive = true, cycleTimer = 0;
+  startGameTally(); setBusyProbe(() => busy || !!feature());   // the reality check waits for the round; the summary counts this visit
+  const onPause = () => { auto = 0; if (alive && !busy) render(); };   // the reality check stops autoplay
+  window.addEventListener('vg:pause', onPause);
   let demoGamble = 0, demoFeature = null, gambling = false;
   const COLS = def?.board.reels ?? 5, ROWS = def?.board.rows ?? 3, FR = reg.frame;
   let grid = (def ? stripsOf(def) : reels).map(strip => Array.from({ length: ROWS }, (_, k) => strip[k]));
@@ -631,6 +635,7 @@ function mount(g, opts) {
     if (kind !== 'feature') countPlay(g.id);
     if (kind !== 'feature') onRound(stake, res.total);
     if (mode === 'demo' && kind === 'paid') dailyRound(g.id, stake, res.total);
+    noteRound(kind === 'paid' ? (o.buy ? st.round2(g.buyCost * stake) : stake) : 0, res.total);
     setBal(mode === 'demo' ? S.guest.demo : st.total(acct()) - (res.jackpot?.amount || 0));
     if (res.total > 0) { if (isBigWin(res.total, stake) && alive) await celebrate(res.total, stake); }
     else if (!feature() && !q('[data-msg]').dataset.near) q('[data-msg]').textContent = 'PLACE YOUR STAKE';
@@ -823,6 +828,7 @@ function mount(g, opts) {
       ${row(PANEL_ICON.motion, 'Motion', seg('data-s-motion', st.motionPref(), [['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']], 'Motion'), true)}
       ${row(PANEL_ICON.motion, 'Display size', sizeSeg('data-uisize'), true)}
       ${row(PANEL_ICON.stake, 'Use free spins first', sw2('data-s-free', set.useFree, 'Use free spins first'))}
+      ${row(PANEL_ICON.stake, 'Reality check', seg('data-s-rem', reminderMin(), [[0, 'Off'], [30, '30 min'], [60, '60 min']], 'Reality check reminder'), true)}
       ${row(PANEL_ICON.stake, 'Last 20 rounds', '<span class="fsdiv" aria-hidden="true"></span><button type="button" class="vbtn" data-s-rounds>Show</button>')}
       ${row(PANEL_ICON.stake, `Stake<b class="sval">${st.fmt(bet)}</b>`, '<span class="fsdiv" aria-hidden="true"></span><button type="button" class="vbtn" data-s-coins>Change</button>')}
     </div>
@@ -837,6 +843,7 @@ function mount(g, opts) {
       if (t.closest('[data-s-hap]')) { set.haptics = set.haptics === false; t.closest('[data-s-hap]').setAttribute('aria-checked', set.haptics); }
       const sp = t.closest('[data-s-speed]'); if (sp) { set.speed = +sp.dataset.sSpeed; segPick('[data-s-speed]', sp); }
       const us = t.closest('[data-uisize]'); if (us) { setUiSize(us.dataset.uisize); segPick('[data-uisize]', us); return; }
+      const rm = t.closest('[data-s-rem]'); if (rm) { setReminder(+rm.dataset.sRem); segPick('[data-s-rem]', rm); return; }
       const mo = t.closest('[data-s-motion]'); if (mo) { set.motion = mo.dataset.sMotion; document.documentElement.classList.toggle('reduced', st.isReduced()); segPick('[data-s-motion]', mo); }
       if (t.closest('[data-s-free]')) set.useFree = !set.useFree;
       if (t.closest('[data-s-coins]')) { close(); coins(); return; }
@@ -992,7 +999,7 @@ function mount(g, opts) {
   }
   setTimeout(resumeOpen, 400);
   root.__celebrate = celebrate;   // lets tests force a result of any size
-  return { destroy() { alive = false; auto = 0; useGameSound(null); clearInterval(cycleTimer); unsub(); ro.disconnect(); ctl.destroy(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
+  return { destroy() { alive = false; auto = 0; window.removeEventListener('vg:pause', onPause); setBusyProbe(null); { const sm = endGameTally(); if (sm && sm.rounds >= MIN_SUMMARY_ROUNDS) setTimeout(() => summaryScreen(sm), 400); } useGameSound(null); clearInterval(cycleTimer); unsub(); ro.disconnect(); ctl.destroy(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
 }
 
 // Painted frame drawn around the reels (not the reels squeezed inside the frame), so every game gets
