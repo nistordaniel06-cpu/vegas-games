@@ -18,7 +18,10 @@ export const THEMES = {
 };
 
 // themed backdrops (Canva-generated, original): used when a game has no background of its own
-const THEME_BG = { temple: 'temple', crimson: 'velvet', ember: 'velvet', royal: 'palace', olympus: 'palace', neon: 'palace', candy: 'candy' };
+const THEME_BG = { temple: 'temple', crimson: 'velvet', ember: 'velvet', royal: 'palace', olympus: 'palace', neon: 'neon', reef: 'reef', candy: 'candy' };
+// per-game override of the theme backdrop
+const GAME_BG = { 'golden-bell-deluxe': 'lanterns', '40-golden-bells': 'lanterns', 'lucky-clover-link': 'jungle', 'clover-stacks': 'jungle' };
+const bgKey = (id) => GAME_BG[id] || THEME_BG[BY_ID[id] || 'crimson'];
 const BY_ID = {
   'royal-crown-40': 'crimson', 'crown-of-sevens': 'crimson', 'ruby-classic-15': 'crimson',
   'blazing-sevens': 'ember', 'cherry-inferno': 'ember', 'super-hot-20': 'ember', 'hot-melon-5': 'ember', 'lucky-lemons': 'ember',
@@ -47,7 +50,7 @@ export function entry(g) {
     themeId: BY_ID[g.id] || 'crimson',
     coverImage: has(base + 'cover.webp') ? base + 'cover.webp' : null,
     reelBackground: has(base + 'reels.webp') ? '/' + base + 'reels.webp' : null,
-    background: has(base + 'background.webp') ? '/' + base + 'background.webp' : (THEME_BG[BY_ID[g.id] || 'crimson'] ? `/assets/games/bg/theme-${THEME_BG[BY_ID[g.id] || 'crimson']}.webp` : null),
+    background: has(base + 'background.webp') ? '/' + base + 'background.webp' : (bgKey(g.id) ? `/assets/games/bg/theme-${bgKey(g.id)}.webp` : null),
     symbolImages: symbols,
     frame: frames[g.id] && has(base + 'frame.webp') ? { img: '/' + base + 'frame.webp', ...frames[g.id] } : null
   };

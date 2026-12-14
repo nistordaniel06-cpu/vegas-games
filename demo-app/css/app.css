@@ -1366,3 +1366,6 @@ html.fx-nowin .sym.win::before,html.fx-nowin [data-lines]{display:none}
 .tour-list li.me{outline:1px solid #d9a441;background:rgba(217,164,65,.12)}.tour-list .rk{width:26px;font-weight:800;color:#d9a441}.tour-list .nm{flex:1;overflow:hidden;text-overflow:ellipsis}.tour-list em{font-style:normal;font-size:12px;color:#d9a441}.tour-list .empty{opacity:.7}
 .tour-claim{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;margin:8px 0;border-radius:12px;border:1px solid #d9a441;background:rgba(217,164,65,.12)}.tour-d{font-size:12px}.tour-me{margin:4px 0}
 .lv-banner+.lv-banner{margin-top:8px}
+
+/* app-wide casino backdrop (Canva-generated, original); sits behind all content */
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#090705cc,#090705e6),url(/assets/games/bg/lobby.webp) center top/cover no-repeat;pointer-events:none}
