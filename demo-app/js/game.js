@@ -53,6 +53,9 @@ function mount(g, opts) {
   let mode = opts.demo || !st.me() ? 'demo' : 'real';
   let bet = Number(localStorage.getItem('vg-bet')) || ladder[0];
   if (!ladder.includes(bet)) bet = ladder[0];
+  // previous stake: one tap goes back to it ("Repeat last stake")
+  let prevBet = Number(localStorage.getItem('vg-bet-prev')) || 0; if (!ladder.includes(prevBet) || prevBet === bet) prevBet = 0;
+  const setBet = v => { if (v === bet) return; prevBet = bet; bet = v; localStorage.setItem('vg-bet', bet); localStorage.setItem('vg-bet-prev', prevBet); };
   let busy = false, auto = 0, lastWin = 0, alive = true, cycleTimer = 0;
   let demoGamble = 0, demoFeature = null, gambling = false;
   const COLS = def?.board.reels ?? 5, ROWS = def?.board.rows ?? 3, FR = reg.frame;
@@ -96,6 +99,7 @@ function mount(g, opts) {
     </div>
     <div class="spdrow">
       <div class="spdseg"><button type="button" class="spdbtn" data-speedbtn><img src="img/skin/speed-1.webp" alt="" width="274" height="162" draggable="false"></button></div>
+      <button type="button" class="prevbet" data-prevbet hidden></button>
       ${hasBuy ? `<button class="buybtn" data-buy></button>` : ''}
     </div>
   </div>
@@ -236,6 +240,7 @@ function mount(g, opts) {
     q('.mode').dataset.m = mode;                 // the two-segment art follows the current mode
     if (!busy) setBal(balance());
     q('[data-win]').textContent = st.fmt(lastWin);
+    { const pb = q('[data-prevbet]'); const show = prevBet > 0 && prevBet !== bet && !locked; pb.hidden = !show; if (show) { pb.textContent = `↺ ${st.fmt(prevBet)}`; pb.setAttribute('aria-label', `Repeat last stake ${st.fmt(prevBet)}`); } }
     const i = Math.max(0, Math.min(ladder.length - 5, ladder.indexOf(bet) - 2));
     // Controls are only rebuilt when what they show changes: render() also runs on every jackpot refresh
     // (every 5 s), and recreating images there made them blink on iPhone.
@@ -761,7 +766,7 @@ function mount(g, opts) {
       <p class="vgp-note">Stakes on this slot: ${st.fmt(minBet)} – ${st.fmt(maxBet)}.</p>
       ${fs ? `<div class="vgp-rule"></div><div class="fsrow"><div><b>Use free spins first</b><small>${a.freeSpins} left at ${st.fmt(a.fsStake || .2)}</small></div><span class="fsdiv" aria-hidden="true"></span>${sw2('data-uf', set.useFree, 'Use free spins first')}</div>` : ''}`, (b, close) => {
       b.addEventListener('click', e => {
-        const v = e.target.closest('[data-v]'); if (v) { bet = +v.dataset.v; localStorage.setItem('vg-bet', bet); sfx.click(); render(); close(); return; }
+        const v = e.target.closest('[data-v]'); if (v) { setBet(+v.dataset.v); sfx.click(); render(); close(); return; }
         if (e.target.closest('[data-uf]')) { set.useFree = !set.useFree; st.save(); render(); }
       });
     }, null, { vgp: true, center: true, cls: 'stakebox2', emblem: PANEL_ICON.coins, sub: 'Set your bet per spin.' });
@@ -852,7 +857,7 @@ function mount(g, opts) {
     if (t.closest('[data-spin]')) { sfx.click(); if (auto > 0) { auto = 0; render(); if (!busy) return; } doSpin(); return; }
     if (t.closest('[data-auto]')) { sfx.click(); autoPick(); return; }
     if (t.closest('[data-right]')) { if (gambling) return; sfx.click(); if (gambleable() > 0 && !busy && !feature()) gamble(); else coins(); return; }
-    const sb = t.closest('[data-stake]'); if (sb && !sb.disabled) { bet = +sb.dataset.stake; localStorage.setItem('vg-bet', bet); sfx.click(); render(); return; }
+    const sb = t.closest('[data-stake]'); if (sb && !sb.disabled) { setBet(+sb.dataset.stake); sfx.click(); render(); return; }
     const mb = t.closest('[data-mode]');
     if (mb && !busy && !feature()) {
       if (mb.dataset.mode === 'real' && !st.me()) { toast('Log in to play with your account balance.'); go('#/auth?next=' + encodeURIComponent('#/game/' + g.id)); return; }
@@ -861,6 +866,7 @@ function mount(g, opts) {
     if (t.closest('[data-info]')) return info();
     if (t.closest('[data-settings]')) return settingsBox();
     if (t.closest('[data-sound]')) { set.sound = !set.sound; st.save(); render(); syncMusic(); return; }
+    if (t.closest('[data-prevbet]')) { if (prevBet && !busy) { setBet(prevBet); sfx.click(); render(); } return; }
     if (t.closest('[data-speedbtn]')) { e.preventDefault(); e.stopPropagation(); set.speed = set.speed >= 3 ? 1 : (set.speed || 1) + 1; st.save(); paintSpeed(); sfx.click(); return; }
     if (t.closest('[data-usefree]')) { set.useFree = !set.useFree; st.save(); render(); return; }
     if (t.closest('[data-buy]')) { buyBonus(); return; }

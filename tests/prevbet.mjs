@@ -1,0 +1,26 @@
+// Quick replay: one tap goes back to the previous stake; the speed button reaches Turbo in two taps.
+import { chromium, devices } from 'playwright-core';
+import './age-patch.mjs';
+import { spawn } from 'node:child_process';
+import assert from 'node:assert/strict';
+const PORT = 8802, KEY = 'vegas-games-demo-v2'; let pass = 0, fail = 0;
+const ok = async (m, f) => { try { await f(); pass++; console.log('PASS ' + m); } catch (e) { fail++; console.log('FAIL ' + m + ' — ' + e.message.split('\n')[0]); } };
+const srv = spawn('node', [new URL('./serve.mjs', import.meta.url).pathname, new URL('../demo-app', import.meta.url).pathname, String(PORT)], { stdio: 'ignore', env: { ...process.env, VGD_LOCAL_FILE: '/tmp/prevbet.json' } });
+await new Promise(r => setTimeout(r, 900));
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await b.newContext({ ...devices['iPhone 13'] });
+await c.addInitScript(k => { localStorage.setItem(k, JSON.stringify({ settings: { sound: false, lang: 'en', motion: 'system', motionV: 2, speed: 1 }, tut: 1, guest: { demo: 5000, favorites: [] } })); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, KEY);
+const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+await p.goto(`http://localhost:${PORT}/#/game/golden-book?demo`); await p.waitForTimeout(1800);
+await p.evaluate(() => document.querySelectorAll('.modal [data-x], .modal .x, .modal [data-close]').forEach(x => x.click()));
+const chips = () => p.locator('[data-stake]'); const bet = () => p.evaluate(() => localStorage.getItem('vg-bet'));
+await ok('no "repeat stake" button before the stake was changed', async () => assert.equal(await p.locator('[data-prevbet]').isVisible(), false));
+const first = await p.locator('[data-stake][aria-pressed="true"]').first().getAttribute('data-stake'); const n = await chips().count(); const pick = chips().nth(n - 1); const picked = await pick.getAttribute('data-stake');
+await pick.click(); await p.waitForTimeout(300);
+await ok('after changing the stake the button shows the previous stake', async () => { assert.equal(await bet(), picked); assert.equal(await p.locator('[data-prevbet]').isVisible(), true); assert.match(await p.locator('[data-prevbet]').innerText(), /↺/); });
+await p.locator('[data-prevbet]').click(); await p.waitForTimeout(300);
+await ok('one tap returns to the previous stake, and the button now offers the other one', async () => { assert.equal(await bet(), first); assert.equal(await p.locator('[data-prevbet]').isVisible(), true); assert.equal(await p.evaluate(() => localStorage.getItem('vg-bet-prev')), picked); });
+await ok('the button hides while a round runs', async () => { await p.locator('[data-spin]').click(); await p.waitForTimeout(300); assert.equal(await p.locator('[data-prevbet]').isVisible(), false); await p.waitForTimeout(5500); });
+await ok('speed: Normal → Fast → Turbo in two taps', async () => { await p.locator('[data-speedbtn]').click(); await p.locator('[data-speedbtn]').click(); assert.equal(await p.evaluate(k => JSON.parse(localStorage.getItem(k)).settings.speed, KEY), 3); });
+await ok('no page errors', () => assert.equal(errs.length, 0, errs[0]));
+await b.close(); srv.kill(); console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
