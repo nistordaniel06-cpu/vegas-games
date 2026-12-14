@@ -17,6 +17,8 @@ export const THEMES = {
   royal: { name: 'Royal Gold', bg: 'radial-gradient(80% 50% at 50% 28%,#8a5a0a 0,#3a2304 45%,#0f0902 80%)', reel: 'radial-gradient(120% 90% at 50% 0,#3a2304,#120a02 70%)', pattern: 'repeating-conic-gradient(from 0deg at 50% 0,#f5b82e08 0 6deg,transparent 6deg 12deg)', glow: '#ffe07d' }
 };
 
+// themed backdrops (Canva-generated, original): used when a game has no background of its own
+const THEME_BG = { temple: 'temple', crimson: 'velvet', ember: 'velvet', royal: 'palace', olympus: 'palace', neon: 'palace', candy: 'candy' };
 const BY_ID = {
   'royal-crown-40': 'crimson', 'crown-of-sevens': 'crimson', 'ruby-classic-15': 'crimson',
   'blazing-sevens': 'ember', 'cherry-inferno': 'ember', 'super-hot-20': 'ember', 'hot-melon-5': 'ember', 'lucky-lemons': 'ember',
@@ -45,7 +47,7 @@ export function entry(g) {
     themeId: BY_ID[g.id] || 'crimson',
     coverImage: has(base + 'cover.webp') ? base + 'cover.webp' : null,
     reelBackground: has(base + 'reels.webp') ? '/' + base + 'reels.webp' : null,
-    background: has(base + 'background.webp') ? '/' + base + 'background.webp' : null,
+    background: has(base + 'background.webp') ? '/' + base + 'background.webp' : (THEME_BG[BY_ID[g.id] || 'crimson'] ? `/assets/games/bg/theme-${THEME_BG[BY_ID[g.id] || 'crimson']}.webp` : null),
     symbolImages: symbols,
     frame: frames[g.id] && has(base + 'frame.webp') ? { img: '/' + base + 'frame.webp', ...frames[g.id] } : null
   };
