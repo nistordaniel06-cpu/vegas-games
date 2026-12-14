@@ -1384,3 +1384,11 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 .rg-box{width:min(380px,100%);display:grid;gap:12px;text-align:center;justify-items:center;padding:22px 18px;border-radius:18px;border:1.5px solid #e2b45a;background:linear-gradient(#1a0d0f,#0b0506);box-shadow:0 12px 40px #000c}
 .rg-box h2{margin:0;font-size:22px}.rg-box .btn{width:100%}
 .pill .pill-ic{width:20px;height:20px;margin-right:6px;vertical-align:-5px;object-fit:contain}
+/* big-win overlay takes the colours of the game's theme */
+.bigwin2[data-th="neon"]{background:radial-gradient(60% 45% at 50% 45%,#1a0a3acc,#000010ee)}.bigwin2[data-th="neon"] .bw-rays{background:repeating-conic-gradient(#38e6ff33 0 8deg,transparent 8deg 22deg)}
+.bigwin2[data-th="reef"]{background:radial-gradient(60% 45% at 50% 45%,#003a46cc,#00060aee)}.bigwin2[data-th="reef"] .bw-rays{background:repeating-conic-gradient(#4ff0d233 0 8deg,transparent 8deg 22deg)}
+.bigwin2[data-th="candy"]{background:radial-gradient(60% 45% at 50% 45%,#4a0a3acc,#100010ee)}.bigwin2[data-th="candy"] .bw-rays{background:repeating-conic-gradient(#ff8fd633 0 8deg,transparent 8deg 22deg)}
+.bigwin2[data-th="palace"]{background:radial-gradient(60% 45% at 50% 45%,#2a1060cc,#05000eee)}.bigwin2[data-th="palace"] .bw-rays{background:repeating-conic-gradient(#b99cff33 0 8deg,transparent 8deg 22deg)}
+.bigwin2[data-th="jungle"]{background:radial-gradient(60% 45% at 50% 45%,#0a3a14cc,#000a02ee)}.bigwin2[data-th="jungle"] .bw-rays{background:repeating-conic-gradient(#7dff8a33 0 8deg,transparent 8deg 22deg)}
+.bigwin2[data-th="velvet"]{background:radial-gradient(60% 45% at 50% 45%,#4a0a14cc,#100004ee)}
+.bigwin2[data-th="lanterns"]{background:radial-gradient(60% 45% at 50% 45%,#5a2a00cc,#100500ee)}.bigwin2[data-th="lanterns"] .bw-rays{background:repeating-conic-gradient(#ff9a3a33 0 8deg,transparent 8deg 22deg)}

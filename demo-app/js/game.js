@@ -21,6 +21,7 @@ const SUIT = Object.fromEntries(Object.entries(SUIT_OF).map(([k, v]) => [k, `<im
 const SUIT_CH = { spade: '♠', club: '♣', heart: '♥', diamond: '♦' };
 let current = null;
 
+const THEME_PART = { candy: 'lollipop', neon: 'bolt', reef: 'diamond', palace: 'crown', velvet: 'seven', jungle: 'clover', lanterns: 'bell' };
 export function closeGame() { current?.destroy(); current = null; }
 export function openGame(id, opts = {}) {
   const g = GAMES.find(x => x.id === id);
@@ -162,12 +163,14 @@ function mount(g, opts) {
   function celebrate(win, stake, title) {
     const x = win / stake, level = x >= 100 ? 3 : x >= 50 ? 2 : 1;
     const name = title || ['', 'BIG WIN', 'MEGA WIN', 'EPIC WIN'][level];
-    const o = document.createElement('div'); o.className = `bigwin2 l${level}`;
+    const th = (reg.background || '').match(/theme-(\w+)\.webp/)?.[1] || { crimson: 'velvet', ember: 'velvet', royal: 'palace', olympus: 'palace' }[reg.themeId] || reg.themeId || 'temple';
+    const o = document.createElement('div'); o.className = `bigwin2 l${level}`; o.dataset.th = th;
     o.innerHTML = `<canvas></canvas><div class="bw-in"><div class="bw-rays"></div><b class="bw-t">${name}</b><span class="bw-n num" data-count>${st.fmt(0)}</span><small>TAP TO CONTINUE</small></div>`;
     root.append(o);
     const cv = o.querySelector('canvas'), cx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
     const W = cv.width = root.clientWidth * dpr, H = cv.height = root.clientHeight * dpr;
     const coin = new Image(); coin.src = '/img/ui/coin.webp';
+    const ic = THEME_PART[th] ? new Image() : null; if (ic) ic.src = `/assets/ui/${THEME_PART[th]}.webp`;          // every theme rains its own symbol among the coins
     const P = [], N = [0, 70, 110, 160][level], dur = reduced() ? 1200 : [0, 3200, 4600, 6000][level];
     const add = () => P.push({ x: Math.random() * W, y: -40 * dpr - Math.random() * H * 1.3, vx: (Math.random() - .5) * 2 * dpr, vy: (2 + Math.random() * 4) * dpr, r: (14 + Math.random() * 16) * dpr, a: Math.random() * 6.28, va: .08 + Math.random() * .2 });
     for (let i = 0; i < N; i++) add();
@@ -185,7 +188,8 @@ function mount(g, opts) {
           c.vy += .18 * dpr; c.x += c.vx; c.y += c.vy; c.a += c.va;
           if (c.y > H + 40 * dpr && p < .85) { Object.assign(c, { y: -40 * dpr, x: Math.random() * W, vy: (2 + Math.random() * 3) * dpr }); }
           const sx = Math.abs(Math.cos(c.a));
-          if (coin.complete) { cx.save(); cx.translate(c.x, c.y); cx.scale(Math.max(.12, sx), 1); cx.drawImage(coin, -c.r, -c.r, c.r * 2, c.r * 2); cx.restore(); }
+          const im = ic?.complete && c.r % 3 < 1 ? ic : coin, k = im === ic ? .7 : 1;
+          if (im.complete) { cx.save(); cx.translate(c.x, c.y); cx.scale(Math.max(.12, sx), 1); cx.drawImage(im, -c.r * k, -c.r * k, c.r * 2 * k, c.r * 2 * k); cx.restore(); }
         }
         if (p >= 1 && !counted) { counted = true; sfx.coin(); setTimeout(end, 1100); }
         if (o.isConnected) requestAnimationFrame(frame);
