@@ -13,6 +13,7 @@ const T = {
   'nav.players': ['Players', 'Jucători', 'Spieler', 'Joueurs', 'Giocatori', 'Jugadores'],
   'nav.deposits': ['Deposits', 'Depuneri', 'Einzahlungen', 'Dépôts', 'Depositi', 'Depósitos'],
   'nav.activity': ['Activity', 'Activitate', 'Aktivität', 'Activité', 'Attività', 'Actividad'],
+  'nav.daily': ['Daily report', 'Raport zilnic', 'Tagesbericht', 'Rapport quotidien', 'Report giornaliero', 'Informe diario'],
   'nav.reports': ['Reports', 'Rapoarte', 'Berichte', 'Rapports', 'Report', 'Informes'],
   'nav.games': ['Games', 'Jocuri', 'Spiele', 'Jeux', 'Giochi', 'Juegos'],
   'nav.tables': ['Table games', 'Jocuri de masă', 'Tischspiele', 'Jeux de table', 'Giochi da tavolo', 'Juegos de mesa'],

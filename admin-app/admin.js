@@ -97,7 +97,7 @@ async function logout() {
 
 // ---------------- shell ----------------
 const NAV = [
-  ['dashboard', 'Dashboard', '▦', 'support'], ['support', 'Support inbox', '💬', 'support'], ['alerts', 'Alerts', '⚠', 'support'], ['notifications', 'Notifications', '🔔', 'support'], ['players', 'Players', '👤', 'support'], ['cashier', 'Cashier', '🏦', 'support'], ['activity', 'Activity', '⚡', 'support'], ['reports', 'Reports', '📈', 'support'],
+  ['dashboard', 'Dashboard', '▦', 'support'], ['support', 'Support inbox', '💬', 'support'], ['alerts', 'Alerts', '⚠', 'support'], ['notifications', 'Notifications', '🔔', 'support'], ['players', 'Players', '👤', 'support'], ['cashier', 'Cashier', '🏦', 'support'], ['activity', 'Activity', '⚡', 'support'], ['reports', 'Reports', '📈', 'support'], ['daily', 'Daily report', '📅', 'admin'],
   ['games', 'Games', '🎰', 'admin'], ['tables', 'Table games', '🃏', 'support'], ['promos', 'Promotions', '🎁', 'admin'], ['wheel', 'Champion Wheel', '🎡', 'admin'], ['missions', 'Missions', '🏅', 'admin'],
   ['jackpots', 'Jackpots', '♠', 'admin'], ['vip', 'VIP tiers', '👑', 'admin'], ['messages', 'Messages', '✉', 'support'], ['audit', 'Audit log', '🧾', 'admin'],
   ['admins', 'Admins', '🛡', 'owner'], ['settings', 'Settings', '⚙', 'support']
@@ -124,7 +124,7 @@ async function render() {
   if (me.mustChange) return changePwView();
   const [p0, p1, p2] = location.hash.slice(2).split('/');
   if (p0 === 'deposits') return location.replace('#/cashier' + (p1 ? '/dep/' + p1 : ''));   // older links
-  const pages = { dashboard, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), cashier: () => p1 && p2 ? cashierItem(p1 === 'wd' ? 'wd' : 'dep', decodeURIComponent(p2)) : cashierPage(p1), activity, reports, games, tables: () => tablesPage(p1 || 'settings'), promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
+  const pages = { dashboard, daily: dailyPage, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), cashier: () => p1 && p2 ? cashierItem(p1 === 'wd' ? 'wd' : 'dep', decodeURIComponent(p2)) : cashierPage(p1), activity, reports, games, tables: () => tablesPage(p1 || 'settings'), promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
   const page = pages[p0] ? p0 : 'dashboard';
   const need = NAV.find(n => n[0] === page)?.[3] || 'support';
   if (!can(need)) { location.hash = '#/dashboard'; return; }
@@ -283,6 +283,33 @@ async function reports() {
     const rows = [['day', 'spins', 'players', 'new_players', 'staked_eur', 'won_eur', 'house_eur'], ...last.days.map(d => [d.day, d.spins, d.players, d.registrations, d.stake, d.win, (d.stake - d.win).toFixed(2)])];
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' })); a.download = `vegas-games-report-${from}-${to}.csv`; a.click();
   };
+  await run();
+}
+
+// ---------------- daily report ----------------
+const pct = v => v == null ? '—' : (v * 100).toFixed(1) + '%';
+const RTP_BADGE = { ok: '<span class="badge b-gold">OK</span>', few: '<span class="badge b-dim">TOO FEW ROUNDS</span>', high: '<span class="badge b-bad">ABOVE TARGET</span>', low: '<span class="badge b-bad">BELOW TARGET</span>' };
+async function dailyPage() {
+  const c = shell(navName('daily'));
+  const iso = d => d.toISOString().slice(0, 10);
+  let day = iso(new Date()), last = null;
+  c.innerHTML = `<div class="toolbar"><label>Day (UTC) <input class="inp" type="date" data-dr-day value="${day}"></label><button class="btn btn-gold btn-sm" data-dr-run>Show</button><button class="btn btn-dark btn-sm" data-dr-csv>Export CSV</button><button class="btn btn-red btn-sm" data-dr-alerts>Send deviation alerts</button></div><div data-dr-out><div class="muted">Loading…</div></div>`;
+  const run = async () => {
+    day = $('[data-dr-day]').value || day;
+    const r = last = await api('dailyReport', { day }), t = r.totals;
+    $('[data-dr-out]').innerHTML = `<div class="kpis">
+      <div class="kpi"><small>Active players</small><b class="num">${int(t.players)}</b><span class="muted">${int(t.registrations)} new</span></div>
+      <div class="kpi"><small>Rounds</small><b class="num">${int(t.rounds)}</b></div>
+      <div class="kpi"><small>Total stake</small><b class="num">${eur(t.stake)}</b><span class="muted">won ${eur(t.win)}</span></div>
+      <div class="kpi"><small>Measured return</small><b class="num">${pct(t.rtp)}</b><span class="muted">house ${eur(t.stake - t.win)}</span></div></div>
+    ${r.alerts.length ? `<div class="notice" style="margin:12px 0;border-color:#b81d24"><b>${r.alerts.length} game${r.alerts.length > 1 ? 's' : ''} outside the expected return (7 days)</b><br>${r.alerts.map(a => `${esc(a.title)}: ${pct(a.rtp)} measured, design ${pct(a.target)} (${int(a.spins)} rounds)`).join('<br>')}</div>` : `<div class="notice" style="margin:12px 0">No game is outside its expected return over the last 7 days.</div>`}
+    <div class="card"><h2>Games on ${esc(r.day)}</h2>${r.games.length ? `<div class="tblwrap"><table><thead><tr><th>Game</th><th class="r">Rounds</th><th class="r">Players</th><th class="r">Staked</th><th class="r">Won</th><th class="r">Return</th><th class="r">Design</th><th class="r">7 days</th><th>Status</th></tr></thead><tbody>${r.games.map(g => `<tr class="${g.week.status === 'high' || g.week.status === 'low' ? 'bad' : ''}"><td><b>${esc(g.title)}</b></td><td class="r num">${int(g.spins)}</td><td class="r num">${int(g.players)}</td><td class="r num">${eur(g.stake)}</td><td class="r num">${eur(g.win)}</td><td class="r num">${pct(g.rtp)}</td><td class="r num">${pct(g.target)}</td><td class="r num">${pct(g.week.rtp)}<br><span class="muted">${int(g.week.spins)} rounds</span></td><td>${RTP_BADGE[g.week.status]}</td></tr>`).join('')}</tbody></table></div>` : '<div class="muted">No rounds were played this day.</div>'}
+      <p class="muted" style="font-size:13px">Return = won ÷ staked. A game is flagged only when its 7-day return is further from the design target than ordinary luck allows (at least ${r.minSpins} rounds). Amounts in EUR.</p></div>
+    <div class="card"><h2>Last 7 days</h2><div class="tblwrap"><table><thead><tr><th>Day</th><th class="r">Rounds</th><th class="r">Players</th><th class="r">Staked</th><th class="r">Won</th><th class="r">Return</th></tr></thead><tbody>${r.days.map(d => `<tr><td>${d.day}</td><td class="r num">${int(d.rounds)}</td><td class="r num">${int(d.players)}</td><td class="r num">${eur(d.stake)}</td><td class="r num">${eur(d.win)}</td><td class="r num">${pct(d.rtp)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  };
+  $('[data-dr-run]').onclick = e => busy(e.target, run);
+  $('[data-dr-csv]').onclick = () => { if (last) csvDownload(`vegas-games-daily-${last.day}.csv`, last.games.map(g => ({ day: last.day, game: g.game, rounds: g.spins, players: g.players, staked_eur: g.stake, won_eur: g.win, return: g.rtp, design_return: g.target, week_rounds: g.week.spins, week_return: g.week.rtp, status: g.week.status }))); };
+  $('[data-dr-alerts]').onclick = e => busy(e.target, async () => { const j = await api('dailyAlerts', { day }); toast(j.found ? `${j.raised} new alert(s) sent to the Alerts inbox (${j.found} found).` : 'Nothing to report: every game is inside its band.'); });
   await run();
 }
 

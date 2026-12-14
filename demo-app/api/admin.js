@@ -66,6 +66,27 @@ A.dashboard = async req => {
   const today = await call('report', { from: new Date(new Date().setUTCHours(0, 0, 0, 0)).toISOString() });
   return { report: rep, today: today.totals, pools: p, online, players: rep.player_count };
 };
+// ---------- daily report: active players, rounds, stake and measured return per game, with deviation alerts ----------
+const DR = () => import('./_dayreport.js');
+async function dailyData(b) {
+  const D = await DR(), s = await settings(), pay = await payouts();
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(String(b.day || '')) && Number.isFinite(Date.parse(b.day)) ? b.day : new Date(now()).toISOString().slice(0, 10);
+  const from = new Date(Date.parse(day + 'T00:00:00Z')), to = new Date(+from + 864e5), wfrom = new Date(+from - 6 * 864e5);
+  const [dayRep, weekRep] = await Promise.all([call('report', { from: from.toISOString(), to: to.toISOString() }), call('report', { from: wfrom.toISOString(), to: to.toISOString() })]);
+  const info = id => { const g = gameFor({ ...s, payouts: pay }, id); return g && { title: g.title, vol: g.vol, payout: g.payout }; };
+  return { D, rep: D.buildDailyReport({ day, dayRep, weekRep, info }) };
+}
+A.dailyReport = async (req, b) => { const adm = await who(req); need(adm, 'admin'); return (await dailyData(b)).rep; };
+A.dailyAlerts = async (req, b) => {
+  const adm = await who(req); need(adm, 'admin'); const { D, rep } = await dailyData(b), S = await SUP(); let raised = 0;
+  for (const a of rep.alerts) {
+    try { await putDoc('cfg', `rtpalert-${rep.day}-${a.game}`, { at: now(), by: adm.username }, { create: true }); }
+    catch (e) { if (e?.name === 'Conflict') continue; throw e; }       // already raised for this game and day
+    await S.raiseAlert({ source: 'RTP', reason: D.alertText(a), severity: 'medium' }); raised++;
+  }
+  await audit(adm, 'rtp_alerts', rep.day, { raised, found: rep.alerts.length });
+  return { raised, found: rep.alerts.length };
+};
 A.report = async (req, b) => { await who(req); return call('report', { from: b.from || null, to: b.to || null }); };
 
 // ---------- players ----------
