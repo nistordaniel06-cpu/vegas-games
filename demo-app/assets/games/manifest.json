@@ -16,14 +16,14 @@
   "seven": {
    "src": "symbols/seven.webp",
    "art": true,
-   "bg": "dark",
-   "cutout": false
+   "bg": "alpha",
+   "cutout": true
   },
   "bell": {
    "src": "symbols/bell.webp",
    "art": true,
-   "bg": "dark",
-   "cutout": false
+   "bg": "alpha",
+   "cutout": true
   },
   "apple": {
    "src": "symbols/apple.png",
@@ -76,8 +76,8 @@
   "book": {
    "src": "symbols/book.webp",
    "art": true,
-   "bg": "dark",
-   "cutout": false
+   "bg": "alpha",
+   "cutout": true
   },
   "crown": {
    "src": "symbols/crown.webp",
@@ -94,8 +94,8 @@
   "lollipop": {
    "src": "symbols/lollipop.webp",
    "art": true,
-   "bg": "dark",
-   "cutout": false
+   "bg": "alpha",
+   "cutout": true
   },
   "heart": {
    "src": "symbols/heart.png",
