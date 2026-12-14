@@ -1440,3 +1440,6 @@ html.ui-large .grid{grid-template-columns:repeat(2,minmax(0,1fr))}html.ui-compac
 .bw-skip:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .bigwin2.still,.bigwin2.still .bw-in,.bigwin2.still .bw-rays{animation:none!important}
 .bigwin2.still canvas{display:none}
+
+/* r31 (5): daily tournament banner */
+.lv-banner.lvb-daily{background:linear-gradient(90deg,#150a0cf2 0%,#150a0ccc 55%,#3a1a0055 100%),url(/assets/games/banners/banner-slots.webp) right center/cover no-repeat;min-height:78px}

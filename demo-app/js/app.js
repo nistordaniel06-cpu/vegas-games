@@ -11,6 +11,7 @@ import { recommend, plays } from './reco.js';
 import { COLLECTIONS, VOLS, FEATS, SORTS, volLabel, collection, applyFilters, loadFilters, saveFilters } from './collections.js';
 import { badgesHtml, onVisit } from './badges.js';
 import { levelCardHtml, wireLevelCard, frameFor } from './levels.js';
+import { gameOfDay } from './dailytour.js';
 import { applyUiSize, setUiSize, sizeSeg } from './uisize.js';
 import { sfx } from './sound.js';
 import { I } from './icons.js';
@@ -116,7 +117,7 @@ function render() {
   if (q.get?.('chat') === '1' || /[?&]chat=1/.test(location.hash)) setTimeout(openChat, 300);
   const need = () => { if (!st.me()) { go('#/auth?next=' + encodeURIComponent(location.hash)); return true; } };
   const pages = {
-    undefined: home, rounds, slots: () => slots(q), jackpots, wheel, missions, vip, tournaments: () => import('./tournaments.js').then(m => m.tournaments(view)), menu, notifications,
+    undefined: home, rounds, slots: () => slots(q), jackpots, wheel, missions, vip, tournaments: () => import('./tournaments.js').then(m => m.tournaments(view)), daily: () => import('./dailytour.js').then(m => m.dailyPage(view)), menu, notifications,
     auth: () => auth(q), wallet: () => need() || wallet(),
     account: () => p1 === 'language' ? languagePage() : need() || ({ details, verification, security, history: historyPage, limits }[p1] || menu)(),
     page: () => info(p1)
@@ -204,6 +205,7 @@ function home() {
   <section class="sec tgsec"><div class="sec-h"><h2>${ttT('cat')}</h2></div>
     <div class="tg-row">${['blackjack', 'roulette', 'poker'].map(id => { const k = { blackjack: 'bj', roulette: 'rl', poker: 'pk' }[id]; return `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"><span class="badge">DEMO</span></span><span class="tg-nm">${esc(ttT(k))}</span></a>`; }).join('')}</div>
     <div class="tg-row tg-rrow">${['blackjack', 'roulette', 'poker'].map(id => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div>
+    <a class="lv-banner lvb-daily" href="#/daily"><span class="lv-dot" aria-hidden="true"></span><span><b>Daily Tournament</b><small>Today: ${esc(gameOfDay().title)} · best win in a round</small></span><i aria-hidden="true">›</i></a>
     <a class="lv-banner lvb-tour" href="#/tournaments"><span class="lv-dot" aria-hidden="true"></span><span><b>Weekly Tournaments</b><small>Best slot win and most chips won at the live tables</small></span><i aria-hidden="true">›</i></a>
     <a class="lv-banner lvb-live" href="#/table/live"><span class="lv-dot" aria-hidden="true"></span><span><b>${ttT('live')}</b><small>${ttT('l.sub')}</small></span><i aria-hidden="true">›</i></a></section>
   <section class="sec"><div class="sec-h"><h2>Popular slots</h2><a href="#/slots">View all</a></div><div class="grid">${popular.map(g => tile(g)).join('')}</div></section>

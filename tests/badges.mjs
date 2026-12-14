@@ -1,4 +1,4 @@
-// Badges: first spin, first big win (20x), mega win (100x), theme explorer, 100 rounds, 7 days in a row; shown on the Missions page.
+// Badges: first spin, first big win (20x), mega win (100x), theme explorer, 100 rounds, 7 days in a row, Daily podium (from the daily tournament); shown on the Missions page.
 import { chromium, devices } from 'playwright-core';
 import './age-patch.mjs';
 import { spawn } from 'node:child_process';
@@ -29,8 +29,8 @@ await ok('streak: consecutive days count, a gap restarts, 7 in a row awards the 
   assert.deepEqual(r[0], [1, 2, 3, 4, 4, 1, 2, 3, 4, 5, 6, 7]); assert.ok(r[1].includes('streak-7'));
 });
 await p.goto(U + 'missions'); await p.waitForTimeout(1200);
-await ok('the Missions page lists all 6 badges, earned ones marked', async () => {
-  assert.equal(await p.locator('[data-badge]').count(), 6); assert.ok(await p.locator('.bdg.on').count() >= 1);
+await ok('the Missions page lists all 7 badges, earned ones marked', async () => {
+  assert.equal(await p.locator('[data-badge]').count(), 7); assert.ok(await p.locator('.bdg.on').count() >= 1);
   assert.match(await p.locator('[data-badges]').innerText(), /First big win[\s\S]*7 days in a row/);
 });
 await ok('no page errors', () => assert.equal(errs.length, 0, errs[0]));

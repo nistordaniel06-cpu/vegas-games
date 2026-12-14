@@ -9,6 +9,7 @@ export const BADGES = [
   { id: 'mega-win', name: 'Mega win', desc: 'Win 100 times your stake or more in one round.', ok: s => s.best >= 100 },
   { id: 'explorer', name: 'Theme explorer', desc: 'Play all 5 new themes at least once.', ok: s => NEW_THEMES.every(id => (s.plays[id] || 0) > 0) },
   { id: 'regular', name: 'Regular', desc: 'Play 100 rounds.', ok: s => s.rounds >= 100 },
+  { id: 'daily-podium', name: 'Daily podium', desc: 'Finish in the top 3 of a Daily Tournament.', ok: () => false },   // awarded when the prize is collected
   { id: 'streak-7', name: '7 days in a row', desc: 'Visit the casino 7 days in a row.', ok: s => s.streak >= 7 },
 ];
 const G = () => { const g = st.state().guest; return (g.badges ||= { earned: {}, rounds: 0, best: 0, streak: 0, last: null }); };
