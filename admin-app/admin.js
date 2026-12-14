@@ -205,10 +205,11 @@ async function player(id) {
   const paint = () => {
     $$('[data-t]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === tab)));
     const box = $('[data-box]');
-    if (tab === 'activity') box.innerHTML = eventsTable(j.events, false);
+    if (tab === 'activity') box.innerHTML = eventsTable(j.events, false) + `<p><button class="btn btn-dark btn-sm" data-csv="activity">Download CSV</button></p>`;
     if (tab === 'missions') box.innerHTML = Object.keys(a.missions || {}).length ? `<table><thead><tr><th>Mission</th><th>Started</th><th class="r">Progress</th><th>Claimed</th></tr></thead><tbody>${Object.entries(a.missions).map(([mid, s]) => { const m = cache.settings.missions.find(x => x.id === mid); return `<tr><td>${esc(m?.title || mid)}</td><td>${when(s.started)}</td><td class="r">${s.progress} / ${m?.goal ?? '?'}</td><td>${s.claimed ? when(s.claimed) : '—'}</td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">No missions joined.</div>';
     if (tab === 'inbox') box.innerHTML = (a.notes || []).map(n => `<div style="padding:8px 0;border-bottom:1px solid #ffffff0d">${n.read ? '' : '<span class="bad">● </span>'}${esc(n.text)} <span class="muted">${when(n.at)}</span></div>`).join('') || '<div class="empty">Empty.</div>';
-    if (tab === 'audit') box.innerHTML = auditTable(j.audit);
+    if (tab === 'audit') box.innerHTML = auditTable(j.audit) + `<p><button class="btn btn-dark btn-sm" data-csv="audit">Download CSV</button></p>`;
+    box.querySelector('[data-csv]')?.addEventListener('click', e => csvDownload(`${a.username}-${e.target.dataset.csv}.csv`, e.target.dataset.csv === 'audit' ? (j.audit || []) : (j.events || [])));
   };
   $$('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; paint(); }); paint();
   api('playerDeposits', { id }).then(r => { const box = $('[data-pdeps]'); if (box) box.innerHTML = `<h2>${t('dep.playerList')}</h2>${depTable(r.rows, false)}`; }).catch(e => { const box = $('[data-pdeps]'); if (box) box.innerHTML = `<div class="notice red">${esc(e.message)}</div>`; });
@@ -252,6 +253,13 @@ async function activity() {
   await load();
 }
 
+// CSV export of a list of records (staff reports); nested values are written as JSON, formulas are defused for spreadsheets
+function csvDownload(name, rows) {
+  const keys = [...new Set(rows.flatMap(r => Object.keys(r)))];
+  const cell = v => { let t = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); if (/^[=+\-@]/.test(t)) t = "'" + t; return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const csv = [keys.join(','), ...rows.map(r => keys.map(k => cell(r[k])).join(','))].join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
 // ---------------- reports ----------------
 async function reports() {
   const c = shell(navName('reports'));

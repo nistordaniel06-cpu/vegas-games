@@ -10,3 +10,10 @@
 - `ui-update1.mjs` – Update 1 (UI/UX) checks: touch targets, one h1, lobby, support button, Continue playing. `node tests/ui-update1.mjs`.
 - mp-engine.mjs: live tables engine (no browser). mp-ui.mjs: live lobby, roulette and blackjack in Chrome (needs a fresh VGD_LOCAL_FILE server, about 1.5 min).
 - tour7.mjs / tour7-ui.mjs: tournaments (engine + browser). mixer6.mjs: sound mixer. perf9.mjs: lobby budget, offline, status endpoint.
+
+## Added in the graphics and responsible-play pass
+
+- `meta-sync.mjs`: `demo-app/js/v2/meta.js` (what the lobby reads) matches the v2 rules; regenerate with `node tools/gen-meta.mjs`.
+- `rg-ui.mjs`: 18+ entry check, daily time limit screen (needs `localStorage vg-age` set in other UI tests, which they now do).
+- `live-react.mjs`: live table reactions (tray, server log, another player's reaction on screen).
+- `perf9.mjs` also checks that the slot rules (v2) are not loaded on the lobby.
