@@ -21,6 +21,13 @@ const SUIT = Object.fromEntries(Object.entries(SUIT_OF).map(([k, v]) => [k, `<im
 const SUIT_CH = { spade: '♠', club: '♣', heart: '♥', diamond: '♦' };
 let current = null;
 
+// near-miss hint: a short line when a feature symbol is one or two short of the trigger (display only, the round is already decided)
+const NEAR = { 'crown-bell-link-40': { sym: 'bellcoin', min: 3, need: 5, name: 'BELL COIN', feat: 'HOLD & SPIN' }, 'sweet-tumble': { sym: 'lollipop', min: 2, need: 4, name: 'LOLLIPOP', feat: 'FREE SPINS' } };
+export function nearMiss(id, grid, triggered) {
+  const n = NEAR[id]; if (!n || triggered || !Array.isArray(grid)) return null;
+  const c = grid.flat().filter(x => x === n.sym).length;
+  return c >= n.min && c < n.need ? `${c}/${n.need} ${n.name}${n.need > 1 ? 'S' : ''} · ${n.need - c} MORE FOR ${n.feat}` : null;
+}
 const THEME_PART = { candy: 'lollipop', neon: 'bolt', reef: 'diamond', palace: 'crown', velvet: 'seven', jungle: 'clover', lanterns: 'bell' };
 export function closeGame() { current?.destroy(); current = null; }
 export function openGame(id, opts = {}) {
@@ -497,6 +504,7 @@ function mount(g, opts) {
         if (!alive) return;
       }
       grid = stp.grid;
+      if (!i && !stp.total) { const nm = nearMiss(g.id, stp.grid, stp.trigger); if (nm) { q('[data-msg]').textContent = nm; q('[data-msg]').dataset.near = '1'; } }
       const fresh = (stp.expanded || []).filter(r => !(stp.heldReels || []).includes(r));
       if (fresh.length) { q('[data-msg]').textContent = 'WILD REEL!'; await expand(fresh); }
       shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
@@ -583,6 +591,7 @@ function mount(g, opts) {
       return;
     }
     window.__reelLog.push({ t: Math.round(performance.now()), type: 'result', grid: res.round ? res.round.steps[res.round.steps.length - 1].grid : res.grid, total: res.total });
+    delete q('[data-msg]').dataset.near;
     q('[data-msg]').textContent = feature() || kind === 'feature' ? 'FREE SPINS!' : 'GOOD LUCK!';
     if (res.round) {
       await present(res.round, stake);
@@ -603,7 +612,7 @@ function mount(g, opts) {
     lastWin = res.total;
     setBal(mode === 'demo' ? S.guest.demo : st.total(acct()) - (res.jackpot?.amount || 0));
     if (res.total > 0) { if (res.total >= stake * 20 && alive) await celebrate(res.total, stake); }
-    else if (!feature()) q('[data-msg]').textContent = 'PLACE YOUR STAKE';
+    else if (!feature() && !q('[data-msg]').dataset.near) q('[data-msg]').textContent = 'PLACE YOUR STAKE';
     if (res.freeSpins) { sfx.bonus(); toast(`${res.freeSpins} free spins! Wins x${FREE_SPINS.mult}.`); }
     if (res.missionsDone?.length) toast('Mission complete! Claim your reward in Missions.');
     if (res.jackpot) await jackpotWin(res.jackpot);
