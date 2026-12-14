@@ -1,0 +1,83 @@
+{
+ "id": "super-hot-20",
+ "rounds": 10000000,
+ "generated": "2026-12-14",
+ "note": "admin-only: observed return of the bonus feature; players never see it",
+ "on": {
+  "rtp": 0.95629,
+  "rtpStdErr": 0.00254,
+  "hitRate": 0.385,
+  "stdDev": 8.04,
+  "volatility": "high",
+  "maxWinX": 1094.9,
+  "featureEvery": 182,
+  "featureShareOfReturn": 0.319,
+  "avgFreeSpins": 17.16,
+  "longestFeature": 40,
+  "capped": 0,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    8029902,
+    1259893,
+    460910,
+    163688,
+    43980,
+    22477,
+    9532,
+    9304,
+    312,
+    2,
+    0
+   ]
+  }
+ },
+ "off": {
+  "rtp": 0.95274,
+  "rtpStdErr": 0.00081,
+  "hitRate": 0.3853,
+  "stdDev": 2.58,
+  "volatility": "low",
+  "maxWinX": 466.8,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    7555574,
+    950122,
+    1165108,
+    224634,
+    84144,
+    19596,
+    635,
+    187,
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

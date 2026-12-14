@@ -1,0 +1,83 @@
+{
+ "id": "lucky-lemons",
+ "rounds": 10000000,
+ "generated": "2026-12-14",
+ "note": "admin-only: observed return of the bonus feature; players never see it",
+ "on": {
+  "rtp": 0.95431,
+  "rtpStdErr": 0.00132,
+  "hitRate": 0.2648,
+  "stdDev": 4.16,
+  "volatility": "medium",
+  "maxWinX": 366.9,
+  "featureEvery": 230,
+  "featureShareOfReturn": 0.101,
+  "avgFreeSpins": 8.26,
+  "longestFeature": 19,
+  "capped": 0,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    8195384,
+    911300,
+    327847,
+    409129,
+    84083,
+    61912,
+    7534,
+    2811,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "off": {
+  "rtp": 0.96175,
+  "rtpStdErr": 0.00111,
+  "hitRate": 0.2647,
+  "stdDev": 3.5,
+  "volatility": "low",
+  "maxWinX": 408.8,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    8196732,
+    121503,
+    1111121,
+    391612,
+    90979,
+    83474,
+    4168,
+    411,
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

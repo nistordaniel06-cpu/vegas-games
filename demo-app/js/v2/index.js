@@ -15,13 +15,13 @@ export const RULES = Object.fromEntries([...CLASSICS, ...RESPINS, ...HOLDS, ...G
 const strips = new Map();
 export const stripsOf = def => { if (!strips.has(def.id)) strips.set(def.id, buildStrips(def)); return strips.get(def.id); };
 // Neon Sevens: one factor per reel pair so every pair has the same expected return
-export const kOf = (def, choice) => (choice != null && CAL[def.id]?.kChoice?.[choice]) || CAL[def.id]?.k || 1;
+export const kOf = (def, choice, noFeature) => (noFeature && CAL[def.id]?.kOff) || (choice != null && CAL[def.id]?.kChoice?.[choice]) || CAL[def.id]?.k || 1;
 export const isV2 = id => !!RULES[id];
 
 // Play one round. rand: () => [0,1). Same code in the browser, the server and the tests.
 export function playRound(id, stake, rand, opts = {}) {
   const def = RULES[id];
-  return def.play(def, { stake: round2(stake), rand, strips: stripsOf(def), k: opts.k ?? kOf(def, opts.choice), state: opts.state || null, choice: opts.choice, paid: opts.paid, buy: opts.buy });
+  return def.play(def, { stake: round2(stake), rand, strips: stripsOf(def), k: opts.k ?? kOf(def, opts.choice, opts.noFeature), state: opts.state || null, choice: opts.choice, paid: opts.paid, buy: opts.buy, noFeature: !!opts.noFeature });
 }
 // Apply one player choice to a round that waits for one (round.done === false). round.hidden holds
 // what the player must not see yet (server only). Returns the next round (done, or still waiting).

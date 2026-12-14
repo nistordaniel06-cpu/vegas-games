@@ -1,0 +1,83 @@
+{
+ "id": "ruby-classic-15",
+ "rounds": 10000000,
+ "generated": "2026-12-14",
+ "note": "admin-only: observed return of the bonus feature; players never see it",
+ "on": {
+  "rtp": 0.95683,
+  "rtpStdErr": 0.00089,
+  "hitRate": 0.6189,
+  "stdDev": 2.8,
+  "volatility": "low",
+  "maxWinX": 290.9,
+  "featureEvery": 117,
+  "featureShareOfReturn": 0.186,
+  "avgFreeSpins": 8.37,
+  "longestFeature": 18,
+  "capped": 0,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    7584542,
+    1146947,
+    1011491,
+    173635,
+    41104,
+    37180,
+    4958,
+    143,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "off": {
+  "rtp": 0.95477,
+  "rtpStdErr": 0.0005,
+  "hitRate": 0.6188,
+  "stdDev": 1.59,
+  "volatility": "low",
+  "maxWinX": 67.5,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    7583051,
+    1064556,
+    1089112,
+    236840,
+    25606,
+    606,
+    229,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

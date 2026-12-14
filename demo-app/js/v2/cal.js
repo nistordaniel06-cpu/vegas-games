@@ -10,31 +10,40 @@ export const CAL = {
   "simSpins": 200000
  },
  "lucky-lemons": {
-  "k": 3.87851,
-  "method": "exact",
+  "k": 3.64682,
+  "method": "simulated (2400000 rounds)",
   "targetRtp": 0.955,
-  "simRtp": 0.9668,
-  "simRtpMinStake": 0.9616,
-  "hitRate": 0.3005,
-  "simSpins": 200000
+  "simRtp": 0.9609,
+  "simRtpMinStake": 0.9469,
+  "hitRate": 0.2649,
+  "featureEvery": 234,
+  "featureShareOfReturn": 0.142,
+  "simSpins": 300000,
+  "kOff": 4.06364
  },
  "ruby-classic-15": {
-  "k": 0.89232,
-  "method": "exact",
+  "k": 0.8055,
+  "method": "simulated (2400000 rounds)",
   "targetRtp": 0.955,
-  "simRtp": 0.9544,
-  "simRtpMinStake": 0.9563,
-  "hitRate": 0.6508,
-  "simSpins": 200000
+  "simRtp": 0.9548,
+  "simRtpMinStake": 0.9342,
+  "hitRate": 0.618,
+  "featureEvery": 118,
+  "featureShareOfReturn": 0.209,
+  "simSpins": 300000,
+  "kOff": 0.99282
  },
  "super-hot-20": {
-  "k": 2.8781,
-  "method": "exact",
+  "k": 3.17452,
+  "method": "simulated (2400000 rounds)",
   "targetRtp": 0.955,
-  "simRtp": 0.9435,
-  "simRtpMinStake": 0.9723,
-  "hitRate": 0.4304,
-  "simSpins": 200000
+  "simRtp": 0.9438,
+  "simRtpMinStake": 0.968,
+  "hitRate": 0.3863,
+  "featureEvery": 190,
+  "featureShareOfReturn": 0.356,
+  "simSpins": 300000,
+  "kOff": 4.64495
  },
  "hot-melon-5": {
   "k": 2.93505,
