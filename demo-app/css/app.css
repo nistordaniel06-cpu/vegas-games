@@ -1383,3 +1383,4 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 .rg-ov.rc{background:#070304cc}
 .rg-box{width:min(380px,100%);display:grid;gap:12px;text-align:center;justify-items:center;padding:22px 18px;border-radius:18px;border:1.5px solid #e2b45a;background:linear-gradient(#1a0d0f,#0b0506);box-shadow:0 12px 40px #000c}
 .rg-box h2{margin:0;font-size:22px}.rg-box .btn{width:100%}
+.pill .pill-ic{width:20px;height:20px;margin-right:6px;vertical-align:-5px;object-fit:contain}

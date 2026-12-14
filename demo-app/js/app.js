@@ -34,6 +34,7 @@ const hasPic = a => a && a.portrait && AVP[a.avatar] != null;
 const avatar = a => a ? (hasPic(a) ? `<span class="avatar pic" aria-hidden="true"><img src="/img/avatars/${AVP[a.avatar]}.webp" alt="" draggable="false"></span>` : `<span class="avatar" style="background:${AV[a.avatar % AV.length]}" aria-hidden="true">${initials(a)}</span>`) : `<span class="avatar" aria-hidden="true">${I.user}</span>`;
 // header version: the same circle with the gold frame on top
 // avatar frame by VIP tier (Canva-generated art)
+const CAT_IC = { all: 'seven', classic: 'cherry', ways: 'diamond', grid: 'lollipop', bonus: 'gift', high: 'flame' };
 const TFRAME = { amateur: 'frame-bronze', pro: 'frame-silver', champion: 'frame-gold', master: 'frame-ruby', invincible: 'frame-crown' };
 const avatarFramed = a => `<span class="avframe">${avatar(a)}<img class="ring" src="/img/header/rama-profil.webp" alt="" draggable="false"></span>`;
 const SUIT = Object.fromEntries(Object.entries({ grand: 'spade', major: 'diamond', minor: 'heart', mini: 'club' }).map(([k, v]) => [k, `<img class="suitimg" src="/img/sym/suit-${v}.webp" alt="">`]));
@@ -241,7 +242,7 @@ function slots(q) {
   const quickName = QUICK.find(c => c.id === cat && !CATEGORIES.some(x => x.id === cat))?.name;
   view.innerHTML = `<h1 class="page-title"><span class="goldtext">Slots</span></h1>
     <div class="searchbox">${I.search}<label class="sr" for="sq">Search slots</label><input id="sq" type="search" placeholder="Search slots or studios" value="${esc(text)}" autocomplete="off"></div>
-    <div class="rail" style="margin-top:12px" role="group" aria-label="Categories">${CATEGORIES.map(c => `<button class="pill" data-cat="${c.id}">${c.id === 'fav' ? I.heart.replace('<svg', '<svg width="18" height="18"') : ''}${c.name}</button>`).join('')}${quickName ? `<button class="pill" data-cat="${cat}">${quickName}</button>` : ''}</div>
+    <div class="rail" style="margin-top:12px" role="group" aria-label="Categories">${CATEGORIES.map(c => `<button class="pill" data-cat="${c.id}">${c.id === 'fav' ? I.heart.replace('<svg', '<svg width="18" height="18"') : `<img class="uic pill-ic" src="/assets/ui/${CAT_IC[c.id] || 'seven'}.webp" alt="" width="20" height="20" draggable="false">`}${c.name}</button>`).join('')}${quickName ? `<button class="pill" data-cat="${cat}">${quickName}</button>` : ''}</div>
     <div class="rail" style="margin-top:8px" role="group" aria-label="Studios"><button class="chip" data-studio="">All studios</button>${STUDIOS.map(s => `<button class="chip" data-studio="${esc(s)}">${esc(s)}</button>`).join('')}</div>
     <p class="muted" data-count style="margin:12px 2px 8px;font-size:14px"></p>
     <div class="grid" data-grid></div>${footer()}`;
