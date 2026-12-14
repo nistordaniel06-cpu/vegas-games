@@ -25,3 +25,17 @@ Measured at 1M rounds through the adapter: golden-book 96.2%, blazing-fruits 96.
 - Symbols of the five games (`assets/games/symbols`): the dark halo left from the old background removal was peeled off the lollipop, bell, seven and book; the edge colours of every symbol were cleaned (no grey fringe); every symbol is cropped to its content (+10%) and centred, so it fills its cell (and the files are 28% smaller). The service-worker image cache was renamed (`vg-img-v2`) so phones fetch the new art at once.
 - Background sound: every game and table plays the casino lobby ambience (`js/engine5/audio/lobby.js`: crowd murmur, distant slot chimes and coins, a light lounge loop). The per-game loops still exist (`{ lobby:false }`) and are used by `tests/sounds-all.mjs`. Test: `tests/lobby-sound.mjs`.
 - Known and not fixed: the older slot art of Blazing Sevens (fruits, bell, 7, star) and `40-golden-bells/gbell` has a flame aura with a baked-in checkerboard pattern; it needs regenerated art, not a mask.
+
+## r29 changes (branch `r29-pack4`, not published)
+1. **Welcome offer** (`js/welcome.js`): guests get a one-time demo-credit gift (days 1-3) and a comeback gift after 3 days away. Skipped when the daily bonus is already shown that day.
+2. **Round history** (`js/rounds.js`): last 20 rounds in game settings and page `#/rounds` (demo rounds kept locally, Real rounds from the server `history`).
+3. **Recommendations** (`js/reco.js`): favourites row and "Recommended" row in the lobby, based on `localStorage 'vg-plays'` and theme similarity.
+4. **Near-miss hint** (`game.js nearMiss`): Crown Bell Link 40 (3-4 bells of 5) and Sweet Tumble (2-3 lollipops of 4) show an encouragement line. It never changes the outcome.
+5. **Badges** (`js/badges.js`): 6 badges on the Missions page.
+6. **Repeat last bet** button next to the speed control (`localStorage 'vg-bet-prev'`).
+7. **Music**: separate music volume and a Lobby/Game style choice (`sound.js musicStyle`, `mixer.js`).
+8. **Display size** (`js/uisize.js`): Compact / Normal / Large (`--uik`, classes `ui-compact`, `ui-large`).
+9. **Admin Daily report** (`demo-app/api/_dayreport.js`, action `dailyReport` / `dailyAlerts`, page "Daily report" for admin+): per-game measured RTP against the design target, with a statistical band (needs at least 500 rounds). Deviation alerts are raised once per game per day through the existing support alert queue. No DB migration: it reads the existing report data. RTP is admin-only.
+10. **Transparent symbol art**: the 50 legacy symbol files with a baked halo (Blazing Sevens, golden bell and identical copies shared by 7 more games) were regenerated with real alpha. `tests/art-alpha.mjs` checks edges, haze, key-colour fringe and cropping. Service-worker image cache is now `vg-img-v3`.
+
+Known and not fixed: other legacy art that is not an identical copy of the replaced files may still carry a faint halo.
