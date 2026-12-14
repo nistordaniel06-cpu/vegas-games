@@ -40,6 +40,7 @@ const playedMs = () => Math.max(played().ms, st.me()?.tplay?.day === day() ? st.
 export const playedMin = () => Math.floor(playedMs() / 6e4);
 
 function limitScreen() {
+  window.dispatchEvent(new Event('vg:pause'));   // autoplay stops when the daily limit is reached
   if (document.querySelector('.rg-ov.limit')) return;
   overlay(`<h2>Daily time limit reached</h2><p class="muted">You set a limit of ${timeLimit().cur} minutes a day. Time to rest. You can play again tomorrow.</p>
     <a class="btn btn-gold btn-block" href="#/account/limits" data-x>Responsible play</a>`, 'limit');

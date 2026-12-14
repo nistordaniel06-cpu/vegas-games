@@ -1448,3 +1448,14 @@ html.ui-large .grid{grid-template-columns:repeat(2,minmax(0,1fr))}html.ui-compac
 .rg-box .rg-st{margin:8px 0 14px;text-align:left}
 .rg-box .rg-st td.neg{color:#ff9d8f}
 .rg-ov.sum .btn,.rg-ov.rc .btn{margin-top:8px}
+
+/* r31 (7): advanced autoplay */
+.autostop{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);z-index:60;min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #ffd34a;background:linear-gradient(180deg,#b3141e,#6e0a10);color:#fff;font:800 13px/1 var(--fd);letter-spacing:.06em;box-shadow:0 4px 14px #000a;cursor:pointer;white-space:nowrap}
+.autostop[hidden]{display:none}
+.autostop:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.autobox .arow{display:grid;gap:6px;margin:8px 0}
+.autobox .arow>span{font-size:13px;color:#cdbfa6}
+.autobox .arow .rail{display:flex;gap:6px;flex-wrap:wrap}
+.autobox .vgrid{grid-template-columns:repeat(4,1fr)}
+.toasts{pointer-events:none}
+body:has(.autostop:not([hidden])) .toasts{top:calc(124px + env(safe-area-inset-top))}

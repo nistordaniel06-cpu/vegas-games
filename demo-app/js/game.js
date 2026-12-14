@@ -17,6 +17,7 @@ import { onRound } from './badges.js';
 import { addWager } from './levels.js';
 import { bigWinTier, isBigWin } from './bigwin.js';
 import { onRound as dailyRound } from './dailytour.js';
+import { COUNTS, WINS, DROPS, cfgOf, stopReason, bonusStarted } from './autoplay.js';
 import { noteRound, startGameTally, endGameTally, setBusyProbe, setReminder, reminderMin, summaryScreen, MIN_SUMMARY_ROUNDS } from './rg.js';
 import { sizeSeg, setUiSize } from './uisize.js';
 import { PANEL_ICON } from './panels.js';
@@ -62,6 +63,7 @@ function mount(g, opts) {
   let prevBet = Number(localStorage.getItem('vg-bet-prev')) || 0; if (!ladder.includes(prevBet) || prevBet === bet) prevBet = 0;
   const setBet = v => { if (v === bet) return; prevBet = bet; bet = v; localStorage.setItem('vg-bet', bet); localStorage.setItem('vg-bet-prev', prevBet); };
   let busy = false, auto = 0, lastWin = 0, alive = true, cycleTimer = 0;
+  let autoStart = 0;   // balance when this autoplay run began (for the 'balance drops by' rule)
   startGameTally(); setBusyProbe(() => busy || !!feature());   // the reality check waits for the round; the summary counts this visit
   const onPause = () => { auto = 0; if (alive && !busy) render(); };   // the reality check stops autoplay
   window.addEventListener('vg:pause', onPause);
@@ -117,6 +119,9 @@ function mount(g, opts) {
     <button data-sound aria-label="Sound"></button>
     <button data-settings aria-label="Settings">${SK('g-menu')}</button>
   </footer>`;
+  const autoStopBtn = document.createElement('button'); autoStopBtn.type = 'button'; autoStopBtn.className = 'autostop'; autoStopBtn.dataset.autostop = ''; autoStopBtn.hidden = true;   // always on screen while autoplay runs, above the big-win screen
+  autoStopBtn.addEventListener('click', e => { e.stopPropagation(); auto = 0; render(); });
+  root.append(autoStopBtn);
   document.body.append(root);
   document.body.style.overflow = 'hidden';
   const q = s => root.querySelector(s);
@@ -265,6 +270,7 @@ function mount(g, opts) {
     const ab = q('[data-auto]'), ak = auto > 0 ? (auto === Infinity ? '∞' : String(auto)) : '';
     if (ab.dataset.k !== ak || !ab.firstElementChild) { ab.dataset.k = ak; if (!ab.querySelector('.skimg')) ab.innerHTML = SK('auto'); ab.querySelector('.autoN')?.remove(); if (ak) ab.insertAdjacentHTML('beforeend', `<span class="autoN">${ak}</span>`); }
     ab.classList.toggle('counting', auto > 0);
+    autoStopBtn.hidden = !(auto > 0); if (auto > 0) autoStopBtn.textContent = `STOP AUTOPLAY · ${auto === Infinity ? '∞' : auto} left`;
     const rb = q('[data-right]'), gm = gambleable() > 0 && !busy && !ft && auto === 0 && !gambling;
     rb.classList.toggle('x2', gm);
     const rbArt = gm ? 'x2' : 'coins'; if (rb.dataset.art !== rbArt) { rb.dataset.art = rbArt; rb.innerHTML = SK(rbArt); }
@@ -644,6 +650,10 @@ function mount(g, opts) {
     if (res.jackpot) await jackpotWin(res.jackpot);
     if (res.featureEnd != null) { await wait(500); if (alive) await celebrate(res.featureEnd, stake, 'FREE SPINS WIN'); }
     render();
+    if (auto > 0) {   // the player's own stop rules (win size, balance drop, bonus)
+      const why = stopReason(cfgOf(set.autoCfg), { stake, win: res.total, startBalance: autoStart, balance: balance(), bonus: kind !== 'feature' && (bonusStarted(res) || !!feature()) });
+      if (why) { auto = 0; render(); toast(`Autoplay stopped: ${why}.`); q('[data-msg]').textContent = 'AUTOPLAY STOPPED'; }
+    }
     if (feature()) { setTimeout(() => alive && !busy && doSpin(), 800 * (SPEED[set.speed] || 1)); return; }
     if (auto > 0) {
       if (auto !== Infinity) auto--;
@@ -787,10 +797,24 @@ function mount(g, opts) {
   }
   function autoPick() {
     if (auto > 0) { auto = 0; render(); return; }
-    const opts = def?.autoplay || [10, 25, 50, 100, 500, '∞'];
-    modal('Autoplay', `<div class="vgrid" role="group" aria-label="Number of autoplay spins">${opts.map(n => `<button type="button" class="vopt" data-n="${n}" aria-label="${n === '∞' ? 'Until stopped' : n + ' spins'}">${n}</button>`).join('')}</div>
-      <div class="vgp-rule"></div><p class="vgp-stop">${PANEL_ICON.stop}<span>Autoplay stops on any jackpot, and when you tap STOP.</span></p>`, (b, close) => {
-      b.addEventListener('click', e => { const x = e.target.closest('[data-n]'); if (!x) return; close(); auto = x.dataset.n === '∞' ? Infinity : +x.dataset.n; render(); doSpin(); });
+    const cfg = cfgOf(set.autoCfg);
+    const chips = (attr, vals, cur, fmt) => vals.map(v => `<button type="button" class="chip" ${attr}="${v}" aria-pressed="${cur === v}">${fmt(v)}</button>`).join('');
+    modal('Autoplay', `<p class="vgp-note">Stop on my own when…</p>
+      <div class="arow" role="group" aria-label="Stop on a big win"><span>A single win of</span><div class="rail">${chips('data-aw', WINS, cfg.win, v => v ? `${v}× stake` : 'Off')}</div></div>
+      <div class="arow" role="group" aria-label="Stop on a balance drop"><span>My balance drops by</span><div class="rail">${chips('data-ad', DROPS, cfg.drop, v => v ? st.fmt0(v) : 'Off')}</div></div>
+      <div class="arow" role="group" aria-label="Stop on a bonus"><span>A bonus starts (free spins)</span><div class="rail">${chips('data-ab', [true, false], cfg.bonus, v => v ? 'Stop' : 'Keep going')}</div></div>
+      <div class="vgp-rule"></div><p class="vgp-note">Choose the number of spins to start.</p>
+      <div class="vgrid" role="group" aria-label="Number of autoplay spins">${COUNTS.map(n => `<button type="button" class="vopt" data-n="${n}" aria-label="${n} spins">${n}</button>`).join('')}</div>
+      <p class="vgp-stop">${PANEL_ICON.stop}<span>Autoplay also stops on any jackpot, when a reality check opens, and when you tap STOP.</span></p>`, (b, close) => {
+      const save = patch => { set.autoCfg = { ...cfgOf(set.autoCfg), ...patch }; st.save(); };
+      const mark = (sel, el) => $$(sel, b).forEach(x => x.setAttribute('aria-pressed', String(x === el)));
+      b.addEventListener('click', e => {
+        const w = e.target.closest('[data-aw]'); if (w) { save({ win: +w.dataset.aw }); mark('[data-aw]', w); return; }
+        const d = e.target.closest('[data-ad]'); if (d) { save({ drop: +d.dataset.ad }); mark('[data-ad]', d); return; }
+        const o = e.target.closest('[data-ab]'); if (o) { save({ bonus: o.dataset.ab === 'true' }); mark('[data-ab]', o); return; }
+        const x = e.target.closest('[data-n]'); if (!x) return;
+        close(); auto = +x.dataset.n; autoStart = balance(); render(); doSpin();
+      });
     }, null, { vgp: true, cls: 'autobox', emblem: PANEL_ICON.auto, sub: 'Play a set number of spins automatically.' });
   }
   function info() {
