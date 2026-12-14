@@ -128,46 +128,40 @@
    "cutout": true
   },
   "card-A": {
-   "src": "fallback/card-A.svg",
-   "art": false,
+   "src": "symbols/card-A.webp",
+   "art": true,
    "bg": "alpha",
-   "cutout": true,
-   "placeholder": true
+   "cutout": true
   },
   "card-K": {
-   "src": "fallback/card-K.svg",
-   "art": false,
+   "src": "symbols/card-K.webp",
+   "art": true,
    "bg": "alpha",
-   "cutout": true,
-   "placeholder": true
+   "cutout": true
   },
   "card-Q": {
-   "src": "fallback/card-Q.svg",
-   "art": false,
+   "src": "symbols/card-Q.webp",
+   "art": true,
    "bg": "alpha",
-   "cutout": true,
-   "placeholder": true
+   "cutout": true
   },
   "card-J": {
-   "src": "fallback/card-J.svg",
-   "art": false,
+   "src": "symbols/card-J.webp",
+   "art": true,
    "bg": "alpha",
-   "cutout": true,
-   "placeholder": true
+   "cutout": true
   },
   "card-10": {
-   "src": "fallback/card-10.svg",
-   "art": false,
+   "src": "symbols/card-10.webp",
+   "art": true,
    "bg": "alpha",
-   "cutout": true,
-   "placeholder": true
+   "cutout": true
   },
   "ankh": {
-   "src": "fallback/ankh.svg",
-   "art": false,
+   "src": "symbols/ankh.webp",
+   "art": true,
    "bg": "alpha",
-   "cutout": true,
-   "placeholder": true
+   "cutout": true
   },
   "scarab": {
    "src": "symbols/scarab.png",

@@ -161,7 +161,7 @@ await ok('Manifest: every symbol of every game resolves to a file; missing art r
   const problems = checkManifest(m, Object.values(defs), p => fs.existsSync(new URL('../demo-app' + p, import.meta.url)));
   assert.deepEqual(problems, []);
   const miss = resolveSymbol(m, 'sweet-tumble', 'does-not-exist'); assert.equal(miss.key, 'missing'); assert.ok(miss.placeholder && miss.missing);
-  const ankh = resolveSymbol(m, 'golden-book', 'ankh'); assert.ok(ankh.placeholder && !ankh.missing); assert.ok(!resolveSymbol(m, 'blazing-fruits', 'star').placeholder);
+  const ankh = resolveSymbol(m, 'golden-book', 'ankh'); assert.ok(!ankh.placeholder && !ankh.missing); assert.ok(!resolveSymbol(m, 'golden-book', 'A').placeholder); assert.ok(!resolveSymbol(m, 'blazing-fruits', 'star').placeholder);
   assert.ok(!resolveSymbol(m, 'sweet-tumble', 'heart').placeholder);
   assert.equal(resolveBanner(m, 'nope').key, 'banner-gold'); assert.equal(resolveBanner(m, 'sweet-tumble').key, 'banner-candy');
 });
