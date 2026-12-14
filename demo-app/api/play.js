@@ -4,7 +4,7 @@ import { buildReels, spin as engineSpin, gambleDraw, FREE_SPINS } from '../js/en
 import { RULES, playRound, kOf, resolveRound, publicRound } from '../js/v2/index.js';
 import {
   cors, body, Fail, send, hashPw, randHex, rand, safeEq, checkPw, newSession, readSession, endSession,
-  settings, playSettings, gameFor, pools, creditWin, eligible, poolUpdate, pid, total, debit, note, tierOf, publicAccount, topupUsed, applyPendingLimits,
+  settings, playSettings, gameFor, pools, creditWin, eligible, poolUpdate, pid, total, debit, note, tierOf, publicAccount, topupUsed, applyPendingLimits, timeUp, tlimit, setTlimit, pingPlay,
   events, getDoc, putDoc, update, round2, now, DAY, STAKES, TIERS
 } from './_core.js';
 import { LANG_IDS } from '../js/i18n.js';
@@ -37,6 +37,7 @@ function playable(a, s) {
   if (a.status === 'blocked') throw new Fail('Your account is blocked. Contact support.', 403);
   if (a.excludedUntil > now()) throw new Fail('Your account is self-excluded.', 403);
   if (a.breakUntil > now()) throw new Fail('You are on a break until ' + new Date(a.breakUntil).toUTCString() + '.', 403);
+  if (timeUp(a)) throw new Fail('You reached your daily time limit. You can play again tomorrow.', 403, { code: 'timelimit' });
 }
 // Ends an unfinished gamble by paying it out.
 function settleGamble(a) {
@@ -322,9 +323,16 @@ A.limits = async (req, b) => {
   return { account: publicAccount(r.data) };
 };
 
+A.rgPing = async req => {           // heartbeat from a visible page, about once a minute: the server counts the playing time itself
+  const ses = await me(req);
+  const r = await update('player', ses.u, a => { pingPlay(a); tlimit(a); });
+  if (r.missing) throw new Fail('Please log in again.', 401);
+  return { limit: r.data.tlim, played: r.data.tplay.ms };
+};
 A.rg = async (req, b) => { // reminder, break, self-exclusion
   const ses = await me(req);
   const r = await update('player', ses.u, a => {
+    if (b.timeLimit != null) { if (![0, 60, 120, 180].includes(+b.timeLimit)) throw new Fail('Invalid time limit.'); setTlimit(a, +b.timeLimit); }
     if (b.reminder != null) a.reminder = [0, 15, 30, 60].includes(+b.reminder) ? +b.reminder : 0;
     if (b.breakDays) { if (![1, 7, 30].includes(+b.breakDays)) throw new Fail('Invalid break.'); a.breakUntil = now() + b.breakDays * DAY; note(a, 'Break started.'); }
     if (b.excludeDays) { if (![182, 365].includes(+b.excludeDays)) throw new Fail('Invalid period.'); a.excludedUntil = now() + b.excludeDays * DAY; }

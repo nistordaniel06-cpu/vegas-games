@@ -27,12 +27,17 @@ export function ageGate() {
 }
 
 /* ---- daily time limit: counts the minutes this page is open and visible; lower applies now, higher from tomorrow ---- */
-export const timeLimit = () => { const l = rd(K_LIM, { cur: 0, next: 0, day: day() }); if (l.day !== day()) { l.cur = l.next; l.day = day(); wr(K_LIM, l); } return l; };
+// Signed-in players: the server holds the limit and counts the time (the heartbeat below); the browser copy is only for visitors.
+const srv = () => st.me()?.tlim ? (() => { const l = { ...st.me().tlim }; if (l.day !== day()) { l.cur = l.next; l.day = day(); } return l; })() : null;
+export const timeLimit = () => { const sv = srv(); if (sv) return sv; return localLimit(); };
+const localLimit = () => { const l = rd(K_LIM, { cur: 0, next: 0, day: day() }); if (l.day !== day()) { l.cur = l.next; l.day = day(); wr(K_LIM, l); } return l; };
 export function setTimeLimit(min) {
-  const l = timeLimit(); l.next = min; if (!l.cur || min < l.cur || !min) l.cur = min; wr(K_LIM, l); return l;
+  if (st.me()) { st.api('rg', { timeLimit: min }).then(r => { if (r?.account) st.state().account = r.account; }).catch(() => {}); const a = st.me(), l = a.tlim || { cur: 0, next: 0, day: day() }; l.next = min; if (!min || !l.cur || min < l.cur) l.cur = min; l.day = day(); a.tlim = l; return l; }
+  const l = localLimit(); l.next = min; if (!l.cur || min < l.cur || !min) l.cur = min; wr(K_LIM, l); return l;
 }
 const played = () => { const p = rd(K_PLAY, { day: day(), ms: 0 }); return p.day === day() ? p : { day: day(), ms: 0 }; };
-export const playedMin = () => Math.floor(played().ms / 6e4);
+const playedMs = () => Math.max(played().ms, st.me()?.tplay?.day === day() ? st.me().tplay.ms : 0);
+export const playedMin = () => Math.floor(playedMs() / 6e4);
 
 function limitScreen() {
   if (document.querySelector('.rg-ov.limit')) return;
@@ -40,13 +45,14 @@ function limitScreen() {
     <a class="btn btn-gold btn-block" href="#/account/limits" data-x>Responsible play</a>`, 'limit');
 }
 
-let last = Date.now(), sessionStart = Date.now(), lastRemind = Date.now();
+let lastPing = 0, last = Date.now(), sessionStart = Date.now(), lastRemind = Date.now();
 export function resetReminder() { sessionStart = lastRemind = Date.now(); }
 function tick() {
   const now = Date.now(), dt = Math.min(now - last, 6e4); last = now;
   if (document.visibilityState !== 'visible') return;
   const p = played(); p.ms += dt; wr(K_PLAY, p);
-  const lim = timeLimit().cur; if (lim && p.ms >= lim * 6e4) return limitScreen();
+  if (st.me() && now - lastPing >= 55000) { lastPing = now; st.api('rgPing').then(r => { const a = st.me(); if (a && r) { a.tlim = r.limit; a.tplay = { day: day(), ms: r.played }; } }).catch(() => {}); }
+  const lim = timeLimit().cur; if (lim && playedMs() >= lim * 6e4) return limitScreen();
   const a = st.me();
   if (a?.reminder && now - lastRemind >= a.reminder * 6e4 && !document.querySelector('.rg-ov')) {
     lastRemind = now; const m = Math.round((now - sessionStart) / 6e4);

@@ -192,6 +192,7 @@ async function player(id) {
   <div class="grid2"><div class="card"><h2>Responsible play</h2><table><tbody>
     <tr><td>Top-up limits (day / week / month)</td><td class="r">${['daily', 'weekly', 'monthly'].map(k => a.limits[k] ? eur(a.limits[k]) : 'none').join(' / ')}</td></tr>
     <tr><td>Reality check</td><td class="r">${a.reminder ? a.reminder + ' min' : 'off'}</td></tr>
+    <tr><td>Daily time limit (today played)</td><td class="r">${(() => { const t = new Date().toISOString().slice(0, 10), l = a.tlim ? (a.tlim.day === t ? a.tlim.cur : a.tlim.next) : 0, m = a.tplay?.day === t ? Math.floor(a.tplay.ms / 6e4) : 0; return l ? `${l / 60} h · ${m} min${m >= l ? ' · reached' : ''}` : 'off'; })()}</td></tr>
     <tr><td>Break until</td><td class="r">${a.breakUntil > Date.now() ? when(a.breakUntil) : '—'}</td></tr>
     <tr><td>Self-excluded until</td><td class="r">${a.excludedUntil > Date.now() ? when(a.excludedUntil) : '—'}</td></tr>
     <tr><td>Welcome package</td><td class="r">${a.welcome ? 'claimed' : 'not claimed'}</td></tr>

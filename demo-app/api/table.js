@@ -1,6 +1,6 @@
 // Table games API: POST /api/table { a, ...args } with the player's Bearer token (same login as /api/play).
 // Blackjack and roulette rounds and poker seats are decided and stored here; see _tables.js and _poker.js.
-import { cors, body, Fail, send, readSession, getDoc, settings, now } from './_core.js';
+import { cors, body, Fail, send, readSession, getDoc, settings, now, timeUp } from './_core.js';
 import * as TB from './_tables.js';
 import * as PK from './_poker.js';
 import * as MP from './_mp.js';
@@ -16,6 +16,7 @@ async function who(req) {
   if (p.status === 'blocked') throw new Fail('Your account is blocked. Contact support.', 403);
   if (p.excludedUntil > now()) throw new Fail('Your account is self-excluded.', 403);
   if (p.breakUntil > now()) throw new Fail('You are on a break.', 403);
+  if (timeUp(p)) throw new Fail('You reached your daily time limit. You can play again tomorrow.', 403, { code: 'timelimit' });
   return { u: ses.u, prof: { name: String(p.display || ses.u).slice(0, 16), av: p.avatar || 0, pic: !!p.portrait } };
 }
 const pub = s => ({ wallet: s.wallet, blackjack: s.blackjack, roulette: s.roulette, poker: { on: s.poker.on, rake: 0 } });
