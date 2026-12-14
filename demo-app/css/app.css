@@ -1434,3 +1434,9 @@ html.ui-large .grid{grid-template-columns:repeat(2,minmax(0,1fr))}html.ui-compac
 .lvlcard .lvl-row span.on{background:#e0b64a26;color:#ffe9a8}
 .lvlcard .lvl-row small{font-size:10px;opacity:.85}
 .lvlcard .btn[disabled]{opacity:.55}
+
+/* r31 (4): Skip button and the still variant of the big-win screen */
+.bw-skip{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;z-index:4;min-height:44px;min-width:72px;padding:0 16px;border-radius:22px;border:1px solid #ffd34a99;background:#000000a6;color:#ffe9a8;font:700 14px/1 var(--fd);letter-spacing:.06em;cursor:pointer}
+.bw-skip:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.bigwin2.still,.bigwin2.still .bw-in,.bigwin2.still .bw-rays{animation:none!important}
+.bigwin2.still canvas{display:none}

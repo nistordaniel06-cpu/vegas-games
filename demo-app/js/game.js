@@ -15,6 +15,7 @@ import { logRound, roundsBox } from './rounds.js';
 import { countPlay } from './reco.js';
 import { onRound } from './badges.js';
 import { addWager } from './levels.js';
+import { bigWinTier, isBigWin } from './bigwin.js';
 import { sizeSeg, setUiSize } from './uisize.js';
 import { PANEL_ICON } from './panels.js';
 import { $$, esc, art, toast, modal, confirmBox, confetti, go, goReplace, lobbyTarget } from './ui.js';
@@ -178,28 +179,32 @@ function mount(g, opts) {
   }
   // Big win (20x stake and up): coins rain over the whole game while the amount counts up. Tap to skip.
   function celebrate(win, stake, title) {
-    const x = win / stake, level = x >= 100 ? 3 : x >= 50 ? 2 : 1;
+    const T = bigWinTier(win, stake), level = Math.max(1, T.level), still = reduced();   // still = prefers-reduced-motion: no particles, no counting, no pop
     const name = title || ['', 'BIG WIN', 'MEGA WIN', 'EPIC WIN'][level];
     const th = (reg.background || '').match(/theme-(\w+)\.webp/)?.[1] || { crimson: 'velvet', ember: 'velvet', royal: 'palace', olympus: 'palace' }[reg.themeId] || reg.themeId || 'temple';
-    const o = document.createElement('div'); o.className = `bigwin2 l${level}`; o.dataset.th = th;
-    o.innerHTML = `<canvas></canvas><div class="bw-in"><div class="bw-rays"></div><b class="bw-t">${name}</b><span class="bw-n num" data-count>${st.fmt(0)}</span><small>TAP TO CONTINUE</small></div>`;
+    const o = document.createElement('div'); o.className = `bigwin2 l${level}${still ? ' still' : ''}`; o.dataset.level = level; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', `${name} ${st.fmt(win)}`); o.dataset.th = th;
+    o.innerHTML = `<canvas></canvas><div class="bw-in"><div class="bw-rays"></div><b class="bw-t">${name}</b><span class="bw-n num" data-count>${st.fmt(0)}</span><small>TAP TO CONTINUE</small></div><button type="button" class="bw-skip" data-skip>Skip</button>`;
     root.append(o);
     const cv = o.querySelector('canvas'), cx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
     const W = cv.width = root.clientWidth * dpr, H = cv.height = root.clientHeight * dpr;
     const coin = new Image(); coin.src = '/img/ui/coin.webp';
     const ic = THEME_PART[th] ? new Image() : null; if (ic) ic.src = `/assets/ui/${THEME_PART[th]}.webp`;          // every theme rains its own symbol among the coins
-    const P = [], N = [0, 70, 110, 160][level], dur = reduced() ? 1200 : [0, 3200, 4600, 6000][level];
+    const P = [], N = still ? 0 : [0, 70, 110, 160][level], dur = still ? 0 : [0, 3200, 4600, 6000][level];
     const add = () => P.push({ x: Math.random() * W, y: -40 * dpr - Math.random() * H * 1.3, vx: (Math.random() - .5) * 2 * dpr, vy: (2 + Math.random() * 4) * dpr, r: (14 + Math.random() * 16) * dpr, a: Math.random() * 6.28, va: .08 + Math.random() * .2 });
     for (let i = 0; i < N; i++) add();
     sfx.fanfare(level);
+    if (still) o.querySelector('[data-count]').textContent = st.fmt(win);
     let done = false, counted = false, t0 = performance.now(), lastTick = 0;
     return new Promise(resolve => {
-      const end = () => { if (done) return; done = true; o.querySelector('[data-count]').textContent = st.fmt(win); o.classList.add('out'); setTimeout(() => { o.remove(); resolve(); }, 450); };
+      let end = () => { if (done) return; done = true; o.querySelector('[data-count]').textContent = st.fmt(win); o.classList.add('out'); setTimeout(() => { o.remove(); resolve(); }, 450); };
       o.addEventListener('click', () => { if (performance.now() - t0 > 350) end(); });
+      o.querySelector('[data-skip]').addEventListener('click', e => { e.stopPropagation(); end(); });   // Skip ends at once and shows the final amount
+      const onEsc = e => { if (e.key === 'Escape') { e.preventDefault(); end(); } };
+      document.addEventListener('keydown', onEsc); const endOrig = end; end = () => { document.removeEventListener('keydown', onEsc); endOrig(); };
       (function frame(t) {
         const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 2.2);
-        const el = o.querySelector('[data-count]'); if (el && !done) el.textContent = st.fmt(Math.round(win * e * 100) / 100);
-        if (!done && t - lastTick > 90 && p < 1) { lastTick = t; sfx.tick(Math.floor(t / 90)); }
+        const el = o.querySelector('[data-count]'); if (el && !done && !still) el.textContent = st.fmt(Math.round(win * e * 100) / 100);
+        if (!done && !still && t - lastTick > 90 && p < 1) { lastTick = t; sfx.tick(Math.floor(t / 90)); }
         cx.clearRect(0, 0, W, H);
         for (const c of P) {
           c.vy += .18 * dpr; c.x += c.vx; c.y += c.vy; c.a += c.va;
@@ -208,7 +213,7 @@ function mount(g, opts) {
           const im = ic?.complete && c.r % 3 < 1 ? ic : coin, k = im === ic ? .7 : 1;
           if (im.complete) { cx.save(); cx.translate(c.x, c.y); cx.scale(Math.max(.12, sx), 1); cx.drawImage(im, -c.r * k, -c.r * k, c.r * 2 * k, c.r * 2 * k); cx.restore(); }
         }
-        if (p >= 1 && !counted) { counted = true; sfx.coin(); setTimeout(end, 1100); }
+        if (p >= 1 && !counted) { counted = true; sfx.coin(); setTimeout(end, still ? 2200 : 1100); }
         if (o.isConnected) requestAnimationFrame(frame);
       })(t0);
     });
@@ -625,7 +630,7 @@ function mount(g, opts) {
     if (kind !== 'feature') countPlay(g.id);
     if (kind !== 'feature') onRound(stake, res.total);
     setBal(mode === 'demo' ? S.guest.demo : st.total(acct()) - (res.jackpot?.amount || 0));
-    if (res.total > 0) { if (res.total >= stake * 20 && alive) await celebrate(res.total, stake); }
+    if (res.total > 0) { if (isBigWin(res.total, stake) && alive) await celebrate(res.total, stake); }
     else if (!feature() && !q('[data-msg]').dataset.near) q('[data-msg]').textContent = 'PLACE YOUR STAKE';
     if (res.freeSpins) { sfx.bonus(); toast(`${res.freeSpins} free spins! Wins x${FREE_SPINS.mult}.`); }
     if (res.missionsDone?.length) toast('Mission complete! Claim your reward in Missions.');
@@ -979,11 +984,12 @@ function mount(g, opts) {
     const fin = await runPending(p.round, p.stake);
     if (!alive) return;
     busy = false;
-    if (fin) { lastWin = fin.total; q('[data-win]').textContent = st.fmt(fin.total); q('[data-msg]').textContent = `ROUND WIN ${st.fmt(fin.total)}`; if (fin.total >= p.stake * 20) celebrate(fin.total, p.stake); }
+    if (fin) { lastWin = fin.total; q('[data-win]').textContent = st.fmt(fin.total); q('[data-msg]').textContent = `ROUND WIN ${st.fmt(fin.total)}`; if (isBigWin(fin.total, p.stake)) celebrate(fin.total, p.stake); }
     setBal(mode === 'demo' ? S.guest.demo : st.total(acct()));
     render();
   }
   setTimeout(resumeOpen, 400);
+  root.__celebrate = celebrate;   // lets tests force a result of any size
   return { destroy() { alive = false; auto = 0; useGameSound(null); clearInterval(cycleTimer); unsub(); ro.disconnect(); ctl.destroy(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
 }
 
