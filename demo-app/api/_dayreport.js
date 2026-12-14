@@ -8,11 +8,11 @@ const r4 = v => Math.round(v * 1e4) / 1e4, r2 = v => Math.round(v * 100) / 100;
 /** designed return of a game: the engine5 math target, else the v2 target, scaled by the owner's payout setting (percent) */
 export const targetRtp = (id, payoutPct = 100) => r4((MATH[id]?.rtp?.target ?? TARGET_RTP) * (Number.isFinite(+payoutPct) ? +payoutPct : 100) / 100);
 /** ok | high | low | few. The band is 3.5 standard errors of the mean (never under 5 points), so ordinary luck does not raise alerts */
-export function rtpStatus({ spins, stake, win }, target, vol = 'med') {
+export function rtpStatus({ spins, stake, win }, target, vol = 'med', sigma = null) {   // sigma: measured spread of one round (simulation); else the typical one of the volatility class
   if (!(stake > 0)) return { status: 'few', rtp: null, band: null, dev: null };
   const rtp = win / stake;
   if (!(spins >= MIN_SPINS)) return { status: 'few', rtp: r4(rtp), band: null, dev: null };
-  const band = Math.max(0.05, 3.5 * (SIGMA[vol] || 6) / Math.sqrt(spins)), dev = rtp - target;
+  const band = Math.max(0.05, 3.5 * (sigma || SIGMA[vol] || 6) / Math.sqrt(spins)), dev = rtp - target;
   return { status: dev > band ? 'high' : dev < -band ? 'low' : 'ok', rtp: r4(rtp), band: r4(band), dev: r4(dev) };
 }
 /** { day, totals, games[], days[], alerts[] } from the report of that day and of the 7 days up to it */

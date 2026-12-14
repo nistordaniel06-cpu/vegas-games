@@ -11,7 +11,8 @@ http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname.startsWith('/api/')) {
     const name = u.pathname.slice(5);
-    handlers[name] ||= (await import(path.join(API_ROOT, 'api', name + '.js'))).default;
+    if (name.startsWith('_') || !/^[a-z0-9-]+$/i.test(name)) { res.statusCode = 404; return res.end('nf'); }   // like the real host: files starting with _ are helpers, never routes
+    try { handlers[name] ||= (await import(path.join(API_ROOT, 'api', name + '.js'))).default; } catch { res.statusCode = 404; return res.end('nf'); }
     const chunks = []; for await (const c of req) chunks.push(c);
     req.body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {};
     return handlers[name](req, res);

@@ -77,7 +77,7 @@ else {
     const r = await spin('lucky-lemons', i); const after = await bal();
     const rd = r.round;
     if (rd?.feature) found = { r, delta: Math.round((after - before) * 100) / 100 };
-    else if (rd && Math.round((after - before + 0.2) * 100) / 100 !== rd.total) { ok(false, 'server: balance matches round total', JSON.stringify([before, after, rd.total])); break; }
+    else if (rd && Math.round((after - before + 0.2) * 100) / 100 !== rd.total && Math.abs(Math.round((after - before + 0.2 - rd.total) * 100) / 100 - 250) > 0.011 /* the welcome bonus (250) is released into cash after enough wagering: not a round payment */) { ok(false, 'server: balance matches round total', JSON.stringify([before, after, rd.total])); break; }
     before = after;
   }
   ok(!!found, 'server: a free-spins round came through the API');

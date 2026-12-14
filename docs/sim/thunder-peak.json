@@ -1,0 +1,83 @@
+{
+ "id": "thunder-peak",
+ "rounds": 10000000,
+ "generated": "2026-12-14",
+ "note": "admin-only: observed return of the bonus feature; players never see it",
+ "on": {
+  "rtp": 0.95817,
+  "rtpStdErr": 0.00162,
+  "hitRate": 0.3389,
+  "stdDev": 5.13,
+  "volatility": "medium",
+  "maxWinX": 857.9,
+  "featureEvery": 178,
+  "featureShareOfReturn": 0.139,
+  "avgFreeSpins": 10.14,
+  "longestFeature": 30,
+  "capped": 0,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    8416430,
+    607320,
+    573353,
+    233215,
+    102030,
+    51951,
+    11531,
+    4150,
+    20,
+    0,
+    0
+   ]
+  }
+ },
+ "off": {
+  "rtp": 0.95734,
+  "rtpStdErr": 0.00139,
+  "hitRate": 0.3343,
+  "stdDev": 4.39,
+  "volatility": "medium",
+  "maxWinX": 628.8,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    8190386,
+    740594,
+    631403,
+    259230,
+    115273,
+    51199,
+    9420,
+    2490,
+    5,
+    0,
+    0
+   ]
+  }
+ }
+}

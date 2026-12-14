@@ -1,0 +1,83 @@
+{
+ "id": "candy-cascade",
+ "rounds": 10000000,
+ "generated": "2026-12-14",
+ "note": "admin-only: observed return of the bonus feature; players never see it",
+ "on": {
+  "rtp": 0.95525,
+  "rtpStdErr": 0.00159,
+  "hitRate": 0.2363,
+  "stdDev": 5.04,
+  "volatility": "medium",
+  "maxWinX": 1197.5,
+  "featureEvery": 171,
+  "featureShareOfReturn": 0.205,
+  "avgFreeSpins": 12.18,
+  "longestFeature": 30,
+  "capped": 0,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    7987788,
+    933312,
+    563327,
+    359355,
+    116012,
+    28097,
+    7703,
+    4381,
+    24,
+    1,
+    0
+   ]
+  }
+ },
+ "off": {
+  "rtp": 0.95436,
+  "rtpStdErr": 0.00089,
+  "hitRate": 0.2311,
+  "stdDev": 2.8,
+  "volatility": "low",
+  "maxWinX": 140,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    7689008,
+    934416,
+    807159,
+    380971,
+    151456,
+    36007,
+    976,
+    7,
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

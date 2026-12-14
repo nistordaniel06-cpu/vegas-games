@@ -59,3 +59,45 @@ Second art pass: the remaining 249 legacy symbols were audited. Four more images
 Known: `tests/ios-reels-gamble.mjs` has 5 failing checks that were already failing on `r30-pack5` (forced free-spin fixture for rules-v2 games and a badge toast over the error toast); they are test problems, not changes of r31.
 
 Test notes (r31): `ios-motion` and `reel-motion` now close the new session-summary overlay after navigating between games and skip the guest welcome-gift modal on the register form (both are intended UI, the old tests raced with them). `reel-motion` keeps one known failing check ("reel 5 decelerates without backward motion") that also fails on r30-pack5.
+
+## r33 changes (branch `r33-mechanics`, not published)
+
+Goal: the slots that had no bonus round get one, with mechanics seen in the top-10 providers (mechanics only: no art, names, sounds, paytables or code were copied). The benchmark, the sources and the 29-game matrix are in `docs/BENCHMARK.md`.
+
+**Eight slots got free spins.** All of them use a scatter Star (the existing `star` picture; for Candy Cascade and Thunder Peak the classic `star.webp` was copied into the game folder, nothing new was generated). The whole round (base spin and every free spin) is decided by the server at once and paid once; no state is kept between requests.
+
+| Slot | Bonus | Trigger | Free spins | Feature rule |
+|---|---|---|---|---|
+| Lucky Lemons | Lemon Spins | 3+ Stars | 8/12/16, retrigger +3/5/8 (30 max) | lemon awards x3, more lemons on the strips |
+| Ruby Classic 15 | Ruby Spins | 3+ Stars | 8/12/15, retrigger +2/4/6 (25 max) | multiplier x1 rising by 1 after each winning spin, cap x5 |
+| Super Hot 20 | Star Spins | 3+ Stars | 10/15/20, retrigger +5/8/12 (40 max) | every win x2, more Stars |
+| Hot Melon 5 | Melon Spins | 3+ Stars | 8/10/12, retrigger +2/4/6 (24 max) | multiplier rises by 1 after EVERY spin, cap x8 |
+| Crown of Sevens | Crown Spins | 3+ Stars | 8/10/12, retrigger +3/5/7 (24 max) | every win x2, crowns and sevens come up more often |
+| Candy Cascade | Sugar Spins | 4+ Stars on the first screen | 10/12/15, retrigger +4/6/8 (30 max) | one multiplier for the whole feature, +1 after each winning screen, cap x20 |
+| Thunder Peak | Storm Spins | 4+ Stars | 8/12/15, retrigger +4/6/8 (30 max) | the orb meter is NOT reset between spins; each spin is multiplied by the whole meter |
+| Fruit Fiesta | Fiesta Spins | 5+ Stars | 10/12/15, retrigger +4/6/8 (30 max) | cascade ladder inside a spin: x1, x2, x3 … cap x10, starts again each spin |
+
+Left simple on purpose (like Sizzling Hot or 40 Burning Hot in the market): Blazing Sevens, Cherry Inferno, Neon Sevens, Blazing Fruits, Regal Crown. Not changed in r33 because they already have a bonus or need a larger change: the Hold & Respin slots, the respin/expand slots (Royal Crown 40, Star Burst 20, Diamond Fortune), the free-spin slots (Desert Scroll, Big Catch Reels, Midnight Diamonds, Golden Book, Sweet Tumble) and the pick slots. See "Not done" in the final report.
+
+Code: `js/v2/bonus.js` (lines games, `def.fs`), `playGridFS` in `js/v2/grids.js` (tumbling grids, `def.gfs`; `tumbleRound` got an optional modifier for the persistent meter and the multiplier). Fixtures in each definition use `fx: { base, spins }` (lines) or `grids` + `fx: { spins: [{ grids, values }], fill }` (grids). Win cap: one round never pays more than 5,000 times the stake (`capX`); a capped round is trimmed so the sum of the wins equals the step totals.
+
+**Admin.** Games page: a "Bonus features" switch per slot (settings key `mechOff`). Off = the stars still count but no free spins start, and the slot uses its own calibrated pay factor `kOff` so the target return stays 95.5%. A second card, "Bonus slots: observed vs theoretical return" (`mechReport` in `api/admin.js`), shows the design target, the 10-million-round simulation (`api/_sim.js`, server only, built by `tools/sim-index.mjs` from `docs/sim/*.json`) and the live return of the last 7 days with a band of 3.5 standard errors that uses the simulated spread of that slot. The daily report uses the same spread (`rtpStatus(..., sigma)`). Players never receive any return figure (`tests/mech-report.mjs` checks it).
+
+**Calibration and simulation.** `tools/calibrate-v2.mjs` calibrates `k` and `kOff` (simulation at k = 1, then `k = 0.955 / base`). `tools/sim-mech.mjs` plays 10 million rounds per slot and per mode (bonus on and off) on two threads and writes `docs/sim/<slot>.json`. Return at EUR 1 includes cent rounding, which moves the result by up to about 1 point at small stakes; it is the same in all older slots.
+
+| Slot | Return, bonus on (10M rounds, ± standard error) | Bonus off | Hit rate | Bonus every | Longest feature | Largest win seen | Volatility (simulated spread) |
+|---|---|---|---|---|---|---|---|
+| Lucky Lemons | 95.43% ±0.13 | 96.18% | 26.5% | 230 rounds | 19 spins | 367x | medium |
+| Ruby Classic 15 | 95.68% ±0.09 | 95.48% | 61.9% | 117 | 18 spins | 291x | low |
+| Super Hot 20 | 95.63% ±0.25 | 95.27% | 38.5% | 182 | 40 | 1,095x | high |
+| Hot Melon 5 | 94.76% ±0.19 | 95.47% | 21.9% | 183 | 16 spins | 2,100x | medium |
+| Crown of Sevens | 95.92% ±0.28 | 95.22% | 17.9% | 197 | 18 spins | 1,038x | high |
+| Candy Cascade | 95.53% ±0.16 | 95.44% | 23.6% | 171 | 30 spins | 1,198x | medium |
+| Thunder Peak | 95.82% ±0.16 | 95.73% | 33.9% | 178 | 30 spins | 858x | medium |
+| Fruit Fiesta | 95.59% ±0.08 | 95.54% | 39.5% | 189 | 30 spins | 135x | low |
+
+The 5,000x win cap was never reached in 10 million rounds of any of the eight slots (the largest win seen is 2,100x), so it only protects against extreme chains. Free-spin counts are the longest seen, not the limit.
+
+Legal note: only generic mechanics were used (free spins with retrigger, multipliers, a persistent meter, cascades). Mechanics that are licensed or named by one provider (variable-reel-height systems, branded hold-and-spin or nudge/split wild systems) were NOT implemented; they are listed in `docs/BENCHMARK.md` and must be checked by a lawyer before any commercial launch. This is not legal advice.
+
+Tests: `mech-lot1` (63), `mech-lot2` (68), `mech-lot3` (45), `mech-report` (11), `mech-lot1-ui`, `mech-lot2-ui` (Chrome emulation; sound was not checked by listening). `tests/mkadmin.mjs` creates the local test admin `e2eowner`.

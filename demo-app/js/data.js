@@ -75,7 +75,7 @@ for (const g of GAMES) {
   const tags = g.tags.filter(t => t !== 'buy' && t !== 'ways');
   if (d.family === 'ways') tags.push('ways');
   if (d.family === 'grid') tags.push('grid');
-  if (d.resolve) tags.push('bonus');
+  if (d.resolve || d.bonus) tags.push('bonus');   // d.bonus: free spins added in r33
   Object.assign(g, { v2: d.version, mode: d.family === 'ways' ? 'ways' : d.family === 'grid' ? 'grid' : 'lines', lines: d.lines ?? g.lines, label: d.label, set: d.set, wild: false, expand: false,
     scatter: d.scatter, freeSpins: false, buy: d.buy, tags });
   if (d.buyRound) Object.assign(g, { buyRound: true, buyCost: d.buyCost });   // the five new games: Buy Bonus is played as one round

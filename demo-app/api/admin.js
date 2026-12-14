@@ -76,6 +76,22 @@ async function dailyData(b) {
   const info = id => { const g = gameFor({ ...s, payouts: pay }, id); return g && { title: g.title, vol: g.vol, payout: g.payout }; };
   return { D, rep: D.buildDailyReport({ day, dayRep, weekRep, info }) };
 }
+// r33: bonus slots, observed vs theoretical return (admin only). Theory = the design target and the 10M-round simulation (docs/sim);
+// observed = the live rounds of the last 7 days. The band is 3.5 standard errors using the simulated spread of that slot.
+A.mechReport = async (req, b) => {
+  const adm = await who(req); need(adm, 'admin');
+  const D = await DR(), { SIM } = await import('./_sim.js'), s = await settings(), pay = await payouts();
+  const to = new Date(Date.parse(new Date(now()).toISOString().slice(0, 10) + 'T00:00:00Z') + 864e5), from = new Date(+to - 7 * 864e5);
+  const rep = await call('report', { from: from.toISOString(), to: to.toISOString() });
+  const by = Object.fromEntries((rep.games || []).map(g => [g.game, g]));
+  const rows = Object.keys(RULES).filter(id => RULES[id].fs || RULES[id].gfs).map(id => {
+    const g = gameFor({ ...s, payouts: pay }, id), sim = SIM[id] || null, off = !!s.mechOff?.[id], o = by[id] || { spins: 0, stake: 0, win: 0 };
+    const target = D.targetRtp(id, g?.payout ?? 100), theo = sim ? (off ? sim.off : sim.on) : null, sd = theo?.sd || 6;
+    const st = D.rtpStatus(o, target, g?.vol || 'med', sd);
+    return { game: id, title: g?.title || id, bonusOn: !off, target, sim: theo ? { rtp: theo.rtp, se: theo.se, rounds: sim.rounds, date: sim.date, bonusEvery: sim.on.every, volatility: sim.on.vol, maxX: sim.on.maxX } : null, spins: o.spins, stake: Math.round(o.stake * 100) / 100, win: Math.round(o.win * 100) / 100, ...st };
+  }).sort((a, b) => a.title.localeCompare(b.title));
+  return { rows, minSpins: D.MIN_SPINS, from: from.toISOString().slice(0, 10), to: new Date(+to - 864e5).toISOString().slice(0, 10) };
+};
 A.dailyReport = async (req, b) => { const adm = await who(req); need(adm, 'admin'); return (await dailyData(b)).rep; };
 A.dailyAlerts = async (req, b) => {
   const adm = await who(req); need(adm, 'admin'); const { D, rep } = await dailyData(b), S = await SUP(); let raised = 0;

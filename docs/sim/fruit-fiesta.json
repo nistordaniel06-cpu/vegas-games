@@ -1,0 +1,83 @@
+{
+ "id": "fruit-fiesta",
+ "rounds": 10000000,
+ "generated": "2026-12-14",
+ "note": "admin-only: observed return of the bonus feature; players never see it",
+ "on": {
+  "rtp": 0.9559,
+  "rtpStdErr": 0.00075,
+  "hitRate": 0.3945,
+  "stdDev": 2.37,
+  "volatility": "low",
+  "maxWinX": 134.6,
+  "featureEvery": 189,
+  "featureShareOfReturn": 0.103,
+  "avgFreeSpins": 18.35,
+  "longestFeature": 30,
+  "capped": 0,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    7356036,
+    1183561,
+    1107385,
+    268923,
+    59378,
+    23440,
+    1269,
+    8,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "off": {
+  "rtp": 0.95542,
+  "rtpStdErr": 0.00062,
+  "hitRate": 0.3907,
+  "stdDev": 1.96,
+  "volatility": "low",
+  "maxWinX": 132,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    7400139,
+    1158878,
+    1098645,
+    284385,
+    52788,
+    5091,
+    68,
+    6,
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

@@ -17,3 +17,10 @@
 - `rg-ui.mjs`: 18+ entry check, daily time limit screen (needs `localStorage vg-age` set in other UI tests, which they now do).
 - `live-react.mjs`: live table reactions (tray, server log, another player's reaction on screen).
 - `perf9.mjs` also checks that the slot rules (v2) are not loaded on the lobby.
+
+## r33 (bonus mechanics)
+
+- `mech-lot1.mjs`, `mech-lot2.mjs`, `mech-lot3.mjs`: rules level (60k/20k rounds at three stakes, cap, bonus switched off) and server level (balance and the admin switch). Need the dev server on 8765 and the test admin: stop the server, `VGD_LOCAL_FILE=/tmp/s30/db.json node tests/mkadmin.mjs`, start it again.
+- `mech-lot1-ui.mjs [outdir] [id,id]`, `mech-lot2-ui.mjs`: a scripted free-spins round on screen (Chrome emulation).
+- `mech-report.mjs`: the admin report observed vs theoretical return and that no return figure or simulation file reaches players.
+- `tools/sim-mech.mjs [rounds] [ids]`: 10 million rounds per slot and mode, writes `docs/sim/`; then `node tools/sim-index.mjs`.
