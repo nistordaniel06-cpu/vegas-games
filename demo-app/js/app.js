@@ -13,6 +13,7 @@ import { badgesHtml, onVisit } from './badges.js';
 import { levelCardHtml, wireLevelCard, frameFor } from './levels.js';
 import { gameOfDay } from './dailytour.js';
 import { applyUiSize, setUiSize, sizeSeg } from './uisize.js';
+import { applyContrast, a11yCardHtml, wireA11yCard } from './a11y.js';
 import { sfx } from './sound.js';
 import { I } from './icons.js';
 import { openTable, closeTable } from './tables/shell.js';
@@ -492,8 +493,8 @@ function menu() {
   if (!a) {
     view.innerHTML = `<div class="narrow"><div class="card" style="text-align:center"><img src="img/logo-sm.webp" alt="" class="m-logo"><h1 style="font-size:24px;margin-top:8px">Join Vegas Games</h1>
       <p class="muted">Register free and get EUR to play, daily wheel spins and missions.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><a class="btn btn-ghost" href="#/auth">Sign In</a><a class="btn btn-red" href="#/auth?tab=register">Create Account</a></div></div>
-      ${levelCardHtml()}${appCard('menu')}<div class="card list">${infoLinks}</div>${footer()}</div>`;
-    wireLevelCard(view);
+      ${levelCardHtml()}${a11yCardHtml()}${appCard('menu')}<div class="card list">${infoLinks}</div>${footer()}</div>`;
+    wireLevelCard(view); wireA11yCard(view);
     return;
   }
   const tier = st.tierOf(a.vip), n = st.unread();
@@ -502,6 +503,7 @@ function menu() {
       <a class="balchip" href="#/wallet">${I.wallet} ${t('menu.balance')}: <b class="num">${st.fmt(st.total(a))}</b></a></div></div>
     ${appCard('menu')}
     ${levelCardHtml()}
+    ${a11yCardHtml()}
     ${cashbackCard(a, tier)}
     <div class="tiles4"><a href="#/wallet">${I.wallet}${t('nav.wallet')}</a><a href="#/missions">${I.medal}${t('nav.missions')}</a><a href="#/wheel">${I.wheel}${t('nav.wheel')}</a><a href="#/notifications">${I.bell}${t('menu.inbox')}${n ? `<span class="dot">${n}</span>` : ''}</a></div>
     <div class="card list biglist">
@@ -515,7 +517,7 @@ function menu() {
       <a href="#/account/security">${I.lock}${t('menu.security')}<span class="chev">${I.chev}</span></a>
       <a href="#/vip">${I.crown}${t('nav.vip')}<span class="chev">${I.chev}</span></a></div>
     <div class="card list">${infoLinks}<button data-logout>${I.logout}${t('nav.logout')}</button></div>${footer()}</div>`;
-  wireLevelCard(view);
+  wireLevelCard(view); wireA11yCard(view);
   $('[data-tpush]')?.addEventListener('click', async e => { try { const r = await st.api('pushPrefs', { tour: a.tourPush === false }); a.tourPush = r.tour; render(); } catch (err) { toast(err.message, 'red'); } });
   $('[data-cbk]')?.addEventListener('click', async e => { e.target.disabled = true; try { const r = await st.api('cashback'); if (r.account) st.state().account = r.account; toast(`Cashback ${st.fmt(r.claimed)} added to your Bonus.`); render(); } catch (err) { toast(err.message, 'red'); e.target.disabled = false; } });
 }
@@ -963,7 +965,7 @@ startRg();
 function applyMotion() { document.documentElement.classList.toggle('reduced', st.isReduced()); }
 try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', applyMotion); } catch {}
 
-applyMotion(); applyUiSize();
+applyMotion(); applyUiSize(); applyContrast();
 view.innerHTML = '<div class="boot"><img src="img/logo-sm.webp" alt="Vegas Games" width="360" height="236"></div>';
 // First paint waits for the web fonts too (at most 1.5 s): drawing with the fallback font and swapping
 // later changed text heights after the screen was shown.

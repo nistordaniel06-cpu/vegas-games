@@ -5,10 +5,10 @@ import { applyMix, syncMusic, sfx, musicStyle } from './sound.js';
 
 const sw = (k, on, label) => `<div class="srow"><span class="slbl">${label}</span><button type="button" class="sw2" role="switch" data-mx="${k}" aria-checked="${on}" aria-label="${label}"><i></i></button></div>`;
 const sl = (k, v, label) => `<div class="srow col"><span class="slbl">${label}</span><input type="range" min="0" max="100" step="5" value="${Math.round(v * 100)}" data-mxv="${k}" aria-label="${label}" style="width:100%;min-height:44px"></div>`;
-export const styleRow = () => { const cur = musicStyle(); return `<div class="srow col"><span class="slbl">Music style</span><div class="seg3" role="radiogroup" aria-label="Music style">${[['lobby', 'Lobby'], ['game', 'Game music']].map(([v, l]) => `<button type="button" role="radio" data-mxs="${v}" aria-checked="${cur === v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div></div>`; };
+export const styleRow = () => { const cur = musicStyle(); return `<div class="srow col"><span class="slbl">Music style</span><div class="seg3" role="radiogroup" aria-label="Music style">${[['lobby', 'Lobby'], ['game', 'Game music']].map(([v, l]) => `<button type="button" role="radio" data-mxs="${v}" aria-checked="${cur === v}">${l}</button>`).join('')}</div></div>`; };
 export function pickStyle(root, el) {
   const v = el.dataset.mxs; st.settings().musicStyle = v; st.save();
-  root.querySelectorAll('[data-mxs]').forEach(x => { const on = x === el; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); });
+  root.querySelectorAll('[data-mxs]').forEach(x => { const on = x === el; x.setAttribute('aria-checked', on); });
   syncMusic(); applyMix();
 }
 export function mixerHtml() {

@@ -20,6 +20,7 @@ import { onRound as dailyRound } from './dailytour.js';
 import { COUNTS, WINS, DROPS, cfgOf, stopReason, bonusStarted } from './autoplay.js';
 import { noteRound, startGameTally, endGameTally, setBusyProbe, setReminder, reminderMin, summaryScreen, MIN_SUMMARY_ROUNDS } from './rg.js';
 import { sizeSeg, setUiSize } from './uisize.js';
+import { contrastSeg, setContrast, stepStake } from './a11y.js';
 import { PANEL_ICON } from './panels.js';
 import { $$, esc, art, toast, modal, confirmBox, confetti, go, goReplace, lobbyTarget } from './ui.js';
 
@@ -94,6 +95,7 @@ function mount(g, opts) {
       <div class="reels ${ROWS > 3 ? 'tall' : ''}" data-reels style="aspect-ratio:${COLS}/${(ROWS * 1.017).toFixed(3)};${reg.reelBackground ? `background-image:url(${reg.reelBackground})` : ''}">${Array.from({ length: COLS }, (_, i) => i).map(r => `<div class="reel"><div class="strip" data-strip="${r}"></div></div>`).join('')}</div>
       <svg class="linesvg" viewBox="0 0 ${COLS * 100} ${ROWS * 100}" preserveAspectRatio="none" data-lines></svg>
     </div>
+    <div class="sr" data-live role="status" aria-live="polite"></div>
     <div class="status" aria-live="polite">
       <div><small>BALANCE</small><b data-bal>…</b></div>
       <div class="msg" data-msg>PLACE YOUR STAKE</div>
@@ -139,7 +141,7 @@ function mount(g, opts) {
   window.__reelLog = [];
   const ctl = createReels(q('[data-reels]'), {
     strips: def ? stripsOf(def) : reels, rows: ROWS, reduced,
-    symbol: s => ({ src: symSrc(s), alt: symName(s) }),
+    symbol: s => { const tags = [def?.wild === s || (!def && g.wild && s === 'clover') ? 'wild' : '', (def?.scatters || []).some(x => (x.sym || x.id) === s) || (!def && g.scatter === s) ? 'scatter' : ''].filter(Boolean); return { src: symSrc(s), alt: symName(s) + (tags.length ? ` (${tags.join(', ')})` : '') }; },
     onStop: () => sfx.stop(),
     log: (type, r, col) => window.__reelLog.push({ t: Math.round(performance.now()), type, r, col })
   });
@@ -839,7 +841,7 @@ function mount(g, opts) {
     goReplace(to || lobbyTarget());
   }
   function settingsBox() {
-    const seg = (attr, cur, items, label) => `<div class="seg3" role="radiogroup" aria-label="${label}">${items.map(([v, l]) => `<button type="button" role="radio" ${attr}="${v}" aria-checked="${cur === v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
+    const seg = (attr, cur, items, label) => `<div class="seg3" role="radiogroup" aria-label="${label}">${items.map(([v, l]) => `<button type="button" role="radio" ${attr}="${v}" aria-checked="${cur === v}">${l}</button>`).join('')}</div>`;
     const row = (ic, label, ctl, col) => `<div class="srow${col ? ' col' : ''}"><span class="sic">${ic}</span><span class="slbl">${label}</span>${ctl}</div>`;
     modal('Game settings', `<div class="srows">
       ${row(PANEL_ICON.sound, 'Sound effects', sw2('data-s-sound', set.sound, 'Sound effects'))}
@@ -851,6 +853,7 @@ function mount(g, opts) {
       ${row(PANEL_ICON.speed, 'Spin speed', seg('data-s-speed', set.speed || 1, [[1, 'Normal'], [2, 'Fast'], [3, 'Turbo']].map(([v, l]) => [v, l]), 'Spin speed').replaceAll('data-s-speed="', 'data-s-speed="'), true)}
       ${row(PANEL_ICON.motion, 'Motion', seg('data-s-motion', st.motionPref(), [['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']], 'Motion'), true)}
       ${row(PANEL_ICON.motion, 'Display size', sizeSeg('data-uisize'), true)}
+      ${row(PANEL_ICON.motion, 'Contrast', contrastSeg('data-contrast'), true)}
       ${row(PANEL_ICON.stake, 'Use free spins first', sw2('data-s-free', set.useFree, 'Use free spins first'))}
       ${row(PANEL_ICON.stake, 'Reality check', seg('data-s-rem', reminderMin(), [[0, 'Off'], [30, '30 min'], [60, '60 min']], 'Reality check reminder'), true)}
       ${row(PANEL_ICON.stake, 'Last 20 rounds', '<span class="fsdiv" aria-hidden="true"></span><button type="button" class="vbtn" data-s-rounds>Show</button>')}
@@ -861,11 +864,12 @@ function mount(g, opts) {
     (b, close) => (b.addEventListener('input', e => { const r = e.target.closest('[data-mxv]'); if (r) { set[r.dataset.mxv] = +r.value / 100; st.save(); applyMix(); } }), b.addEventListener('click', e => {
       const t = e.target;
       const ms = t.closest('[data-mxs]'); if (ms) { pickStyle(b, ms); return; }
-      const segPick = (sel, el) => $$(sel, b).forEach(x => { const on = x === el; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); });
+      const segPick = (sel, el) => $$(sel, b).forEach(x => { const on = x === el; x.setAttribute('aria-checked', on); });
       if (t.closest('[data-s-sound]')) { set.sound = !set.sound; t.closest('[data-s-sound]').setAttribute('aria-checked', set.sound); }
       if (t.closest('[data-s-music]')) { set.music = set.music === false; t.closest('[data-s-music]').setAttribute('aria-checked', set.music !== false); }
       if (t.closest('[data-s-hap]')) { set.haptics = set.haptics === false; t.closest('[data-s-hap]').setAttribute('aria-checked', set.haptics); }
       const sp = t.closest('[data-s-speed]'); if (sp) { set.speed = +sp.dataset.sSpeed; segPick('[data-s-speed]', sp); }
+      const hc = t.closest('[data-contrast]'); if (hc) { setContrast(hc.dataset.contrast); segPick('[data-contrast]', hc); return; }
       const us = t.closest('[data-uisize]'); if (us) { setUiSize(us.dataset.uisize); segPick('[data-uisize]', us); return; }
       const rm = t.closest('[data-s-rem]'); if (rm) { setReminder(+rm.dataset.sRem); segPick('[data-s-rem]', rm); return; }
       const mo = t.closest('[data-s-motion]'); if (mo) { set.motion = mo.dataset.sMotion; document.documentElement.classList.toggle('reduced', st.isReduced()); segPick('[data-s-motion]', mo); }
@@ -913,7 +917,16 @@ function mount(g, opts) {
     if (t.closest('[data-usefree]')) { set.useFree = !set.useFree; st.save(); render(); return; }
     if (t.closest('[data-buy]')) { buyBonus(); return; }
   });
-  const onKey = e => { if (e.code === 'Space' && !e.target.closest('input,textarea,select,.modal,button:not([data-spin])')) { e.preventDefault(); doSpin(); } };
+  const say = t => { const l = q('[data-live]'); if (l) { l.textContent = ''; setTimeout(() => { l.textContent = t; }, 30); } };   // screen-reader announcement
+  const onKey = e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,select,.modal,.rg-ov,.bigwin2,button:not([data-spin])')) return;
+    if (e.code === 'Space') { e.preventDefault(); doSpin(); return; }
+    if (e.code === 'KeyM') { e.preventDefault(); set.sound = !set.sound; st.save(); render(); syncMusic(); say(set.sound ? 'Sound on' : 'Sound off'); return; }
+    if ((e.code === 'ArrowUp' || e.code === 'ArrowDown') && !busy && !feature() && auto === 0) {
+      e.preventDefault(); const nb = stepStake(ladder, bet, e.code === 'ArrowUp' ? 1 : -1);
+      if (nb !== bet) { setBet(nb); render(); say(`Stake ${st.fmt(nb)}`); } else say(`Stake ${st.fmt(bet)}, ${e.code === 'ArrowUp' ? 'highest' : 'lowest'} available`);
+    }
+  };
   document.addEventListener('keydown', onKey);
   const unsub = st.onChange(() => { paintPools(); if (!busy) render(); });
   // Size the reels to the room that is really left on this screen, so every game shows them as big as

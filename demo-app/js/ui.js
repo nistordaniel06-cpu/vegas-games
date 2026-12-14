@@ -67,7 +67,7 @@ export function cover(g) {
 export function tile(g, opts = {}) {
   const fav = favs().includes(g.id);
   return `<div class="tile">
-    <a href="#/game/${g.id}" aria-label="Play ${esc(g.title)}">${cover(g)}</a>
+    <a href="#/game/${g.id}">${cover(g)}</a>
     <button class="fav" data-fav="${g.id}" aria-pressed="${fav}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${I.heartFill}</button>
     <div class="name">${esc(g.title)}</div>
     ${opts.vol ? `<div class="vol" data-volt="${esc(opts.vol)}">${esc(opts.vol)} volatility</div>` : ''}
