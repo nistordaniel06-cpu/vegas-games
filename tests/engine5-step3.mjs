@@ -48,7 +48,7 @@ for (const id of GAME_IDS) {
 await p.goto(U + '/#/'); await p.waitForTimeout(800);
 ok(await p.evaluate(async () => (await import('/js/sound.js')).activeTheme() === null), 'leaving the game switches its sound theme off');
 const bg = await p.evaluate(() => { const a = document.querySelector('.app'); return a ? getComputedStyle(a, '::before').backgroundImage : ''; });
-ok(/casino-bg/.test(bg), 'app background image is applied to the lobby', bg.slice(0, 60));
+ok(/casino-bg|hall-(m|d)\.webp/.test(bg), 'app background image is applied to the lobby (casino hall since r31)', bg.slice(-80));
 await p.screenshot({ path: `${OUT}/lobby-bg.png` });
 ok(errs.length === 0, 'no console or page errors', errs.slice(0, 3).join(' | '));
 console.log(`${pass}/${pass + fail} passed`);

@@ -22,6 +22,7 @@ const waitIdle = async (p, ms = 15000) => { const t = Date.now(); while (Date.no
 
 async function account(ctx, tag) {
   const p = await ctx.newPage();
+  await p.addInitScript(() => { try { sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); } catch {} }); // no welcome-gift modal over the form
   await p.goto(U + '#/auth?tab=register'); await p.waitForTimeout(400);
   const u = 'mt' + tag + Date.now().toString(36);
   await p.fill('[name=username]', u); await p.fill('[name=email]', u + '@x.io'); await p.fill('#pw', 'Secret123'); await p.fill('#pw2', 'Secret123'); await p.check('[name=adult]');
@@ -35,7 +36,7 @@ for (const [w, h] of [[360, 800], [393, 873]]) {
   {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.goto(U + '#/game/super-hot-20?demo'); await p.waitForTimeout(900);
+    await p.goto(U + '#/game/super-hot-20?demo'); await p.waitForTimeout(700); await p.evaluate(() => document.querySelectorAll('.rg-ov.sum').forEach(o => o.remove())); await p.waitForTimeout(900);
     await p.evaluate(SAMPLER);
     await p.click('[data-spin]');
     await waitIdle(p);
@@ -80,7 +81,7 @@ for (const [w, h] of [[360, 800], [393, 873]]) {
       if (mode === 'hang') await new Promise(x => setTimeout(x, 25000));
       r.continue().catch(() => {});
     });
-    await p.goto(U + '#/game/super-hot-20'); await p.waitForTimeout(900);
+    await p.goto(U + '#/game/super-hot-20'); await p.waitForTimeout(700); await p.evaluate(() => document.querySelectorAll('.rg-ov.sum').forEach(o => o.remove())); await p.waitForTimeout(900);
     if (await p.$('.modal')) await p.keyboard.press('Escape');
     await p.click('[data-mode="real"]').catch(() => {});
     // free spins off so real stakes are used
@@ -141,7 +142,7 @@ for (const [w, h] of [[360, 800], [393, 873]]) {
   const ctx = await b.newContext({ viewport: { width: 393, height: 873 } });
   const p = await account(ctx, 'to');
   await p.route('**/api/play', async r => { if ((r.request().postData() || '').includes('"a":"spin"')) { await new Promise(x => setTimeout(x, 24000)); return r.continue().catch(() => {}); } r.continue(); });
-  await p.goto(U + '#/game/super-hot-20'); await p.waitForTimeout(900); if (await p.$('.modal')) await p.keyboard.press('Escape');
+  await p.goto(U + '#/game/super-hot-20'); await p.waitForTimeout(700); await p.evaluate(() => document.querySelectorAll('.rg-ov.sum').forEach(o => o.remove())); await p.waitForTimeout(900); if (await p.$('.modal')) await p.keyboard.press('Escape');
   const before = await visible(p);
   await p.click('[data-spin]'); const t = Date.now(); await waitIdle(p, 30000);
   ok('393x873 account: 20 s timeout settles on previous symbols', JSON.stringify(await visible(p)) === JSON.stringify(before), `${Math.round((Date.now() - t) / 1000)} s`);

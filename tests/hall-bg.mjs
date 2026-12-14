@@ -34,7 +34,8 @@ async function check(name, ctxOpts, route) {
       for (const n of el.childNodes) { if (n.nodeType === 3 && n.textContent.trim()) { rg.selectNodeContents(n); rects.push(...rg.getClientRects()); } }
       if (!rects.length) continue;
       const r = { left: Math.min(...rects.map(q => q.left)), top: Math.min(...rects.map(q => q.top)), right: Math.max(...rects.map(q => q.right)), bottom: Math.max(...rects.map(q => q.bottom)) }; r.width = r.right - r.left; r.height = r.bottom - r.top;
-      if (r.width < 10 || r.height < 8 || r.bottom < 0 || r.top > innerHeight || r.left > innerWidth) continue;
+      const tabsTop = document.querySelector('.tabs')?.getBoundingClientRect().top ?? innerHeight;   // the bottom tab bar covers what is below it
+      if (r.width < 10 || r.height < 8 || r.bottom < 0 || r.top > Math.min(innerHeight, tabsTop - 4) || r.left > innerWidth) continue;
       const cs = getComputedStyle(el); const m = cs.color.match(/[\d.]+/g).map(Number); if ((m[3] ?? 1) < .5) continue;
       if (cs.webkitTextFillColor && /rgba\(0, 0, 0, 0\)|transparent/.test(cs.webkitTextFillColor)) continue;
       const fs = parseFloat(cs.fontSize), fw = parseInt(cs.fontWeight) || 400;
@@ -42,7 +43,7 @@ async function check(name, ctxOpts, route) {
     }
     return out;
   });
-  await p.addStyleTag({ content: '*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}.fab,.chatfab,[data-chat],.bottomnav,.tabbar{visibility:hidden!important}' });
+  await p.addStyleTag({ content: '*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}.fab,.chatfab,[data-chat],.bottomnav,.tabbar,.tabs{visibility:hidden!important}' });
   await p.waitForTimeout(200);
   const shot = await p.screenshot({ type: 'png' });
   const px = await p.evaluate(async (b64) => {

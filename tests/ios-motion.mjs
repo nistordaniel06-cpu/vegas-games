@@ -29,7 +29,7 @@ async function spinMeasure(p) {
 // 1) iPhone with Reduce Motion on, no explicit choice → System → reels still travel (round 11: calmer, no blur)
 {
   const ctx = await b.newContext(iphone); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(U + '#/game/royal-crown-40?demo'); await p.waitForTimeout(1500);
+  await p.goto(U + '#/game/royal-crown-40?demo'); await p.waitForTimeout(700); await p.evaluate(() => document.querySelectorAll('.rg-ov.sum').forEach(o => o.remove())); await p.waitForTimeout(1500);
   const m = await spinMeasure(p);
   ok('iPhone+ReduceMotion, default (System): bands travel vertically, not dimmed', !m.dim && m.windows >= 6 && m.total > 1200, `dim=${m.dim}, ${m.windows} windows on reel 1, last stop ${m.total} ms`);
   ok('default preference is System', (await p.evaluate(k => JSON.parse(localStorage.getItem(k)).settings.motion, KEY)) === 'system');
@@ -69,7 +69,7 @@ async function spinMeasure(p) {
   const r3 = await p.evaluate(() => [...window.__reelLog].reverse().find(e => e.type === 'result'));
   ok('Stop: shortens the spin and still lands on the result', sl.length === 5 && sl[4] < a.total && same(await visible(p), r3.grid), JSON.stringify(sl));
   // a game with a different number of rows
-  await p.goto(U + '#/game/fruit-fiesta?demo'); await p.waitForTimeout(1500);
+  await p.goto(U + '#/game/fruit-fiesta?demo'); await p.waitForTimeout(700); await p.evaluate(() => document.querySelectorAll('.rg-ov.sum').forEach(o => o.remove())); await p.waitForTimeout(1500);
   const ff = await spinMeasure(p);
   ok('Standard: 7×7 Fruit Fiesta rolls and lands on its result', !ff.dim && ff.windows >= 5 && JSON.stringify(ff.vis) === JSON.stringify(ff.res.grid), `${ff.windows} windows`);
   // explicit Reduced: same vertical travel, calmer
@@ -93,7 +93,7 @@ for (const [old, want] of [['standard', 'system'], ['reduced', 'reduced'], [unde
 // 3) speed button: three taps from Normal, one step each, nothing else happens, frame never moves; reopen keeps it
 {
   const ctx = await b.newContext({ ...devices['iPhone 13'] }); const p = await ctx.newPage();
-  await p.goto(U + '#/game/royal-crown-40?demo'); await p.waitForTimeout(1500);
+  await p.goto(U + '#/game/royal-crown-40?demo'); await p.waitForTimeout(700); await p.evaluate(() => document.querySelectorAll('.rg-ov.sum').forEach(o => o.remove())); await p.waitForTimeout(1500);
   await p.evaluate(() => { window.__reelLog.length = 0; });
   const read = () => p.evaluate(() => { const b = document.querySelector('[data-speedbtn]'), r = b.getBoundingClientRect(), i = b.querySelector('img').getBoundingClientRect(); return { src: b.querySelector('img').getAttribute('src'), label: b.getAttribute('aria-label'), box: [r.x, r.y, r.width, r.height].map(Math.round).join(','), img: [i.x, i.y, i.width, i.height].map(Math.round).join(','), type: b.type }; });
   const s0 = await read(), seq = [s0];
