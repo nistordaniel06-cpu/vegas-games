@@ -1322,3 +1322,9 @@ html.fx-nowin .sym.win::before,html.fx-nowin [data-lines]{display:none}
 .main.lobbybg::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url(/img/skin/lobby-bg.webp) no-repeat;background-size:100% auto;background-position:right 0 top var(--lbg-y,420px);mix-blend-mode:screen}
 @media (min-width:900px){.main.lobbybg::before{background-size:min(100%,900px) auto;background-position:right 0 top var(--lbg-y,520px)}}
 @media (min-width:900px) and (orientation:landscape){.app::before{background-image:url(/img/bg/casino-bg-wide.webp)}}
+/* r24: the free-spins pill sits in its own row above the balance line instead of covering the bottom of the reels */
+.status .fsuse{position:relative;left:auto;top:auto;transform:none;grid-column:1/-1;justify-self:center;margin:0 0 6px}
+/* with the pill in its own row, the reels shrink a little so the buttons keep their place above the footer */
+.status .fsuse{margin-bottom:0}
+.g-body:has(.status .fsuse:not([hidden])){gap:5px}
+.g-body:has(.status .fsuse:not([hidden])) .status{row-gap:2px}
