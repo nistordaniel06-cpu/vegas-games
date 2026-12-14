@@ -208,3 +208,6 @@ label.lbl{display:block;font-weight:700;font-size:13px;margin:10px 0 4px;color:v
 .cxic{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#7a101a55;color:#ffb3b3;font-weight:900}
 .cxic.dep{color:var(--gold-2,#ffd77a)}
 @media (max-width:700px){.cxtiles{grid-template-columns:repeat(2,1fr)}.cxf{grid-template-columns:1fr 1fr}.cxf input{grid-column:1/-1}}
+/* r31 (9): grid cards may shrink below their table's width on phones (tables scroll or wrap instead of pushing the page wider) */
+.grid2>*,.grid3>*,.content,.main{min-width:0}
+.grid2 .card td{overflow-wrap:anywhere}

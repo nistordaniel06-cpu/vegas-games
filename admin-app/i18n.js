@@ -10,6 +10,7 @@ const T = {
   'nav.support': ['Support inbox', 'Mesaje suport', 'Support-Posteingang', 'Messagerie support', 'Posta assistenza', 'Bandeja de soporte'],
   'nav.alerts': ['Alerts', 'Alerte', 'Warnungen', 'Alertes', 'Avvisi', 'Alertas'],
   'nav.notifications': ['Notifications', 'Notificări', 'Benachrichtigungen', 'Notifications', 'Notifiche', 'Notificaciones'],
+  'nav.p360': ['Player 360', 'Jucător 360', 'Spieler 360', 'Joueur 360', 'Giocatore 360', 'Jugador 360'],
   'nav.players': ['Players', 'Jucători', 'Spieler', 'Joueurs', 'Giocatori', 'Jugadores'],
   'nav.deposits': ['Deposits', 'Depuneri', 'Einzahlungen', 'Dépôts', 'Depositi', 'Depósitos'],
   'nav.activity': ['Activity', 'Activitate', 'Aktivität', 'Activité', 'Attività', 'Actividad'],

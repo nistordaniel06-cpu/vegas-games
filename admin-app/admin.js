@@ -97,7 +97,7 @@ async function logout() {
 
 // ---------------- shell ----------------
 const NAV = [
-  ['dashboard', 'Dashboard', '▦', 'support'], ['support', 'Support inbox', '💬', 'support'], ['alerts', 'Alerts', '⚠', 'support'], ['notifications', 'Notifications', '🔔', 'support'], ['players', 'Players', '👤', 'support'], ['cashier', 'Cashier', '🏦', 'support'], ['activity', 'Activity', '⚡', 'support'], ['reports', 'Reports', '📈', 'support'], ['daily', 'Daily report', '📅', 'admin'],
+  ['dashboard', 'Dashboard', '▦', 'support'], ['support', 'Support inbox', '💬', 'support'], ['alerts', 'Alerts', '⚠', 'support'], ['notifications', 'Notifications', '🔔', 'support'], ['players', 'Players', '👤', 'support'], ['p360', 'Player 360', '🔎', 'support'], ['cashier', 'Cashier', '🏦', 'support'], ['activity', 'Activity', '⚡', 'support'], ['reports', 'Reports', '📈', 'support'], ['daily', 'Daily report', '📅', 'admin'],
   ['games', 'Games', '🎰', 'admin'], ['tables', 'Table games', '🃏', 'support'], ['promos', 'Promotions', '🎁', 'admin'], ['wheel', 'Champion Wheel', '🎡', 'admin'], ['missions', 'Missions', '🏅', 'admin'],
   ['jackpots', 'Jackpots', '♠', 'admin'], ['vip', 'VIP tiers', '👑', 'admin'], ['messages', 'Messages', '✉', 'support'], ['audit', 'Audit log', '🧾', 'admin'],
   ['admins', 'Admins', '🛡', 'owner'], ['settings', 'Settings', '⚙', 'support']
@@ -124,7 +124,7 @@ async function render() {
   if (me.mustChange) return changePwView();
   const [p0, p1, p2] = location.hash.slice(2).split('/');
   if (p0 === 'deposits') return location.replace('#/cashier' + (p1 ? '/dep/' + p1 : ''));   // older links
-  const pages = { dashboard, daily: dailyPage, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), cashier: () => p1 && p2 ? cashierItem(p1 === 'wd' ? 'wd' : 'dep', decodeURIComponent(p2)) : cashierPage(p1), activity, reports, games, tables: () => tablesPage(p1 || 'settings'), promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
+  const pages = { dashboard, daily: dailyPage, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), p360: () => p360Page(p1 ? decodeURIComponent(p1) : null), cashier: () => p1 && p2 ? cashierItem(p1 === 'wd' ? 'wd' : 'dep', decodeURIComponent(p2)) : cashierPage(p1), activity, reports, games, tables: () => tablesPage(p1 || 'settings'), promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
   const page = pages[p0] ? p0 : 'dashboard';
   const need = NAV.find(n => n[0] === page)?.[3] || 'support';
   if (!can(need)) { location.hash = '#/dashboard'; return; }
@@ -285,6 +285,60 @@ async function reports() {
   };
   await run();
 }
+
+// ---------------- Player 360 ----------------
+const P3_KIND = { spin: 'Spin', buy: 'Bonus buy', gamble: 'Gamble' };
+async function p360Page(id) {
+  const c = shell(navName('p360'));
+  const search = () => `<div class="card"><form class="toolbar" data-p3-form autocomplete="off"><input class="inp" data-p3-q placeholder="Player id, username, alias or email" aria-label="Find a player" minlength="2" required><button class="btn btn-gold btn-sm" type="submit">Find</button></form><div data-p3-found></div></div>`;
+  if (!id) {
+    c.innerHTML = search();
+    $('[data-p3-form]', c).onsubmit = e => { e.preventDefault(); busy($('button', e.target), async () => {
+      const j = await api('p360Search', { q: $('[data-p3-q]', c).value });
+      $('[data-p3-found]', c).innerHTML = j.rows.length ? `<div class="tblwrap"><table><thead><tr><th>Player</th><th>Email</th><th>Status</th><th>Last seen</th></tr></thead><tbody>${j.rows.map(r => `<tr class="link" data-p3-hit data-go="#/p360/${encodeURIComponent(r.id)}"><td><b>${esc(r.username)}</b>${r.display && r.display !== r.username ? `<br><span class="muted">${esc(r.display)}</span>` : ''}</td><td>${esc(r.email)}</td><td>${status(r)}</td><td>${when(r.lastSeen)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No player found.</div>';
+    }); };
+    return;
+  }
+  const j = await api('p360', { id }), pr = j.profile, L = j.limits, V = j.vip;
+  const rowsHtml = rows => rows.map(r => `<tr data-p3-round><td>${when(Date.parse(r.at))}</td><td>${P3_KIND[r.kind] || esc(r.kind)}${r.bonus ? ' <span class="badge b-gold">BONUS</span>' : ''}</td><td>${esc(r.game || '—')}</td><td class="r num">${eur(r.stake)}</td><td class="r num">${eur(r.win)}</td><td class="r num ${r.net < 0 ? 'bad' : ''}">${eur(r.net)}</td></tr>`).join('');
+  c.innerHTML = `<p><a href="#/p360">‹ New search</a></p>
+  <div class="card" data-p3-head><div class="ph"><span class="av" style="background:${AV[0]}">${esc((pr.display || pr.username).slice(0, 2).toUpperCase())}</span><div class="grow"><h2>${esc(pr.display)} <span class="muted" style="font-size:15px">@${esc(pr.username)}</span></h2>
+    <div class="muted">${esc(pr.email)} · joined ${when(pr.created)} · last seen ${when(pr.lastSeen)} · ${status({ status: pr.status })} ${pr.pin ? '<span class="badge b-gold">2-STEP PIN</span>' : ''}</div>${pr.blockReason ? `<div class="bad">Block reason: ${esc(pr.blockReason)}</div>` : ''}</div>
+    <div class="row"><a class="btn btn-dark btn-sm" href="#/players/${encodeURIComponent(pr.id)}">Open account tools</a></div></div></div>
+  <div class="kpis" data-p3-kpis><div class="kpi"><small>Cash</small><b class="num">${eur(j.wallet.cash)}</b></div><div class="kpi"><small>Bonus</small><b class="num">${eur(j.wallet.bonus)}</b></div><div class="kpi"><small>Free spins</small><b class="num">${int(j.wallet.freeSpins)}</b></div>
+    <div class="kpi"><small>Rounds${j.totals.capped ? ' (last ' + int(j.totals.rounds) + ')' : ''}</small><b class="num">${int(j.totals.rounds)}</b></div><div class="kpi"><small>Staked</small><b class="num">${eur(j.totals.staked)}</b></div><div class="kpi"><small>Won</small><b class="num">${eur(j.totals.won)}</b></div></div>
+  <div class="grid2">
+    <div class="card" data-p3-limits><h2>Limits &amp; responsible play</h2><div class="kv"><table><tbody>
+      <tr><td>Top-up limits (day / week / month)</td><td class="r">${['daily', 'weekly', 'monthly'].map(k => L.topup[k] ? eur(L.topup[k]) : 'none').join(' / ')}</td></tr>
+      <tr><td>Reality check</td><td class="r">${L.reminderMin ? L.reminderMin + ' min' : 'off'}</td></tr>
+      <tr><td>Daily time limit (played today)</td><td class="r">${L.timeLimitMin ? `${L.timeLimitMin / 60} h · ${L.playedTodayMin} min` : 'off'}</td></tr>
+      <tr><td>Break until</td><td class="r">${L.breakUntil ? when(L.breakUntil) : '—'}</td></tr>
+      <tr><td>Self-excluded until</td><td class="r">${L.excludedUntil ? when(L.excludedUntil) : '—'}</td></tr></tbody></table></div></div>
+    <div class="card" data-p3-vip><h2>VIP level</h2><p><span class="badge b-gold">${esc(V.tier.name)}</span> · ${int(V.points)} points</p><p class="muted">${V.next ? `${int(V.next.left)} points to ${esc(V.next.name)}` : 'Top level reached.'}</p>
+      <h2 style="margin-top:14px">Bank details</h2><p data-p3-iban>${j.payout ? `${esc(j.payout.holder)} · <span class="num">${esc(j.payout.iban)}</span>` : '<span class="muted">none saved</span>'}</p></div></div>
+  <div class="grid2">
+    <div class="card" data-p3-missions><h2>Missions</h2>${j.missions.length ? `<div class="kv"><table><tbody>${j.missions.map(m => `<tr><td>${esc(m.title)}</td><td class="r num">${int(m.progress)} / ${int(m.goal)}</td><td class="r">${m.claimed ? '<span class="badge b-ok">CLAIMED</span>' : m.progress >= m.goal ? '<span class="badge b-gold">DONE</span>' : m.expired ? '<span class="badge b-dim">EXPIRED</span>' : '<span class="badge b-dim">IN PROGRESS</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No missions started.</p>'}
+      <p class="muted" style="margin-top:10px">${esc(j.badges.note)}</p></div>
+    <div class="card" data-p3-notes><h2>Internal notes</h2>${j.canNotes ? `<form data-p3-nform class="toolbar"><input class="inp" data-p3-ntext maxlength="1000" placeholder="Write a note for the team" aria-label="Internal note"><button class="btn btn-gold btn-sm" type="submit">Add note</button></form><div data-p3-nlist>${notesHtml(j.notes)}</div>` : '<p class="muted" data-p3-nolock>Internal notes are visible to admins and owners only.</p>'}</div></div>
+  <div class="card" data-p3-rounds><div class="toolbar"><h2 class="grow">Rounds</h2>${j.canExport ? '<button class="btn btn-dark btn-sm" data-p3-csv>Export CSV</button>' : ''}</div>
+    ${j.rounds.rows.length ? `<div class="tblwrap"><table><thead><tr><th>When</th><th>Type</th><th>Game</th><th class="r">Stake</th><th class="r">Win</th><th class="r">Net</th></tr></thead><tbody data-p3-rows>${rowsHtml(j.rounds.rows)}</tbody></table></div>` : '<div class="empty">No rounds yet.</div>'}
+    <div class="toolbar" style="margin-top:10px"><button class="btn btn-dark btn-sm" data-p3-more ${j.rounds.next ? '' : 'hidden'}>Older rounds</button><span class="muted" data-p3-count>${j.rounds.rows.length} shown</span></div></div>`;
+  let next = j.rounds.next, shown = j.rounds.rows.length;
+  $('[data-p3-more]', c)?.addEventListener('click', e => busy(e.target, async () => {
+    const r = await api('p360Rounds', { id, before: next });
+    $('[data-p3-rows]', c).insertAdjacentHTML('beforeend', rowsHtml(r.rows)); shown += r.rows.length; next = r.next;
+    $('[data-p3-count]', c).textContent = `${shown} shown`; if (!next) e.target.hidden = true;
+  }));
+  $('[data-p3-csv]', c)?.addEventListener('click', e => busy(e.target, async () => {
+    const r = await api('p360Export', { id });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + r.csv], { type: 'text/csv' })); a.download = r.name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    toast(`${int(r.rows)} rounds exported.`);
+  }));
+  $('[data-p3-nform]', c)?.addEventListener('submit', e => { e.preventDefault(); busy($('button', e.target), async () => {
+    const r = await api('p360Note', { id, text: $('[data-p3-ntext]', c).value }); $('[data-p3-ntext]', c).value = ''; $('[data-p3-nlist]', c).innerHTML = notesHtml(r.notes); toast('Note added.');
+  }); });
+}
+const notesHtml = n => (n || []).length ? `<div class="kv"><table><tbody>${n.map(x => `<tr data-p3-note><td class="muted" style="white-space:nowrap">${when(x.at)}<br>${esc(x.by)}</td><td>${esc(x.text)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No notes yet.</p>';
 
 // ---------------- daily report ----------------
 const pct = v => v == null ? '—' : (v * 100).toFixed(1) + '%';

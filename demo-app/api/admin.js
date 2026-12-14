@@ -2,7 +2,7 @@
 // Roles: support (view, notes, messages) < admin (balances, blocks, game and promo settings) < owner (admins, maintenance, deletes).
 import {
   cors, body, Fail, send, hashPw, randHex, safeEq, checkPw, newSession, readSession, endSession, endAllSessions,
-  settings, saveSettings, defaultSettings, pools, poolUpdate, pid, total, note, publicAccount, events, audit,
+  settings, saveSettings, defaultSettings, tierOf, pools, poolUpdate, pid, total, note, publicAccount, events, audit,
   call, getDoc, putDoc, update, delDoc, round2, now, GAMES, TIERS, STAKES, payouts, gameFor
 } from './_core.js';
 import { PREVIEW } from './_db.js';
@@ -188,6 +188,79 @@ A.deletePlayer = async (req, b) => {
   await delDoc('player', pid(b.id));
   await audit(adm, 'delete_player', pid(b.id));
   return { ok: true };
+};
+// ---------- Player 360: one page with everything about a player ----------
+// support: search and read (no internal notes) · admin and owner: notes, CSV export. Every read and write is written to the audit log.
+// IBANs are always masked here, for every role (full details stay on the cashier pages for payment roles).
+const P360_PAGE = 25, P360_MAX = 1000   // the database returns at most 1000 events per call;
+const roundRow = e => ({ id: e.id, at: e.at, kind: e.kind, game: e.game || '', stake: e.stake || 0, win: e.win || 0, net: round2((e.win || 0) - (e.stake || 0)), bonus: !!(e.meta && (e.meta.bought || e.meta.settles)) });
+const ROUND_KINDS = ['spin', 'buy', 'gamble'];
+A.p360Search = async (req, b) => {
+  const adm = await who(req), q = str(b.q, 60).toLowerCase(); if (q.length < 2) throw new Fail('Type at least 2 characters.');
+  const exact = await getDoc('player', pid(q));
+  const r = await call('list', { col: 'player', q, sort: 'updated', limit: 10, offset: 0 });
+  const rows = [...(exact ? [{ id: pid(q), data: exact.data }] : []), ...r.rows.filter(x => x.id !== pid(q))].slice(0, 10)
+    .map(x => ({ id: x.id, username: x.data.username, display: x.data.display, email: x.data.email, status: x.data.status || 'active', lastSeen: x.data.lastSeen || 0 }));
+  await audit(adm, 'p360_search', '*', { q, found: rows.length });
+  return { rows };
+};
+A.p360 = async (req, b) => {
+  const adm = await who(req), id = pid(b.id), d = await getDoc('player', id);
+  if (!d) throw new Fail('Player not found.', 404);
+  const a = d.data, s = await settings();
+  const ev = await call('events', { username: id, kinds: ROUND_KINDS, limit: P360_PAGE + 1 });
+  const more = ev.length > P360_PAGE, rounds = ev.slice(0, P360_PAGE).map(roundRow);
+  const [sum, bonuses] = await Promise.all([call('events', { username: id, kinds: ['spin'], limit: P360_MAX }), call('events', { username: id, kind: 'bonus', limit: 20 })]);
+  const tier = tierOf(s, a.vip || 0), next = s.vip.find(t => t.at > (a.vip || 0)) || null;
+  const today = new Date().toISOString().slice(0, 10), tl = a.tlim ? (a.tlim.day === today ? a.tlim.cur : a.tlim.next) : 0, tp = a.tplay?.day === today ? Math.floor(a.tplay.ms / 6e4) : 0;
+  const missions = s.missions.filter(m => a.missions?.[m.id]).map(m => { const st = a.missions[m.id]; return { id: m.id, title: m.title, goal: m.goal, progress: st.progress || 0, claimed: !!st.claimed, started: st.started || 0, expired: !st.claimed && st.progress < m.goal && now() > (st.started || 0) + m.hours * 36e5 }; });
+  const out = {
+    profile: { id, username: a.username, display: a.display, email: a.email, created: a.created, lastSeen: a.lastSeen, status: a.status || 'active', blockReason: a.blockReason || '', pin: !!a.pin, welcome: !!a.welcome },
+    wallet: { cash: a.cash, bonus: a.bonus, freeSpins: a.freeSpins, reserved: round2(a.reserved || 0) },
+    payout: a.payout ? { holder: a.payout.holder || '', iban: (await import('./_cashier.js')).maskIban(a.payout.iban) } : null,
+    limits: {
+      topup: { daily: a.limits?.daily || 0, weekly: a.limits?.weekly || 0, monthly: a.limits?.monthly || 0 },
+      reminderMin: a.reminder || 0, timeLimitMin: tl, playedTodayMin: tp,
+      breakUntil: a.breakUntil > now() ? a.breakUntil : 0, excludedUntil: a.excludedUntil > now() ? a.excludedUntil : 0
+    },
+    vip: { points: a.vip || 0, tier: { id: tier.id, name: tier.name }, next: next ? { name: next.name, at: next.at, left: round2(next.at - (a.vip || 0)) } : null },
+    missions,
+    badges: { stored: false, note: 'Badges and play levels are kept on the player\'s own device, so they are not available here.' },
+    totals: { rounds: sum.length, capped: sum.length >= P360_MAX, staked: round2(sum.reduce((x, e) => x + (e.stake || 0), 0)), won: round2(sum.reduce((x, e) => x + (e.win || 0), 0)) },
+    bonuses: bonuses.map(e => ({ at: e.at, amount: e.amount, why: e.meta?.why || '' })),
+    rounds: { rows: rounds, next: more ? rounds[rounds.length - 1].id : null },
+    notes: RANK[adm.role] >= RANK.admin ? (a.adminNotes || []) : null,   // support has no access to internal notes
+    canNotes: RANK[adm.role] >= RANK.admin, canExport: RANK[adm.role] >= RANK.admin
+  };
+  await audit(adm, 'p360_view', id);
+  return out;
+};
+A.p360Rounds = async (req, b) => {
+  const adm = await who(req), id = pid(b.id); if (!(await getDoc('player', id))) throw new Fail('Player not found.', 404);
+  const before = Math.max(0, Math.floor(Number(b.before) || 0)) || null;
+  const ev = await call('events', { username: id, kinds: ROUND_KINDS, before, limit: P360_PAGE + 1 });
+  const more = ev.length > P360_PAGE, rows = ev.slice(0, P360_PAGE).map(roundRow);
+  await audit(adm, 'p360_rounds', id, { before });
+  return { rows, next: more ? rows[rows.length - 1].id : null };
+};
+A.p360Note = async (req, b) => {
+  const adm = await who(req); need(adm, 'admin');
+  const text = str(b.text, 1000); if (!text) throw new Fail('Write a note.');
+  const r = await update('player', pid(b.id), a => { a.adminNotes = [{ at: now(), by: adm.username, text }, ...(a.adminNotes || [])].slice(0, 100); });
+  if (r.missing) throw new Fail('Player not found.', 404);
+  await audit(adm, 'p360_note', pid(b.id), { text });
+  return { notes: r.data.adminNotes };
+};
+// CSV of the player's rounds (newest first, up to 1000). Cells that start with = + - @ are neutralised for spreadsheets.
+const csvCell = v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+A.p360Export = async (req, b) => {
+  const adm = await who(req); need(adm, 'admin');
+  const id = pid(b.id); if (!(await getDoc('player', id))) throw new Fail('Player not found.', 404);
+  const ev = await call('events', { username: id, kinds: ROUND_KINDS, limit: P360_MAX });
+  const head = ['id', 'at', 'type', 'game', 'stake', 'win', 'net', 'bonus_round'];
+  const csv = [head.join(','), ...ev.map(roundRow).map(r => [r.id, r.at, r.kind, r.game, r.stake.toFixed(2), r.win.toFixed(2), r.net.toFixed(2), r.bonus ? 'yes' : 'no'].map(csvCell).join(','))].join('\n') + '\n';
+  await audit(adm, 'p360_export', id, { rows: ev.length });
+  return { name: `player-${id}-rounds.csv`, csv, rows: ev.length };
 };
 A.events = async (req, b) => { await who(req); return { rows: await call('events', { username: b.username ? pid(b.username) : null, kind: b.kind || null, game: b.game || null, before: b.before || null, limit: 200 }) }; };
 
