@@ -3,6 +3,7 @@
 import { cors, body, Fail, send, readSession, getDoc, settings, now } from './_core.js';
 import * as TB from './_tables.js';
 import * as PK from './_poker.js';
+import * as MP from './_mp.js';
 
 async function who(req) {
   const ses = await readSession(req, 'player');
@@ -38,6 +39,17 @@ A.pkAct = async (req, b) => { const { u } = await who(req); return withWallet(u,
 A.pkLeave = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.leave(u, tid(b))); };
 A.pkSitIn = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.sitIn(u, tid(b))); };
 A.pkShow = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.show(u, tid(b))); };
+
+// ---- live multiplayer tables (roulette + blackjack), see _mp.js ----
+const mid = b => String(b.table || '').replace(/[^a-z0-9]/gi, '').slice(0, 8);
+A.mpLobby = async req => { const { u } = await who(req); return MP.lobby(u); };
+A.mpState = async (req, b) => { const { u, prof } = await who(req); return MP.state(u, prof, mid(b)); };
+A.mpReact = async (req, b) => { const { u, prof } = await who(req); return MP.react(u, prof, mid(b), String(b.e || '')); };
+A.mpRlBet = async (req, b) => { const { u, prof } = await who(req); return MP.rlBetPack(u, prof, mid(b), b); };
+A.mpBjSit = async (req, b) => { const { u, prof } = await who(req); return MP.bjSitPack(u, prof, mid(b), b); };
+A.mpBjBet = async (req, b) => { const { u } = await who(req); return MP.bjBetPack(u, mid(b), b); };
+A.mpBjAct = async (req, b) => { const { u } = await who(req); return MP.bjActPack(u, mid(b), b); };
+A.mpBjLeave = async (req, b) => { const { u } = await who(req); return MP.bjLeavePack(u, mid(b)); };
 
 export default async function handler(req, res) {
   cors(req, res, '*');
