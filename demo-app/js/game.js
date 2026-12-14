@@ -13,6 +13,7 @@ import { RULES, playRound, stripsOf, kOf, replayRound, resolveRound } from './v2
 import { rulesSheet } from './v2/sheet.js';
 import { logRound, roundsBox } from './rounds.js';
 import { countPlay } from './reco.js';
+import { onRound } from './badges.js';
 import { PANEL_ICON } from './panels.js';
 import { $$, esc, art, toast, modal, confirmBox, confetti, go, goReplace, lobbyTarget } from './ui.js';
 
@@ -615,6 +616,7 @@ function mount(g, opts) {
     lastWin = res.total;
     if (mode === 'demo') logRound(g.id, stake, res.total, kind === 'feature');
     if (kind !== 'feature') countPlay(g.id);
+    if (kind !== 'feature') onRound(stake, res.total);
     setBal(mode === 'demo' ? S.guest.demo : st.total(acct()) - (res.jackpot?.amount || 0));
     if (res.total > 0) { if (res.total >= stake * 20 && alive) await celebrate(res.total, stake); }
     else if (!feature() && !q('[data-msg]').dataset.near) q('[data-msg]').textContent = 'PLACE YOUR STAKE';

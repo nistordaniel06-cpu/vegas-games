@@ -8,6 +8,7 @@ import * as st from './store.js';
 import { roundsBox } from './rounds.js';
 import { maybeWelcome } from './welcome.js';
 import { recommend, plays } from './reco.js';
+import { badgesHtml, onVisit } from './badges.js';
 import { sfx } from './sound.js';
 import { I } from './icons.js';
 import { openTable, closeTable } from './tables/shell.js';
@@ -164,6 +165,7 @@ function placeLobbyBg() {
     clearTimeout(tmr); }, { passive: true }); }
 // ---------------- home ----------------
 function home() {
+  onVisit();
   const list = games(), promos = st.conf().promos || [];
   const newest = list.filter(g => g.badge === 'NEW');
   const popular = list.filter(g => g.badge === 'HOT').concat(list.filter(g => !g.badge)).slice(0, 12);
@@ -359,7 +361,7 @@ function missions() {
   const list = st.conf().missions;
   view.innerHTML = `<h1 class="sr-only">Slot missions</h1><div class="banner" aria-hidden="true">SLOT MISSIONS</div>
     <div class="tabsbar" role="tablist">${['available', 'active', 'complete', 'expired', 'history'].map(t => `<button role="tab" data-tab="${t}">${t === 'complete' ? 'Completed' : t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
-    <div data-list></div>${footer()}`;
+    ${badgesHtml()}<div data-list></div>${footer()}`;
   const paint = () => {
     const a = st.me();
     $$('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
