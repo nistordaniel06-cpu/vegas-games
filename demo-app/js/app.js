@@ -5,6 +5,7 @@ import './diag.js';
 import './fxdiag.js';
 import { CATEGORIES, QUICK, STUDIOS, TOP10, JACKPOTS, TIERS, GAMES, CASHBACK, CASHBACK_CAP } from './data.js';
 import * as st from './store.js';
+import { roundsBox } from './rounds.js';
 import { sfx } from './sound.js';
 import { I } from './icons.js';
 import { openTable, closeTable } from './tables/shell.js';
@@ -108,7 +109,7 @@ function render() {
   if (q.get?.('chat') === '1' || /[?&]chat=1/.test(location.hash)) setTimeout(openChat, 300);
   const need = () => { if (!st.me()) { go('#/auth?next=' + encodeURIComponent(location.hash)); return true; } };
   const pages = {
-    undefined: home, slots: () => slots(q), jackpots, wheel, missions, vip, tournaments: () => import('./tournaments.js').then(m => m.tournaments(view)), menu, notifications,
+    undefined: home, rounds, slots: () => slots(q), jackpots, wheel, missions, vip, tournaments: () => import('./tournaments.js').then(m => m.tournaments(view)), menu, notifications,
     auth: () => auth(q), wallet: () => need() || wallet(),
     account: () => p1 === 'language' ? languagePage() : need() || ({ details, verification, security, history: historyPage, limits }[p1] || menu)(),
     page: () => info(p1)
@@ -471,6 +472,7 @@ function menu() {
     <div class="card list biglist">
       <a href="#/wallet">${I.wallet}${t('nav.wallet')}<span class="chev">${I.chev}</span></a>
       <a href="#/slots?cat=fav">${I.heart}${t('menu.favorites')}<span class="chev">${I.chev}</span></a>
+      <a href="#/rounds">${I.history}Last 20 rounds<span class="chev">${I.chev}</span></a>
       <a href="#/account/history">${I.history}${t('menu.history')}<span class="chev">${I.chev}</span></a>
       <a href="#/account/limits">${I.shield}${t('menu.rg')}<span class="chev">${I.chev}</span></a>
       <a href="#/account/details">${I.user}${t('menu.profile')}<span class="chev">${I.chev}</span></a>
@@ -754,6 +756,12 @@ async function replayModal(ev) {
   const wl = w => `${esc(w.kind)}${w.line != null ? ' line ' + (w.line + 1) : ''}${w.count ? ' · ' + w.count + '×' : ''}${w.sym || w.entry ? ' ' + esc(def?.symbols[w.sym || w.entry] || w.sym || w.entry) : ''} = ${st.fmt(w.amount)}`;
   const body = (ev.meta.steps || []).map((x, i) => `<li><b>${label[x.type] || esc(x.type)}</b>${x.grid && def ? miniGrid(def, x.grid, [], [], src) : ''}${x.wins?.length ? '<ul>' + x.wins.map(w => `<li>${wl(w)}</li>`).join('') + '</ul>' : '<span class="muted"> no win</span>'}</li>`).join('');
   modal(`${esc(byId(ev.game)?.title || ev.game)} · round`, `<div class="sheet2"><p class="muted">${when(ev.at)} · stake ${st.fmt(ev.stake)} · win ${st.fmt(ev.win)}${ev.meta.rv ? ' · rules version ' + ev.meta.rv : ''}${ev.meta.pair != null ? ` · reels ${ev.meta.pair + 1}–${ev.meta.pair + 2} linked` : ''}</p><ol class="ex">${body}</ol>${ev.meta.pending ? '<p class="muted">This round opened a bonus; its award is paid and listed when the bonus is finished.</p>' : ''}</div>`);
+}
+function rounds() {
+  const mode = st.me() ? 'real' : 'demo'; let m = mode;
+  view.innerHTML = `<div class="narrow" style="max-width:760px">${backHead('Last 20 rounds')}${st.me() ? '<div class="tabsbar" role="tablist"><button role="tab" data-rm="real">Real</button><button role="tab" data-rm="demo">Demo</button></div>' : ''}<div class="card" data-rbox></div></div>`;
+  const paint = () => { $$('[data-rm]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.rm === m))); roundsBox($('[data-rbox]'), m); };
+  $$('[data-rm]').forEach(b => b.onclick = () => { m = b.dataset.rm; paint(); }); paint();
 }
 function historyPage() {
   let tab = 'spins';

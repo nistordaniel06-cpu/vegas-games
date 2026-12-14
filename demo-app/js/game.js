@@ -10,6 +10,7 @@ import { entry } from './registry.js';
 import { createReels } from './reels.js';
 import { RULES, playRound, stripsOf, kOf, replayRound, resolveRound } from './v2/index.js';
 import { rulesSheet } from './v2/sheet.js';
+import { logRound, roundsBox } from './rounds.js';
 import { PANEL_ICON } from './panels.js';
 import { $$, esc, art, toast, modal, confirmBox, confetti, go, goReplace, lobbyTarget } from './ui.js';
 
@@ -610,6 +611,7 @@ function mount(g, opts) {
     if (!alive) return;
     busy = false;
     lastWin = res.total;
+    if (mode === 'demo') logRound(g.id, stake, res.total, kind === 'feature');
     setBal(mode === 'demo' ? S.guest.demo : st.total(acct()) - (res.jackpot?.amount || 0));
     if (res.total > 0) { if (res.total >= stake * 20 && alive) await celebrate(res.total, stake); }
     else if (!feature() && !q('[data-msg]').dataset.near) q('[data-msg]').textContent = 'PLACE YOUR STAKE';
@@ -799,6 +801,7 @@ function mount(g, opts) {
       ${row(PANEL_ICON.speed, 'Spin speed', seg('data-s-speed', set.speed || 1, [[1, 'Normal'], [2, 'Fast'], [3, 'Turbo']].map(([v, l]) => [v, l]), 'Spin speed').replaceAll('data-s-speed="', 'data-s-speed="'), true)}
       ${row(PANEL_ICON.motion, 'Motion', seg('data-s-motion', st.motionPref(), [['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']], 'Motion'), true)}
       ${row(PANEL_ICON.stake, 'Use free spins first', sw2('data-s-free', set.useFree, 'Use free spins first'))}
+      ${row(PANEL_ICON.stake, 'Last 20 rounds', '<span class="fsdiv" aria-hidden="true"></span><button type="button" class="vbtn" data-s-rounds>Show</button>')}
       ${row(PANEL_ICON.stake, `Stake<b class="sval">${st.fmt(bet)}</b>`, '<span class="fsdiv" aria-hidden="true"></span><button type="button" class="vbtn" data-s-coins>Change</button>')}
     </div>
     <p class="build">Build ${BUILD}</p>
@@ -813,6 +816,7 @@ function mount(g, opts) {
       const mo = t.closest('[data-s-motion]'); if (mo) { set.motion = mo.dataset.sMotion; document.documentElement.classList.toggle('reduced', st.isReduced()); segPick('[data-s-motion]', mo); }
       if (t.closest('[data-s-free]')) set.useFree = !set.useFree;
       if (t.closest('[data-s-coins]')) { close(); coins(); return; }
+      if (t.closest('[data-s-rounds]')) { close(); modal('Last 20 rounds', '<div data-rbox></div>', bb => roundsBox(bb.querySelector('[data-rbox]'), mode), null, { vgp: true, cls: 'setbox' }); return; }
       const gt = t.closest('[data-s-go]'); if (gt) { close(); leave(gt.dataset.sGo); return; }
       st.save(); render(); syncMusic();
     })), null, { vgp: true, cls: 'setbox' });
