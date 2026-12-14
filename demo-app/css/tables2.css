@@ -84,3 +84,13 @@
 .lv-rx-pop small{font:700 11px Manrope,system-ui,sans-serif;color:#fff;background:#000a;border-radius:8px;padding:1px 6px}
 @keyframes lv-rise{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-20px) scale(1.1)}100%{transform:translateY(-190px) scale(1);opacity:0}}
 @media (prefers-reduced-motion:reduce){.lv-rx-pop{animation:none;opacity:1}}
+
+/* private tables and the daily board in the Live Tables lobby */
+.lv-pv{display:grid;gap:10px;padding:12px;border:1px solid #d9a93a55;border-radius:14px;background:#0d0a07cc}
+.lv-seg{display:flex;gap:6px}.lv-seg button{flex:1;min-height:44px;border-radius:10px;border:1px solid #d9a93a55;background:#1a130b;color:#f3e3b5;font:inherit}
+.lv-seg button[aria-pressed="true"]{background:linear-gradient(#f2c75c,#b98a22);color:#241a05;font-weight:700}
+.lv-code{display:flex;gap:8px}.lv-code input{flex:1;min-height:44px;border-radius:10px;border:1px solid #d9a93a55;background:#120d07;color:#fff;padding:0 12px;font:inherit;text-transform:uppercase;letter-spacing:.15em}
+.lv-h3{margin:4px 0 0;font-size:14px;color:#f3e3b5}
+.lv-day{padding:10px 12px;border:1px solid #d9a93a55;border-radius:14px;background:#0d0a07cc}
+.lv-day ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}.lv-day li{display:flex;gap:10px;align-items:center;min-height:32px}
+.lv-day li i{width:22px;text-align:center;font-style:normal;color:#f2c75c}.lv-day li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lv-day li b{color:#7be29b}.lv-day li.me{background:#d9a93a22;border-radius:8px}

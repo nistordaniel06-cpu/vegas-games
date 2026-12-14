@@ -17,7 +17,8 @@ export function weekKey(t = now()) {
   return `${y}-W${String(wk).padStart(2, '0')}`;
 }
 export const weekEnd = (t = now()) => { const d = Math.floor(t / DAY) * DAY, dow = (new Date(d).getUTCDay() + 6) % 7; return d + (7 - dow) * DAY; };
-const blank = () => ({ slots: {}, tables: {}, paid: {} });
+const blank = () => ({ slots: {}, tables: {}, days: {}, paid: {} });
+export const dayKey = (t = now()) => new Date(t).toISOString().slice(0, 10);         // UTC day, same clock as the weekly boards
 const nm = (name, u) => String(name || u).slice(0, 16);
 export async function recordSlot(u, name, stake, win, at = now()) {
   if (!(stake >= MIN_STAKE) || !(win > 0)) return;
@@ -27,7 +28,7 @@ export async function recordSlot(u, name, stake, win, at = now()) {
 export async function recordTable(rows, names = {}, at = now()) {
   const net = {}; for (const r of rows) net[r.u] = (net[r.u] || 0) + r.net;
   if (!Object.keys(net).length) return;
-  await update('tour', weekKey(at), d => { for (const [u, n] of Object.entries(net)) { const c = d.tables[u] || { net: 0 }; d.tables[u] = { net: c.net + n, name: names[u] ? nm(names[u], u) : (c.name || nm(null, u)) }; } }, { create: blank }).catch(() => {});
+  await update('tour', weekKey(at), d => { d.days = d.days || {}; const dk = dayKey(at), dd = d.days[dk] = d.days[dk] || {}; for (const [u, n] of Object.entries(net)) { const e = dd[u] || { net: 0 }; dd[u] = { net: e.net + n, name: names[u] ? nm(names[u], u) : (e.name || nm(null, u)) }; const c = d.tables[u] || { net: 0 }; d.tables[u] = { net: c.net + n, name: names[u] ? nm(names[u], u) : (c.name || nm(null, u)) }; } }, { create: blank }).catch(() => {});
 }
 const board = (m, key) => Object.entries(m).map(([u, v]) => ({ u, ...v })).sort((a, b) => b[key] - a[key]);
 const pubRow = (r, i, me, key) => ({ rank: i + 1, name: r.name, [key]: r[key], me: r.u === me });
@@ -44,7 +45,9 @@ export async function state(u) {
     prev = { week: pw, slots: a, tables: b, claimed, due: claimed ? 0 : (a?.prize || 0) + (b?.prize || 0) };
   }
   const idx = (list) => list.findIndex(r => r.u === u);
-  return { week: wk, endsAt: weekEnd(), prizes: PRIZES, minStake: MIN_STAKE,
+  const dl = board(d.days?.[dayKey()] || {}, 'net').filter(r => r.net > 0);
+  const daily = { day: dayKey(), endsAt: Math.floor(now() / DAY) * DAY + DAY, top: dl.slice(0, 10).map((r, i) => pubRow(r, i, u, 'net')), me: idx(dl) >= 0 ? { rank: idx(dl) + 1, net: dl[idx(dl)].net } : null };
+  return { daily, week: wk, endsAt: weekEnd(), prizes: PRIZES, minStake: MIN_STAKE,
     slots: { top: sl.slice(0, TOP).map((r, i) => pubRow(r, i, u, 'm')), me: idx(sl) >= 0 ? { rank: idx(sl) + 1, m: sl[idx(sl)].m } : null, count: sl.length },
     tables: { top: tb.slice(0, TOP).map((r, i) => pubRow(r, i, u, 'net')), me: idx(tb) >= 0 ? { rank: idx(tb) + 1, net: tb[idx(tb)].net } : null, count: tb.length }, prev };
 }

@@ -45,6 +45,8 @@ A.pkShow = async (req, b) => { const { u } = await who(req); return withWallet(u
 const mid = b => String(b.table || '').replace(/[^a-z0-9]/gi, '').slice(0, 8);
 A.mpLobby = async req => { const { u } = await who(req); return MP.lobby(u); };
 A.mpState = async (req, b) => { const { u, prof } = await who(req); return MP.state(u, prof, mid(b)); };
+A.mpPvCreate = async (req, b) => { const { u, prof } = await who(req); return MP.pvCreate(u, prof, b); };
+A.mpPvJoin = async (req, b) => { await who(req); return MP.pvJoin(b.code); };
 A.mpReact = async (req, b) => { const { u, prof } = await who(req); return MP.react(u, prof, mid(b), String(b.e || '')); };
 A.mpRlBet = async (req, b) => { const { u, prof } = await who(req); return MP.rlBetPack(u, prof, mid(b), b); };
 A.mpBjSit = async (req, b) => { const { u, prof } = await who(req); return MP.bjSitPack(u, prof, mid(b), b); };

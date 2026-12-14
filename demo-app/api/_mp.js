@@ -5,7 +5,7 @@
 // that is applied once, so a double tap, a retry or two tabs can never charge or pay twice.
 // The table advances when someone calls the API (a bet, an action, or the ~1 s refresh of every open client):
 // closing bets, spinning, settling, dealing, dealer play, timeouts and the next round are applied then.
-import { Fail, now, randHex, events, getDoc } from './_core.js';
+import { Fail, now, randHex, rand, events, getDoc } from './_core.js';
 import { call, Conflict } from './_db.js';
 import { decks, shuffle, bjValue, tenValue, isNatural, betInfo, rlSettle, RL, BJ } from '../js/tables/core.js';
 import { rint, tgOf } from './_tables.js';
@@ -28,7 +28,17 @@ export const cfgOf = id => BASE_TABLES().find(t => t.id === id);
 let lc = { at: 0, v: {} };
 export const dropLive = () => { lc = { at: 0, v: {} }; };
 export async function liveOverrides() { if (now() - lc.at > 5000) { lc = { at: now(), v: (await getDoc('cfg', 'live'))?.data || {} }; } return lc.v; }
+// private tables: pv + 5 characters, created by a player and shared by code; the table document keeps its own config
+export const PV_TTL = 12 * 36e5, PV_STAKES = { low: [100, 50000, 500000], high: [1000, 500000, 5000000] };
+const PV_ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
+export const isPv = id => /^pv[a-z0-9]{5}$/.test(String(id));
+async function pvCfg(id) {
+  const T = (await getDoc('mpt', id))?.data; if (!T?.cfg?.private) return null;
+  if (now() - T.cfg.createdAt > PV_TTL) return null;
+  return { ...T.cfg, on: true };
+}
 export async function effCfg(id) {
+  if (isPv(id)) return pvCfg(id);
   const b = cfgOf(id); if (!b) return null; const o = (await liveOverrides())[id] || {};
   const c = { ...b, on: o.on !== false }; if (o.min >= 100) c.min = o.min; if (o.max >= 100) { if (b.game === 'roulette') c.maxTotal = o.max; else c.max = o.max; }
   return c;
@@ -298,7 +308,7 @@ async function mutate(id, game, fn, opts = {}) {
     const rows = [...ev];
     for (const c of charge) rows.push({ kind: 'mp_in', username: c.u, amount: c.c / 100, meta: { table: id, tid: c.tid, cents: c.c, wallet: 'demo' } });
     if (rows.length) await events(rows);
-    if (hist.length) await recordTable(hist.map(h => ({ u: h.u, net: h.row.net })), Object.fromEntries([...Object.entries(T.players || {}).map(([x, p]) => [x, p.name]), ...(T.seats || []).filter(Boolean).map(x => [x.u, x.name])]));
+    if (hist.length && !cfg.private) await recordTable(hist.map(h => ({ u: h.u, net: h.row.net })), Object.fromEntries([...Object.entries(T.players || {}).map(([x, p]) => [x, p.name]), ...(T.seats || []).filter(Boolean).map(x => [x.u, x.name])]));
     return { T, at };
   }
   throw new Fail('The table is busy, please try again.', 503);
@@ -315,7 +325,7 @@ export async function lobby(u) {
   return { tables: rows };
 }
 export async function state(u, prof, id) {
-  const cfg = cfgOf(id); if (!cfg) throw new Fail('This table does not exist.', 404);
+  const cfg = await effCfg(id); if (!cfg) throw new Fail('This table does not exist.', 404);
   const r = await mutate(id, cfg.game, (T, at) => {
     if (cfg.game === 'roulette') { const p = T.players[u]; if (!p || at - p.seen > 5000) { T.players[u] = { ...(p || {}), name: prof.name, av: prof.av, pic: prof.pic, seen: at }; return { changed: true }; } }
     else { const s = seatOf(T, u); if (s >= 0 && at - T.seats[s].seen > 5000) { T.seats[s].seen = at; return { changed: true }; } }
@@ -323,7 +333,7 @@ export async function state(u, prof, id) {
   return pack(u, r);
 }
 export async function react(u, prof, id, emoji) {
-  const cfg = cfgOf(id); if (!cfg) throw new Fail('This table does not exist.', 404);
+  const cfg = await effCfg(id); if (!cfg) throw new Fail('This table does not exist.', 404);
   if (!REACTIONS.includes(emoji)) throw new Fail('Unknown reaction.', 400);
   const r = await mutate(id, cfg.game, (T, at) => {
     const last = [...T.log].reverse().find(l => l.u === u && l.k === 'react');
@@ -338,3 +348,30 @@ export async function bjBetPack(u, id, b) { return pack(u, await bjBet(u, id, b)
 export async function bjActPack(u, id, b) { return pack(u, await bjAct(u, id, b)); }
 export async function bjLeavePack(u, id) { return pack(u, await bjLeave(u, id)); }
 export { RL };
+
+// ---------- private tables ----------
+// A player opens a private table (roulette or blackjack), gets a 5-character code and shares it. Everyone with the code can join.
+// Private rounds use the same engine and the same server RNG, but they do not count for the public leaderboards or the weekly
+// tournament (so friends cannot pass chips to each other for a prize). The table closes 12 hours after it was opened.
+export async function pvCreate(u, prof, b) {
+  const game = b.game === 'blackjack' ? 'blackjack' : b.game === 'roulette' ? 'roulette' : null; if (!game) throw new Fail('Choose roulette or blackjack.', 400);
+  const [min, max] = PV_STAKES[b.stakes === 'high' ? 'high' : 'low'].slice(0, 2), maxRl = PV_STAKES[b.stakes === 'high' ? 'high' : 'low'][2];
+  const mine = (await getDoc('mpown', u))?.data;
+  if (mine && now() - mine.at < 60000) throw new Fail('Please wait a minute before opening another private table.', 429, { code: 'wait' });
+  for (let k = 0; k < 6; k++) {
+    const id = 'pv' + Array.from({ length: 5 }, () => PV_ABC[Math.floor(rand() * PV_ABC.length)]).join('');
+    if (await getDoc('mpt', id)) continue;
+    const at = now(), name = `${prof.name}'s table`.slice(0, 30);
+    const cfg = game === 'roulette' ? { id, game, name, min, maxTotal: maxRl, betSec: 25, private: true, owner: u, createdAt: at }
+      : { id, game, name, min, max: min * 500, betSec: 15, turnSec: 15, seats: 5, private: true, owner: u, createdAt: at };
+    const docs = [{ col: 'mpt', id, data: blank(cfg), create: true }, mine ? { col: 'mpown', id: u, data: { at }, if_version: (await getDoc('mpown', u)).version } : { col: 'mpown', id: u, data: { at }, create: true }];
+    try { await call('put_many', { docs }); } catch (e) { if (e instanceof Conflict) continue; throw e; }
+    return { id, game, name, expiresAt: at + PV_TTL };
+  }
+  throw new Fail('Could not open a table, please try again.', 503);
+}
+export async function pvJoin(code) {
+  const id = 'pv' + String(code || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^pv/, '').slice(0, 5);
+  const c = isPv(id) && await pvCfg(id); if (!c) throw new Fail('No table with this code (it may have closed).', 404, { code: 'nocode' });
+  return { id, game: c.game, name: c.name };
+}
