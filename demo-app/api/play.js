@@ -484,6 +484,12 @@ A.pushSub = async (req, b) => {
   try { await P.saveSub(b.sub, ses?.u || null); } catch { throw new Fail('This browser could not turn on notifications.'); }
   return { ok: true, linked: !!ses };
 };
+A.pushPrefs = async (req, b) => {      // tournament alerts on/off (the browser subscription itself is the consent to notifications)
+  const ses = await me(req);
+  const r = await update('player', ses.u, a => { a.tourPush = b.tour !== false; });
+  if (r.missing) throw new Fail('Please log in again.', 401);
+  return { tour: r.data.tourPush !== false };
+};
 A.pushUnsub = async (req, b) => { const P = await import('./_push.js'); if (b.endpoint) await P.dropSub(b.endpoint).catch(() => {}); return { ok: true }; };
 
 // ---------- deposits by transfer (see _cashier.js). Only the owner of a request can see or change it. ----------

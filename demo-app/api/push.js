@@ -4,6 +4,7 @@ import { send, Fail, now } from './_core.js';
 import { getDoc, putDoc } from './_db.js';
 import { keys, allSubs, sendSub } from './_push.js';
 import { safeEq } from './_core.js';
+import * as TR from './_tour.js';
 
 export default async function handler(req, res) {
   try {
@@ -19,6 +20,16 @@ export default async function handler(req, res) {
       let p = cache.get(d.data.user);
       if (p === undefined) { p = (await getDoc('player', d.data.user))?.data || null; cache.set(d.data.user, p); }
       if (!p || p.status === 'blocked') continue;
+      // tournament alerts (on unless the player switched them off): prize waiting, and the last day of the week
+      if (p.tourPush !== false) {
+        let T = cache.get('tour:' + d.data.user); if (T === undefined) { T = await TR.state(d.data.user).catch(() => null); cache.set('tour:' + d.data.user, T); }
+        const due = T?.prev?.due || 0, wk = T?.week, endsSoon = T && T.endsAt - now() < 864e5 && (T.tables.me || T.slots.me);
+        if (due > 0 && d.data.tourPrize !== T.prev.week) {
+          if (await sendSub(d, { title: 'Your tournament prize is waiting', body: 'You placed last week. Claim your Demo credits now.', url: '/#/tournaments', tag: 'tour' })) { sent++; d.data.tourPrize = T.prev.week; await putDoc('push', d.id, d.data).catch(() => {}); }
+        } else if (endsSoon && d.data.tourEnd !== wk) {
+          if (await sendSub(d, { title: 'Tournament ends within 24 hours', body: 'You are on the board. Play now to improve your place.', url: '/#/tournaments', tag: 'tour' })) { sent++; d.data.tourEnd = wk; await putDoc('push', d.id, d.data).catch(() => {}); }
+        }
+      }
       const last = p.wheel?.last || 0;
       if (last + cd > now() || d.data.wheelFor === last) continue;     // not ready, or already told for this cycle
       if (await sendSub(d, { title: 'Your Champion Wheel is ready', body: 'Your free daily spin is waiting. Spin now for EUR, bonus or free spins.', url: '/#/wheel', tag: 'wheel' })) {

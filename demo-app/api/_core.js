@@ -78,6 +78,8 @@ export async function settings(fresh) {
   const d = await getDoc('cfg', 'settings');
   const def = defaultSettings();
   const s = d ? { ...def, ...d.data, games: { ...def.games, ...d.data.games } } : def;
+  // missions added after the admin saved the settings: add the new defaults (the admin can still switch them off)
+  if (d && Array.isArray(s.missions)) s.missions = [...s.missions, ...def.missions.filter(m => !s.missions.some(x => x.id === m.id))];
   for (const id of Object.keys(def.games)) s.games[id] = { ...def.games[id], ...s.games[id] };
   cache = { at: now(), s };
   return s;

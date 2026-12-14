@@ -446,7 +446,8 @@ function cashbackCard(a, tier) {
   const loss = p ? Math.max(0, p.out - p.in) : 0, due = Math.min(loss * rate, CASHBACK_CAP), open = p && !p.claimed && due > 0;
   return `<div class="card cbk"><h2 style="font-size:19px;margin:0">VIP cashback</h2>
     <p class="muted" style="margin:4px 0 8px;font-size:14px">${rate ? `${tier.name} gets back ${Math.round(rate * 100)}% of last week's net loss as Bonus, up to ${st.fmt(CASHBACK_CAP)}.` : 'Reach Pro to get a share of last week\'s net loss back as Bonus every week.'}</p>
-    ${open ? `<button class="btn btn-gold btn-block" data-cbk>Claim ${st.fmt(due)}</button>` : `<div class="muted" style="font-size:14px">${p?.claimed ? 'Last week\'s cashback is claimed.' : 'Nothing to claim right now. A new week starts on Monday.'}</div>`}</div>`;
+    ${open ? `<button class="btn btn-gold btn-block" data-cbk>Claim ${st.fmt(due)}</button>` : `<div class="muted" style="font-size:14px">${p?.claimed ? 'Last week\'s cashback is claimed.' : 'Nothing to claim right now. A new week starts on Monday.'}</div>`}</div>
+  <div class="card" style="display:flex;align-items:center;gap:10px"><div class="grow" style="flex:1"><b>Tournament alerts</b><div class="muted" style="font-size:13px">A message when a prize is waiting and on the last day of the week. Needs notifications turned on.</div></div><button class="chip" data-tpush aria-pressed="${a.tourPush !== false}">${a.tourPush !== false ? 'On' : 'Off'}</button></div>`;
 }
 function menu() {
   const a = st.me();
@@ -474,6 +475,7 @@ function menu() {
       <a href="#/account/security">${I.lock}${t('menu.security')}<span class="chev">${I.chev}</span></a>
       <a href="#/vip">${I.crown}${t('nav.vip')}<span class="chev">${I.chev}</span></a></div>
     <div class="card list">${infoLinks}<button data-logout>${I.logout}${t('nav.logout')}</button></div>${footer()}</div>`;
+  $('[data-tpush]')?.addEventListener('click', async e => { try { const r = await st.api('pushPrefs', { tour: a.tourPush === false }); a.tourPush = r.tour; render(); } catch (err) { toast(err.message, 'red'); } });
   $('[data-cbk]')?.addEventListener('click', async e => { e.target.disabled = true; try { const r = await st.api('cashback'); if (r.account) st.state().account = r.account; toast(`Cashback ${st.fmt(r.claimed)} added to your Bonus.`); render(); } catch (err) { toast(err.message, 'red'); e.target.disabled = false; } });
 }
 const backHead = (title, to = '#/menu') => `<div class="backhead"><a href="${to}" aria-label="Back" class="bkimg"><img src="/img/header/inapoi.webp" alt="" draggable="false"></a><h1>${title}</h1></div>`;

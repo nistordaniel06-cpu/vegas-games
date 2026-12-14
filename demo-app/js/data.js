@@ -123,6 +123,9 @@ export const MISSIONS = [
   { id: 'streak7', title: 'Daily Spin Streak', text: 'Play on 7 different days', icon: 'star', type: 'days', goal: 7, reward: { kind: 'fs', value: 100 }, hours: 24 * 14 },
   { id: 'bigwin', title: 'Big Win Hunter', text: 'Land a win of 10x your stake or more on any slot', icon: 'dollar', type: 'bigwin', goal: 1, reward: { kind: 'bonus', value: 20 }, hours: 48 },
   { id: 'explorer', title: 'Jackpot Explorer', text: 'Play 3 different jackpot slots', icon: 'bell', type: 'variety', goal: 3, reward: { kind: 'fs', value: 30 }, hours: 72 },
+  { id: 'wk-wager', title: 'Weekly Wager', text: 'Wager €250 on any slot this week', icon: 'dollar', type: 'wager', goal: 250, reward: { kind: 'bonus', value: 30 }, hours: 24 * 7 },
+  { id: 'wk-days', title: 'Weekly Regular', text: 'Play on 5 different days this week', icon: 'star', type: 'days', goal: 5, reward: { kind: 'fs', value: 60 }, hours: 24 * 7 },
+  { id: 'wk-variety', title: 'Weekly Explorer', text: 'Play 8 different slots this week', icon: 'clover', type: 'variety', goal: 8, reward: { kind: 'bonus', value: 25 }, hours: 24 * 7 },
   { id: 'spin100', title: 'Century Spinner', text: 'Spin 100 times on any slot', icon: 'cherry', type: 'spins', goal: 100, reward: { kind: 'bonus', value: 50 }, hours: 24 * 7 }
 ];
 
