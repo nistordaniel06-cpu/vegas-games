@@ -12,7 +12,7 @@ const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args
 const c = await b.newContext(devices['iPhone 13']);
 await c.addInitScript(([m, sp, L]) => {
   localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { motionV: 2, sound: false, speed: +sp }, tut: 1, guest: { demo: 5000, favorites: [] } }));
-  localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', '1'); localStorage.setItem('vg-fx', '1'); localStorage.setItem('vg-fx-mode', m);
+  localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-age', 'true'); sessionStorage.setItem('vg-daily', '1'); localStorage.setItem('vg-fx', '1'); localStorage.setItem('vg-fx-mode', m);
   window.__srcWrites = [];
   const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
   Object.defineProperty(HTMLImageElement.prototype, 'src', {

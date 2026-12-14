@@ -1,3 +1,4 @@
+import { reactions } from './live-react.js';
 // European roulette (single zero), phone first. One screen without scrolling: the wheel on top takes the space
 // the board leaves; Outside keeps the wheel large, Numbers shrinks it and gives the middle to the number picker
 // (0 always on screen + the tabs 1–12 / 13–24 / 25–36; a combination can cross two tabs). After Spin the board
@@ -55,6 +56,7 @@ export async function mount(ctx) {
   let placed = [];                                     // chips in the order they were put down (Undo takes the last)
   try { placed = JSON.parse(sessionStorage.getItem('vg-rl-bets') || '[]').filter(b => betInfo(b.k) && b.c > 0 && b.c % 100 === 0); } catch {}
   if (LV) placed = [];
+  const RX = LV ? reactions(ctx, LV) : null;
   ctx.onDestroy.push(() => cancelAnimationFrame(raf));
   const sum = () => placed.reduce((t, b) => t + b.c, 0);
   const byKey = () => { const m = new Map(); for (const b of placed) m.set(b.k, (m.get(b.k) || 0) + b.c); return m; };
@@ -206,7 +208,7 @@ export async function mount(ctx) {
     busy = false; paintBoard();
   }
   function applyLive(T) {
-    LT = T;
+    LT = T; RX?.feed(T);
     q('[data-lvname]').textContent = T.name;
     q('[data-lvn]').textContent = tt('l.players', { n: T.count });
     const sec = Math.ceil(T.left / 1000);

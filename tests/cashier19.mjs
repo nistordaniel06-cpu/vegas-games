@@ -139,7 +139,7 @@ r = await play('dep', { step: 'sent', id: d25.id }, tokB); ok('player B can\'t a
 // ---------- 8. screenshots (mobile) ----------
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const ctx = await br.newContext({ ...devices['iPhone 13'] });
-await ctx.addInitScript(([tk, L]) => { if (!localStorage.getItem('vegas-games-demo-v2')) localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: tk, settings: { motionV: 2, sound: false, lang: L }, tut: 1 })); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, [tok, 'ro']);
+await ctx.addInitScript(([tk, L]) => { if (!localStorage.getItem('vegas-games-demo-v2')) localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: tk, settings: { motionV: 2, sound: false, lang: L }, tut: 1 })); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-age', 'true'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, [tok, 'ro']);
 const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
 await play('dep', { step: 'withdraw', cents: 1500, idem: 'wdshot-' + tag }, tok);
 await pg.goto(BASE + '/#/'); await pg.waitForTimeout(1500);

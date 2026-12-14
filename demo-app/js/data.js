@@ -1,5 +1,5 @@
 import { CAL } from './cal.js';
-import { RULES } from './v2/index.js';
+import META from './v2/meta.js';   // lobby-only summary of the v2 rules (tools/gen-meta.mjs)
 // Catalog, jackpots, missions, wheel and VIP data for the Vegas Games demo.
 // All titles and studios are originals of this demo.
 
@@ -71,14 +71,14 @@ export const GAMES = [
 
 // Migrated titles take their board, symbols and features from the v2 rules definition.
 for (const g of GAMES) {
-  const d = RULES[g.id]; if (!d) continue;
+  const d = META[g.id]; if (!d) continue;
   const tags = g.tags.filter(t => t !== 'buy' && t !== 'ways');
   if (d.family === 'ways') tags.push('ways');
   if (d.family === 'grid') tags.push('grid');
   if (d.resolve) tags.push('bonus');
-  Object.assign(g, { v2: d.version, mode: d.family === 'ways' ? 'ways' : d.family === 'grid' ? 'grid' : 'lines', lines: d.lines ?? g.lines, label: d.label, set: Object.keys(d.symbols), wild: false, expand: false,
-    scatter: d.scatters?.[0]?.sym || null, freeSpins: false, buy: !!d.features.buy, tags });
-  if (d.features.buyRound) Object.assign(g, { buyRound: true, buyCost: d.buyCost });   // the five new games: Buy Bonus is played as one round
+  Object.assign(g, { v2: d.version, mode: d.family === 'ways' ? 'ways' : d.family === 'grid' ? 'grid' : 'lines', lines: d.lines ?? g.lines, label: d.label, set: d.set, wild: false, expand: false,
+    scatter: d.scatter, freeSpins: false, buy: d.buy, tags });
+  if (d.buyRound) Object.assign(g, { buyRound: true, buyCost: d.buyCost });   // the five new games: Buy Bonus is played as one round
 }
 
 // Most played order for the Top 10 rail.

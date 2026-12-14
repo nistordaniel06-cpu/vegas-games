@@ -15,6 +15,7 @@ let gameMod = null;
 const closeGame = () => gameMod?.closeGame();
 const openGame = (id, o) => import('./game.js').then(m => { gameMod = m; return m.openGame(id, o); });
 import { loadManifest } from './registry.js';
+import { startRg, resetReminder, timeLimit, setTimeLimit, playedMin } from './rg.js';
 import { initPWA, appCard, wireAppCard, relinkPush, enablePush, pushState } from './pwa.js';
 import { t, LANGS, dateTime, moneyCents, toCents, lang } from './i18n.js';
 // no double-tap zoom on iOS Safari (it ignores user-scalable=no)
@@ -186,8 +187,8 @@ function home() {
   <section class="sec tgsec"><div class="sec-h"><h2>${ttT('cat')}</h2></div>
     <div class="tg-row">${['blackjack', 'roulette', 'poker'].map(id => { const k = { blackjack: 'bj', roulette: 'rl', poker: 'pk' }[id]; return `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"><span class="badge">DEMO</span></span><span class="tg-nm">${esc(ttT(k))}</span></a>`; }).join('')}</div>
     <div class="tg-row tg-rrow">${['blackjack', 'roulette', 'poker'].map(id => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div>
-    <a class="lv-banner" href="#/tournaments"><span class="lv-dot" aria-hidden="true"></span><span><b>Weekly Tournaments</b><small>Best slot win and most chips won at the live tables</small></span><i aria-hidden="true">›</i></a>
-    <a class="lv-banner" href="#/table/live"><span class="lv-dot" aria-hidden="true"></span><span><b>${ttT('live')}</b><small>${ttT('l.sub')}</small></span><i aria-hidden="true">›</i></a></section>
+    <a class="lv-banner lvb-tour" href="#/tournaments"><span class="lv-dot" aria-hidden="true"></span><span><b>Weekly Tournaments</b><small>Best slot win and most chips won at the live tables</small></span><i aria-hidden="true">›</i></a>
+    <a class="lv-banner lvb-live" href="#/table/live"><span class="lv-dot" aria-hidden="true"></span><span><b>${ttT('live')}</b><small>${ttT('l.sub')}</small></span><i aria-hidden="true">›</i></a></section>
   <section class="sec"><div class="sec-h"><h2>Popular slots</h2><a href="#/slots">View all</a></div><div class="grid">${popular.map(g => tile(g)).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Studios</h2></div><div class="studios">${STUDIOS.map(s => `<a href="#/slots?studio=${encodeURIComponent(s)}">${s}</a>`).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Jackpot slots</h2><a href="#/jackpots">Jackpots</a></div><div class="rail">${list.filter(g => g.jackpot === 'cards').map(g => tile(g)).join('')}</div></section>
@@ -775,13 +776,16 @@ function limits() {
       <button class="btn btn-gold btn-block" style="margin-top:14px">Save limits</button></form>
     <div class="card"><h2 style="font-size:20px">Reality check</h2><p class="muted" style="margin-top:4px;font-size:14px">Get a reminder of how long you've been playing.</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${[[0, 'Off'], [15, '15 min'], [30, '30 min'], [60, '60 min']].map(([v, l]) => `<button class="chip" data-rem="${v}" aria-pressed="${a.reminder === v}">${l}</button>`).join('')}</div></div>
+    <div class="card"><h2 style="font-size:20px">Daily time limit</h2><p class="muted" style="margin-top:4px;font-size:14px">Stop playing for the day after this much time. A lower limit applies at once, a higher one from tomorrow. Played today: ${playedMin()} min.</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${[[0, 'Off'], [60, '1 hour'], [120, '2 hours'], [180, '3 hours']].map(([v, l]) => `<button class="chip" data-tl="${v}" aria-pressed="${timeLimit().next === v}">${l}</button>`).join('')}</div></div>
     <div class="card"><h2 style="font-size:20px">Take a break</h2><p class="muted" style="margin-top:4px;font-size:14px">${a.breakUntil > Date.now() ? `You're on a break until ${when(a.breakUntil)}. Real-mode play is paused.` : 'Pause Real-mode play for a while. You can still browse.'}</p>
       ${a.breakUntil > Date.now() ? '' : `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[[1, '24 hours'], [7, '7 days'], [30, '30 days']].map(([d, l]) => `<button class="btn btn-dark btn-sm" data-break="${d}">${l}</button>`).join('')}</div>`}</div>
     <div class="card" style="border-color:var(--red-1)"><h2 style="font-size:20px">Self-exclusion</h2><p class="muted" style="margin-top:4px;font-size:14px">Lock your account for 6 months or longer. You will be logged out and can't sign in until it ends. This can't be undone early.</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${[[182, '6 months'], [365, '1 year']].map(([d, l]) => `<button class="btn btn-red btn-sm" data-excl="${d}">${l}</button>`).join('')}</div></div>
     <p class="notice">If gaming stops being fun, talk to someone you trust, or visit <a href="https://www.begambleaware.org" target="_blank" rel="noopener" style="color:var(--gold-1)">BeGambleAware</a> or <a href="https://www.gamblingtherapy.org" target="_blank" rel="noopener" style="color:var(--gold-1)">Gambling Therapy</a> for free, confidential help.</p></div>`;
   $('[data-lim]').onsubmit = async e => { e.preventDefault(); const f = e.target; try { await st.api('limits', { daily: f.daily.value, weekly: f.weekly.value, monthly: f.monthly.value }); toast(st.me().limits.pending ? 'Saved. Higher limits apply in 24 hours.' : 'Limits saved.'); render(); } catch (err) { toast(err.message, 'red'); } };
-  $$('[data-rem]').forEach(b => b.onclick = async () => { try { await st.api('rg', { reminder: +b.dataset.rem }); sessionStart = Date.now(); lastRemind = Date.now(); toast(+b.dataset.rem ? `Reminder every ${b.dataset.rem} minutes.` : 'Reminder off.'); render(); } catch (err) { toast(err.message, 'red'); } });
+  $$('[data-rem]').forEach(b => b.onclick = async () => { try { await st.api('rg', { reminder: +b.dataset.rem }); resetReminder(); toast(+b.dataset.rem ? `Reminder every ${b.dataset.rem} minutes.` : 'Reminder off.'); render(); } catch (err) { toast(err.message, 'red'); } });
+  $$('[data-tl]').forEach(b => b.onclick = () => { setTimeLimit(+b.dataset.tl); toast(+b.dataset.tl ? `Daily limit: ${b.textContent}.` : 'Daily limit off.'); limits(); });
   $$('[data-break]').forEach(b => b.onclick = async () => { if (await confirmBox('Take a break', `Pause Real-mode play for ${b.textContent}? You can't end the break early.`, 'Start break')) { try { await st.api('rg', { breakDays: +b.dataset.break }); render(); } catch (err) { toast(err.message, 'red'); } } });
   $$('[data-excl]').forEach(b => b.onclick = async () => { if (await confirmBox('Self-exclude', `Lock your account for ${b.textContent}? You will be logged out now and can't sign in until ${new Date(Date.now() + b.dataset.excl * 864e5).toLocaleDateString('en-GB')}.`, 'Lock account')) { try { await st.api('rg', { excludeDays: +b.dataset.excl }); } catch {} await st.logout(); toast('Your account is locked.'); go('#/'); } });
 }
@@ -894,11 +898,7 @@ function openChat() {
 }
 
 // ---------------- reality check & motion ----------------
-let sessionStart = Date.now(), lastRemind = Date.now();
-setInterval(() => {
-  const a = st.me(); if (!a?.reminder) return;
-  if (Date.now() - lastRemind >= a.reminder * 6e4) { lastRemind = Date.now(); const m = Math.round((Date.now() - sessionStart) / 6e4); toast(`Reality check: you've been playing for ${m} minutes. Take a break if you need one.`); }
-}, 15000);
+startRg();
 function applyMotion() { document.documentElement.classList.toggle('reduced', st.isReduced()); }
 try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', applyMotion); } catch {}
 

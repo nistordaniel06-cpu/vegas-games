@@ -139,7 +139,7 @@ r = await adm('audit', { target: G }, owner); ok('payout changes in the audit lo
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const pC = await newPlayer('e2ec' + tag);
 const ctx = await b.newContext({ ...devices['iPhone 13'] });
-await ctx.addInitScript(tok => { if (!localStorage.getItem('vegas-games-demo-v2')) localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: tok, settings: { motionV: 2, sound: false }, tut: 1 })); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, pC);
+await ctx.addInitScript(tok => { if (!localStorage.getItem('vegas-games-demo-v2')) localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: tok, settings: { motionV: 2, sound: false }, tut: 1 })); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-age', 'true'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, pC);
 const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
 await page.goto(BASE + '/#/wallet'); await page.waitForSelector('[data-wtab=transfer]:not([hidden])', { state: 'attached' }); await page.waitForTimeout(800);
 await page.click('[data-wtab=transfer]'); await page.fill('#damt', '10');

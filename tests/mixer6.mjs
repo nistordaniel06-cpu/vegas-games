@@ -5,7 +5,7 @@ let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; cons
 const r = await fetch(BASE + '/api/play', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a: 'register', username: 'mx' + Date.now() % 1e6, email: 'mx' + Date.now() % 1e6 + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true }) }).then(r => r.json());
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--autoplay-policy=no-user-gesture-required'] });
 const c = await br.newContext({ ...devices['iPhone 13'] }); const errs = [];
-await c.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: true, lang: 'en' } })); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, r.token);
+await c.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: true, lang: 'en' } })); localStorage.setItem('vg-age', 'true'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, r.token);
 const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
 await p.goto(BASE + '/#/table/roulette?live=rl2'); await p.waitForSelector('[data-snd]'); await p.waitForTimeout(800);
 await p.click('[data-snd]'); await p.waitForSelector('[data-mxv="vol"]');

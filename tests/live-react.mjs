@@ -1,0 +1,23 @@
+// Live table reactions: the tray opens, my reaction goes to the server, and another player's reaction floats up on my screen.
+import { chromium, devices } from 'playwright-core';
+const BASE = process.argv[2] || 'http://localhost:8765';
+let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' — ' + d)); };
+const post = async (path, body, tok) => (await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body) })).json();
+const mk = async n => { const u = n + Date.now() % 1e6; return (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token; };
+const A = await mk('ra'), B = await mk('rb');
+const L = await post('/api/table', { a: 'mpLobby' }, A); const rl = L.tables.find(t => t.game === 'roulette');
+const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const c = await br.newContext({ ...devices['iPhone 13'] });
+await c.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' } })); localStorage.setItem('vg-age', 'true'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, A);
+const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+await p.goto(`${BASE}/#/table/roulette?live=${rl.id}`); await p.waitForSelector('.lv-rx-btn'); await p.waitForTimeout(1500);
+ok(await p.locator('.lv-rx-tray').isHidden(), 'the tray starts closed');
+await p.click('.lv-rx-btn'); ok(await p.locator('.lv-rx-tray').isVisible(), 'the button opens the tray');
+await p.click('.lv-rx-tray [data-e="🔥"]'); await p.waitForTimeout(600);
+ok(await p.locator('.lv-rx-pop').count() >= 1, 'my own reaction shows at once');
+const st = await post('/api/table', { a: 'mpState', table: rl.id }, B);
+ok((st.table.log || []).some(l => l.k === 'react' && l.e === '🔥'), 'the server logged it for the other players');
+await p.waitForTimeout(3000);
+await post('/api/table', { a: 'mpReact', table: rl.id, e: '👏' }, B); await p.waitForSelector('.lv-rx-pop', { timeout: 8000 });
+ok((await p.locator('.lv-rx-pop').allTextContents()).join('').includes('👏'), "another player's reaction floats up on my screen");
+ok(errs.length === 0, 'no page errors', errs.join('|'));
+await br.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

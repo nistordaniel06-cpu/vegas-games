@@ -1,0 +1,86 @@
+/* Table games redesign (Update 2 / graphics part 6): themed rooms, gold-and-velvet controls, game icons.
+   Loaded after tables.css and only layers on top: no selector, id or data-attribute used by the game code changes. */
+
+/* header: game icon next to the title, deeper velvet strip */
+.tg-top{background:linear-gradient(#150a0c,#0b0506);border-bottom:1.5px solid #e2b45a66;box-shadow:0 2px 14px #000a}
+.tg-gic{width:30px;height:30px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 4px #000a)}
+.tg-name{letter-spacing:.02em;text-shadow:0 1px 0 #000,0 0 12px #e2b45a44}
+
+/* bottom bar: pill buttons */
+.tg-foot{background:linear-gradient(#150a0c,#070304);border-top:1.5px solid #e2b45a66;gap:0}
+.tg-foot button{color:#f6e3b4;transition:background .15s}
+.tg-foot button:active{background:#e2b45a22}
+
+/* shared button polish */
+.tg-btn{border-radius:16px;box-shadow:inset 0 1px 0 #fff5,inset 0 -3px 0 #0004,0 5px 12px #000b}
+.tg-btn.gold{box-shadow:inset 0 1px 0 #fff9,inset 0 -3px 0 #a06c1c88,0 5px 14px #000b,0 0 18px #e2b45a44}
+.tg-btn:not(:disabled):not(.ghost){animation:none}
+
+/* ---------- Roulette: dark mahogany room, wheel in a gold halo ---------- */
+.tg-roulette{background:#070304 url(/assets/tables/rl-room.webp) center top/cover no-repeat}
+.tg-roulette::before{content:"";position:absolute;inset:0;background:linear-gradient(#070304cc 0%,#07030488 35%,#070304dd 100%);pointer-events:none}
+.tg-roulette>*{position:relative}
+.rl{background:transparent}
+.rl-top::before{content:"";position:absolute;width:min(104cqw,104cqh);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#e2b45a33 0%,#e2b45a14 45%,transparent 70%);pointer-events:none}
+.rl-wheel{filter:drop-shadow(0 8px 18px #000c)}
+.rl-total2{background:linear-gradient(#150a0cf0,#0b0506f0);border:1.5px solid #e2b45a99}
+.rl-bar{background:linear-gradient(#150a0cf5,#070304);border-top:1.5px solid #e2b45a66}
+.rl-out,.rl-grid{border-color:#e2b45a;box-shadow:0 6px 16px #000a,0 0 0 1px #0008}
+.oc,.nc{text-shadow:0 1px 2px #000a}
+.oc{background:linear-gradient(#14693a,#0c4a27)}.oc.red{background:linear-gradient(#a5141c,#740a10)}
+.rl-modes button,.rl-tabs button{background:linear-gradient(#1a0d0f,#0b0506);box-shadow:inset 0 1px 0 #fff2}
+.rl-ball{box-shadow:0 0 0 3px #0008,0 0 22px #ffd36b88,0 4px 12px #000a}
+
+/* ---------- Blackjack: green felt with the gold arc, leather rail ---------- */
+.tg-blackjack{background:#06130b}
+.bj-table{background:#0a3a1e url(/assets/tables/bj-felt.webp) center/cover no-repeat}
+.bj-table::before{border-top:0;height:0}
+.bj-table::after{content:"";position:absolute;inset:0;background:radial-gradient(90% 55% at 50% 38%,transparent 0%,#00000055 100%);pointer-events:none}
+.bj-table>*{position:relative;z-index:1}
+.bj-ctrl{background:linear-gradient(#150a0cf5,#070304);border-top:1.5px solid #e2b45a66}
+.bj-band{background:linear-gradient(#150a0cf0,#0b0506f0);border-color:#e2b45a}
+.bj-tot{background:linear-gradient(#150a0cf0,#0b0506f0);box-shadow:0 2px 8px #000a}
+.bj-hand.act{box-shadow:0 0 22px #ffd36baa;background:#ffe08a22}
+.bj-res{animation:tg-pop .35s cubic-bezier(.2,1.6,.4,1) both}
+.bj-res.win,.bj-res.blackjack{box-shadow:0 0 14px #5cff9a88}
+
+/* ---------- Poker: midnight room, gold-rimmed felt, lobby cards with art ---------- */
+.tg-poker{background:#050a16}
+.pk{background:#050a16 url(/assets/tables/pk-room.webp) center/cover no-repeat}
+.pk-lobby{background:linear-gradient(#050a16cc,#050a16ee)}
+.pk-lobby h1{font-size:24px;letter-spacing:.03em;text-shadow:0 2px 12px #e2b45a55}
+.pk-lobby h1::before{content:"";display:block;width:84px;height:84px;margin:0 auto 6px;background:url(/assets/ui/chips.webp) center/contain no-repeat;filter:drop-shadow(0 4px 8px #000b)}
+.pk-trow{background:linear-gradient(115deg,#0a1a3acc,#0b2a52cc 60%,#0a1a3acc),url(/assets/games/banners/banner-poker.webp) right center/cover no-repeat;border:1.5px solid #e2b45a;box-shadow:0 8px 18px #000b,inset 0 1px 0 #fff2}
+.pk-tn b{font-size:19px;text-shadow:0 1px 3px #000}
+
+/* ---------- Live tables lobby: art banner ---------- */
+.lv-hero{display:block;width:100%;aspect-ratio:2/1;border-radius:16px;object-fit:cover;border:1.5px solid #e2b45a;box-shadow:0 8px 20px #000a;margin:0 0 10px}
+
+@keyframes tg-pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.bj-res{animation:none}}
+
+/* home banners and live lobby rows with the new art */
+.lv-banner.lvb-tour{background:linear-gradient(90deg,#150a0cf2 0%,#150a0ccc 45%,#150a0c33 100%),url(/assets/games/banners/banner-tournament.webp) right center/cover no-repeat;min-height:78px}
+.lv-banner.lvb-live{background:linear-gradient(90deg,#150a0cf2 0%,#150a0ccc 45%,#150a0c33 100%),url(/assets/games/banners/banner-live.webp) right center/cover no-repeat;min-height:78px}
+.lv-banner b{text-shadow:0 1px 3px #000}.lv-banner small{opacity:.9;max-width:62%}
+.lv-ic{background-size:contain;background-repeat:no-repeat;background-position:center}
+.lv-ic.roulette{background-image:url(/assets/ui/roulette.webp)}.lv-ic.blackjack{background-image:url(/assets/ui/cards.webp)}
+.lv-ic{width:44px;height:44px;border:0;background-color:transparent}
+.lv-ic.roulette::after,.lv-ic.blackjack::after{display:none}
+.tg-name{font-size:clamp(12.5px,3.7vw,17px)}
+.tg-gic{width:26px;height:26px}
+.tg-wal{padding-right:6px}
+.lv-lobby h1::before{display:none}
+.lv-lobby h1{font-size:22px}
+
+/* live table reactions */
+.lv-rx{position:absolute;right:8px;bottom:8px;z-index:6;display:grid;justify-items:end;gap:6px}
+.lv-rx-btn{width:44px;height:44px;border-radius:50%;border:1.5px solid #e2b45a;background:linear-gradient(#1a0d0f,#0b0506);font-size:22px;box-shadow:0 4px 12px #000a}
+.lv-rx-tray{display:flex;gap:4px;padding:4px;border-radius:999px;border:1.5px solid #e2b45a;background:#0b0506ee}
+.lv-rx-tray[hidden]{display:none}
+.lv-rx-tray button{width:44px;height:44px;border-radius:50%;font-size:24px;background:none;border:0}
+.lv-rx-float{position:fixed;left:0;right:0;bottom:40%;height:0;pointer-events:none}
+.lv-rx-pop{position:absolute;bottom:0;display:grid;justify-items:center;font-size:34px;animation:lv-rise 2.6s ease-out forwards}
+.lv-rx-pop small{font:700 11px Manrope,system-ui,sans-serif;color:#fff;background:#000a;border-radius:8px;padding:1px 6px}
+@keyframes lv-rise{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-20px) scale(1.1)}100%{transform:translateY(-190px) scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.lv-rx-pop{animation:none;opacity:1}}

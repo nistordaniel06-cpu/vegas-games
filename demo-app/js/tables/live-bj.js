@@ -3,6 +3,7 @@
 // A decision names the round and the turn it answers, so a double tap or a retry is applied once.
 import { tapi, uid, cardHtml, chipHtml, eur, sfx, toast, esc, tt, reduced } from './shell.js';
 import { BJ } from './core.js';
+import { reactions } from './live-react.js';
 
 const AVC = ['#8a0f14', '#7a4a00', '#0f5132', '#1e3a8a', '#5b21b6', '#7c2d12', '#155e75', '#86198f'];
 export async function mount(ctx) {
@@ -70,6 +71,7 @@ export async function mount(ctx) {
   let lastPhase = '';
   let cardsSeen = 0, turnAlert = '';
   function apply(T) {
+    RX.feed(T);
     const n = T.dealer.length + T.seats.reduce((t, x) => t + (x ? x.hands.reduce((a, h) => a + h.cards.length, 0) : 0), 0);
     if (n > cardsSeen && V && V.roundId === T.roundId) sfx.deal(); if (V && V.dealer.length === 2 && V.dealer[1] === null && T.dealer[1]) sfx.flip();
     cardsSeen = n;
@@ -83,6 +85,7 @@ export async function mount(ctx) {
     if (T.phase !== lastPhase) { if (T.phase === 'result' && T.me >= 0) { const r = T.seats[T.me].result; if (r && r.back > r.staked) { T.seats[T.me].hands.some(h => h.res === 'blackjack') ? sfx.blackjack() : sfx.win(false); } else if (r && r.staked) sfx.lose(); } lastPhase = T.phase; }
     paintSeats(); paintCtl();
   }
+  const RX = reactions(ctx, id);
   async function poll() {
     if (stopped || !ctx.alive) return;
     try { if (!sending) { const r = await tapi('mpState', { table: id }); ctx.setBal(r.demo); apply(r.table); } }

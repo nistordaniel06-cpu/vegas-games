@@ -45,7 +45,7 @@ export async function openTable(game, q) {
   const title = tt(K);
   root.innerHTML = `<header class="tg-top">
       <a class="tg-logo" href="#/" aria-label="Vegas Games lobby"><img src="img/logo-sm.webp" alt="Vegas Games" draggable="false"></a>
-      <b class="tg-name">${esc(title)}</b>
+      <img class="tg-gic" src="/assets/ui/${{ blackjack: 'cards', roulette: 'roulette', poker: 'chips', live: 'live' }[game]}.webp" alt="" draggable="false"><b class="tg-name">${esc(title)}</b>
       <button class="tg-wal" data-walbtn aria-label="${esc(tt('demoBal'))}"><span class="tg-pill">${tt('demo')}</span><b data-bal>…</b></button>
       <a class="tg-plus" href="#/wallet" aria-label="Add EUR (cashier)">+ €</a>
     </header>
