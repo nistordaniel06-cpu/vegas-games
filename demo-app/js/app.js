@@ -7,6 +7,7 @@ import { CATEGORIES, QUICK, STUDIOS, TOP10, JACKPOTS, TIERS, GAMES, CASHBACK, CA
 import * as st from './store.js';
 import { roundsBox } from './rounds.js';
 import { maybeWelcome } from './welcome.js';
+import { recommend, plays } from './reco.js';
 import { sfx } from './sound.js';
 import { I } from './icons.js';
 import { openTable, closeTable } from './tables/shell.js';
@@ -170,6 +171,10 @@ function home() {
   const top = TOP10.map(byId).filter(g => g && g.enabled !== false);
   let recent = []; try { recent = JSON.parse(localStorage.getItem('vg-recent') || '[]').map(byId).filter(g => g && g.enabled !== false).slice(0, 8); } catch {}
   const recentSec = recent.length ? `<section class="sec"><div class="sec-h"><h2>Continue <span class="goldtext">playing</span></h2></div><div class="rail">${recent.map(g => tile(g)).join('')}</div></section>` : '';
+  const favGames = st.favs().map(byId).filter(g => g && g.enabled !== false).slice(0, 12);
+  const favSec = favGames.length ? `<section class="sec" data-favsec><div class="sec-h"><h2>Your <span class="goldtext">favorites</span></h2><a href="#/slots?cat=fav">View all</a></div><div class="rail">${favGames.map(g => tile(g)).join('')}</div></section>` : '';
+  const rec = recommend(list, plays());
+  const recSec = rec ? `<section class="sec" data-recsec><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${[rec.top, ...rec.similar].map((g, i) => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Based on the slot you play most: ${esc(rec.top.title)} and three like it.</p></section>` : '';
   view.innerHTML = `
   <h1 class="sr-only">Vegas Games – online casino demo: slots, table games and jackpots</h1>
   <section class="hero" aria-roledescription="carousel" aria-label="Promotions">
@@ -181,7 +186,7 @@ function home() {
     <div class="hero-dots">${promos.map((_, i) => `<button data-dot="${i}" aria-label="Show promotion ${i + 1}"></button>`).join('')}</div>
   </section>
   <div class="jtick jt2" aria-label="Live jackpots"><div class="jtick-v"><div class="jtick-in">${jpTotal()}${jpTotal()}</div></div></div>
-  ${recentSec}
+  ${recentSec}${favSec}${recSec}
   <section class="sec"><div class="sec-h"><h2>Top 10 <span class="goldtext">Slots</span></h2><a href="#/slots">View all</a></div>
     <div class="rail top10">${top.map((g, i) => `<div class="item"><span class="rank" aria-hidden="true">${i + 1}</span>${tile(g)}</div>`).join('')}</div></section>
   <section class="sec"><nav class="quick qimg" aria-label="Shortcuts">${[...QUICK.map(c => [`#/slots?cat=${c.id}`, c.name, QICON[c.id]]), ['#/jackpots', 'Jackpots', 'jackpots'], ['#/missions', 'Missions', 'missions'], ['#/wheel', 'Wheel', 'wheel']].map(([h, n, ic]) => `<a href="${h}"><img src="/img/skin/cat-${ic}.webp" alt="" width="228" height="228" draggable="false"><span>${n}</span></a>`).join('')}</nav></section>
