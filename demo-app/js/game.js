@@ -14,6 +14,7 @@ import { rulesSheet } from './v2/sheet.js';
 import { logRound, roundsBox } from './rounds.js';
 import { countPlay } from './reco.js';
 import { onRound } from './badges.js';
+import { sizeSeg, setUiSize } from './uisize.js';
 import { PANEL_ICON } from './panels.js';
 import { $$, esc, art, toast, modal, confirmBox, confetti, go, goReplace, lobbyTarget } from './ui.js';
 
@@ -812,6 +813,7 @@ function mount(g, opts) {
       ${styleRow()}
       ${row(PANEL_ICON.speed, 'Spin speed', seg('data-s-speed', set.speed || 1, [[1, 'Normal'], [2, 'Fast'], [3, 'Turbo']].map(([v, l]) => [v, l]), 'Spin speed').replaceAll('data-s-speed="', 'data-s-speed="'), true)}
       ${row(PANEL_ICON.motion, 'Motion', seg('data-s-motion', st.motionPref(), [['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']], 'Motion'), true)}
+      ${row(PANEL_ICON.motion, 'Display size', sizeSeg('data-uisize'), true)}
       ${row(PANEL_ICON.stake, 'Use free spins first', sw2('data-s-free', set.useFree, 'Use free spins first'))}
       ${row(PANEL_ICON.stake, 'Last 20 rounds', '<span class="fsdiv" aria-hidden="true"></span><button type="button" class="vbtn" data-s-rounds>Show</button>')}
       ${row(PANEL_ICON.stake, `Stake<b class="sval">${st.fmt(bet)}</b>`, '<span class="fsdiv" aria-hidden="true"></span><button type="button" class="vbtn" data-s-coins>Change</button>')}
@@ -826,6 +828,7 @@ function mount(g, opts) {
       if (t.closest('[data-s-music]')) { set.music = set.music === false; t.closest('[data-s-music]').setAttribute('aria-checked', set.music !== false); }
       if (t.closest('[data-s-hap]')) { set.haptics = set.haptics === false; t.closest('[data-s-hap]').setAttribute('aria-checked', set.haptics); }
       const sp = t.closest('[data-s-speed]'); if (sp) { set.speed = +sp.dataset.sSpeed; segPick('[data-s-speed]', sp); }
+      const us = t.closest('[data-uisize]'); if (us) { setUiSize(us.dataset.uisize); segPick('[data-uisize]', us); return; }
       const mo = t.closest('[data-s-motion]'); if (mo) { set.motion = mo.dataset.sMotion; document.documentElement.classList.toggle('reduced', st.isReduced()); segPick('[data-s-motion]', mo); }
       if (t.closest('[data-s-free]')) set.useFree = !set.useFree;
       if (t.closest('[data-s-coins]')) { close(); coins(); return; }

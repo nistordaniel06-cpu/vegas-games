@@ -9,6 +9,7 @@ import { roundsBox } from './rounds.js';
 import { maybeWelcome } from './welcome.js';
 import { recommend, plays } from './reco.js';
 import { badgesHtml, onVisit } from './badges.js';
+import { applyUiSize, setUiSize, sizeSeg } from './uisize.js';
 import { sfx } from './sound.js';
 import { I } from './icons.js';
 import { openTable, closeTable } from './tables/shell.js';
@@ -716,12 +717,14 @@ function details() {
     <div class="err" role="alert" data-err></div><button class="btn btn-gold btn-block" data-save>Save changes</button>
     <p class="muted" style="font-size:13px;margin-bottom:0">Member since ${new Date(a.created).toLocaleDateString('en-GB')}</p></form>
     <div class="card"><h2 style="font-size:20px">Motion</h2><p class="muted" style="font-size:14px;margin-top:4px">System follows your phone. Standard always rolls the reels. Reduced shows results with a short reveal.</p>
-      <div class="seg2 seg3">${[['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']].map(([v, l]) => `<button data-motion="${v}" aria-pressed="${st.motionPref() === v}">${l}</button>`).join('')}</div></div></div>`;
+      <div class="seg2 seg3">${[['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']].map(([v, l]) => `<button data-motion="${v}" aria-pressed="${st.motionPref() === v}">${l}</button>`).join('')}</div></div>
+    <div class="card"><h2 style="font-size:20px">Display size</h2><p class="muted" style="font-size:14px;margin-top:4px">Compact fits more on the screen. Large makes numbers, labels and slot tiles bigger.</p><div class="seg2 seg3" data-uisz>${sizeSeg('data-uisize')}</div></div></div>`;
   let av = a.avatar, pic = hasPic(a);
   $$('[data-av]').forEach(b => b.onclick = async () => {
     av = +b.dataset.av; pic = true; $$('[data-av]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     try { await st.api('profile', { avatar: av, portrait: true }); shell(); const h = $('.profile-h .avatar'); if (h) h.outerHTML = avatar(st.me()); toast('Avatar saved.'); } catch (err) { toast(err.message, 'red'); }
   });
+  $$('[data-uisize]').forEach(b => b.onclick = () => { setUiSize(b.dataset.uisize); $$('[data-uisize]').forEach(x => { x.setAttribute('aria-pressed', String(x === b)); x.setAttribute('aria-checked', String(x === b)); }); });
   $$('[data-motion]').forEach(b => b.onclick = () => { st.settings().motion = b.dataset.motion; st.save(); applyMotion(); $$('[data-motion]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
   $('[data-f]').onsubmit = async e => {
     e.preventDefault(); const f = e.target;
@@ -933,7 +936,7 @@ startRg();
 function applyMotion() { document.documentElement.classList.toggle('reduced', st.isReduced()); }
 try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', applyMotion); } catch {}
 
-applyMotion();
+applyMotion(); applyUiSize();
 view.innerHTML = '<div class="boot"><img src="img/logo-sm.webp" alt="Vegas Games" width="360" height="236"></div>';
 // First paint waits for the web fonts too (at most 1.5 s): drawing with the fallback font and swapping
 // later changed text heights after the screen was shown.
