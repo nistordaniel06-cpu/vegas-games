@@ -8,12 +8,30 @@ function ac() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .18;
     bus = ctx.createGain(); bus.gain.value = .9 * (Number.isFinite(Number(settings().vol)) ? Number(settings().vol) : 1); bus.connect(comp).connect(ctx.destination);
-    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;    setTimeout(loadBank, 0);
   }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   return ctx;
 }
 const on = () => settings().sound !== false;
+// ---------- win sounds: recorded samples (audio/win/*.mp3, the sound pack the owner supplied); the synthesized sounds below are the fallback ----------
+const SAMPLES = ['win-small', 'win-line', 'win-classic', 'win-collect', 'win-big', 'win-mega', 'win-epic', 'jackpot-mini', 'jackpot-minor', 'jackpot-major', 'jackpot-grand'];
+const bank = {}; let bankLoading = false, sampleUntil = 0;
+function loadBank() {
+  if (bankLoading || !ctx) return; bankLoading = true;
+  SAMPLES.forEach(n => fetch(`/audio/win/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).then(buf => { bank[n] = buf; }).catch(() => {}));
+}
+/** plays one sample through the master bus; false when it is not loaded yet (the caller then falls back to the synthesized sound) */
+function sample(name, gain = 1) {
+  const buf = bank[name]; if (!buf) return false;
+  try {
+    const c = ac(), s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; g.gain.value = gain; s.connect(g).connect(bus); s.start();
+    sampleUntil = performance.now() + buf.duration * 1000; sample.last = name; return true;
+  } catch { return false; }
+}
+export const samplesLoaded = () => Object.keys(bank);
+export const lastSample = () => sample.last || null;
+
 // ---------- mixer: master + music volume (0..1, saved in settings) and ducking of the music under big sounds ----------
 export const vol = () => { const v = Number(settings().vol); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1; };
 /** which loop plays behind the game: the casino 'lobby' lounge + room sound (default) or the game's own 'game' music */
@@ -114,7 +132,10 @@ export const sfx = {
   // mult = win as a multiple of the stake: from 20x the big-win fanfare plays instead (fanfare below)
   win: safe((big, mult = big ? 10 : 1) => {
     clearInterval(loopT);
-    if (gid) { if (mult < 20) themed(big ? 'bigWin' : 'win', mult); if (big) duck(1800); haptic(big ? 'big' : 'win'); return; }
+    if (mult >= 20 && gid) { haptic('big'); return; }          // the big-win fanfare plays its own sample
+    const smp = mult < 1 ? 'win-small' : mult < 3 ? 'win-line' : mult < 10 ? 'win-classic' : 'win-big';
+    if (sample(smp, big ? 1 : .9)) { if (big) duck(2400); haptic(big ? 'big' : 'win'); return; }
+    if (gid) { themed(big ? 'bigWin' : 'win', mult); if (big) duck(1800); haptic(big ? 'big' : 'win'); return; }
     const n = big ? [523, 659, 784, 1046, 1318, 1568] : [784, 988, 1175];
     n.forEach((f, i) => bell(f, i * (big ? .085 : .07), big ? .14 : .11, big ? 1.2 : .7));
     if (big) [262, 330, 392].forEach(f => osc(f, { type: 'sawtooth', when: .1, dur: .9, vol: .03 }));
@@ -134,7 +155,7 @@ export const sfx = {
   gambleLose: safe(() => { if (!themed('gambleLose')) osc(220, { type: 'triangle', dur: .35, vol: .1, slide: .6 }); }),
   lose: safe(() => { osc(220, { type: 'triangle', dur: .35, vol: .1, slide: .6 }); }),
   coin: safe(() => { if (themed('coin')) return; bell(1975, 0, .08, .45); bell(2637, .05, .05, .35); }),
-  tick: safe(i => { if (themed('tick', i)) return; bell(1568 + (i % 4) * 110, 0, .045, .18); }),
+  tick: safe(i => { if (performance.now() < sampleUntil) return; if (themed('tick', i)) return; bell(1568 + (i % 4) * 110, 0, .045, .18); }),
   wheel: safe(() => { if (themed('tick', 0)) return; osc(1400, { type: 'square', dur: .02, vol: .03 }); }),
   bonus: safe(() => {
     clearInterval(loopT);
@@ -143,8 +164,9 @@ export const sfx = {
     noise({ when: .6, dur: 1.2, vol: .07, type: 'highpass', f: 6000 });
     haptic('bonus');
   }),
-  jackpot: safe(() => {
+  jackpot: safe(tier => {
     clearInterval(loopT);
+    if (sample({ grand: 'jackpot-grand', major: 'jackpot-major', minor: 'jackpot-minor', mini: 'jackpot-mini' }[tier] || 'jackpot-major')) { duck(tier === 'grand' ? 8000 : 4500); haptic('bonus'); return; }
     if (themed('megaWin')) { setTimeout(() => themed('fireworks'), 700); duck(3500); haptic('bonus'); return; }
     [523, 659, 784, 1046, 784, 1046, 1318, 1568, 2093].forEach((f, i) => bell(f, i * .11, .14, 1.3));
     [131, 165, 196].forEach(f => osc(f, { type: 'sawtooth', dur: 1.6, vol: .035, attack: .05 }));
@@ -152,6 +174,7 @@ export const sfx = {
   }),
   // big-win fanfare under the coin shower
   fanfare: safe(level => {
+    if (sample(level >= 3 ? 'win-epic' : level >= 2 ? 'win-mega' : 'win-big')) { duck(level >= 3 ? 5600 : level >= 2 ? 4200 : 3000); haptic('big'); return; }
     if (gid) { duck(level >= 2 ? 3200 : 2000); themed(level >= 2 ? 'megaWin' : 'bigWin', level >= 2 ? 50 : 20); if (level >= 3) setTimeout(() => themed('fireworks'), 900); haptic('big'); return; }
     const base = level >= 3 ? 1.26 : level >= 2 ? 1.12 : 1;
     [[523, 0], [659, .12], [784, .24], [1046, .4], [784, .62], [1046, .74], [1318, .9]].forEach(([f, t]) => { osc(f * base, { type: 'square', when: t, dur: .22, vol: .045 }); bell(f * base, t, .08, .8); });

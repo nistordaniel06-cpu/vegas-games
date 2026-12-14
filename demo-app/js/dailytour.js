@@ -1,10 +1,10 @@
-// Daily tournament (Demo): one slot per UTC day, rotating through the whole lobby. Your score is your best win in one paid Demo round
+// Daily tournament (Demo): one slot per UTC day, rotating through the whole lobby. Your score is your best win in one paid round
 // on that slot, as a multiple of the stake. The other 20 players are fictional and fixed by the date, so every device sees the same board.
-// Everything for you is kept on this device (guest.dtour); nothing is sent to a server. Demo credits are not money.
+// Everything for you is kept on this device (guest.dtour); nothing is sent to a server. Play credits are not money.
 import * as st from './store.js';
 import { GAMES } from './data.js';
 import { toast } from './ui.js';
-export const PRIZES = [2000, 1000, 500];   // demo credits for 1st, 2nd, 3rd
+export const PRIZES = [2000, 1000, 500];   // play credits for 1st, 2nd, 3rd
 export const BOTS = 20;
 const today0 = () => new Date().toISOString().slice(0, 10);
 export const dayNo = d => Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5);
@@ -31,7 +31,7 @@ export function rollover(day = today0()) {
   if (d.day && d.best > 0) { (d.done ||= []).push({ day: d.day, game: d.game, best: d.best, rank: rankOf(d.best, d.day) }); d.done = d.done.slice(-7); }
   d.day = day; d.game = gameOfDay(day).id; d.best = 0; d.rounds = 0; st.save(); return d;
 }
-/** one finished paid Demo round; counts only on the slot of the day. Returns true when it set a new best. */
+/** one finished paid round; counts only on the slot of the day. Returns true when it set a new best. */
 export function onRound(gameId, stake, win, day = today0()) {
   const d = rollover(day); if (gameId !== d.game || !(stake > 0)) return false;
   d.rounds++; const m = Math.round(win / stake * 100) / 100; let up = false;
@@ -52,7 +52,7 @@ export function due(day = today0()) { return (rollover(day).done || []).filter(x
 export function claim(day = today0()) {
   const d = rollover(day), list = due(day); d.done = []; let amt = 0;
   list.forEach(x => { amt += x.prize; });
-  if (amt) { const g = st.state().guest; g.demo = st.round2((g.demo || 0) + amt); ((g.badges ||= { earned: {}, rounds: 0, best: 0, streak: 0, last: null }).earned['daily-podium'] ||= Date.now()); toast(`Daily tournament: +${st.fmt0(amt)} demo credits`); }
+  if (amt) { const g = st.state().guest; g.demo = st.round2((g.demo || 0) + amt); ((g.badges ||= { earned: {}, rounds: 0, best: 0, streak: 0, last: null }).earned['daily-podium'] ||= Date.now()); toast(`Daily tournament: +${st.fmt0(amt)} play credits`); }
   st.save(); return amt;
 }
 export const msLeft = (now = Date.now()) => 864e5 - (now % 864e5);
@@ -65,12 +65,12 @@ export function dailyPage(view) {
     const { rows, me, game } = standings(), owe = due(), total = owe.reduce((a, x) => a + x.prize, 0);
     view.innerHTML = `<section class="sec tour" data-daily><h1>Daily Tournament</h1>
       <p class="muted">Today's slot: <b data-dgame>${esc(game.title)}</b> · ends in <b>${left()}</b></p>
-      ${total ? `<div class="tour-claim"><span>You placed on the podium! Prize: <b>${st.fmt0(total)}</b> demo credits.</span><button class="btn btn-gold" data-dclaim>Claim</button></div>` : ''}
+      ${total ? `<div class="tour-claim"><span>You placed on the podium! Prize: <b>${st.fmt0(total)}</b> play credits.</span><button class="btn btn-gold" data-dclaim>Claim</button></div>` : ''}
       <a class="btn btn-gold btn-block" href="#/game/${esc(game.id)}?demo">Play ${esc(game.title)}</a>
-      <p class="muted tour-d">Your best win in one paid Demo round on this slot, as a multiple of your stake. Free spins don't count. The other players are fictional.</p>
+      <p class="muted tour-d">Your best win in one paid round on this slot, as a multiple of your stake. Free spins don't count. The other players are fictional.</p>
       <ol class="tour-list" data-dlist>${rows.map(r => `<li class="${r.me ? 'me' : ''}" data-drow><span class="rk">${r.rank <= 3 ? `<img class="uic" src="/assets/ui/${['medal-gold', 'medal-silver', 'medal-bronze'][r.rank - 1]}.webp" alt="${r.rank}">` : r.rank}</span><span class="nm">${esc(r.name)}</span><b class="num">×${r.score}</b></li>`).join('')}</ol>
       <p class="tour-me" data-dme>${me ? `Your place: <b>#${me.rank}</b> · ×${me.score}` : 'You have no score yet today. Play a paid round to enter.'}</p>
-      <p class="muted tour-d">Prizes in demo credits, collected after the day ends: 1st ${st.fmt0(PRIZES[0])}, 2nd ${st.fmt0(PRIZES[1])}, 3rd ${st.fmt0(PRIZES[2])}, plus the Daily podium badge. A new slot every day at 00:00 UTC. Demo credits are not money.</p></section>`;
+      <p class="muted tour-d">Prizes in play credits, collected after the day ends: 1st ${st.fmt0(PRIZES[0])}, 2nd ${st.fmt0(PRIZES[1])}, 3rd ${st.fmt0(PRIZES[2])}, plus the Daily podium badge. A new slot every day at 00:00 UTC. Play credits are not money.</p></section>`;
     view.querySelector('[data-dclaim]')?.addEventListener('click', () => { claim(); paint(); });
   };
   paint();

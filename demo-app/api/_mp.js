@@ -1,6 +1,6 @@
 // Live multiplayer tables: European roulette and Blackjack, many players on the same table and the same round.
 // One document per table (mpt/<id>). The server decides every result (secure RNG), keeps the shoe and the ball
-// number hidden until they are public, and moves Demo credits with the same atomic write as the poker tables:
+// number hidden until they are public, and moves play credits with the same atomic write as the poker tables:
 // the table document and the wallets change together (put_many), and every wallet movement carries a unique id
 // that is applied once, so a double tap, a retry or two tabs can never charge or pay twice.
 // The table advances when someone calls the API (a bet, an action, or the ~1 s refresh of every open client):
@@ -297,7 +297,7 @@ async function mutate(id, game, fn, opts = {}) {
       const g = tgOf(tgs[k]?.data); g.px = g.px || [];
       for (const c of charge.filter(x => x.u === who)) {
         if (g.px.includes(c.tid)) continue;
-        if (g.demo < c.c) throw new Fail('Not enough Demo credits.', 400, { code: 'funds' });
+        if (g.demo < c.c) throw new Fail('Not enough play credits.', 400, { code: 'funds' });
         g.demo -= c.c; g.px = [...g.px, c.tid].slice(-300);
       }
       for (const p of pay.filter(x => x.u === who)) { if (g.px.includes(p.tid)) continue; g.demo += p.c; g.px = [...g.px, p.tid].slice(-300); }

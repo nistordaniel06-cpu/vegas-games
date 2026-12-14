@@ -434,6 +434,10 @@ async function promos() {
       <div><label class="lbl">Welcome free spins</label><input class="inp" data-w="freeSpins" type="number" min="0" value="${w.freeSpins}"></div>
       <div><label class="lbl">Free spin stake (€)</label><input class="inp" data-w="fsStake" type="number" min="0.2" step="0.1" value="${w.fsStake}"></div></div>
       <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-gold" data-sw>Save</button></div></div>
+    <div class="card"><h2>Session summary</h2><div class="muted" style="margin-bottom:10px">A pop-up with time played, rounds, staked, won and net result, shown while a player is in a game after the hours below (counted from when the page was opened). Never in the middle of a round.</div><div class="form">
+      <div class="row" style="grid-column:1/-1"><label class="grow">Show the session summary</label><button class="switch" role="switch" data-ssum aria-checked="${s.sessionSummary?.on !== false}"></button></div>
+      <div style="grid-column:1/-1"><label class="lbl">After how many hours of play (comma separated, e.g. 1, 3, 6, 12)</label><input class="inp" data-ssh value="${esc((s.sessionSummary?.hours || [1, 3, 6, 12]).join(', '))}"></div></div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-gold" data-sss>Save</button></div></div>
     <div class="card"><h2>Announcement &amp; wallet</h2><label class="lbl">Banner text on every page (empty = hidden)</label><input class="inp" data-ann maxlength="200" value="${esc(s.announcement)}">
       <label class="lbl">Most a player can add at once (€)</label><input class="inp" data-mx type="number" min="1" value="${s.maxTopup}">
       <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-gold" data-sa>Save</button></div></div></div>
@@ -444,6 +448,8 @@ async function promos() {
   $('[data-ss]').onclick = e => save('promos', $$('[data-slide]').map(el => ({ ...Object.fromEntries($$('[data-k]', el).map(i => [i.dataset.k, i.value])), enabled: $('[data-en]', el).getAttribute('aria-checked') === 'true' })), e.target);
   $('[data-gift]').onclick = e => e.currentTarget.setAttribute('aria-checked', String(e.currentTarget.getAttribute('aria-checked') !== 'true'));
   $('[data-sw]').onclick = e => save('welcome', { ...Object.fromEntries($$('[data-w]').map(i => [i.dataset.w, +i.value])), signupOn: $('[data-gift]').getAttribute('aria-checked') === 'true' }, e.target);
+  $('[data-ssum]').onclick = e => e.currentTarget.setAttribute('aria-checked', String(e.currentTarget.getAttribute('aria-checked') !== 'true'));
+  $('[data-sss]').onclick = e => save('sessionSummary', { on: $('[data-ssum]').getAttribute('aria-checked') === 'true', hours: $('[data-ssh]').value }, e.target);
   $('[data-sa]').onclick = async e => { await save('announcement', $('[data-ann]').value, e.target); await save('maxTopup', +$('[data-mx]').value, null); };
 }
 async function wheel() {

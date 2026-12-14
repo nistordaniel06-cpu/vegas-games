@@ -1,4 +1,4 @@
-// r31 (1): casino-hall backdrop. Checks that the hall image is used on the lobby, menu and sign-in page (mobile + desktop),
+// r31 (1) / r34: casino-hall backdrop. Checks that the hall image is used on the lobby, menu, sign-in, Slots, Jackpots and Wheel pages (mobile + desktop),
 // that it is light enough to be recognisable, and that the visible texts keep a readable contrast over it.
 import { chromium, devices } from 'playwright-core';
 import { statSync } from 'node:fs';
@@ -64,10 +64,7 @@ async function check(name, ctxOpts, route) {
   T(`${name} ${route}: no page errors`, !errs.length, errs[0] || '');
   await c.close();
 }
-for (const route of ['/', '/auth', '/menu']) { await check('mobile', { ...devices['iPhone 13'] }, route); await check('desktop', { viewport: { width: 1280, height: 800 } }, route); }
-// the backdrop is only for lobby, menu and sign-in: a slots page keeps the old one
-{ const c = await b.newContext({ ...devices['iPhone 13'] }); await c.addInitScript(() => { localStorage.setItem('vg-age', 'true'); });
-  const p = await c.newPage(); await p.goto(`http://localhost:${PORT}/#/slots`); await p.waitForTimeout(1500);
-  T('slots page does not use the hall backdrop', !(await p.evaluate(() => document.querySelector('.app')?.classList.contains('hall')))); await c.close(); }
+for (const route of ['/', '/auth', '/menu', '/slots', '/jackpots', '/wheel']) { await check('mobile', { ...devices['iPhone 13'] }, route); await check('desktop', { viewport: { width: 1280, height: 800 } }, route); }
+// r34: the casino-hall backdrop is on every page of the casino (not only the homepage); the Slots, Jackpots and Wheel pages are checked above
 await b.close(); srv.kill();
 console.log(`\n${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

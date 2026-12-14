@@ -60,17 +60,17 @@ await p.locator('[data-settings]').click(); await p.waitForTimeout(500);
 await p.locator('[data-s-rem="60"]').click(); await p.waitForTimeout(200);
 T('game settings: choosing 60 min is saved on this device', (await p.evaluate(() => localStorage.getItem('vg-remind'))) === '60' && (await p.locator('[data-s-rem="60"]').getAttribute('aria-checked')) === 'true');
 await p.context().close();
-// 7) summary when leaving a game
+// 7) r34: the session summary comes after 1 hour of play inside a game (not when leaving a game); the admin sets hours and on/off (tests/session-summary.mjs)
 p = await open(0, '/#/game/golden-book?demo');
 await run(p, async () => { const m = await import('/js/rg.js'); for (let i = 0; i < 6; i++) m.noteRound(0.5, i % 2 ? 1 : 0); });
-await p.evaluate(() => { location.hash = '#/'; }); await p.waitForTimeout(1200);
-const sm = p.locator('.rg-ov.sum');
-T('leaving after 6 rounds shows the session summary', (await sm.count()) === 1 && /Session summary/.test(await sm.innerText()));
-T('the summary has the game\'s own numbers (6 rounds, €3.00 staked, €3.00 won, +€0.00)', (await p.locator('.rg-ov.sum [data-st=rounds]').innerText()) === '6' && (await p.locator('.rg-ov.sum [data-st=staked]').innerText()) === '€3.00' && (await p.locator('.rg-ov.sum [data-st=won]').innerText()) === '€3.00');
-await p.click('.rg-ov.sum [data-ok]'); T('Close dismisses it', (await p.locator('.rg-ov.sum').count()) === 0);
+await mins(p, 30); await p.waitForTimeout(150);
+T('after 30 minutes there is no session summary', (await p.locator('.rg-ov').count()) === 0);
+await mins(p, 32); await p.waitForTimeout(150);
+const sm = p.locator('.rg-ov');
+T('after one hour of play the session summary appears', (await sm.count()) === 1 && /Session summary/.test(await sm.innerText()) && /1 hour/.test(await sm.innerText()));
+T('the summary has the numbers of the session (6 rounds, €3.00 staked, €3.00 won)', (await p.locator('.rg-ov [data-st=rounds]').innerText()) === '6' && (await p.locator('.rg-ov [data-st=staked]').innerText()) === '€3.00' && (await p.locator('.rg-ov [data-st=won]').innerText()) === '€3.00');
+await p.click('.rg-ov [data-ok]'); T('Close dismisses it', (await p.locator('.rg-ov').count()) === 0);
+await p.evaluate(() => { location.hash = '#/'; }); await p.waitForTimeout(800);
+T('leaving the game shows no summary any more', (await p.locator('.rg-ov').count()) === 0);
 T('no page errors', !p.errs.length, p.errs[0] || ''); await p.context().close();
-p = await open(0, '/#/game/golden-book?demo');
-await run(p, async () => { const m = await import('/js/rg.js'); m.noteRound(0.5, 0); m.noteRound(0.5, 0); });
-await p.evaluate(() => { location.hash = '#/'; }); await p.waitForTimeout(1200);
-T('leaving after only 2 rounds shows no summary', (await p.locator('.rg-ov.sum').count()) === 0); await p.context().close();
 await b.close(); srv.kill(); console.log(`\n${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

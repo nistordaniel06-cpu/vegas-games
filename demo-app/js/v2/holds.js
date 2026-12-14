@@ -16,6 +16,14 @@ const pickValue = rand => { let x = rand() * VALUES.reduce((a, v) => a + v[1], 0
 const legacy = 'Retired from the old shell for this title: dollar scatter, the old free spins and Buy Bonus. Kept: Gamble x2 after any round win, including bonus rounds, and jackpot eligibility.';
 const cellsOf = (grid, sym) => { const c = []; grid.forEach((col, r) => col.forEach((s, row) => { if (s === sym) c.push([r, row]); })); return c; };
 const key = (r, row) => r + ',' + row;
+// r34 collector token (def.fsx.collector = { chance, cap }): a token that lands during a respin may be a COLLECTOR. It locks with the SUM of every
+// value locked on the board at that moment (capped at `cap` times the stake). Switched off with ctx.noFeature (admin switch, own calibrated pay factor).
+const collectorOf = (def, ctx) => (!ctx.noFeature && def.fsx?.collector) || null;
+const tokenValue = (col, rand, locked, forced, scripted) => {
+  const isC = forced === 'C' || (forced == null && !scripted && col && rand() < col.chance);
+  if (isC && col) return { value: Math.min(col.cap, Object.values(locked).reduce((a, v) => a + v, 0)), collector: true };
+  return { value: typeof forced === 'number' ? forced : pickValue(rand), collector: false };
+};
 const finish = (def, ctx, steps, feature) => ({ game: def.id, v: def.version, stake: ctx.stake, steps, total: round2(steps.reduce((a, s) => a + s.total, 0)), done: true, feature: !!feature });
 
 // ---------- 40 Golden Bells: six value bells anywhere start a hold-and-respin ----------
@@ -26,7 +34,7 @@ function bells(def, ctx, fx) {
   const wins = evalLines(def, a.grid, ctx.stake, ctx.k);
   const steps = [{ type: 'spin', grid: a.grid, stops: a.stops, values, wins, total: sum(wins) }];
   if (Object.keys(values).length < 6) return finish(def, ctx, steps);
-  const locked = { ...values }; let left = 3, i = 0;
+  const locked = { ...values }, col = collectorOf(def, ctx), kinds = {}; let left = 3, i = 0;
   steps[0].trigger = true;
   while (left > 0 && Object.keys(locked).length < 15) {
     const fresh = [];
@@ -34,13 +42,13 @@ function bells(def, ctx, fx) {
       if (locked[key(r, row)] != null) continue;
       const scripted = fx?.respins?.[i];
       const lands = scripted ? scripted.some(c => c[0] === r && c[1] === row) : ctx.rand() < def.respinChance;
-      if (lands) { const c = scripted?.find(c => c[0] === r && c[1] === row); locked[key(r, row)] = c?.[2] ?? pickValue(ctx.rand); fresh.push([r, row]); }
+      if (lands) { const c = scripted?.find(c => c[0] === r && c[1] === row), t = tokenValue(col, ctx.rand, locked, c?.[2], !!scripted); locked[key(r, row)] = t.value; if (t.collector) kinds[key(r, row)] = 'collector'; fresh.push([r, row]); }
     }
     left = fresh.length ? 3 : left - 1; i++;
-    steps.push({ type: 'hold', board: { ...locked }, fresh, left, wins: [], total: 0 });
+    steps.push({ type: 'hold', board: { ...locked }, ...(col ? { kinds: { ...kinds } } : {}), fresh, left, wins: [], total: 0 });
   }
   const award = round2(Object.values(locked).reduce((a, v) => a + v, 0) * ctx.stake * ctx.k);
-  steps.push({ type: 'collect', board: { ...locked }, full: Object.keys(locked).length === 15, wins: [{ kind: 'collect', count: Object.keys(locked).length, amount: award, mult: Object.values(locked).reduce((a, v) => a + v, 0) }], total: award });
+  steps.push({ type: 'collect', board: { ...locked }, ...(col ? { kinds: { ...kinds } } : {}), full: Object.keys(locked).length === 15, wins: [{ kind: 'collect', count: Object.keys(locked).length, amount: award, mult: Object.values(locked).reduce((a, v) => a + v, 0) }], total: award });
   return finish(def, ctx, steps, true);
 }
 
@@ -52,8 +60,8 @@ function clovers(def, ctx, fx) {
   const steps = [{ type: 'spin', grid: a.grid, stops: a.stops, wins, total: sum(wins) }];
   if (keys.length < 3) return finish(def, ctx, steps);
   steps[0].trigger = true; steps[0].triggerCells = keys;
-  const locked = { [key(2, 1)]: fx?.start ?? pickValue(ctx.rand) };   // start token in the centre
-  steps.push({ type: 'hold', board: { ...locked }, fresh: [[2, 1]], left: 3, start: [2, 1], wins: [], total: 0 });
+  const locked = { [key(2, 1)]: fx?.start ?? pickValue(ctx.rand) }, col = collectorOf(def, ctx), kinds = {};   // start token in the centre
+  steps.push({ type: 'hold', board: { ...locked }, ...(col ? { kinds: {} } : {}), fresh: [[2, 1]], left: 3, start: [2, 1], wins: [], total: 0 });
   let left = 3, i = 0;
   const adj = (r, row) => [[r - 1, row], [r + 1, row], [r, row - 1], [r, row + 1]].filter(([x, y]) => x >= 0 && x < 5 && y >= 0 && y < 3);
   while (left > 0 && Object.keys(locked).length < 15) {
@@ -62,7 +70,7 @@ function clovers(def, ctx, fx) {
       if (locked[key(r, row)] != null) continue;
       const scripted = fx?.respins?.[i];
       const lands = scripted ? scripted.some(c => c[0] === r && c[1] === row) : ctx.rand() < def.respinChance;
-      if (lands) landed[key(r, row)] = scripted?.find(c => c[0] === r && c[1] === row)?.[2] ?? pickValue(ctx.rand);
+      if (lands) { const f = scripted?.find(c => c[0] === r && c[1] === row)?.[2]; landed[key(r, row)] = f != null ? f : !scripted && col && ctx.rand() < col.chance ? 'C' : pickValue(ctx.rand); }
     }
     // keep only clovers joined orthogonally to the connected group (through other new clovers too)
     const fresh = []; let grew = true;
@@ -70,15 +78,15 @@ function clovers(def, ctx, fx) {
       grew = false;
       for (const k of Object.keys(landed)) {
         const [r, row] = k.split(',').map(Number);
-        if (adj(r, row).some(([x, y]) => locked[key(x, y)] != null)) { locked[k] = landed[k]; fresh.push([r, row]); delete landed[k]; grew = true; }
+        if (adj(r, row).some(([x, y]) => locked[key(x, y)] != null)) { const isC = landed[k] === 'C' && col; locked[k] = isC ? Math.min(col.cap, Object.values(locked).reduce((a, v) => a + v, 0)) : (landed[k] === 'C' ? pickValue(ctx.rand) : landed[k]); if (isC) kinds[k] = 'collector'; fresh.push([r, row]); delete landed[k]; grew = true; }
       }
     }
     const lost = Object.keys(landed).map(k => k.split(',').map(Number));
     left = fresh.length ? 3 : left - 1; i++;
-    steps.push({ type: 'hold', board: { ...locked }, fresh, lost, left, start: [2, 1], wins: [], total: 0 });
+    steps.push({ type: 'hold', board: { ...locked }, ...(col ? { kinds: { ...kinds } } : {}), fresh, lost, left, start: [2, 1], wins: [], total: 0 });
   }
   const m = Object.values(locked).reduce((a, v) => a + v, 0), award = round2(m * ctx.stake * ctx.k);
-  steps.push({ type: 'collect', board: { ...locked }, start: [2, 1], full: Object.keys(locked).length === 15, wins: [{ kind: 'collect', count: Object.keys(locked).length, amount: award, mult: m }], total: award });
+  steps.push({ type: 'collect', board: { ...locked }, ...(col ? { kinds: { ...kinds } } : {}), start: [2, 1], full: Object.keys(locked).length === 15, wins: [{ kind: 'collect', count: Object.keys(locked).length, amount: award, mult: m }], total: award });
   return finish(def, ctx, steps, true);
 }
 
@@ -106,27 +114,30 @@ function stacks(def, ctx, fx) {
 const blankish = g => g;   // fixtures write grids directly
 export const HOLDS = [
   {
-    id: '40-golden-bells', version: 2, family: 'lines', board: { reels: 5, rows: 3 }, lines: 40, label: '40 LINES', respinChance: 0.09,
+    id: '40-golden-bells', version: 2, family: 'lines', board: { reels: 5, rows: 3 }, lines: 40, label: '40 LINES', respinChance: 0.09, fsx: { collector: { chance: 0.05, cap: 120 } },
     symbols: { ...FRUITS, gbell: 'Value Bell' }, weights: { ...BASE, gbell: 5 }, entries: linePays(),
     feature: 'Value bells show an amount (a multiple of your stake). Six or more value bells anywhere start the Hold & Respin: the bells lock with their values and you get 3 respins. Every new bell locks and sets the respins back to 3.',
-    ending: 'The bonus ends when the respins run out or all 15 positions hold a bell. All bell values on the board are then paid once.',
+    ending: 'The bonus ends when the respins run out or all 15 positions hold a bell. A bell that lands during the respins can be a COLLECTOR: it locks with the sum of all values on the board at that moment (at most 120 times your stake). All bell values on the board are then paid once.',
     features: { gamble: true, jackpot: true, gambleAfterFeature: true }, legacy,
     fixtures: [
       { name: 'zero win, five bells (no trigger)', fx: { base: { grid: [['gbell', 'plum', 'lemon'], ['orange', 'gbell', 'melon'], ['gbell', 'cherry', 'grapes'], ['grapes', 'orange', 'gbell'], ['bell', 'gbell', 'plum']] }, values: [1, 1, 1, 1, 1] }, expect: { steps: 1, total: 0 } },
       { name: 'six bells, one refill, then exhaustion', fx: { base: { grid: [['gbell', 'plum', 'lemon'], ['orange', 'gbell', 'melon'], ['gbell', 'cherry', 'grapes'], ['grapes', 'orange', 'gbell'], ['gbell', 'gbell', 'plum']] }, values: [2, 1, 5, 3, 1, 10], respins: [[[0, 2, 4]], [], [], []] }, expect: { holdSteps: 4, collectMult: 26 } },
+      { name: 'collector token locks with the sum of the board (22) and doubles it', fx: { base: { grid: [['gbell', 'plum', 'lemon'], ['orange', 'gbell', 'melon'], ['gbell', 'cherry', 'grapes'], ['grapes', 'orange', 'gbell'], ['gbell', 'gbell', 'plum']] }, values: [2, 1, 5, 3, 1, 10], respins: [[[0, 2, 'C']], [], [], []] }, expect: { holdSteps: 4, collectMult: 44, collectors: [22] } },
+      { name: 'collector value is capped (six bells of 50 = 300, collector pays 120)', fx: { base: { grid: [['gbell', 'plum', 'lemon'], ['orange', 'gbell', 'melon'], ['gbell', 'cherry', 'grapes'], ['grapes', 'orange', 'gbell'], ['gbell', 'gbell', 'plum']] }, values: [50, 50, 50, 50, 50, 50], respins: [[[0, 2, 'C']], [], [], []] }, expect: { holdSteps: 4, collectMult: 420, collectors: [120] } },
       { name: 'full board ends the bonus at once', fx: { base: { grid: [['gbell', 'gbell', 'gbell'], ['gbell', 'gbell', 'gbell'], ['gbell', 'gbell', 'gbell'], ['gbell', 'gbell', 'gbell'], ['gbell', 'gbell', 'plum']] }, values: Array(14).fill(1), respins: [[[4, 2, 1]]] }, expect: { holdSteps: 1, full: true, collectMult: 15 } }
     ],
     play: (def, ctx) => bells(def, ctx), replay: (def, ctx, _g, fx) => bells(def, ctx, fx)
   },
   {
-    id: 'lucky-clover-link', version: 2, family: 'lines', board: { reels: 5, rows: 3 }, lines: 20, label: '20 LINES', respinChance: 0.16,
+    id: 'lucky-clover-link', version: 2, family: 'lines', board: { reels: 5, rows: 3 }, lines: 20, label: '20 LINES', respinChance: 0.16, fsx: { collector: { chance: 0.05, cap: 120 } },
     symbols: { ...FRUITS, key: 'Bonus Key (scatter)', 'clover-coin': 'Gold Coin' }, virtual: ['clover-coin'], weights: { ...BASE, key: 1 }, entries: linePays(),
     feature: 'Three or more Bonus Keys anywhere start Clover Link: a clover token with a value starts in the centre and you get 3 respins. A new clover stays only if it touches the group side by side (not diagonally), directly or through other new clovers; other clovers fade away. Each clover that joins the group sets the respins back to 3.',
-    ending: 'The feature ends when the respins run out or the board is full. The values of all connected clovers are paid once.',
+    ending: 'The feature ends when the respins run out or the board is full. A clover that joins the group can be a COLLECTOR: it takes the sum of all values in the group at that moment (at most 120 times your stake). The values of all connected clovers are paid once.',
     features: { gamble: true, jackpot: true, gambleAfterFeature: true }, legacy,
     fixtures: [
       { name: 'zero win, two keys (no trigger)', fx: { base: { grid: [['key', 'plum', 'lemon'], ['orange', 'grapes', 'melon'], ['lemon', 'cherry', 'key'], ['grapes', 'orange', 'melon'], ['bell', 'lemon', 'plum']] } }, expect: { steps: 1, total: 0 } },
-      { name: 'connected clover refreshes, diagonal one is lost', fx: { base: { grid: [['key', 'plum', 'lemon'], ['orange', 'key', 'melon'], ['lemon', 'cherry', 'key'], ['grapes', 'orange', 'melon'], ['bell', 'lemon', 'plum']] }, start: 5, respins: [[[3, 1, 2], [1, 0, 9]], [], [], []] }, expect: { collectMult: 7, lost: 1 } }
+      { name: 'connected clover refreshes, diagonal one is lost', fx: { base: { grid: [['key', 'plum', 'lemon'], ['orange', 'key', 'melon'], ['lemon', 'cherry', 'key'], ['grapes', 'orange', 'melon'], ['bell', 'lemon', 'plum']] }, start: 5, respins: [[[3, 1, 2], [1, 0, 9]], [], [], []] }, expect: { collectMult: 7, lost: 1 } },
+      { name: 'a connected collector clover takes the group sum (5) and a lost one is not collected', fx: { base: { grid: [['key', 'plum', 'lemon'], ['orange', 'key', 'melon'], ['lemon', 'cherry', 'key'], ['grapes', 'orange', 'melon'], ['bell', 'lemon', 'plum']] }, start: 5, respins: [[[3, 1, 'C'], [1, 0, 'C']], [], [], []] }, expect: { collectMult: 10, lost: 1, collectors: [5] } }
     ],
     play: (def, ctx) => clovers(def, ctx), replay: (def, ctx, _g, fx) => clovers(def, ctx, fx)
   },

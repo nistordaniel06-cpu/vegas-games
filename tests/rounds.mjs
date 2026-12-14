@@ -1,4 +1,4 @@
-// Last 20 rounds: Demo rounds are logged on the device (newest first, capped at 20) and shown in the game settings and at #/rounds.
+// Last 20 rounds: practice rounds are logged on the device (newest first, capped at 20) and shown in the game settings and at #/rounds.
 import { chromium, devices } from 'playwright-core';
 import './age-patch.mjs';
 import { spawn } from 'node:child_process';
@@ -13,7 +13,7 @@ await c.addInitScript(k => { localStorage.setItem(k, JSON.stringify({ settings: 
 const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
 const U = `http://localhost:${PORT}/#/`;
 await p.goto(U + 'rounds'); await p.waitForTimeout(1200);
-await ok('empty state before any round', async () => assert.match(await p.locator('.card[data-rbox]').innerText(), /Play a few Demo rounds/));
+await ok('empty state before any round', async () => assert.match(await p.locator('.card[data-rbox]').innerText(), /Play a few rounds/));
 await p.goto(U + 'game/golden-book?demo'); await p.waitForTimeout(1800);
 await p.evaluate(() => document.querySelectorAll('.modal [data-x], .modal .x, .modal [data-close]').forEach(x => x.click()));
 for (let i = 0; i < 3; i++) { await p.locator('[data-spin]').click(); await p.waitForTimeout(5500); }

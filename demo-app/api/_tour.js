@@ -1,13 +1,13 @@
 // Weekly tournaments and leaderboards (Monday 00:00 UTC to Sunday 23:59 UTC), one document per week (tour/<YYYY-Www>).
 //  · Slots: your best single win as a multiple of the stake, from paid spins of at least €0.20 (one entry per account).
 //  · Live tables: chips won, the sum of your results at the live roulette and blackjack tables that week.
-// Prizes are Demo credits for the table games, paid once when the week is over (claim). Rules in short: one account
+// Prizes are play credits for the table games, paid once when the week is over (claim). Rules in short: one account
 // per player, only paid spins count (no free spins), and a table result counts after the round settles.
 import { Fail, now, getDoc } from './_core.js';
 import { update, getDoc as _g } from './_db.js';
 import { withTg } from './_tables.js';
 
-export const PRIZES = [5000, 2500, 1000];                 // Demo credits (cents) for places 1, 2, 3 of each board
+export const PRIZES = [5000, 2500, 1000];                 // Play credits (cents) for places 1, 2, 3 of each board
 export const MIN_STAKE = 0.2, TOP = 20;
 const DAY = 864e5;
 export function weekKey(t = now()) {

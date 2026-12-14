@@ -1,5 +1,5 @@
-// Welcome gift for Demo play: 3 days with growing demo credits, then a comeback gift after a few days away.
-// Demo credits are not money. Everything lives in the player's own device storage (guest.welcome); nothing is sent to a server.
+// Welcome gift for Demo play: 3 days with growing play credits, then a comeback gift after a few days away.
+// Play credits are not money. Everything lives in the player's own device storage (guest.welcome); nothing is sent to a server.
 import * as st from './store.js';
 import { modal, confetti } from './ui.js';
 export const WELCOME = [1000, 2000, 3000], BACK = 1500, BACK_AFTER = 3;
@@ -30,11 +30,11 @@ export function maybeWelcome() {
   if (!offer) { markSeen(g, today); return; }
   shown = true; try { sessionStorage.setItem('vg-daily', today); } catch {}
   const body = offer.kind === 'welcome'
-    ? `<p class="muted" style="text-align:center;margin:0 0 10px">${offer.day === 1 ? 'Welcome to Vegas Games! Your first three days come with extra demo credits.' : `Day ${offer.day} of your welcome gift: a bigger bonus every day.`}</p><div data-w>${cards(offer.day, false)}</div>`
-    : `<p style="text-align:center;margin:0 0 12px;font-size:17px">Welcome back! It has been ${offer.away} days.<br><span class="muted" style="font-size:14px">Here are some demo credits to get you going again.</span></p>`;
+    ? `<p class="muted" style="text-align:center;margin:0 0 10px">${offer.day === 1 ? 'Welcome to Vegas Games! Your first three days come with extra play credits.' : `Day ${offer.day} of your welcome gift: a bigger bonus every day.`}</p><div data-w>${cards(offer.day, false)}</div>`
+    : `<p style="text-align:center;margin:0 0 12px;font-size:17px">Welcome back! It has been ${offer.away} days.<br><span class="muted" style="font-size:14px">Here are some play credits to get you going again.</span></p>`;
   setTimeout(() => {
     if (document.querySelector('.modal,.game')) { shown = false; try { sessionStorage.removeItem('vg-daily'); } catch {} return; }
-    modal(offer.kind === 'welcome' ? 'Welcome gift' : 'Welcome back', `${body}<button class="btn btn-gold btn-block" data-wclaim>Collect +${st.fmt(offer.amount)} demo credits</button>`, (b, close) => {
+    modal(offer.kind === 'welcome' ? 'Welcome gift' : 'Welcome back', `${body}<button class="btn btn-gold btn-block" data-wclaim>Collect +${st.fmt(offer.amount)} play credits</button>`, (b, close) => {
       b.querySelector('[data-wclaim]').onclick = e => {
         e.target.disabled = true; claimWelcome(g, offer, today); confetti();
         if (offer.kind === 'welcome') b.querySelector('[data-w]').innerHTML = cards(offer.day, true);

@@ -19,10 +19,9 @@ const T = {
   'l.clear': ['Clear', 'Șterge'], 'l.betset': ['Bet {a}', 'Pariu {a}'], 'l.hit': ['Hit', 'Carte'], 'l.stand': ['Stand', 'Stai'], 'l.double': ['Double', 'Dublează'], 'l.split': ['Split', 'Împarte'],
   'l.nobet': ['No bet this round', 'Fără pariu în această rundă'], 'l.bust': ['Bust', 'Depășit'], 'l.bjk': ['Blackjack', 'Blackjack'], 'l.win': ['Win', 'Câștig'], 'l.lose': ['Lose', 'Pierdut'], 'l.push': ['Push', 'Egal'],
   'l.round': ['Round in play · {s}s', 'Runda în desfășurare · {s}s'], 'l.empty': ['Empty', 'Liber'], 'l.dealer': ['Dealer', 'Dealer'],
-  'back': ['Back', 'Înapoi'], 'rules': ['Rules', 'Reguli'], 'sound': ['Sound', 'Sunet'], 'history': ['History', 'Istoric'], 'demo': ['Demo', 'Demo'],
-  'demoBal': ['Demo credits', 'Credite Demo'], 'refill': ['Refill to €1,000', 'Reîncarcă la 1.000 €'], 'refilled': ['Demo credits refilled.', 'Creditele Demo au fost reîncărcate.'],
+  'back': ['Back', 'Înapoi'], 'rules': ['Rules', 'Reguli'], 'sound': ['Sound', 'Sunet'], 'history': ['History', 'Istoric'],   'demoBal': ['Play credits', 'Credite de joc'], 'refill': ['Refill to €1,000', 'Reîncarcă la 1.000 €'], 'refilled': ['Play credits refilled.', 'Creditele de joc au fost reîncărcate.'],
   'signin': ['Sign in to play table games.', 'Autentifică-te ca să joci la mese.'], 'signinBtn': ['Sign In', 'Autentificare'],
-  'demoNote': ['Table games use Demo credits in this version: your Cash, Bonus and reserved amounts are not used.', 'În această versiune jocurile de masă folosesc credite Demo: Cash-ul, Bonusul și sumele rezervate nu sunt folosite.'],
+  'demoNote': ['Table games are played with play credits: your Cash, Bonus and reserved amounts are not used.', 'În această versiune jocurile de masă folosesc credite Demo: Cash-ul, Bonusul și sumele rezervate nu sunt folosite.'],
   'closed': ['This game is closed right now.', 'Jocul este închis momentan.'],
   'offline': ['No connection. Nothing was changed; try again.', 'Fără conexiune. Nu s-a schimbat nimic; încearcă din nou.'],
   'net': ['Net', 'Net'], 'stake': ['Stake', 'Miză'], 'returned': ['Returned', 'Restituit'], 'result': ['Result', 'Rezultat'], 'none': ['No rounds yet.', 'Nicio rundă încă.'],
@@ -41,7 +40,7 @@ const T = {
   // poker
   'tables': ['Tables', 'Mese'], 'blinds': ['Blinds', 'Blinduri'], 'buyin': ['Buy-in', 'Buy-in'], 'seated': ['{n}/6 seated', '{n}/6 ocupate'], 'open': ['Open', 'Deschide'],
   'sit': ['Sit', 'Ia loc'], 'sitHere': ['Take this seat', 'Ia acest loc'], 'join': ['Sit down', 'Ia loc'], 'leave': ['Leave table', 'Părăsește masa'], 'leaveQ': ['Leave the table?', 'Părăsești masa?'],
-  'leaveText': ['If a hand is running, your hand is folded (an all-in stays in). The chips left go back to your Demo credits once your stack is final.', 'Dacă se joacă o mână, mâna ta se abandonează (un all-in rămâne în joc). Fișele rămase revin în creditele Demo când stackul este final.'],
+  'leaveText': ['If a hand is running, your hand is folded (an all-in stays in). The chips left go back to your play credits once your stack is final.', 'Dacă se joacă o mână, mâna ta se abandonează (un all-in rămâne în joc). Fișele rămase revin în creditele de joc când stackul este final.'],
   'fold': ['Fold', 'Pas'], 'check': ['Check', 'Check'], 'call': ['Call {x}', 'Plătește {x}'], 'betBtn': ['Bet', 'Pariază'], 'raise': ['Raise', 'Mărește'], 'allin': ['All-in', 'All-in'],
   'betTo': ['Bet {x}', 'Pariază {x}'], 'raiseTo': ['Raise to {x}', 'Mărește la {x}'], 'confirm': ['Confirm', 'Confirmă'], 'cancel': ['Cancel', 'Renunță'], 'min': ['Min', 'Min'], 'halfPot': ['½ Pot', '½ Pot'], 'potBtn': ['Pot', 'Pot'],
   'pot': ['Pot', 'Pot'], 'you': ['You', 'Tu'], 'wallet': ['Wallet', 'Portofel'], 'atTable': ['At the table', 'La masă'], 'waiting': ['Waiting for players…', 'Se așteaptă jucători…'], 'nextHand': ['Next hand soon', 'Mâna următoare în curând'],
@@ -101,7 +100,7 @@ export function rulesHtml(game, s = {}) {
     <h3>Poturi și egalități</h3><ul><li>Poturile laterale se formează din sumele puse de jucătorii all-in. Fiecare pot se dă celei mai bune mâini dintre jucătorii eligibili.</li>
     <li>La egalitate potul se împarte; cenții care nu se pot împărți se dau câte unul câștigătorilor, începând cu primul loc din stânga butonului.</li><li>La showdown se întorc toate mâinile rămase. „Arată cărțile” (opțional) apare numai după încheierea mâinii.</li></ul>
     <h3>Timp, ieșire, reconectare</h3><ul><li>Ai ${s.turnSec || 20} secunde pe decizie. La expirare: check dacă se poate, altfel pas. După două expirări la rând intri în pauză (nu primești cărți) până apeși „Revin la joc”.</li>
-    <li>Dacă pierzi conexiunea, locul și cărțile rămân; reîncarcă pagina ca să revii.</li><li>Dacă pleci în timpul unei mâini, mâna ta se abandonează (un all-in rămâne în joc). Fișele rămase revin o singură dată în creditele Demo, imediat ce stackul este final.</li></ul>`
+    <li>Dacă pierzi conexiunea, locul și cărțile rămân; reîncarcă pagina ca să revii.</li><li>Dacă pleci în timpul unei mâini, mâna ta se abandonează (un all-in rămâne în joc). Fișele rămase revin o singură dată în creditele de joc, imediat ce stackul este final.</li></ul>`
     : `${demo}
     <h3>The table</h3><ul><li>Texas Hold’em No-Limit, 2–6 players. Blinds ${s.sb ? eur(s.sb) + ' / ' + eur(s.bb) : 'shown at the table'}; buy-in ${s.minBuy ? eur(s.minBuy) + ' – ' + eur(s.maxBuy) : 'shown at the table'}.</li>
     <li><b>Rake: 0%</b> in this version.</li><li>The dealer button moves one seat after every hand. Small and big blind sit left of the button. With two players (heads-up) the button posts the small blind and acts first before the flop; after the flop the big blind acts first.</li>
@@ -111,5 +110,5 @@ export function rulesHtml(game, s = {}) {
     <h3>Pots and ties</h3><ul><li>Side pots are made from what all-in players put in. Each pot goes to the best hand among the players who can win it.</li>
     <li>Tied hands split the pot; cents that can’t be split go one each to the winners, starting with the first seat left of the button.</li><li>At showdown every remaining hand is turned up. “Show cards” (optional) appears only after the hand is over.</li></ul>
     <h3>Time, leaving, reconnecting</h3><ul><li>You have ${s.turnSec || 20} seconds per decision. When time runs out: check if possible, otherwise fold. After two in a row you sit out (no cards) until you tap “I’m back”.</li>
-    <li>If you lose the connection your seat and cards stay; reload the page to come back.</li><li>If you leave during a hand your hand is folded (an all-in stays in). The chips left go back to your Demo credits once, as soon as your stack is final.</li></ul>`;
+    <li>If you lose the connection your seat and cards stay; reload the page to come back.</li><li>If you leave during a hand your hand is folded (an all-in stays in). The chips left go back to your play credits once, as soon as your stack is final.</li></ul>`;
 }

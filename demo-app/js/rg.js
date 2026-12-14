@@ -16,7 +16,7 @@ function overlay(html, cls = '') {
 export function ageGate() {
   if (st.me() || st.state().token || rd(K_AGE, false)) return;
   const o = overlay(`<img src="img/logo-sm.webp" alt="Vegas Games" width="120"><h2>Are you 18 or older?</h2>
-    <p class="muted">Vegas Games is a play-money entertainment demo for adults. No real money can be won or lost.</p>
+    <p class="muted">Vegas Games is a play-money entertainment for adults. No real money can be won or lost.</p>
     <button class="btn btn-gold btn-block" data-yes>Yes, I am 18 or older</button>
     <button class="btn btn-dark btn-block" data-no>No, I am under 18</button>`, 'age');
   o.querySelector('[data-yes]').onclick = () => { wr(K_AGE, true); o.remove(); };
@@ -77,12 +77,18 @@ export function statsHtml(s) {
     <tr><td>Staked</td><td class="r" data-st="staked">${st.fmt(s.staked)}</td></tr><tr><td>Won</td><td class="r" data-st="won">${st.fmt(s.won)}</td></tr>
     <tr><td>Net result</td><td class="r ${s.net < 0 ? 'neg' : ''}" data-st="net">${money(s.net)}</td></tr>${lim ? `<tr><td>Daily limit</td><td class="r" data-st="lim">${playedMin()} of ${lim} min</td></tr>` : ''}</tbody></table>`;
 }
-/** shown when you leave a game after a real stretch of play */
-export function summaryScreen(s) {
+const hoursText = h => h < 1 ? `${Math.round(h * 60)} minutes` : `${h % 1 ? h.toFixed(2).replace(/0+$/, '') : h} ${h === 1 ? 'hour' : 'hours'}`;
+/** the session summary: shown after 1, then 3, 6 and 12 hours of play in one visit (the hours and the on/off switch are set in the admin panel) */
+export function summaryScreen(s, hours = 0) {
   if (document.querySelector('.rg-ov')) return;
-  const o = overlay(`<h2>Session summary</h2><p class="muted">Here is how this game session went. Demo credits are not money.</p>${statsHtml(s)}<button class="btn btn-gold btn-block" data-ok>Close</button>`, 'sum');
+  const o = overlay(`<h2>Session summary</h2><p class="muted">${hours ? `You have been playing for ${hoursText(hours)}. ` : ''}Here is how this session went. Play credits are not money.</p>${statsHtml(s)}<button class="btn btn-gold btn-block" data-ok>Close</button>`, 'sum');
   o.querySelector('[data-ok]').onclick = () => o.remove();
 }
+/** hours of play (page open and visible) that trigger the summary; [] when the admin switched it off */
+export const summaryHours = () => { const c = st.conf()?.sessionSummary; return c && c.on === false ? [] : (Array.isArray(c?.hours) && c.hours.length ? c.hours : [1, 3, 6, 12]).map(Number).filter(n => n > 0).sort((a, b) => a - b); };
+let sessMs = 0, sumIx = 0;
+export const sessionPlayedMs = () => sessMs;
+const inGame = () => /^#\/(game|table)\//.test(location.hash) || !!probe;
 function remind(now) {
   lastRemind = now; const s = sessionStats(now), m = Math.round((now - sessionStart) / 6e4);
   window.dispatchEvent(new Event('vg:pause'));   // autoplay stops while the reminder is open
@@ -95,9 +101,17 @@ function remind(now) {
 function tick() {
   const now = Date.now(), dt = Math.min(now - last, 6e4); last = now;
   if (document.visibilityState !== 'visible') return;
-  const p = played(); p.ms += dt; wr(K_PLAY, p);
+  const p = played(); p.ms += dt; wr(K_PLAY, p); sessMs += dt;
   if (st.me() && now - lastPing >= 55000) { lastPing = now; st.api('rgPing').then(r => { const a = st.me(); if (a && r) { a.tlim = r.limit; a.tplay = { day: day(), ms: r.played }; } }).catch(() => {}); }
   const lim = timeLimit().cur; if (lim && playedMs() >= lim * 6e4) return limitScreen();
+  const hs = summaryHours();
+  while (sumIx < hs.length && sessMs >= hs[sumIx] * 36e5) {                       // a milestone passed: show it once, when no round is running and nothing else is open
+    if (document.querySelector('.rg-ov') || probe?.()) break;
+    if (!inGame()) break;                                                           // it waits until a game or table is open
+    let j = sumIx; while (j + 1 < hs.length && sessMs >= hs[j + 1] * 36e5) j++;     // several milestones passed while waiting: show the latest one only
+    const h = hs[j]; sumIx = j + 1;
+    window.dispatchEvent(new Event('vg:pause')); summaryScreen({ ...sessionStats(now), minutes: Math.round(sessMs / 6e4) }, h); break;
+  }
   const every = reminderMin();
   if (every && now - lastRemind >= every * 6e4 && !document.querySelector('.rg-ov') && !probe?.()) remind(now);   // waits while a round is running
 }

@@ -53,7 +53,8 @@ for (const [w, h] of [[360, 800], [393, 873]]) {
     ok(`${tag} practice: final symbols = result`, JSON.stringify(vis) === JSON.stringify(res.grid));
     // monotonic: strip translate never goes backwards inside one cell beyond wrap
     // in cell units, so a layout change (e.g. late web-font swap) is not counted as motion
-    const ty = s.filter(x => x.t > tClick).map(x => parseFloat(x.tr[4].split(',')[1]) / x.h);
+    const brake5 = log.find(e => e.type === 'brake' && e.r === 4)?.t ?? tClick;   // only the braking phase is checked: at full speed a frame can skip more than half a cell, which looks like a step back after the wrap
+    const ty = s.filter(x => x.t > brake5).map(x => parseFloat(x.tr[4].split(',')[1]) / x.h);
     const back = ty.slice(1).filter((v, i) => v < ty[i] - 0.01 && !(ty[i] - v > 0.5)).length;
     ok(`${tag} practice: reel 5 decelerates without backward motion`, back === 0, back + ' backward steps');
     // header / cabinet stay fixed

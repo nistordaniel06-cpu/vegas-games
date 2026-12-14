@@ -45,7 +45,7 @@ function toWin(w) {
 function playLines(def, ctx) {
   const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake);
   const m = MATH[def.id], fs = r.freeSpins, awarded = fs?.awarded || 0, sc = m.freeSpins?.trigger;
-  const steps = []; let n = 0, ofTotal = m.freeSpins?.spins || 0;
+  const steps = []; let n = 0, ofTotal = m.freeSpins?.spins || 0, mult = def.fsx?.mult?.start || 1;
   r.steps.forEach((s, i) => {
     const wins = s.wins.map(toWin);
     if (s.type === 'spin') {
@@ -56,7 +56,12 @@ function playLines(def, ctx) {
     } else {
       n++; if (s.retrigger) ofTotal += s.retrigger;
       const expand = wins.filter(w => w.kind === 'expand').flatMap(w => w.cells.map(c => c[0]).filter((x, j, a) => a.indexOf(x) === j));
-      steps.push({ type: 'feature', n, of: ofTotal, bar: `${NAMES[fs.special] ? NAMES[fs.special].toUpperCase() + ' · ' : ''}FREE SPIN ${n}/${ofTotal}${s.retrigger ? ' · +' + s.retrigger : ''}`, grid: s.grid, stops: null, pick: fs.special, expand, wins, total: s.total });
+      // r34 (def.fsx): progressive multiplier on the free spins; it grows after every winning spin and is switched off with ctx.noFeature
+      const fx = def.fsx && !ctx.noFeature ? def.fsx.mult : null, used = fx ? mult : 1;
+      const paid = used === 1 ? wins : wins.map(w => ({ ...w, amount: round2(w.amount * used), x: used }));
+      const total = used === 1 ? s.total : sum(paid);
+      if (fx && s.total > 0) mult = Math.min(fx.cap, mult + fx.step);
+      steps.push({ type: 'feature', n, of: ofTotal, bar: `${NAMES[fs.special] ? NAMES[fs.special].toUpperCase() + ' · ' : ''}FREE SPIN ${n}/${ofTotal}${s.retrigger ? ' · +' + s.retrigger : ''}${used > 1 ? ' · x' + used : ''}`, grid: s.grid, stops: null, pick: fs.special, expand, wins: paid, total, ...(fx ? { mult: used } : {}) });
     }
   });
   return { game: def.id, v: def.version, stake: ctx.stake, steps, total: round2(steps.reduce((a, x) => a + x.total, 0)), done: true, feature: !!awarded };
@@ -135,9 +140,9 @@ const line = (id, text) => ({
 export const ENGINE5 = [
   { ...line('golden-book', {
       howWin: 'Matching symbols on a payline, from the first reel to the right, win. The Golden Book is wild and also scatter: 3 or more anywhere pay a multiple of your total stake.',
-      feature: '3 Golden Books start 10 free spins. One symbol is chosen at random before the spins; whenever it lands on enough reels it expands over those reels and pays on every line. The feature can be retriggered.',
+      feature: '3 Golden Books start 10 free spins. One symbol is chosen at random before the spins; whenever it lands on enough reels it expands over those reels and pays on every line. The feature can be retriggered. The win multiplier starts at x1 and grows by 1 after every free spin with a win, up to x3.',
       ending: 'The round ends after the last free spin. Every win is added and paid once.' }),
-    features: { gamble: true, jackpot: true, freeSpinsRound: true }, play: playLines },
+    features: { gamble: true, jackpot: true, freeSpinsRound: true }, fsx: { mult: { start: 1, step: 1, cap: 3 } }, play: playLines },
   { ...line('blazing-fruits', {
       howWin: 'Matching fruits on a payline, from the first reel to the right, win. Stars are scatters: 3 or more anywhere pay a multiple of your total stake.',
       feature: 'Classic fruit machine. No bonus round; every round is one spin.', ending: 'Every round is one spin.' }),

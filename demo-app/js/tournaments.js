@@ -13,14 +13,14 @@ export async function tournaments(view) {
     const b = T[tab], p = T.prev, due = p?.due || 0;
     view.innerHTML = `<section class="sec tour"><h1>Tournaments</h1>
       <p class="muted">Week ${esc(T.week)} · ends in <b>${left()}</b></p>
-      ${due ? `<div class="tour-claim"><span>You placed in last week's tournament! Prize: <b>${eur(due)}</b> Demo credits.</span><button class="btn btn-gold" data-claim>Claim</button></div>` : ''}
+      ${due ? `<div class="tour-claim"><span>You placed in last week's tournament! Prize: <b>${eur(due)}</b> play credits.</span><button class="btn btn-gold" data-claim>Claim</button></div>` : ''}
       <div class="seg3" role="tablist"><button role="tab" data-tab="slots" aria-selected="${tab === 'slots'}">Slots</button><button role="tab" data-tab="tables" aria-selected="${tab === 'tables'}">Live tables</button></div>
       <p class="muted tour-d">${tab === 'slots' ? `Your best single win as a multiple of your stake. Paid spins of ${st.fmt(T.minStake)} or more count.` : 'Chips won at the live roulette and blackjack tables this week.'}</p>
       <ol class="tour-list">${rows(b)}</ol>
       ${b.me && !b.top.some(r => r.me) ? `<p class="tour-me">Your place: <b>#${b.me.rank}</b> · ${tab === 'slots' ? '×' + b.me.m : '+' + eur(b.me.net)}</p>` : ''}
-      <p class="muted tour-d">Prizes per board: 1st ${eur(T.prizes[0])}, 2nd ${eur(T.prizes[1])}, 3rd ${eur(T.prizes[2])} in Demo credits for the table games, paid after the week ends. One entry per account; free spins and free-play do not count.</p></section>`;
+      <p class="muted tour-d">Prizes per board: 1st ${eur(T.prizes[0])}, 2nd ${eur(T.prizes[1])}, 3rd ${eur(T.prizes[2])} in play credits for the table games, paid after the week ends. One entry per account; free spins and free-play do not count.</p></section>`;
     view.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => { tab = x.dataset.tab; paint(); });
-    view.querySelector('[data-claim]')?.addEventListener('click', async () => { try { const r = await tapi('tourClaim'); toast(`+${eur(r.claimed)} Demo credits`); T.prev.due = 0; T.prev.claimed = true; paint(); } catch (e) { toast(e.message, 'red'); } });
+    view.querySelector('[data-claim]')?.addEventListener('click', async () => { try { const r = await tapi('tourClaim'); toast(`+${eur(r.claimed)} Play credits`); T.prev.due = 0; T.prev.claimed = true; paint(); } catch (e) { toast(e.message, 'red'); } });
   };
   paint();
 }

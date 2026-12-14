@@ -101,3 +101,63 @@ The 5,000x win cap was never reached in 10 million rounds of any of the eight sl
 Legal note: only generic mechanics were used (free spins with retrigger, multipliers, a persistent meter, cascades). Mechanics that are licensed or named by one provider (variable-reel-height systems, branded hold-and-spin or nudge/split wild systems) were NOT implemented; they are listed in `docs/BENCHMARK.md` and must be checked by a lawyer before any commercial launch. This is not legal advice.
 
 Tests: `mech-lot1` (63), `mech-lot2` (68), `mech-lot3` (45), `mech-report` (11), `mech-lot1-ui`, `mech-lot2-ui` (Chrome emulation; sound was not checked by listening). `tests/mkadmin.mjs` creates the local test admin `e2eowner`.
+
+## r34 changes (branch `r34-polish`, not published)
+
+Request of 2026-12-14: finish the missing mechanics from r33, replace the win sound, make the session summary timed and switchable, fix the poker picture, remove "demo" from the casino (it appears only where the player picks Demo or Real inside a game), the same casino-hall background everywhere, and repair older defects.
+
+### Items 2–6 (interface)
+- **Win sound.** 11 mp3 files from the supplied pack are in `demo-app/audio/win/` (856 KB). `js/sound.js` loads them as a sample bank (`SAMPLES`, `loadBank`, `sample()`): `sfx.win` picks win-small / line / classic / big by the size of the win, `sfx.fanfare(level)` plays big / mega / epic, `sfx.jackpot(tier)` plays `jackpot-<tier>`. If a file is missing the old synthesized sound is used. Only wins, fanfares and jackpots use the pack. The sound was NOT checked by listening (only the playback calls and the loaded files are tested).
+- **Session summary.** Shows after 1 h of play, then 3 h, 6 h, 12 h (default). Settings key `sessionSummary: { on, hours }`, edited in the admin (Settings card: on/off + list of hours, 0.25–24 h, at most 8, sorted, unique). The player app reads it from the public settings (`pub`). Only the latest milestone is shown if several were passed. The summary on leaving a game was removed. Code: `js/rg.js` (`summaryScreen`, `summaryHours`, `sessMs` in `tick()`).
+- **"Demo" removed.** The pill on the table games, the DEMO badge and the Demo button are gone; texts now say "Play credits" / "rounds" (including the 6 languages and the API messages). The Demo/Real switch inside a game remains. The Rounds page tab "Demo" is called "Practice" (the data key `data-rm="demo"` is unchanged).
+- **Backgrounds.** `js/app.js render()` gives `.app` the class `hall` on every page, so Slots, Jackpots, Wheel and the others use the same casino-hall picture as the home page. Poker: `assets/tables/pk-room.webp` was redrawn (720×1280, 30 KB, original art made in code).
+
+### Item 1 (mechanics, all switched off together by the admin switch `mechOff`)
+| Mechanic | Slots | Rule |
+|---|---|---|
+| Retrigger + progressive multiplier (`def.fsx`) | Desert Scroll, Big Catch Reels, Midnight Diamonds, Golden Book | Desert Scroll: scroll scatter in the free spins, retrigger +3/5/8 (max 20 spins), multiplier x1 → x5 (+1 after each winning spin). Big Catch Reels: buoy scatter, same retrigger, multiplier cap x4. Midnight Diamonds: moon scatter, retrigger +2/3/5 (max 12 spins), multiplier x1 → x5 (+1 after every spin). Golden Book: already had retrigger; multiplier x1 → x3 (+1 after each winning free spin). Cap 5,000x per round (`capX`, flag `capped`) |
+| Collector (`def.fsx.collector`) | 40 Golden Bells, Lucky Clover Link | 5% chance per respin that a collector token lands; it locks with the SUM of the values on the board (cap 120x) |
+| Ante Bet (`def.ante`) | Lucky Lemons, Ruby Classic 15, Super Hot 20, Hot Melon 5, Crown of Sevens, 40 Golden Bells, Lucky Clover Link, Candy Cascade, Thunder Peak, Fruit Fiesta, Desert Scroll, Big Catch Reels, Midnight Diamonds | Each spin costs 1.25x the stake; the bonus symbol is ~2–2.5x more likely (strip weights x8, scatter x ratio). Own pay factor `kAnte` so the target return stays. Not offered with Buy and not when `mechOff` is on (server refuses). Toggle on the game screen, remembered per game |
+| Bonus Wheel (`def.wheel`) | Golden Bell Deluxe, Treasure Vault, Vegas Nights 40, Grape Escape | After a round, 0.6% chance of a wheel with 10 segments (2x … 100x, weights 26/22/18/12/9/6/4/2/1/0.5). Always on top of the normal win |
+
+Code: `js/v2/freespins.js` (`runFeature`, `featureStripsX`), `js/v2/engine5.js` (Golden Book multiplier), `js/v2/holds.js` (collector), `js/v2/index.js` (`ANTE`, `stripsOf(def, ante)`, `kOf(..., ante)`, `addWheel`), `api/play.js` (ante cost and refusals), `js/game.js` + `css/app.css` (Ante button, wheel overlay, COLLECT token). `round.k` carries the pay factor that was used.
+
+### Calibration and side effects (admin-only figures; the return is never shown to players)
+`tools/calibrate-v2.mjs` now also calibrates `kAnte` and treats `fsx`/`wheel` games like the r33 bonus slots (`kOff`). Golden Book is calibrated with `tools/calibrate-gb.mjs` (k keeps the old 0.9531 return).
+- Golden Book: k = 0.628. Its base-game pays are about 37% lower than before, because the free-spin multiplier now supplies that part of the return.
+- Pay factors with Ante Bet are lower for Desert Scroll (k 0.925 → kAnte 0.506), Big Catch Reels (1.083 → 0.602) and Midnight Diamonds (5.804 → 3.938): the bonus comes more often, so single pays are smaller (about 45% lower than without ante).
+- Switched off in the admin (`kOff`): Desert Scroll 1.863, Big Catch Reels 2.732, Midnight Diamonds 7.209, 40 Golden Bells 2.665, Lucky Clover Link 2.511, Golden Bell Deluxe 2.246, Treasure Vault 3.283, Vegas Nights 40 1.594, Grape Escape 2.696 (wheel games use the k shown with the wheel included).
+
+### Simulation, 10 million rounds per game and mode (`tools/sim-mech.mjs`, `docs/sim/*.json`, shown in the admin "Bonus slots: observed" card)
+| Slot | Return, bonus on (± standard error) | Bonus off | Hit rate | Bonus every | Largest win seen |
+|---|---|---|---|---|---|
+| Lucky Lemons | 95.47% ±0.13 | 96.20% | 26.5% | 230 | 367x |
+| Ruby Classic 15 | 95.73% ±0.09 | 95.47% | 61.9% | 117 | 292x |
+| Super Hot 20 | 96.03% ±0.25 | 95.28% | 38.5% | 182 | 1,095x |
+| Hot Melon 5 | 94.65% ±0.19 | 95.36% | 21.9% | 183 | 2,096x |
+| Crown of Sevens | 95.94% ±0.28 | 95.31% | 17.9% | 197 | 1,038x |
+| Candy Cascade | 95.92% ±0.16 | 95.55% | 23.6% | 171 | 1,201x |
+| Thunder Peak | 95.43% ±0.16 | 95.47% | 33.9% | 178 | 855x |
+| Fruit Fiesta | 95.60% ±0.08 | 95.55% | 39.5% | 189 | 135x |
+| 40 Golden Bells | 95.05% ±0.33 | 95.30% | 26.5% | 200 | 1,131x |
+| Lucky Clover Link | 96.53% ±0.33 | 95.60% | 26.5% | 229 | 1,046x |
+| Desert Scroll | 94.83% ±0.42 | 95.86% | 18.3% | 74 | 2,957x |
+| Big Catch Reels | 96.46% ±0.32 | 96.08% | 16.9% | 78 | 740x |
+| Midnight Diamonds | 95.35% ±0.25 | 95.06% | 31.2% | 54 | 1,564x |
+| Golden Book | 95.17% ±0.32 | 95.66% | 26.3% | 100 | 1,939x |
+| Golden Bell Deluxe | 95.18% ±0.16 | 95.30% | 19.9% | 167 | 270x |
+| Treasure Vault | 95.24% ±0.19 | 95.54% | 42.2% | 167 | 342x |
+| Vegas Nights 40 | 95.65% ±0.16 | 95.64% | 33.2% | 166 | 295x |
+| Grape Escape | 95.10% ±0.11 | 95.58% | 32.0% | 167 | 357x |
+
+Notes: the 5,000x cap was never reached. The simulation plays picks (chest, vault) with random choices and carries the Grape Escape state, like the calibration (`sim-mech.mjs` was corrected for this in r34: the first run counted pick bonuses as zero). The simulation covers the normal bet and the bonus on/off switch; Ante Bet is calibrated (`kAnte`) with the same simulator but is not part of the 10M table.
+
+### Legal flag
+All new mechanics are generic mechanics seen on the market (progressive multiplier, retrigger, collector, ante / double chance, bonus wheel). Names, art, sounds, paytables and code are original. **De verificat juridic înainte de lansare comercială** (Ante Bet / "double chance" and bonus-wheel wording in particular). This is not legal advice.
+
+### Older defects repaired
+- `js/reels.js`: reels now always come to rest left to right (a short travel could make reel 2 end before reel 1 in Turbo).
+- Tests that were stale, not the product: `rec14` and `skin12` (daily bonus modal blocked the Spin button: they now set `sessionStorage['vg-daily']`), `ios-reels-gamble` (reads all toasts, not only the first), `tour7-ui` (does not assume an empty local board), `reel-motion` (the "no backward motion" check is limited to the braking phase), `lobbybg20` and `hall-bg` (new all-pages backdrop), `mech-report` (18 slots), `session6`, `rounds`.
+
+### Tests (Chrome with device profiles, not real devices; sound not checked by listening; push only at API level)
+`mech-r34` (169), `win-samples` (18), `session-summary` (12), `session6` (22), `hall-bg` (37), `rules-fixtures` (270), `meta-sync`, `mech-lot1` (63), `mech-lot3` (45), `mech-report` (11), `lobbybg20` (8), `ios-reels-gamble` (52), `reel-motion` (37), `support-e2e` (26) and the earlier suites listed in the r33 section.

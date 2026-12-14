@@ -18,7 +18,7 @@ import { addWager } from './levels.js';
 import { bigWinTier, isBigWin } from './bigwin.js';
 import { onRound as dailyRound } from './dailytour.js';
 import { COUNTS, WINS, DROPS, cfgOf, stopReason, bonusStarted } from './autoplay.js';
-import { noteRound, startGameTally, endGameTally, setBusyProbe, setReminder, reminderMin, summaryScreen, MIN_SUMMARY_ROUNDS } from './rg.js';
+import { noteRound, startGameTally, endGameTally, setBusyProbe, setReminder, reminderMin } from './rg.js';
 import { sizeSeg, setUiSize } from './uisize.js';
 import { contrastSeg, setContrast, stepStake } from './a11y.js';
 import { PANEL_ICON } from './panels.js';
@@ -58,6 +58,8 @@ function mount(g, opts) {
   const minBet = g.minBet ?? STAKES[0], maxBet = g.maxBet ?? STAKES[STAKES.length - 1];
   const ladder = STAKES.filter(v => v >= minBet && v <= maxBet);
   let mode = opts.demo || !st.me() ? 'demo' : 'real';
+  let anteOn = !!def?.ante && localStorage.getItem('vg-ante-' + g.id) === '1';   // Ante Bet (price x1.25, bonus scatter more likely)
+  const costOf = (stake, o = {}) => o.buy ? st.round2(g.buyCost * stake) : anteOn && def?.ante ? st.round2(def.ante.cost * stake) : stake;
   let bet = Number(localStorage.getItem('vg-bet')) || ladder[0];
   if (!ladder.includes(bet)) bet = ladder[0];
   // previous stake: one tap goes back to it ("Repeat last stake")
@@ -113,6 +115,7 @@ function mount(g, opts) {
       <div class="spdseg"><button type="button" class="spdbtn" data-speedbtn><img src="img/skin/speed-1.webp" alt="" width="274" height="162" draggable="false"></button></div>
       <button type="button" class="prevbet" data-prevbet hidden></button>
       ${hasBuy ? `<button class="buybtn" data-buy></button>` : ''}
+      ${def?.ante && !hasBuy ? `<button class="buybtn antebtn" data-ante aria-pressed="false"></button>` : ''}
     </div>
   </div>
   <footer class="util util2">
@@ -290,6 +293,7 @@ function mount(g, opts) {
     syncFree(haveFree ? a.freeSpins : 0);
     renderGx();
     const buy = q('[data-buy]'); if (buy) { buy.disabled = locked; buy.innerHTML = `BUY BONUS <b>${st.fmt(g.buyCost * bet)}</b>`; }
+    const an = q('[data-ante]'); if (an) { an.disabled = locked; an.setAttribute('aria-pressed', String(anteOn)); an.classList.toggle('on', anteOn); an.innerHTML = anteOn ? `ANTE BET ON <b>${st.fmt(costOf(bet))}</b>` : `ANTE BET <b>+${Math.round((def.ante.cost - 1) * 100)}%</b>`; }
   }
 
   // ---------- per-game extras: Neon Sevens reel pair, Grape Escape vine ----------
@@ -348,7 +352,7 @@ function mount(g, opts) {
   }
   // Runs (or resumes) an open bonus until it is settled. Returns the finished round, or null if left/failed.
   async function runPending(round, stake) {
-    const k = kOf(def) * (g.payout ?? 100) / 100;
+    const k = round.k ?? kOf(def) * (g.payout ?? 100) / 100;
     while (round && round.done === false && alive) {
       const choice = await askChoice(round, stake, k);
       if (!alive) return null;
@@ -421,8 +425,26 @@ function mount(g, opts) {
     d.innerHTML = `<small>CHOSEN SYMBOL</small><img src="${symSrc(sym)}" alt=""><b>${symName(sym)}</b><small>expands during the free spins</small>`;
     q('[data-reels]').append(d); sfx.bonus(); await wait(set.speed === 3 ? 1200 : 2000); d.remove();
   }
+  // r34 Bonus Wheel: the server already decided the segment; the wheel only shows it
+  async function bonusWheel(w) {
+    const n = w.segments.length, seg = 360 / n, d = document.createElement('div');
+    d.className = 'bwheel'; d.setAttribute('role', 'img'); d.setAttribute('aria-label', 'Bonus Wheel');
+    const cols = ['#b91c1c', '#1d4ed8', '#15803d', '#a16207', '#7e22ce', '#0e7490'];
+    const grad = w.segments.map((_, i) => `${cols[i % cols.length]} ${i * seg}deg ${(i + 1) * seg}deg`).join(',');
+    d.innerHTML = `<div class="bw-card"><small>BONUS WHEEL</small><div class="bw-disc"><div class="bw-spin" style="background:conic-gradient(${grad})">${w.segments.map((m, i) => `<i style="transform:rotate(${(i + .5) * seg}deg)"><b>x${m}</b></i>`).join('')}</div><span class="bw-pin"></span></div><div class="bw-res" aria-live="polite">&nbsp;</div></div>`;
+    q('[data-reels]').append(d);
+    q('[data-msg]').textContent = 'BONUS WHEEL!'; sfx.bonus();
+    const spin = d.querySelector('.bw-spin'), fast = set.speed === 3, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const target = 360 * (fast || calm ? 2 : 5) - (w.index + .5) * seg;
+    spin.style.transition = calm ? 'none' : `transform ${fast ? 1.6 : 3.8}s cubic-bezier(.12,.7,.15,1)`;
+    await wait(60); spin.style.transform = `rotate(${target}deg)`;
+    await wait(calm ? 200 : fast ? 1700 : 3900);
+    if (!alive) { d.remove(); return; }
+    d.querySelector('.bw-res').textContent = `x${w.mult} · ${st.fmt(w.amount)}`; sfx.win(true, w.mult);
+    await wait(fast ? 1100 : 1900); d.remove();
+  }
   async function present(round, stake) {
-    const k = kOf(def) * (g.payout ?? 100) / 100;
+    const k = round.k ?? kOf(def) * (g.payout ?? 100) / 100;
     let labels = [];
     const tokenSym = def?.token || (g.id === 'lucky-clover-link' ? 'clover-coin' : 'gbell');
     let shownTotal = 0, flames = [];
@@ -537,8 +559,10 @@ function mount(g, opts) {
       if (!i && !stp.total) { const nm = nearMiss(g.id, stp.grid, stp.trigger); if (nm) { q('[data-msg]').textContent = nm; q('[data-msg]').dataset.near = '1'; } }
       const fresh = (stp.expanded || []).filter(r => !(stp.heldReels || []).includes(r));
       if (fresh.length) { q('[data-msg]').textContent = 'WILD REEL!'; await expand(fresh); }
-      shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
-      if (stp.total > 0) { sfx.win(stp.total >= stake * 10, stp.total / stake); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
+      const wheelAmt = stp.wheel?.amount || 0, lineTotal = Math.round((stp.total - wheelAmt) * 100) / 100;
+      shownTotal = Math.round((shownTotal + lineTotal) * 100) / 100;
+      if (lineTotal > 0) { sfx.win(lineTotal >= stake * 10, lineTotal / stake); showWins({ wins: stp.wins.filter(w => w.kind !== 'wheel') }); q('[data-win]').textContent = st.fmt(shownTotal); }
+      if (stp.wheel) { await wait(lineTotal > 0 ? 900 : 300); if (!alive) return; await bonusWheel(stp.wheel); if (!alive) return; shownTotal = Math.round((shownTotal + wheelAmt) * 100) / 100; q('[data-win]').textContent = st.fmt(shownTotal); }
       if (stp.ignite) flames = overlay(stp.ignite, 'flame');
       if (stp.values) { labels = valueLabels(stp.values, stake, k, !!def.orb); if (def.orb && stp.meter) meterPill(stp.meter); }
       if (stp.vineStep) { q('[data-msg]').textContent = `VINE STEP ${stp.vine}/3`; sfx.coin(); await wait(700); }
@@ -565,21 +589,21 @@ function mount(g, opts) {
     const before = balance(), prev = [...root.querySelectorAll('[data-strip]')].map(el => [...el.children].slice(1).map(c => c.dataset.s));
     ctl.start(set.speed); sfx.spin();         // reels travel from the first frame
     render();
-    let res, stake, kind;
+    let res, stake, kind, charged = 0;     // charged = what this round cost (stake, Buy Bonus price or Ante price)
     try {
       if (mode === 'demo') {
         demoGamble = 0;
         stake = demoFeature ? demoFeature.bet : bet; kind = demoFeature ? 'feature' : 'paid';
         if (!demoFeature) {
-          const pay = o.buy ? st.round2(g.buyCost * stake) : stake;
-          if (S.guest.demo < pay) { S.guest.demo = 5000; toast('Demo balance refilled to €5,000.'); }
+          const pay = costOf(stake, o);
+          if (S.guest.demo < pay) { S.guest.demo = 5000; toast('Play balance refilled to €5,000.'); }
           S.guest.demo = st.round2(S.guest.demo - pay); addWager(pay);
         }
         if (def && !demoFeature) {
           // test hook (Practice only): window.__vgFixture = { gameId: fixture } replays a rules fixture
           const fxh = window.__vgFixture?.[g.id];
-          const choice = def.choices ? pairOf() : undefined, kk = kOf(def, choice) * (g.payout ?? 100) / 100, sk = String(stake);
-          const forced = window.__vgRound?.[g.id], rd = forced ? structuredClone(forced) : fxh ? replayRound(def, stake, { ...fxh, ...(def.stateful ? { state: S.guest.vstate?.[g.id]?.[sk] || fxh.state } : {}) }, kk) : playRound(g.id, stake, rng, { k: kk, choice, state: S.guest.vstate?.[g.id]?.[sk] || null, paid: true, buy: !!o.buy }), stp = rd.steps[rd.steps.length - 1];
+          const choice = def.choices ? pairOf() : undefined, kk = kOf(def, choice, false, anteOn) * (g.payout ?? 100) / 100, sk = String(stake);
+          const forced = window.__vgRound?.[g.id], rd = forced ? structuredClone(forced) : fxh ? replayRound(def, stake, { ...fxh, ...(def.stateful ? { state: S.guest.vstate?.[g.id]?.[sk] || fxh.state } : {}) }, kk) : playRound(g.id, stake, rng, { k: kk, choice, ante: anteOn && !o.buy, state: S.guest.vstate?.[g.id]?.[sk] || null, paid: true, buy: !!o.buy }), stp = rd.steps[rd.steps.length - 1];
           if (rd.nextState) { S.guest.vstate ||= {}; (S.guest.vstate[g.id] ||= {})[sk] = rd.nextState; }
           if (rd.done === false) { S.guest.pending ||= {}; S.guest.pending[g.id] = { round: rd, stake }; }
           res = { round: rd, grid: stp.grid, wins: stp.wins, scatter: null, expanded: [], total: rd.done === false ? 0 : rd.total, freeSpins: 0 };
@@ -590,11 +614,12 @@ function mount(g, opts) {
         res.featureEnd = null;
         if (demoFeature && demoFeature.left <= 0) { res.featureEnd = demoFeature.win; demoFeature = null; }
         demoGamble = hasGamble && res.total > 0 && kind !== 'feature' && !res.freeSpins ? res.total : 0;
+        charged = kind === 'paid' ? costOf(stake, o) : 0;
         st.save();
-        setBal(before - (kind === 'paid' ? (o.buy ? st.round2(g.buyCost * stake) : stake) : 0));
+        setBal(before - charged);
       } else {
         const nonce = (crypto.randomUUID?.() || String(Math.random()).slice(2) + Date.now()).replace(/[^\w-]/g, '');
-        try { res = await st.api('spin', { game: g.id, bet, useFree: set.useFree, nonce, ...(o.buy ? { buy: true } : {}), ...(def?.choices ? { pair: pairOf() } : {}) }, { timeout: 20000 }); }
+        try { res = await st.api('spin', { game: g.id, bet, useFree: set.useFree, nonce, ...(o.buy ? { buy: true } : {}), ...(anteOn && def?.ante && !o.buy ? { ante: true } : {}), ...(def?.choices ? { pair: pairOf() } : {}) }, { timeout: 20000 }); }
         catch (e) {
           if (e.status) throw e;
           // lost answer: ask whether the server recorded this exact round; never place another stake
@@ -603,7 +628,7 @@ function mount(g, opts) {
           res = found;
         }
         if (!alive) return;                     // left the game: nothing to show
-        stake = res.stake; kind = res.kind;
+        stake = res.round?.stake ?? res.stake; kind = res.kind; charged = kind === 'paid' ? res.stake : 0;
         setBal(st.total(res.account) - res.total - (res.jackpot?.amount || 0));
       }
     } catch (e) {
@@ -613,7 +638,7 @@ function mount(g, opts) {
       if (!alive) return;
       busy = false; auto = 0; render();
       if (e.status === 401) { toast(e.message, 'red'); go('#/auth'); return; }
-      if (e.status) toast(e.message, 'red');
+      if (e.status) { toast(e.message, 'red'); if (anteOn && /Ante Bet is not available/.test(e.message)) { anteOn = false; localStorage.setItem('vg-ante-' + g.id, '0'); render(); } }
       else {
         toast('Connection problem. If this spin was accepted, its result is in your game history.', 'red');
         st.api('me').then(render).catch(() => {});
@@ -644,7 +669,7 @@ function mount(g, opts) {
     if (kind !== 'feature') countPlay(g.id);
     if (kind !== 'feature') onRound(stake, res.total);
     if (mode === 'demo' && kind === 'paid') dailyRound(g.id, stake, res.total);
-    noteRound(kind === 'paid' ? (o.buy ? st.round2(g.buyCost * stake) : stake) : 0, res.total);
+    noteRound(charged, res.total);
     setBal(mode === 'demo' ? S.guest.demo : st.total(acct()) - (res.jackpot?.amount || 0));
     if (res.total > 0) { if (isBigWin(res.total, stake) && alive) await celebrate(res.total, stake); }
     else if (!feature() && !q('[data-msg]').dataset.near) q('[data-msg]').textContent = 'PLACE YOUR STAKE';
@@ -666,7 +691,7 @@ function mount(g, opts) {
   }
 
   async function jackpotWin(jp) {
-    auto = 0; sfx.jackpot(); confetti();
+    auto = 0; sfx.jackpot(jp.tier); confetti();
     setBal(st.total(acct()));
     await new Promise(res => modal(`${jp.tier.toUpperCase()} JACKPOT!`, `<div style="text-align:center"><div class="jpbig">${SUIT[jp.tier]}</div><p style="font:800 40px/1.1 var(--fd)" class="goldtext num">${st.fmt(jp.amount)}</p><p class="muted">${esc(JACKPOTS[g.jackpot].name)} · added to your balance</p><button class="btn btn-gold btn-block" data-close>Collect</button></div>`, null, res));
   }
@@ -890,7 +915,7 @@ function mount(g, opts) {
     }
     if (!await confirmBox('Buy Bonus', `Start ${FREE_SPINS.count} free spins now for ${st.fmt(cost)} (${g.buyCost}× your stake of ${st.fmt(bet)})?`, 'Buy')) return;
     if (mode === 'demo') {
-      if (S.guest.demo < cost) { toast('Not enough demo balance.', 'red'); return; }
+      if (S.guest.demo < cost) { toast('Not enough play balance.', 'red'); return; }
       S.guest.demo = st.round2(S.guest.demo - cost); demoGamble = 0; demoFeature = { bet, left: FREE_SPINS.count, total: FREE_SPINS.count, done: 0, win: 0 }; st.save();
     } else { try { await st.api('buy', { game: g.id, bet }); } catch (e) { toast(e.message, 'red'); return; } }
     render(); sfx.bonus(); setTimeout(doSpin, 500);
@@ -917,6 +942,7 @@ function mount(g, opts) {
     if (t.closest('[data-speedbtn]')) { e.preventDefault(); e.stopPropagation(); set.speed = set.speed >= 3 ? 1 : (set.speed || 1) + 1; st.save(); paintSpeed(); sfx.click(); return; }
     if (t.closest('[data-usefree]')) { set.useFree = !set.useFree; st.save(); render(); return; }
     if (t.closest('[data-buy]')) { buyBonus(); return; }
+    if (t.closest('[data-ante]')) { anteOn = !anteOn; localStorage.setItem('vg-ante-' + g.id, anteOn ? '1' : '0'); render(); toast(anteOn ? `Ante Bet on: each spin costs ${st.fmt(costOf(bet))}. The bonus symbol is more likely.` : 'Ante Bet off.'); return; }
   });
   const say = t => { const l = q('[data-live]'); if (l) { l.textContent = ''; setTimeout(() => { l.textContent = t; }, 30); } };   // screen-reader announcement
   const onKey = e => {
@@ -1037,7 +1063,7 @@ function mount(g, opts) {
   }
   setTimeout(resumeOpen, 400);
   root.__celebrate = celebrate;   // lets tests force a result of any size
-  return { destroy() { alive = false; auto = 0; window.removeEventListener('vg:pause', onPause); setBusyProbe(null); { const sm = endGameTally(); if (sm && sm.rounds >= MIN_SUMMARY_ROUNDS) setTimeout(() => summaryScreen(sm), 400); } useGameSound(null); clearInterval(cycleTimer); unsub(); ro.disconnect(); ctl.destroy(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
+  return { destroy() { alive = false; auto = 0; window.removeEventListener('vg:pause', onPause); setBusyProbe(null); endGameTally(); useGameSound(null); clearInterval(cycleTimer); unsub(); ro.disconnect(); ctl.destroy(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
 }
 
 // Painted frame drawn around the reels (not the reels squeezed inside the frame), so every game gets

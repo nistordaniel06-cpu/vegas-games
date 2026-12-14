@@ -1,0 +1,83 @@
+{
+ "id": "lucky-clover-link",
+ "rounds": 10000000,
+ "generated": "2026-12-14",
+ "note": "admin-only: observed return of the bonus feature; players never see it",
+ "on": {
+  "rtp": 0.96525,
+  "rtpStdErr": 0.00329,
+  "hitRate": 0.265,
+  "stdDev": 10.42,
+  "volatility": "high",
+  "maxWinX": 1046.3,
+  "featureEvery": 229,
+  "featureShareOfReturn": 0.541,
+  "avgFreeSpins": 12.33,
+  "longestFeature": 29,
+  "capped": 0,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    8434979,
+    855922,
+    488583,
+    156817,
+    23940,
+    6226,
+    11095,
+    22001,
+    435,
+    2,
+    0
+   ]
+  }
+ },
+ "off": {
+  "rtp": 0.95604,
+  "rtpStdErr": 0.00266,
+  "hitRate": 0.2652,
+  "stdDev": 8.42,
+  "volatility": "high",
+  "maxWinX": 543,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    8432183,
+    857104,
+    439265,
+    202107,
+    28317,
+    7118,
+    11958,
+    21947,
+    1,
+    0,
+    0
+   ]
+  }
+ }
+}

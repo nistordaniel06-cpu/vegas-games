@@ -9,10 +9,18 @@ const ROUNDS = +process.argv[2] || 10_000_000, ONLY = process.argv[3] ? process.
 const THREADS = 2;
 
 if (!isMainThread) {
-  const { RULES, playRound, kOf } = await import('../demo-app/js/v2/index.js');
+  const { RULES, playRound: play0, resolveRound, kOf } = await import('../demo-app/js/v2/index.js');
   const { id, n, seed, off } = workerData, def = RULES[id], k = kOf(def, undefined, off);
   let a = seed >>> 0 || 1, b = 0x9e3779b9;                      // xorshift-style generator, one stream per worker
   const rand = () => { let t = a ^ (a << 11); a = b; b = (b ^ (b >>> 19)) ^ (t ^ (t >>> 8)); return (b >>> 0) / 4294967296; };
+  // a full round as a player finishes it: carried state (Grape Escape) and random choices for picks (chest / vault), the same as tools/calibrate-v2.mjs
+  let carried = null;
+  const playRound = (gid, stake, rnd, o) => {
+    let x = play0(gid, stake, rnd, { ...o, state: carried });
+    if (x.nextState) carried = x.nextState;
+    while (x.done === false) { const closed = x.pending.kind === 'vault' ? [...Array(9).keys()].filter(i => !x.pending.revealed[i]) : [0, 1, 2]; x = resolveRound(gid, x, closed[Math.floor(rnd() * closed.length)], { k: o.k, rand: rnd }); }
+    return x;
+  };
   const stake = 1, caps = [0, 1, 2, 5, 10, 20, 50, 100, 500, 1000, 5000];
   const dist = new Array(caps.length).fill(0);
   let paid = 0, paid2 = 0, hits = 0, feats = 0, fpaid = 0, fspins = 0, max = 0, maxSpins = 0, capHits = 0;
@@ -20,8 +28,9 @@ if (!isMainThread) {
     const r = playRound(id, stake, rand, { k, noFeature: off });
     const t = r.total; paid += t; paid2 += t * t; if (t > 0) hits++; if (t > max) max = t;
     let j = 0; while (j < caps.length - 1 && t >= caps[j + 1] && caps[j + 1] > 0) j++; dist[j]++;
-    const fi = r.steps.findIndex(s => s.type === 'feature');             // free spins started: from the first 'feature' step on
-    if (fi >= 0) { const nfs = r.steps.filter(s => s.type === 'feature').length; feats++; fpaid += r.steps.slice(fi).reduce((a, s) => a + s.total, 0); fspins += nfs; maxSpins = Math.max(maxSpins, nfs); if (r.steps.some(s => s.capped)) capHits++; }
+    const fi = r.steps.findIndex(s => s.type === 'feature' || s.type === 'hold');             // free spins started: from the first 'feature' step on
+    if (fi >= 0) { const nfs = r.steps.filter(s => s.type === 'feature' || s.type === 'hold').length; feats++; fpaid += r.steps.slice(fi).reduce((a, s) => a + s.total, 0); fspins += nfs; maxSpins = Math.max(maxSpins, nfs); if (r.steps.some(s => s.capped)) capHits++; }
+    else if (r.steps[0].wheel) { feats++; fpaid += r.steps[0].wheel.amount; }   // r34: Bonus Wheel (counted as the feature of those slots)
   }
   parentPort.postMessage({ n, paid, paid2, hits, feats, fpaid, fspins, max, maxSpins, capHits, dist });
 } else {
@@ -32,7 +41,7 @@ if (!isMainThread) {
   })));
   const sum = (rs, key) => rs.reduce((a, r) => a + r[key], 0);
   fs.mkdirSync(new URL('../docs/sim/', import.meta.url), { recursive: true });
-  for (const id of Object.keys(RULES).filter(i => (RULES[i].fs || RULES[i].gfs) && (!ONLY || ONLY.includes(i)))) {
+  for (const id of Object.keys(RULES).filter(i => (RULES[i].fs || RULES[i].gfs || RULES[i].fsx || RULES[i].wheel) && (!ONLY || ONLY.includes(i)))) {
     const out = { id, rounds: 0, generated: new Date().toISOString().slice(0, 10), note: 'admin-only: observed return of the bonus feature; players never see it' };
     for (const [mode, off] of [['on', false], ['off', true]]) {
       const rs = await run(id, off, mode === 'on' ? 1001 : 2002), n = sum(rs, 'n'), paid = sum(rs, 'paid'), paid2 = sum(rs, 'paid2');

@@ -1,0 +1,83 @@
+{
+ "id": "golden-book",
+ "rounds": 10000000,
+ "generated": "2026-12-14",
+ "note": "admin-only: observed return of the bonus feature; players never see it",
+ "on": {
+  "rtp": 0.95172,
+  "rtpStdErr": 0.00323,
+  "hitRate": 0.2634,
+  "stdDev": 10.2,
+  "volatility": "high",
+  "maxWinX": 1938.5,
+  "featureEvery": 100,
+  "featureShareOfReturn": 0.641,
+  "avgFreeSpins": 11.12,
+  "longestFeature": 60,
+  "capped": 0,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    9162631,
+    501175,
+    117409,
+    125701,
+    16688,
+    29580,
+    27127,
+    19503,
+    156,
+    30,
+    0
+   ]
+  }
+ },
+ "off": {
+  "rtp": 0.95664,
+  "rtpStdErr": 0.00236,
+  "hitRate": 0.2637,
+  "stdDev": 7.46,
+  "volatility": "medium",
+  "maxWinX": 1256.5,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    8732947,
+    428130,
+    563397,
+    63759,
+    132088,
+    43452,
+    22779,
+    13308,
+    126,
+    14,
+    0
+   ]
+  }
+ }
+}

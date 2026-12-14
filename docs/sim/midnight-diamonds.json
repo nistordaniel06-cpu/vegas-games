@@ -1,0 +1,83 @@
+{
+ "id": "midnight-diamonds",
+ "rounds": 10000000,
+ "generated": "2026-12-14",
+ "note": "admin-only: observed return of the bonus feature; players never see it",
+ "on": {
+  "rtp": 0.95349,
+  "rtpStdErr": 0.0025,
+  "hitRate": 0.3117,
+  "stdDev": 7.9,
+  "volatility": "medium",
+  "maxWinX": 1563.6,
+  "featureEvery": 54,
+  "featureShareOfReturn": 0.247,
+  "avgFreeSpins": 4.32,
+  "longestFeature": 12,
+  "capped": 0,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    8850323,
+    545371,
+    289010,
+    93294,
+    157044,
+    29786,
+    27929,
+    7084,
+    121,
+    38,
+    0
+   ]
+  }
+ },
+ "off": {
+  "rtp": 0.95063,
+  "rtpStdErr": 0.00192,
+  "hitRate": 0.3118,
+  "stdDev": 6.06,
+  "volatility": "medium",
+  "maxWinX": 520.5,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    8704267,
+    482146,
+    463539,
+    118871,
+    183270,
+    25818,
+    20387,
+    1700,
+    2,
+    0,
+    0
+   ]
+  }
+ }
+}

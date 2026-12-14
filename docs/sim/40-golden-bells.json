@@ -1,0 +1,83 @@
+{
+ "id": "40-golden-bells",
+ "rounds": 10000000,
+ "generated": "2026-12-14",
+ "note": "admin-only: observed return of the bonus feature; players never see it",
+ "on": {
+  "rtp": 0.95049,
+  "rtpStdErr": 0.0033,
+  "hitRate": 0.2652,
+  "stdDev": 10.42,
+  "volatility": "high",
+  "maxWinX": 1131.2,
+  "featureEvery": 200,
+  "featureShareOfReturn": 0.643,
+  "avgFreeSpins": 8.46,
+  "longestFeature": 24,
+  "capped": 0,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    8910046,
+    614625,
+    362426,
+    55207,
+    7318,
+    5334,
+    19871,
+    24893,
+    279,
+    1,
+    0
+   ]
+  }
+ },
+ "off": {
+  "rtp": 0.95301,
+  "rtpStdErr": 0.00292,
+  "hitRate": 0.2651,
+  "stdDev": 9.23,
+  "volatility": "high",
+  "maxWinX": 493,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    8776700,
+    641985,
+    451072,
+    68666,
+    10650,
+    4566,
+    20488,
+    25873,
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

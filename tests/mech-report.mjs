@@ -11,7 +11,7 @@ for (let i = 0; i < 30; i++) await post('/api/play', { a: 'spin', game: 'lucky-l
 const r = await post('/api/admin', { a: 'mechReport' }, at);
 ok(r.s === 200 && Array.isArray(r.j.rows), 'admin: the report answers', JSON.stringify(r.j).slice(0, 120));
 const ids = (r.j.rows || []).map(x => x.game).sort();
-ok(ids.length === 8, `the report lists the ${ids.length} slots that have a bonus`, ids.join());
+ok(ids.length === 18, `the report lists the ${ids.length} slots that have a bonus`, ids.join());
 ok((r.j.rows || []).every(x => x.target > 0.9 && x.target < 1 && x.sim && x.sim.rounds >= 10000000 && x.sim.rtp > 0.9 && x.sim.rtp < 1.0), 'every row has the design target and a simulation of at least 10 million rounds');
 ok((r.j.rows || []).every(x => ['ok', 'few', 'high', 'low'].includes(x.status)), 'every row has a status');
 ok((r.j.rows || []).every(x => Math.abs(x.sim.rtp - x.target) < 3.5 * x.sim.se + 0.012), 'simulated return within the rounding allowance of the target', (r.j.rows || []).map(x => x.game + ' ' + x.sim.rtp).join(' '));

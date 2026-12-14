@@ -84,7 +84,7 @@ A.mechReport = async (req, b) => {
   const to = new Date(Date.parse(new Date(now()).toISOString().slice(0, 10) + 'T00:00:00Z') + 864e5), from = new Date(+to - 7 * 864e5);
   const rep = await call('report', { from: from.toISOString(), to: to.toISOString() });
   const by = Object.fromEntries((rep.games || []).map(g => [g.game, g]));
-  const rows = Object.keys(RULES).filter(id => RULES[id].fs || RULES[id].gfs).map(id => {
+  const rows = Object.keys(RULES).filter(id => RULES[id].fs || RULES[id].gfs || RULES[id].fsx || RULES[id].wheel).map(id => {
     const g = gameFor({ ...s, payouts: pay }, id), sim = SIM[id] || null, off = !!s.mechOff?.[id], o = by[id] || { spins: 0, stake: 0, win: 0 };
     const target = D.targetRtp(id, g?.payout ?? 100), theo = sim ? (off ? sim.off : sim.on) : null, sd = theo?.sd || 6;
     const st = D.rtpStatus(o, target, g?.vol || 'med', sd);
@@ -309,8 +309,13 @@ function cleanSection(section, v, s) {
     case 'missions': return (v || []).map(m => { const base = s.missions.find(x => x.id === m.id); if (!base) return null; return { ...base, title: str(m.title, 40) || base.title, text: str(m.text, 120) || base.text, goal: num(m.goal, 1, 100000, 'Goal'), hours: num(m.hours, 1, 24 * 60, 'Hours'), reward: { kind: m.reward?.kind === 'fs' ? 'fs' : 'bonus', value: num(m.reward?.value, 1, 100000, 'Reward') }, enabled: !!m.enabled }; }).filter(Boolean);
     case 'welcome': return { signupOn: v.signupOn !== false, signupCash: num(v.signupCash, 0, 100000, 'Sign-up cash'), signupBonus: num(v.signupBonus, 0, 100000, 'Sign-up bonus'), bonus: num(v.bonus, 0, 100000, 'Welcome bonus'), freeSpins: Math.round(num(v.freeSpins, 0, 10000, 'Free spins')), fsStake: num(v.fsStake, 0.2, 10, 'Free spin stake') };
     case 'jackpots': return Object.fromEntries(Object.entries(s.jackpots).map(([k, j]) => { const n = v[k] || j; return [k, { name: str(n.name, 40) || j.name, enabled: !!n.enabled, seed: Object.fromEntries(TIERS.map(t => [t, num(n.seed?.[t], 1, 1e7, t.toUpperCase() + ' seed')])) }]; }));
+    case 'sessionSummary': {
+      const hours = [...new Set(String(Array.isArray(v?.hours) ? v.hours.join(',') : v?.hours ?? '').split(/[,;\s]+/).map(Number).filter(n => Number.isFinite(n) && n >= 0.25 && n <= 24).map(n => Math.round(n * 4) / 4))].sort((a, b) => a - b).slice(0, 8);
+      if (v?.on !== false && !hours.length) throw new Fail('Give at least one time (for example 1, 3, 6), between 0.25 and 24 hours.');
+      return { on: v?.on !== false, hours: hours.length ? hours : [1, 3, 6, 12] };
+    }
     case 'jackpotRate': return num(v, 0, 10, 'Jackpot drop rate');
-    case 'mechOff': return Object.fromEntries(Object.keys(RULES).filter(id => (RULES[id].fs || RULES[id].gfs) && v && v[id]).map(id => [id, true]));   // bonus features switched off, per slot
+    case 'mechOff': return Object.fromEntries(Object.keys(RULES).filter(id => (RULES[id].fs || RULES[id].gfs || RULES[id].fsx || RULES[id].wheel) && v && v[id]).map(id => [id, true]));   // bonus features switched off, per slot
     case 'vip': return s.vip.map((t, i) => ({ ...t, name: str(v[i]?.name, 20) || t.name, at: i === 0 ? 0 : num(v[i]?.at, 1, 1e9, 'Points'), mult: num(v[i]?.mult, 1, 1000, 'Multiplier') }));
     case 'maxTopup': return num(v, 1, 1e6, 'Max top-up');
     case 'maintenance': return { on: !!v.on, message: str(v.message, 200) || 'Maintenance in progress.' };

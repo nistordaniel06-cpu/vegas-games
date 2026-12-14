@@ -197,7 +197,7 @@ async function mutate(id, fn, { create } = {}) {
       const g = tgOf(tgs[k]?.data); g.px = g.px || [];
       for (const c of (out.charge || []).filter(x => x.u === who)) {
         if (g.px.includes(c.tid)) continue;
-        if (g.demo < c.c) throw new Fail('Not enough Demo credits for this buy-in.', 400, { code: 'funds' });
+        if (g.demo < c.c) throw new Fail('Not enough play credits for this buy-in.', 400, { code: 'funds' });
         g.demo -= c.c; g.px = [...g.px, c.tid].slice(-300); g.seats = { ...(g.seats || {}), [id]: c.tid };
       }
       for (const p of pay.filter(x => x.u === who)) {

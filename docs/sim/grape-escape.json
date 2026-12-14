@@ -1,0 +1,83 @@
+{
+ "id": "grape-escape",
+ "rounds": 10000000,
+ "generated": "2026-12-14",
+ "note": "admin-only: observed return of the bonus feature; players never see it",
+ "on": {
+  "rtp": 0.95096,
+  "rtpStdErr": 0.0011,
+  "hitRate": 0.3198,
+  "stdDev": 3.46,
+  "volatility": "low",
+  "maxWinX": 357.3,
+  "featureEvery": 167,
+  "featureShareOfReturn": 0.12,
+  "avgFreeSpins": 0,
+  "longestFeature": 0,
+  "capped": 0,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    7980274,
+    539286,
+    999006,
+    335789,
+    92564,
+    47509,
+    4618,
+    954,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "off": {
+  "rtp": 0.95582,
+  "rtpStdErr": 0.00088,
+  "hitRate": 0.316,
+  "stdDev": 2.79,
+  "volatility": "low",
+  "maxWinX": 381.1,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    8028497,
+    542144,
+    983133,
+    310996,
+    98671,
+    34767,
+    1669,
+    123,
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

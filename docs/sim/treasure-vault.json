@@ -1,0 +1,83 @@
+{
+ "id": "treasure-vault",
+ "rounds": 10000000,
+ "generated": "2026-12-14",
+ "note": "admin-only: observed return of the bonus feature; players never see it",
+ "on": {
+  "rtp": 0.95243,
+  "rtpStdErr": 0.00192,
+  "hitRate": 0.4217,
+  "stdDev": 6.06,
+  "volatility": "medium",
+  "maxWinX": 342.1,
+  "featureEvery": 167,
+  "featureShareOfReturn": 0.147,
+  "avgFreeSpins": 0,
+  "longestFeature": 0,
+  "capped": 0,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    9051883,
+    447803,
+    205713,
+    72183,
+    101196,
+    104920,
+    6271,
+    10031,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "off": {
+  "rtp": 0.95543,
+  "rtpStdErr": 0.00196,
+  "hitRate": 0.4181,
+  "stdDev": 6.19,
+  "volatility": "medium",
+  "maxWinX": 250.7,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    8801046,
+    516255,
+    443245,
+    51983,
+    86481,
+    62550,
+    29073,
+    9367,
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

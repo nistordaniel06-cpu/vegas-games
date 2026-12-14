@@ -1,0 +1,83 @@
+{
+ "id": "big-catch-reels",
+ "rounds": 10000000,
+ "generated": "2026-12-14",
+ "note": "admin-only: observed return of the bonus feature; players never see it",
+ "on": {
+  "rtp": 0.96458,
+  "rtpStdErr": 0.00315,
+  "hitRate": 0.1692,
+  "stdDev": 9.97,
+  "volatility": "high",
+  "maxWinX": 739.5,
+  "featureEvery": 78,
+  "featureShareOfReturn": 0.83,
+  "avgFreeSpins": 9.55,
+  "longestFeature": 20,
+  "capped": 0,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    9480532,
+    294282,
+    88575,
+    14140,
+    18860,
+    41997,
+    36262,
+    25309,
+    43,
+    0,
+    0
+   ]
+  }
+ },
+ "off": {
+  "rtp": 0.96083,
+  "rtpStdErr": 0.00217,
+  "hitRate": 0.1692,
+  "stdDev": 6.85,
+  "volatility": "medium",
+  "maxWinX": 319.4,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    8308195,
+    1068693,
+    397512,
+    57435,
+    55009,
+    62893,
+    38860,
+    11403,
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

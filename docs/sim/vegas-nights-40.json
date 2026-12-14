@@ -1,0 +1,83 @@
+{
+ "id": "vegas-nights-40",
+ "rounds": 10000000,
+ "generated": "2026-12-14",
+ "note": "admin-only: observed return of the bonus feature; players never see it",
+ "on": {
+  "rtp": 0.95649,
+  "rtpStdErr": 0.00159,
+  "hitRate": 0.3317,
+  "stdDev": 5.03,
+  "volatility": "medium",
+  "maxWinX": 294.9,
+  "featureEvery": 166,
+  "featureShareOfReturn": 0.071,
+  "avgFreeSpins": 0,
+  "longestFeature": 0,
+  "capped": 0,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    8434844,
+    780719,
+    476972,
+    103602,
+    105721,
+    76947,
+    14508,
+    6687,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "off": {
+  "rtp": 0.95636,
+  "rtpStdErr": 0.00165,
+  "hitRate": 0.3277,
+  "stdDev": 5.22,
+  "volatility": "medium",
+  "maxWinX": 249.3,
+  "histogramX": {
+   "labels": [
+    "0",
+    "<1",
+    "1-2",
+    "2-5",
+    "5-10",
+    "10-20",
+    "20-50",
+    "50-100",
+    "100-500",
+    "500-1000",
+    "1000+"
+   ],
+   "counts": [
+    8419524,
+    802850,
+    487977,
+    93141,
+    98157,
+    76765,
+    14419,
+    7167,
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

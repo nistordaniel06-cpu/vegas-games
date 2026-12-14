@@ -117,7 +117,7 @@ function render() {
   if (p0 !== 'table') closeTable();
   shell();
   document.querySelector('.app > .main')?.classList.toggle('lobbybg', !p0);   // patterned background on the lobby only
-  document.querySelector('.app')?.classList.toggle('hall', !p0 || p0 === 'menu' || p0 === 'auth');   // casino-hall backdrop: lobby, menu, sign-in
+  document.querySelector('.app')?.classList.add('hall');   // casino-hall backdrop on every page (slots, jackpots, wheel, menu, sign-in, the rest)
   if (q.get?.('chat') === '1' || /[?&]chat=1/.test(location.hash)) setTimeout(openChat, 300);
   const need = () => { if (!st.me()) { go('#/auth?next=' + encodeURIComponent(location.hash)); return true; } };
   const pages = {
@@ -199,7 +199,7 @@ function home() {
   const recSec = rec ? `<section class="sec" data-recsec><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${[rec.top, ...rec.similar].map((g, i) => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Based on the slot you play most: ${esc(rec.top.title)} and three like it.</p></section>` : '';
   const colRows = COLLECTIONS.filter(c => c.id !== 'new').map(c => { const l = collection(list, c.id); return l.length ? `<section class="sec" data-col="${c.id}"><div class="sec-h"><h2>${esc(c.name)} <span class="goldtext">slots</span></h2><a href="#/slots?col=${c.id}">View all</a></div><div class="rail">${l.map(g => tile(g)).join('')}</div></section>` : ''; }).join('');
   view.innerHTML = `
-  <h1 class="sr-only">Vegas Games – online casino demo: slots, table games and jackpots</h1>
+  <h1 class="sr-only">Vegas Games – online casino: slots, table games and jackpots</h1>
   <section class="hero" aria-roledescription="carousel" aria-label="Promotions">
     <div class="hero-track" data-track>${promos.map((p, i) => `<div class="slide ${PROMO_BG[p.art] ? 'photo' : ''}" ${PROMO_BG[p.art] ? (i === 0 ? `style="--pbg:url(${PROMO_BG[p.art]})"` : `data-pbg="${PROMO_BG[p.art]}"`) : ''} role="group" aria-roledescription="slide" aria-label="${i + 1} of ${promos.length}">
       <div><div class="t"><span class="goldtext">${esc(p.title)}</span><br><b class="goldtext">${esc(p.strong)}</b></div>
@@ -218,7 +218,7 @@ function home() {
   ${colRows}
   ${appCard('home')}
   <section class="sec tgsec"><div class="sec-h"><h2>${ttT('cat')}</h2></div>
-    <div class="tg-row">${['blackjack', 'roulette', 'poker'].map(id => { const k = { blackjack: 'bj', roulette: 'rl', poker: 'pk' }[id]; return `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"><span class="badge">DEMO</span></span><span class="tg-nm">${esc(ttT(k))}</span></a>`; }).join('')}</div>
+    <div class="tg-row">${['blackjack', 'roulette', 'poker'].map(id => { const k = { blackjack: 'bj', roulette: 'rl', poker: 'pk' }[id]; return `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"></span><span class="tg-nm">${esc(ttT(k))}</span></a>`; }).join('')}</div>
     <div class="tg-row tg-rrow">${['blackjack', 'roulette', 'poker'].map(id => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div>
     <a class="lv-banner lvb-daily" href="#/daily"><span class="lv-dot" aria-hidden="true"></span><span><b>Daily Tournament</b><small>Today: ${esc(gameOfDay().title)} · best win in a round</small></span><i aria-hidden="true">›</i></a>
     <a class="lv-banner lvb-tour" href="#/tournaments"><span class="lv-dot" aria-hidden="true"></span><span><b>Weekly Tournaments</b><small>Best slot win and most chips won at the live tables</small></span><i aria-hidden="true">›</i></a>
@@ -269,7 +269,7 @@ function footer() {
     <nav aria-label="Footer"><a href="#/page/about">About</a><a href="#/page/terms">Terms</a><a href="#/page/privacy">Privacy</a><a href="#/page/responsible">Responsible Gaming</a><a href="#/account/limits">Limits</a><button data-chat style="color:var(--silver)">Support</button></nav>
     <div><span class="age" aria-label="18 plus">18+</span></div>
     <p class="build">Build ${BUILD}</p>
-    <p>Vegas Games is an entertainment demo. All balances are in EUR for play only: they can't be bought, sold or paid out. Game titles and studios are fictional.</p>
+    <p>Vegas Games is play-money entertainment. All balances are in EUR for play only: they can't be bought, sold or paid out. Game titles and studios are fictional.</p>
     <p>© ${new Date().getFullYear()} Vegas Games</p></footer>`;
 }
 
@@ -335,7 +335,7 @@ function jackpots() {
     <div class="rail">${games().filter(g => g.jackpot === k).map(g => tile(g)).join('')}</div></section>`).join('')}</div>
   <section class="sec card"><h2 style="font-size:20px">How jackpots work</h2><ul class="muted" style="padding-left:18px">
     <li>Each group has four meters: ♠ GRAND, ♦ MAJOR, ♥ MINOR and ♣ MINI.</li><li>A small part of every Real-mode stake is added to the group's meters.</li>
-    <li>When a jackpot drops, the meter goes back to its starting value.</li><li>Demo mode can't win jackpots.</li></ul></section>${footer()}`;
+    <li>When a jackpot drops, the meter goes back to its starting value.</li><li>Only paid spins in Real mode can win jackpots.</li></ul></section>${footer()}`;
 }
 
 // ---------------- champion wheel ----------------
@@ -816,7 +816,7 @@ async function replayModal(ev) {
 }
 function rounds() {
   const mode = st.me() ? 'real' : 'demo'; let m = mode;
-  view.innerHTML = `<div class="narrow" style="max-width:760px">${backHead('Last 20 rounds')}${st.me() ? '<div class="tabsbar" role="tablist"><button role="tab" data-rm="real">Real</button><button role="tab" data-rm="demo">Demo</button></div>' : ''}<div class="card" data-rbox></div></div>`;
+  view.innerHTML = `<div class="narrow" style="max-width:760px">${backHead('Last 20 rounds')}${st.me() ? '<div class="tabsbar" role="tablist"><button role="tab" data-rm="real">Real</button><button role="tab" data-rm="demo">Practice</button></div>' : ''}<div class="card" data-rbox></div></div>`;
   const paint = () => { $$('[data-rm]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.rm === m))); roundsBox($('[data-rbox]'), m); };
   $$('[data-rm]').forEach(b => b.onclick = () => { m = b.dataset.rm; paint(); }); paint();
 }
@@ -878,7 +878,7 @@ function notifications() {
 
 // ---------------- static pages ----------------
 const PAGES = {
-  about: ['About Vegas Games', `<p>Vegas Games is a slots entertainment demo with original slot games from fictional studios, jackpots, a daily Champion Wheel, missions and a VIP club.</p><p>All balances are EUR for entertainment only.</p>`],
+  about: ['About Vegas Games', `<p>Vegas Games is a slots entertainment product with original slot games from fictional studios, jackpots, a daily Champion Wheel, missions and a VIP club.</p><p>All balances are EUR for entertainment only.</p>`],
   terms: ['Terms & conditions', `<ol><li>Vegas Games is for entertainment only and for adults aged 18 or older.</li><li>All balances are EUR for play only and can't be bought, sold, transferred or paid out.</li><li>Prizes from the wheel, missions and jackpots are EUR for play or free spins.</li><li>Game results are random. Malfunction voids all pays and plays.</li><li>Vegas Games may adjust, block or close accounts that misuse the service.</li><li>Game titles, studios and characters are fictional.</li></ol>`],
   privacy: ['Privacy policy', `<p>We store your username, email, date of birth (if you add it), a hashed password and your play history so the service works. Passwords and PINs are stored as salted PBKDF2 hashes.</p><p>Vegas Games staff can see your account and play history to give support. Ask support to delete your account at any time.</p>`],
   responsible: ['Responsible play', `<p>Play for fun, set limits and take breaks. Use <a href="#/account/limits" style="color:var(--gold-1)">Responsible play</a> in your account to set top-up limits, reminders, breaks or a full self-exclusion.</p><p>Signs to watch: playing longer than planned, chasing losses, hiding play from others, feeling anxious when not playing.</p><p>Free, confidential help: <a href="https://www.begambleaware.org" target="_blank" rel="noopener" style="color:var(--gold-1)">BeGambleAware</a>, <a href="https://www.gamblingtherapy.org" target="_blank" rel="noopener" style="color:var(--gold-1)">Gambling Therapy</a>.</p>`]
@@ -898,8 +898,7 @@ const BOT = [
   [/jackpot/i, 'Jackpots can drop on any paid spin in Real mode. Each stake grows the ♠ GRAND, ♦ MAJOR, ♥ MINOR and ♣ MINI meters.'],
   [/password|pin|log ?in|sign ?in|account|forgot/i, 'Change your password or turn on the login PIN in My Account → Security. If you forgot your password, our team can reset it for you.'],
   [/limit|break|exclu|addict|stop/i, 'Set limits, reminders, breaks or self-exclusion in My Account → Responsible play. You can also reach BeGambleAware for free help.'],
-  [/vip|tier|point/i, 'You get 1 VIP point per €1 staked in Real mode. Tiers: Amateur, Pro, Champion, Master, Invincible.'],
-  [/demo/i, 'Demo mode uses a separate €5,000 play balance and doesn\'t touch your account.']
+  [/vip|tier|point/i, 'You get 1 VIP point per €1 staked in Real mode. Tiers: Amateur, Pro, Champion, Master, Invincible.']
 ];
 // ---------- live support: saved on the server, answered by the Vegas Assistant until a person takes over ----------
 const CHAT_Q = ['Add EUR', 'Free spins', 'Champion Wheel', 'Jackpots', 'Limits', 'Password'];

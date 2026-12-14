@@ -4,12 +4,12 @@
  "generated": "2026-12-14",
  "note": "admin-only: observed return of the bonus feature; players never see it",
  "on": {
-  "rtp": 0.94759,
-  "rtpStdErr": 0.00193,
+  "rtp": 0.94645,
+  "rtpStdErr": 0.00192,
   "hitRate": 0.2194,
-  "stdDev": 6.09,
+  "stdDev": 6.08,
   "volatility": "medium",
-  "maxWinX": 2100.3,
+  "maxWinX": 2096.3,
   "featureEvery": 183,
   "featureShareOfReturn": 0.17,
   "avgFreeSpins": 8.19,
@@ -35,9 +35,9 @@
     762524,
     164064,
     177278,
-    75312,
-    12665,
-    5007,
+    75345,
+    12646,
+    4993,
     97,
     13,
     0
@@ -45,12 +45,12 @@
   }
  },
  "off": {
-  "rtp": 0.95465,
+  "rtp": 0.95363,
   "rtpStdErr": 0.00149,
   "hitRate": 0.2195,
   "stdDev": 4.71,
   "volatility": "medium",
-  "maxWinX": 627.6,
+  "maxWinX": 626.5,
   "histogramX": {
    "labels": [
     "0",

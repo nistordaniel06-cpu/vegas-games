@@ -25,7 +25,7 @@ export default async function handler(req, res) {
         let T = cache.get('tour:' + d.data.user); if (T === undefined) { T = await TR.state(d.data.user).catch(() => null); cache.set('tour:' + d.data.user, T); }
         const due = T?.prev?.due || 0, wk = T?.week, endsSoon = T && T.endsAt - now() < 864e5 && (T.tables.me || T.slots.me);
         if (due > 0 && d.data.tourPrize !== T.prev.week) {
-          if (await sendSub(d, { title: 'Your tournament prize is waiting', body: 'You placed last week. Claim your Demo credits now.', url: '/#/tournaments', tag: 'tour' })) { sent++; d.data.tourPrize = T.prev.week; await putDoc('push', d.id, d.data).catch(() => {}); }
+          if (await sendSub(d, { title: 'Your tournament prize is waiting', body: 'You placed last week. Claim your play credits now.', url: '/#/tournaments', tag: 'tour' })) { sent++; d.data.tourPrize = T.prev.week; await putDoc('push', d.id, d.data).catch(() => {}); }
         } else if (endsSoon && d.data.tourEnd !== wk) {
           if (await sendSub(d, { title: 'Tournament ends within 24 hours', body: 'You are on the board. Play now to improve your place.', url: '/#/tournaments', tag: 'tour' })) { sent++; d.data.tourEnd = wk; await putDoc('push', d.id, d.data).catch(() => {}); }
         }

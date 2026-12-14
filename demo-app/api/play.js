@@ -76,7 +76,7 @@ const A = {};
 A.pub = async () => {
   const s = await playSettings();
   const games = Object.fromEntries(Object.entries(s.games).map(([id, c]) => [id, { enabled: c.enabled, badge: c.badge, order: c.order, minBet: c.minBet, maxBet: c.maxBet, title: c.title, payout: gameFor(s, id)?.payout ?? c.payout ?? 100 }]));
-  return { games, promos: s.promos.filter(p => p.enabled), wheel: s.wheel, missions: s.missions.filter(m => m.enabled), welcome: s.welcome, vip: s.vip, jackpots: s.jackpots, maintenance: s.maintenance, announcement: s.announcement, maxTopup: s.maxTopup, pools: await pools() };
+  return { games, promos: s.promos.filter(p => p.enabled), wheel: s.wheel, missions: s.missions.filter(m => m.enabled), welcome: s.welcome, sessionSummary: s.sessionSummary, vip: s.vip, jackpots: s.jackpots, maintenance: s.maintenance, announcement: s.announcement, maxTopup: s.maxTopup, pools: await pools() };
 };
 A.pools = async () => ({ pools: await pools() });
 
@@ -138,7 +138,7 @@ A.spin = async (req, b) => {
     if (def && a.pending?.[g.id]) throw new Fail('Your bonus in this game is still open. Finish it first.', 409);
     if (a.gamble || a.pendingWin) settleGamble(a);
     let stake = Number(b.bet), kind = 'paid', mult = 1;
-    let buy = false, cost = null;
+    let buy = false, cost = null, ante = false;
     let gk = g, share = 0;   // the game as this round pays it · share of the stake paid with withdrawable Cash
     if (a.feature) {
       if (a.feature.game !== g.id) throw new Fail(`Finish your free spins in ${gameFor(s, a.feature.game)?.title || 'the other slot'} first.`);
@@ -149,15 +149,21 @@ A.spin = async (req, b) => {
       if (!STAKES.includes(stake) || stake < g.minBet || stake > g.maxBet) throw new Fail(`Stakes on this slot go from €${g.minBet.toFixed(2)} to €${g.maxBet.toFixed(2)}.`);
       // Buy Bonus played as one round (Sweet Tumble): the player pays the bonus price instead of the stake
       if (b.buy) { if (!def?.features.buyRound) throw new Fail('Buy Bonus is not available on this slot.'); buy = true; cost = round2(def.buyCost * stake); }
+      // Ante Bet: the player pays the ante price and the bonus scatter is more likely (own calibrated pay factor)
+      if (b.ante) {
+        if (!def?.ante || buy) throw new Fail('Ante Bet is not available on this slot.');
+        if (s.mechOff?.[g.id]) throw new Fail('Ante Bet is not available on this slot right now.');
+        ante = true; cost = round2(def.ante.cost * stake);
+      }
       const d = debit(a, cost ?? stake); if (!d) throw new Fail('Not enough balance. Deposit EUR in your wallet.', 402);
       share = d.share;
     }
     if (def && kind !== 'feature') {
       // v2 rules: the round carries its exact steps and payout breakdown
       const choice = def.choices ? (def.choices.includes(Number(b.pair)) ? Number(b.pair) : 1) : undefined;
-      const noFeature = !!((def.fs || def.gfs) && s.mechOff?.[g.id]);   // bonus feature switched off by the admin (own calibrated pay factor)
-      const k = kOf(def, choice, noFeature) * (g.payout ?? 100) / 100, sk = String(stake);
-      round = playRound(g.id, stake, rand, { k, choice, noFeature, state: a.vstate?.[g.id]?.[sk] || null, paid: kind === 'paid', buy });
+      const noFeature = !!((def.fs || def.gfs || def.fsx || def.wheel) && s.mechOff?.[g.id]);   // bonus feature switched off by the admin (own calibrated pay factor)
+      const k = kOf(def, choice, noFeature, ante) * (g.payout ?? 100) / 100, sk = String(stake);
+      round = playRound(g.id, stake, rand, { k, choice, noFeature, state: a.vstate?.[g.id]?.[sk] || null, paid: kind === 'paid', buy, ante });
       if (round.nextState) { a.vstate ||= {}; (a.vstate[g.id] ||= {})[sk] = round.nextState; }
       if (round.done === false) { a.pending ||= {}; a.pending[g.id] = { round, k, stake, kind, nonce: nonce || String(now()), at: now(), pf: g.payout, prv: g.payoutRev, share }; }
       const full = round; round = publicRound(round);
@@ -181,7 +187,7 @@ A.spin = async (req, b) => {
     const done = trackSpin(s, a, g, cost ?? stake, win, kind !== 'paid');
     const meta = { ...(kind === 'paid' ? {} : { free: kind }), ...(nonce ? { nonce } : {}), pf: gk.payout, prv: gk.payoutRev };   // payout factor and its version used by this round
     if (round) Object.assign(meta, { rv: round.v, ...(round.done === false ? { pending: true } : {}), ...(round.choice != null ? { pair: round.choice } : {}), steps: round.steps.map(x => ({ type: x.type, grid: x.grid, stops: x.stops, wins: x.wins.map(w => ({ kind: w.kind, line: w.line, sym: w.sym, entry: w.entry, count: w.count, amount: w.amount })), total: x.total })) });
-    ev.push({ kind: 'spin', username: ses.u, game: g.id, stake: kind === 'paid' ? (cost ?? stake) : 0, win, meta: buy ? { ...meta, bought: true, bet: stake } : meta });
+    ev.push({ kind: 'spin', username: ses.u, game: g.id, stake: kind === 'paid' ? (cost ?? stake) : 0, win, meta: buy ? { ...meta, bought: true, bet: stake } : ante ? { ...meta, ante: true, bet: stake } : meta });
     info = { stake: cost ?? stake, kind, win, jp, done, featureEnd, share };
     if (nonce) a.rounds = [{ nonce, res: { game: g.id, v2: !!round, round, grid: res.grid, wins: res.wins, scatter: res.scatter, expanded: res.expanded, total: res.total, freeSpins: res.freeSpins, stake, kind, featureEnd, jackpot: null, missionsDone: done } }, ...(a.rounds || [])].slice(0, 8);
   });

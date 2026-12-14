@@ -32,6 +32,9 @@ for (const [id, def] of Object.entries(RULES)) {
         if ('meter' in e) expOk &&= last.meter === e.meter && (r.steps.some(x => x.type === 'meter') ? r.total === round2(round2(r.steps.filter(x => x.type !== 'meter').reduce((a, x) => a + x.total, 0)) * e.meter) : true);
         const feats = r.steps.filter(x => x.type === 'feature');
         if ('featureSteps' in e) expOk &&= feats.length === e.featureSteps;
+        if ('collectors' in e) expOk &&= JSON.stringify(Object.entries(col?.kinds || {}).filter(([, kd]) => kd === 'collector').map(([c]) => col.board[c])) === JSON.stringify(e.collectors);
+        if ('featureMults' in e) expOk &&= JSON.stringify(feats.map(x => x.mult || 1)) === JSON.stringify(e.featureMults);
+        if ('retriggers' in e) expOk &&= feats.reduce((a, x) => a + (x.retrigger || 0), 0) === e.retriggers;
         if ('mirrored' in e) expOk &&= feats.reduce((a, x) => a + (x.mirrored?.length || 0), 0) === e.mirrored;
         if ('catchMults' in e) expOk &&= JSON.stringify(feats.flatMap(x => x.wins).filter(w => w.kind === 'catch').map(w => w.mult)) === JSON.stringify(e.catchMults);
         if ('ways' in e) expOk &&= JSON.stringify(r.steps.flatMap(x => x.wins).filter(w => w.kind === 'ways').map(w => w.ways)) === JSON.stringify(e.ways);

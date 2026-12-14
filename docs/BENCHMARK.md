@@ -58,6 +58,8 @@ Fapt important: **nu toate cele 29 de jocuri sunt fără bonus.** Starea reală:
 5. **Wild lipicios / multiplicator pe wild / simbol mister / respin la aproape-câștig**: niciun joc.
 6. **Pick bonus și roată de bonus**: avem pick (cufăr, seif, tur), nu avem roată.
 
+**Stare după r34 (ramura `r34-polish`, nepublicat):** golurile 1, 3 și 6 sunt acoperite: retrigger + multiplicator progresiv la Desert Scroll, Big Catch Reels, Midnight Diamonds și Golden Book; Ante Bet la 13 sloturi; roată de bonus la Golden Bell Deluxe, Treasure Vault, Vegas Nights 40 și Grape Escape; colector la Hold & Respin (40 Golden Bells, Lucky Clover Link). Rămân: Bonus Buy pe alte jocuri, wild lipicios / multiplicator pe wild / simbol mister. Detalii și simulări în `docs/ENGINE5.md` (secțiunea r34). De verificat juridic înainte de lansare comercială.
+
 ## 5. Catalog de mecanici (nume generice)
 
 | Mecanică | Descriere | La furnizori | Dificultate | Licențiată / protejată |

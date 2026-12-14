@@ -67,6 +67,7 @@ export function defaultSettings() {
     jackpots: Object.fromEntries(Object.entries(JACKPOTS).map(([k, j]) => [k, { name: j.name, seed: { ...j.seed }, enabled: true }])),
     jackpotRate: 1,
     mechOff: {},
+    sessionSummary: { on: true, hours: [1, 3, 6, 12] },   // the 'Session summary' pop-up after this many hours of play in one visit; admin can switch it off
     vip: VIP.map(v => ({ ...v })),
     maxTopup: 5000,
     maintenance: { on: false, message: 'We are updating Vegas Games. Please come back soon.' },

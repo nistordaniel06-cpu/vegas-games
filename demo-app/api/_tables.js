@@ -1,13 +1,13 @@
 // Table games (Blackjack, European roulette, Texas Hold'em): settings, the Demo wallet, Blackjack and roulette.
 // Poker tables are in _poker.js. The server decides every result; the browser only sends choices.
-// Money: integer cents. Wallet for this version: Demo credits per account (doc tg/<username>), apart from
+// Money: integer cents. Wallet for this version: Play credits per account (doc tg/<username>), apart from
 // the account's Cash / Bonus / reserved amounts, which the table games don't touch.
 import crypto from 'node:crypto';
 import { Fail, now, randHex, events, getDoc, update } from './_core.js';
 import { BJ, RL, decks, shuffle, bjValue, tenValue, isNatural, betInfo, rlSettle, WHEEL } from '../js/tables/core.js';
 
 export const rint = n => crypto.randomInt(0, n);        // uniform, from the OS secure source
-export const DEMO_START = 100000;                         // €1,000 of Demo credits
+export const DEMO_START = 100000;                         // €1,000 of play credits
 export const REFILL_BELOW = 10000;                        // a refill is offered under €100
 const HIST = 30;
 
@@ -71,7 +71,7 @@ const pushHist = (g, row) => { g.hist = [row, ...(g.hist || [])].slice(0, HIST);
 export function walletView(g) { return { wallet: 'demo', demo: g.demo, canRefill: g.demo < REFILL_BELOW && !Object.keys(g.seats || {}).length, seats: g.seats || {} }; }
 export async function refill(u) {
   const r = await withTg(u, g => {
-    if (g.demo >= REFILL_BELOW) throw new Fail('Your Demo balance can be refilled below €100.', 400, { code: 'refill_not_needed' });
+    if (g.demo >= REFILL_BELOW) throw new Fail('Your play balance can be refilled below €100.', 400, { code: 'refill_not_needed' });
     if (Object.keys(g.seats || {}).length) throw new Fail('Leave the poker table first.', 400, { code: 'seated' });
     const before = g.demo; g.demo = DEMO_START; return { before };
   });
@@ -144,7 +144,7 @@ export async function bjDeal(u, b) {
   const r = await withTg(u, g => {
     if (g.bj && g.bj.k === k && k) return { again: true };                       // same request again (double tap, retry)
     if (g.bj && g.bj.status === 'play') throw new Fail('Finish the hand on the table first.', 409, { code: 'in_play' });
-    if (g.demo < bet) throw new Fail('Not enough Demo credits.', 400, { code: 'funds' });
+    if (g.demo < bet) throw new Fail('Not enough play credits.', 400, { code: 'funds' });
     g.demo -= bet;
     const id = 'BJ-' + randHex(5).toUpperCase();
     const p1 = draw(g), d1 = draw(g), p2 = draw(g), d2 = draw(g);
@@ -172,10 +172,10 @@ export async function bjAct(u, b) {
     if (act === 'hit') { h.cards.push(draw(g)); if (handTotal(h) >= 21) h.done = true; }
     else if (act === 'stand') h.done = true;
     else if (act === 'double') {
-      if (g.demo < h.bet) throw new Fail('Not enough Demo credits to double.', 400, { code: 'funds' });
+      if (g.demo < h.bet) throw new Fail('Not enough play credits to double.', 400, { code: 'funds' });
       g.demo -= h.bet; rd.staked += h.bet; h.bet *= 2; h.doubled = true; h.cards.push(draw(g)); h.done = true;
     } else if (act === 'split') {
-      if (g.demo < h.bet) throw new Fail('Not enough Demo credits to split.', 400, { code: 'funds' });
+      if (g.demo < h.bet) throw new Fail('Not enough play credits to split.', 400, { code: 'funds' });
       g.demo -= h.bet; rd.staked += h.bet;
       const [c1, c2] = h.cards;
       rd.hands = [{ cards: [c1], bet: h.bet, doubled: false, split: true, done: false }, { cards: [c2], bet: h.bet, doubled: false, split: true, done: false }];
@@ -212,7 +212,7 @@ export async function rlSpin(u, b) {
   const r = await withTg(u, g => {
     fresh = false;
     if (g.rl && g.rl.k === k && k) return;                                    // this spin was already made
-    if (g.demo < staked) throw new Fail('Not enough Demo credits.', 400, { code: 'funds' });
+    if (g.demo < staked) throw new Fail('Not enough play credits.', 400, { code: 'funds' });
     const n = WHEEL[rint(37)];                                                // one pocket, uniform over the 37
     const st = rlSettle(bets, n);
     g.demo = g.demo - staked + st.back;
