@@ -40,7 +40,7 @@ export async function mount(ctx) {
   function card(t) {
     const fv = favs().has(t.id), left = t.left == null ? 0 : t.left - (Date.now() - got);
     const badges = [t.speed === 'speed' && tt('lc.speed'), t.speed === 'auto' && tt('lc.auto'), t.strike && tt('lc.strike'), t.nc && tt('lc.nc'), t.game === 'bju' && tt('lc.unl')].filter(Boolean);
-    return `<li class="lc" data-id="${t.id}"><a href="#/table/${t.route}?live=${t.id}" class="lc-a" aria-label="${esc(t.name)} · ${tt('l.open')}">
+    return `<li class="lc" data-id="${t.id}" data-g="${KIND(t)}"><a href="#/table/${t.route}?live=${t.id}" class="lc-a" aria-label="${esc(t.name)} · ${tt('l.open')}">
       <span class="lc-h"><span class="lv-ic ${KIND(t)}" aria-hidden="true"></span><span class="lc-n"><b>${esc(t.name)}</b><small>${tt('g.' + KIND(t))}${badges.map(b => ` · <em>${esc(b)}</em>`).join('')}</small></span></span>
       <span class="lc-r" aria-label="${tt('lc.last')}">${(t.last || []).slice(0, 10).map(x => token(t, x)).join('') || `<small class="tg-note">—</small>`}</span>
       <span class="lc-f"><span>${eur(t.min)}–${eur(t.max)}</span><span>${t.seats ? tt('l.seats', { n: t.players, m: t.seats }) : tt('l.pl', { n: t.players })}</span>${t.mine ? `<em>${tt('l.you')}</em>` : ''}<b class="lc-t" data-ph="${t.phase}" data-left="${t.id}">${phaseTxt(t, left)}</b></span></a>

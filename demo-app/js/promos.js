@@ -19,7 +19,7 @@ const fmtV = (e, v) => e.metric === 'mult' ? `${Number(v).toLocaleString('en-GB'
 
 // ---------------- Promotions page ----------------
 export async function promotionsPage(view) {
-  view.innerHTML = `<h1 class="marquee"><span>PROMOTIONS</span></h1><div data-pr><p class="muted" style="text-align:center">Loading…</p></div>`;
+  view.innerHTML = `<h1 class="marquee"><span>PROMOTIONS</span></h1><img class="pr-hero" src="/assets/tables/promo-hero.webp" alt="" width="1200" height="444" decoding="async"><div data-pr><p class="muted" style="text-align:center">Loading…</p></div>`;
   let P; try { P = await promos(true); } catch (e) { view.querySelector('[data-pr]').innerHTML = `<p class="muted" style="text-align:center">${esc(e.message)}</p>`; return; }
   const box = view.querySelector('[data-pr]'); if (!box) return;
   const ev = P.events || [], D = P.drops || {};

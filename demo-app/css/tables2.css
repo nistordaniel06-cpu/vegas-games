@@ -163,3 +163,13 @@
 .wh-lane.mine{border-color:#fff}.wh-lane i{font-style:normal;color:#f2cf7a;font-size:18px}.wh-lane b{margin-left:auto;color:#f2cf7a}
 @media (prefers-reduced-motion:reduce){.wh-lane{transition:none}}
 .rl-top{position:relative}.rl-skt{position:absolute;left:4px;right:4px;top:4px;z-index:6;justify-content:center;background:#000b;border-radius:12px}.rl-skt[hidden]{display:none}
+/* r36 graphics (Canva): live lobby card backgrounds and the room behind the new tables */
+.lc .lc-a{background-size:cover;background-position:right center;background-repeat:no-repeat}
+.lc[data-g=roulette] .lc-a{background-image:linear-gradient(90deg,#0b0710f5 0%,#0b0710d9 48%,#0b071040 100%),url(/assets/tables/lv-roulette.webp)}
+.lc[data-g=blackjack] .lc-a{background-image:linear-gradient(90deg,#0b0710f5 0%,#0b0710d9 48%,#0b071040 100%),url(/assets/tables/lv-blackjack.webp)}
+.lc[data-g=baccarat] .lc-a{background-image:linear-gradient(90deg,#0b0710f5 0%,#0b0710d9 48%,#0b071040 100%),url(/assets/tables/lv-baccarat.webp)}
+.lc[data-g=holdem] .lc-a{background-image:linear-gradient(90deg,#0b0710f5 0%,#0b0710d9 48%,#0b071040 100%),url(/assets/tables/lv-holdem.webp)}
+.lc[data-g=wheel] .lc-a{background-image:linear-gradient(90deg,#0b0710f5 0%,#0b0710d9 48%,#0b071040 100%),url(/assets/tables/lv-wheel.webp)}
+.lc .lr{box-shadow:0 1px 3px #000c}
+.lx-baccarat,.lx-holdem,.lx-bju{background:#06140e url(/assets/tables/lv-room.webp) center top/cover no-repeat}
+.lx-wheel{background:linear-gradient(#1a0b2acc,#0a0612f2 60%),url(/assets/tables/lv-wheel.webp) center top/cover no-repeat}
