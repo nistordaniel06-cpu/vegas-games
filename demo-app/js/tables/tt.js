@@ -35,6 +35,10 @@ const T = {
   'total': ['Total bet', 'Total mizat'], 'red': ['Red', 'Roșu'], 'black': ['Black', 'Negru'], 'even': ['Even', 'Par'], 'odd': ['Odd', 'Impar'], 'low': ['1–18', '1–18'], 'high': ['19–36', '19–36'],
   'd1': ['1st 12', 'Prima 12'], 'd2': ['2nd 12', 'A doua 12'], 'd3': ['3rd 12', 'A treia 12'], 'c1': ['Col 1', 'Col 1'], 'c2': ['Col 2', 'Col 2'], 'c3': ['Col 3', 'Col 3'],
   'm.straight': ['Number', 'Număr'], 'm.split': ['Split', 'Două'], 'm.street': ['Street', 'Trei'], 'm.corner': ['Corner', 'Patru'], 'm.line': ['Line', 'Șase'],
+  'rt.table': ['Table', 'Masă'], 'rt.race': ['Racetrack', 'Pistă'], 'rt.voisins': ['Voisins', 'Voisins'], 'rt.tiers': ['Tiers', 'Tiers'], 'rt.orph': ['Orphelins', 'Orphelins'], 'rt.jeu0': ['Zero', 'Zero'],
+  'rt.hint': ['Tap a number for it and its 4 neighbours on the wheel, or a section for an announced bet. One chip per bet.', 'Atinge un număr pentru el și cei 4 vecini de pe roată, sau o secțiune pentru o miză anunțată. Câte un jeton pe fiecare pariu.'],
+  'rt.nb': ['{n} and neighbours', '{n} și vecinii'], 'rt.placed': ['{name}: {u} chips · {x}', '{name}: {u} jetoane · {x}'],
+  'rt.thint': ['Tap a number; tap its edge or corner for splits, streets and corners', 'Atinge un număr; atinge marginea sau colțul pentru split, stradă și colț'],
   'h.split': ['Tap two neighbouring numbers', 'Atinge două numere vecine'], 'h.corner': ['Tap two diagonal numbers', 'Atinge două numere pe diagonală'], 'h.street': ['Tap a number: its row of 3', 'Atinge un număr: rândul lui de 3'], 'h.line': ['Tap a number: its row and the next (6)', 'Atinge un număr: rândul lui și următorul (6)'], 'h.straight': ['Tap a number', 'Atinge un număr'],
   'won': ['Won {x}', 'Câștig {x}'], 'lost': ['No win', 'Fără câștig'], 'zero': ['Zero', 'Zero'], 'noBets': ['Place a chip first.', 'Pune întâi o fișă.'],
   // poker

@@ -32,7 +32,7 @@ export const WHEEL = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30
 export const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 export const colorOf = n => n === 0 ? 'green' : RED.has(n) ? 'red' : 'black';
 export const pocketOf = n => WHEEL.indexOf(n);                 // 0..36 around the wheel
-export const RL = { chips: [100, 500, 1000, 2500], min: 100, maxTotal: 50000 };
+export const RL = { chips: [100, 500, 1000, 2500, 10000, 50000], min: 100, maxTotal: 50000 };   // r36.11: €100 and €500 chips
 // net payout ("x to 1"): the stake comes back on top
 export const PAYS = { straight: 35, split: 17, street: 11, corner: 8, line: 5, dozen: 2, column: 2, red: 1, black: 1, even: 1, odd: 1, low: 1, high: 1 };
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
@@ -130,3 +130,13 @@ export function splitPot(amount, winners, button, seats = 6) {
   const base = Math.floor(amount / order.length); let odd = amount - base * order.length;
   return order.map(s => ({ seat: s, amount: base + (odd-- > 0 ? 1 : 0) }));
 }
+
+// r36.11 racetrack: announced bets made of ordinary bets (one unit = one chip of the chosen value)
+export const ANNOUNCED = {
+  voisins: { name: 'Voisins du Zéro', bets: ['tr:0-2-3', 'tr:0-2-3', 'sp:4-7', 'sp:12-15', 'sp:18-21', 'sp:19-22', 'sp:32-35', 'c:25', 'c:25'] },
+  tiers: { name: 'Tiers du Cylindre', bets: ['sp:5-8', 'sp:10-11', 'sp:13-16', 'sp:23-24', 'sp:27-30', 'sp:33-36'] },
+  orph: { name: 'Orphelins', bets: ['n:1', 'sp:6-9', 'sp:14-17', 'sp:17-20', 'sp:31-34'] },
+  jeu0: { name: 'Jeu Zéro', bets: ['sp:0-3', 'sp:12-15', 'n:26', 'sp:32-35'] }
+};
+// the number and its neighbours on the wheel (n, 2 either side): five straight-up bets
+export const neighbours = (n, k = 2) => { const i = WHEEL.indexOf(n); return Array.from({ length: 2 * k + 1 }, (_, j) => WHEEL[(i - k + j + 37) % 37]); };

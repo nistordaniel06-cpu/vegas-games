@@ -29,7 +29,7 @@ await pa.goto(BASE + '/#/table/roulette?live=rl1'); await pa.waitForSelector('[d
 for (let i = 0; i < 80; i++) { const t = (await T('mpState', { table: 'rl1' }, tb)).table; if (t.phase === 'bet' && t.left > 14000) break; await new Promise(r => setTimeout(r, 700)); }
 await T('mpRlBet', { table: 'rl1', bets: [{ k: 'black', c: 1000 }], rid: 'b1' }, tb); await T('mpRlBet', { table: 'rl1', bets: [{ k: 'n:7', c: 500 }], rid: 'c1' }, tc);
 await pa.waitForTimeout(1500);
-await pa.click('.oc.red'); await pa.waitForTimeout(900);
+await pa.click('.rb [data-k="red"]'); await pa.waitForTimeout(900);   // r36.11 table
 const st = await T('mpState', { table: 'rl1' }, ta);
 ok(st.table.mine.length === 1 && st.table.mine[0].k === 'red', 'a chip tapped on screen reaches the server', JSON.stringify(st.table.mine));
 ok(await pa.locator('.lv-pl .lp').count() >= 3, 'players strip shows all three players');

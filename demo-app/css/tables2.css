@@ -173,3 +173,79 @@
 .lc .lr{box-shadow:0 1px 3px #000c}
 .lx-baccarat,.lx-holdem,.lx-bju{background:#06140e url(/assets/tables/lv-room.webp) center top/cover no-repeat}
 .lx-wheel{background:linear-gradient(#1a0b2acc,#0a0612f2 60%),url(/assets/tables/lv-wheel.webp) center top/cover no-repeat}
+/* ===== r36.11 European Roulette redesign: whole table upright, racetrack, wheel comes to the middle ===== */
+.tchip.c-p{--cc:#6d28d9}
+.rl.rl2{display:flex;flex-direction:column;min-height:0;background:#04331a url(/assets/tables/rl-felt.webp) center/cover no-repeat}
+.rl2 .rl-head{display:flex;align-items:center;gap:6px;padding:6px 8px 2px}
+.rl2 .rl-plate{flex:none;display:grid;place-items:center;line-height:.95;padding:7px 18px 8px;min-width:116px;background:url(/assets/tables/rl-plate.webp) center/100% 100% no-repeat;filter:drop-shadow(0 3px 6px #000a)}
+.rl2 .rl-plate span{font:italic 600 11px/1 Georgia,serif;color:#f6d77e;letter-spacing:.04em}
+.rl2 .rl-plate b{font:700 17px/1.05 Georgia,serif;background:linear-gradient(#fff3c4,#e2b45a 55%,#a8761c);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.03em}
+.rl2 .rl-last{position:static;display:flex;gap:3px;flex:1;min-width:0;overflow:hidden;justify-content:center}
+.rl2 .rl-last span{min-width:24px;height:24px;border-radius:50%;font-size:11px}
+.rl2 .rl-total2{position:static;flex:none}
+.rl2 .rl-skt{position:static;margin:2px 8px 0}
+.rl2 .rl-mid,.rl2.spin .rl-mid{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;gap:5px;padding:4px 8px 0}
+.rl2 .rl-seg{flex:none}
+.rl2 .rl-felt{position:relative;flex:1;min-height:0;display:grid;transition:filter .45s}
+.rl2.spin .rl-felt,.rl2.zoom .rl-felt{filter:brightness(.42) saturate(.8)}
+/* the betting table: outside | dozens | 3 number columns; 0 on top, 12 rows, 2:1 at the bottom */
+.rb{position:relative;display:grid;grid-template-columns:12.5% 12.5% repeat(3,1fr);grid-template-rows:minmax(0,1.2fr) repeat(12,minmax(0,1fr)) minmax(0,1fr);min-height:0;height:100%;border:2px solid #efe0ae;border-radius:12px;overflow:hidden;box-shadow:0 8px 22px #000a,inset 0 0 0 1px #0006;background:#0b5a2c66}
+.rb[hidden]{display:none}
+.rb>button{position:relative;min-width:0;min-height:0;margin:0;padding:0;border:0;border-right:1px solid #efe0ae99;border-bottom:1px solid #efe0ae99;background:transparent;color:#fff;font:700 clamp(13px,4vw,19px)/1 Georgia,serif;display:grid;place-items:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+.rb>button span{pointer-events:none;text-shadow:0 1px 2px #000c}
+.rb .rb-n.red{background:linear-gradient(#c8161f,#9c0f17)}.rb .rb-n.black{background:linear-gradient(#232323,#0d0d0d)}
+.rb .rb-n:nth-of-type(3n+1){border-right:0}
+.rb .rb-z{grid-column:3/6;grid-row:1;background:linear-gradient(#18914a,#0b6a33);border-radius:40% 40% 0 0/60% 60% 0 0;font-size:clamp(18px,5.4vw,24px)}
+.rb .rb-o{background:#0000;font:700 clamp(11px,3.2vw,15px)/1 Georgia,serif;color:#fff6dc}
+.rb .rb-e{grid-column:1}.rb .rb-d{grid-column:2}
+.rb .rb-e>span,.rb .rb-d>span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
+.rb .rb-e .dm{margin:0;width:15px;height:15px}
+.rb .rb-c{grid-row:14;font-size:clamp(11px,3.4vw,15px);border-bottom:0}
+.rb .rb-c:last-of-type{border-right:0}
+.rb>button:active{background-color:#ffffff22}
+.rb .hit{box-shadow:inset 0 0 0 3px #ffe08a,inset 0 0 18px #ffd36b;animation:rbhit 1s ease-in-out infinite alternate;z-index:1}
+.rb .rb-n.hit::after,.rb .rb-z.hit::after{content:"";position:absolute;width:42%;max-width:26px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e8e8e8 40%,#9a9a9a);box-shadow:0 2px 4px #000a;right:6%;top:10%}
+@keyframes rbhit{to{box-shadow:inset 0 0 0 3px #fff3c4,inset 0 0 26px #ffd36b}}
+.rb-chips{position:absolute;inset:0;pointer-events:none;z-index:3}
+.rb-chips .bchip{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center}
+.rb-chips .tchip{--s:clamp(22px,6.6vw,28px);box-shadow:0 2px 4px #000c}
+.rb-chips .bchip i{font:800 9px/1 Manrope,system-ui,sans-serif;font-style:normal;color:#fff;background:#000b;border-radius:5px;padding:1px 3px;margin-top:-3px}
+.rb-chips .bchip.win .tchip{box-shadow:0 0 0 2px #ffe08a,0 0 12px #ffd36b}
+/* racetrack */
+.rl-race{min-height:0;height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:4px}
+.rl-race[hidden]{display:none}
+.rt-svg{height:100%;max-width:100%;filter:drop-shadow(0 8px 16px #000a)}
+.rt-c path{stroke:#efe0ae;stroke-width:1.2;cursor:pointer}
+.rt-c.red path{fill:#b3141c}.rt-c.black path{fill:#141414}.rt-c.green path{fill:#127a3a}
+.rt-c text{fill:#fff;font:700 13px Georgia,serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.rt-c:active path{fill:#d9a441}
+.rt-s{fill:#0b5a2c;stroke:#efe0ae;stroke-width:1.4;cursor:pointer}.rt-s:active{fill:#1c8a47}
+.rt-s.jeu0{fill:#0e6a35}.rt-s.orph{fill:#0a4f27}
+.rt-l{fill:#fff6dc;font:italic 700 15px Georgia,serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+/* the wheel comes to the middle of the table, tilted, for the spin */
+.rl-wbox{position:absolute;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;opacity:0;transform:translateY(-46%) scale(.45);transition:opacity .55s ease,transform .65s cubic-bezier(.2,.8,.25,1)}
+.rl2.spin .rl-wbox{opacity:1;transform:none}
+.rl2.wout .rl-wbox{opacity:0;transform:translateY(-30%) scale(.55)}
+.rl-wbox .rl-wheel{width:min(94%,430px);aspect-ratio:1;border-radius:50%;transform:perspective(1000px) rotateX(48deg);box-shadow:0 16px 0 #4a2309,0 22px 0 #2a1204,0 40px 40px #000d;filter:none}
+.rl-zoom{position:absolute;bottom:9%;display:none;gap:4px;padding:6px;border-radius:12px;background:linear-gradient(#e2b45a,#8a5a14);box-shadow:0 10px 26px #000d}
+.rl2.zoom .rl-zoom{display:flex;animation:zin .35s ease-out}
+@keyframes zin{from{transform:scale(.6);opacity:0}}
+.rl-zoom span{position:relative;width:56px;height:76px;border-radius:7px;display:grid;place-items:start center;padding-top:8px;font:700 22px/1 Georgia,serif;color:#fff;box-shadow:inset 0 -24px 22px #0007}
+.rl-zoom span.red{background:#b3141c}.rl-zoom span.black{background:#151515}.rl-zoom span.green{background:#127a3a}
+.rl-zoom span.hit{width:66px;height:86px;outline:3px solid #fff3c4;font-size:26px}
+.rl-zoom .zb{position:absolute;bottom:9px;left:50%;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ddd 45%,#888);box-shadow:0 3px 5px #000b;animation:zball .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes zball{from{transform:translateY(-44px)}}
+/* result card over the top of the table */
+.rl2 .rl-resc{position:absolute;left:8px;right:8px;top:54px;z-index:5;display:none;gap:5px;padding:8px;border-radius:14px;background:#0b0506ee;border:1.5px solid #e2b45a;box-shadow:0 10px 26px #000c}
+.rl2.res .rl-resc{display:grid}
+.rl2 .rl-lines{max-height:74px}
+/* bottom bar: six chips, then Undo · hint · Spin */
+.rl2 .rl-bar{flex:none;gap:5px;padding:6px 8px 8px}
+.rl2 .rl-bar .tg-chips{display:grid;grid-template-columns:repeat(6,1fr);justify-items:center;gap:2px}
+.rl2 .rl-bar .chipbtn .tchip{--s:clamp(40px,11.4vw,48px)}
+.rl2 .rl-row{grid-template-columns:auto minmax(0,1fr) minmax(118px,38%);gap:8px}
+.rl2 .rl-thint{margin:0;font-size:10.5px;line-height:1.2;color:#e6d4aa;text-align:center}
+.rl2.race .rl-thint{visibility:hidden}
+.rl2.live .rl-resc{top:8px}
+@media (prefers-reduced-motion:reduce){.rl-wbox{transition:none}.rb .hit{animation:none}.rl2.zoom .rl-zoom,.rl-zoom .zb{animation:none}}
+.rl2.resb .rl-resc{top:auto;bottom:6px}

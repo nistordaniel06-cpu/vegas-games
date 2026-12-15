@@ -29,7 +29,7 @@ export function cardHtml(c, opts = {}) {
   return `<div class="${cls} ${red ? 'red' : 'blk'}" aria-label="${r}${s}"><span class="pcr">${r}<i>${s}</i></span><span class="pcm">${'JQK'.includes(c[0]) ? `<b>${r}</b>` : s}</span><span class="pcr b">${r}<i>${s}</i></span></div>`;
 }
 // a chip with its value printed on it
-export const CHIP_COL = { 100: 'w', 500: 'r', 1000: 'b', 2500: 'g', 10000: 'k' };
+export const CHIP_COL = { 100: 'w', 500: 'r', 1000: 'b', 2500: 'g', 10000: 'k', 50000: 'p' };
 // the bet marker drawn from the Vegas chip artwork, with the amount printed on it
 export const chipImg = (c, cls = '') => `<span class="tgchip ${cls}"><img src="/assets/tables/bj-chip.png" alt="" draggable="false"><b>${eur(c).replace(/[,.]00(?=\D*$)/, '')}</b></span>`;
 export const chipHtml = (c, extra = '') => { const l = c >= 100 ? '€' + c / 100 : eur(c); return `<span class="tchip c-${CHIP_COL[c] || 'r'} ${extra}${l.length > 3 ? ' l4' : ''}"><b>${l}</b></span>`; };

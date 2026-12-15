@@ -27,7 +27,7 @@ await P.click('[data-t=fav]');
 // ---- roulette: speed + strike (bet, wait for the spin)
 for (const id of ['rl3', 'rl5']) {
   await P.goto(BASE + `/#/table/roulette?live=${id}`); await P.waitForSelector('.lv-bar'); await P.waitForTimeout(800);
-  await P.click('[data-chip="500"]').catch(() => {}); await P.click('.rl-board [data-k="red"], .rl-board [data-bet="red"]').catch(() => {});
+  await P.click('[data-chip="500"]').catch(() => {}); await P.click('.rb [data-k="red"]').catch(() => {});
   await P.waitForTimeout(500); await P.screenshot({ path: OUT + `/${id}-bet.png` });
   await P.waitForFunction(() => document.querySelector('[data-lvt]')?.dataset.ph !== 'bet', null, { timeout: 30000 }).catch(() => {});
   await P.waitForTimeout(1200); await P.screenshot({ path: OUT + `/${id}-spin.png` });

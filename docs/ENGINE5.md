@@ -233,3 +233,15 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   another studio's game name: to verify legally before a commercial launch (not legal advice). Art is original (Canva media
   MAHd1Re_ZP4, MAHd1UY2X60, MAHd1cwDHAA, MAHd1cwVc2g, MAHd1cya_bE) in `assets/slots/burning-hot-vegas/`; sounds use our
   own engine5 arcade theme. Test: `tests/burning-hot-vegas.mjs`.
+
+## r36.11: European Roulette redesign (solo and live tables)
+
+- Whole single-zero table on one upright screen (0 on top, 12 rows of 3, dozens and even-money bets down the left,
+  2:1 columns at the bottom). A tap in a number's middle bets it; its edges/corners bet the split, street, corner, six line,
+  0-1/0-2/0-3, 0-1-2 / 0-2-3 and 0-1-2-3. Racetrack (wheel order) places Voisins du Zéro (9 chips), Tiers (6), Orphelins (5),
+  Jeu Zéro (4) and a number with its 2 neighbours each side (5) — all ordinary bets, one Undo removes the whole group.
+- Chips €1 €5 €10 €25 €100 €500 (the solo limit stays €500 per spin until raised in Admin → Tables).
+- At Spin the wheel comes to the middle of the table, tilted (CSS 3D), the ball is launched; a close view shows the pocket
+  between its wheel neighbours, the wheel leaves and the table lights the winning number and bets. Server unchanged.
+- Original Canva art: felt `assets/tables/rl-felt.webp` (MAHd1oE6p0A), title plate `rl-plate.webp` (MAHd1ood1Lg).
+  Layout and animation inspired by the reference video the owner sent. Test: `tests/roulette-r36-11.mjs`.

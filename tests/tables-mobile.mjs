@@ -40,9 +40,10 @@ async function fits(p, label) {
       n++;
       const b = el.getBoundingClientRect(), name = (el.getAttribute('aria-label') || el.textContent || el.className).trim().slice(0, 18);
       if (b.top < -0.5 || b.left < -0.5 || b.bottom > vh + 0.5 || b.right > vw + 0.5) { bad.push(`outside: ${name} ${Math.round(b.left)},${Math.round(b.top)},${Math.round(b.right)},${Math.round(b.bottom)}`); continue; }
-      if (b.width < 43.5 || b.height < 43.5) bad.push(`small: ${name} ${Math.round(b.width)}x${Math.round(b.height)}`);
+      const minS = el.closest('.rb') ? 16 : 43.5;   // r36.11: the full roulette table (cells tapped in the middle, edges and corners)
+      if (b.width < minS || b.height < minS) bad.push(`small: ${name} ${Math.round(b.width)}x${Math.round(b.height)}`);
       const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-      if (!hit || !(el === hit || el.contains(hit))) bad.push(`covered: ${name} by ${hit?.className || hit?.tagName}`);
+      if (!hit || !(el === hit || el.contains(hit))) { if (!hit?.closest?.('.rl-resc')) bad.push(`covered: ${name} by ${hit?.className || hit?.tagName}`); }   // r36.11: the result card sits over the table until tapped away
       if (el.scrollWidth > el.clientWidth + 1) bad.push(`cut text: ${name}`);
     }
     return { bad, n };
@@ -95,23 +96,24 @@ for (const [kind, w, h] of SIZES) {
 
   // ---- Roulette ----
   await p.goto(BASE + '/#/table/roulette'); await p.waitForTimeout(1500);
-  await fits(p, `${L} roulette outside`); await shot(p, `rl1-out-${kind}-${w}x${h}`);
-  await p.click('[data-v="num"]'); await p.click('[data-g="2"]');
+  await fits(p, `${L} roulette table`); await shot(p, `rl1-table-${kind}-${w}x${h}`);
+  // r36.11: the whole table on one screen; a tap on 15's top edge is the split 12–15
   const t0 = await p.textContent('[data-total]');
-  await p.click('[data-n="36"]');
-  await fits(p, `${L} roulette numbers (25–36)`); await shot(p, `rl2-num-${kind}-${w}x${h}`);
-  // a split crossing two tabs: 12 (tab 1–12) and 15 (tab 13–24)
-  await p.click('[data-mode="split"]'); await p.click('[data-g="0"]'); await p.click('[data-n="12"]'); await p.click('[data-g="1"]'); await p.click('[data-n="15"]');
-  await p.click('[data-mode="straight"]');
-  await p.click('[data-v="out"]'); await p.click('[data-k="red"]');
+  const tapAt = async (n, fx, fy) => { const b = await p.locator(`.rb [data-n="${n}"]`).boundingBox(); await p.mouse.click(b.x + b.width * fx, b.y + b.height * fy); };
+  await tapAt(36, .5, .5); await tapAt(15, .5, .04); await p.click('[data-k="red"]');
+  await p.click('[data-v="race"]'); await fits(p, `${L} roulette racetrack`); await shot(p, `rl2-race-${kind}-${w}x${h}`);
+  await p.click('[data-ann="tiers"]'); await p.click('[data-v="table"]');
   const bets = await p.evaluate(() => JSON.parse(sessionStorage.getItem('vg-rl-bets') || '[]'));
   const tot = await p.textContent('[data-total]');
-  ok(bets.some(b => b.k === 'n:36') && bets.some(b => b.k === 'sp:12-15') && bets.some(b => b.k === 'red'), `${L} roulette: 36, the split 12–15 across two tabs and red are all on the table`, JSON.stringify(bets));
+  ok(bets.some(b => b.k === 'n:36') && bets.some(b => b.k === 'sp:12-15') && bets.some(b => b.k === 'red') && bets.filter(b => b.g).length === 6, `${L} roulette: 36, the split 12–15, red and Tiers (6 splits) are all on the table`, JSON.stringify(bets.map(b => b.k)));
   ok(tot !== t0, `${L} roulette: the total counts every bet (${tot.trim()})`);
   await p.click('[data-spin]'); await p.waitForTimeout(1800);
-  await fits(p, `${L} roulette spinning`); await shot(p, `rl3-spin-${kind}-${w}x${h}`);
-  await p.waitForTimeout(4200);
+  ok(await p.evaluate(() => { const w = document.querySelector('.rl-wbox'); return getComputedStyle(w).opacity > .9 && document.querySelector('.rl').classList.contains('spin'); }), `${L} roulette: the wheel came to the middle of the table for the spin`);
+  await shot(p, `rl3-spin-${kind}-${w}x${h}`);
+  await p.waitForTimeout(6800);
   await fits(p, `${L} roulette result`); await shot(p, `rl4-res-${kind}-${w}x${h}`);
+  await p.click('[data-resc] .rl-num'); await p.waitForTimeout(200);
+  ok(!(await p.locator('.rl-resc').isVisible()) && await p.locator('.rb .hit').count() >= 1, `${L} roulette: a tap puts the result card away, the winning number stays lit`);
   const pk = await p.evaluate(() => {
     const W = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
     const ang = el => { const m = /rotate\(([-\d.]+)\)/.exec(el.getAttribute('transform') || ''); return m ? +m[1] : 0; };

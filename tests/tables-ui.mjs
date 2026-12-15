@@ -81,7 +81,7 @@ say('\n=== ROULETTE (Chrome, iPhone 13 profile, 360 px and 390 px) ===');
   say(`Example 17 (spin ${n}): balance before ${E(b0)} · stake red 5 € + 17 1 € = ${E(r.round.staked)} · ball 17 · returned ${E(r.round.back)} · net ${E(r.round.back - r.round.staked)} · balance after ${E(r.demo)}`);
   const p = await phone(tok, 390);
   await p.goto(BASE + '/#/table/roulette'); await p.waitForTimeout(1800); await shot(p, 'rl1-17-outside');
-  await p.click('[data-v="num"]'); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('[data-stage]').scrollTo(0, 0)); await shot(p, 'rl2-17-numbers');
+  await p.click('[data-v="race"]'); await p.waitForTimeout(400); await shot(p, 'rl2-17-racetrack'); await p.click('[data-v="table"]');   // r36.11: Table / Racetrack
   const resTxt = await p.textContent('[data-resc]');
   ok(/17/.test(resTxt) && /36/.test(resTxt) && /30/.test(resTxt), 'screen shows 17, 36 € returned, net +30 €', resTxt);
   // the ball rests in pocket 17 (computed from the drawn wheel, not from text)
@@ -96,9 +96,9 @@ say('\n=== ROULETTE (Chrome, iPhone 13 profile, 360 px and 390 px) ===');
   // a live spin on screen: the animation ends in the pocket the server chose, and the history agrees
   for (let k = 0; k < 2; k++) {
     if (await p.locator('[data-again]').isVisible()) await p.click('[data-again]');
-    await p.click('[data-mode="straight"]'); await p.click('[data-n="0"]');
+    await p.click('[data-n="0"]');
     await p.click('[data-spin]'); await p.waitForTimeout(2600); if (k === 0) await shot(p, 'rl3-spinning');
-    await p.waitForTimeout(3600);
+    await p.waitForTimeout(6000);
     const st = await T('state', { game: 'roulette' }, tok); pk = await pocketNum();
     ok(pk.n === st.rl.n && pk.off < 0.01 && st.hist[0].detail.n === st.rl.n, `live spin ${k + 1}: ball stops in pocket ${st.rl.n} = server result = history`, JSON.stringify({ pk, n: st.rl.n }));
   }
@@ -107,7 +107,7 @@ say('\n=== ROULETTE (Chrome, iPhone 13 profile, 360 px and 390 px) ===');
   let z = 0;
   for (;;) { b0 = await bal(tok); r = await T('rlSpin', { bets: [{ k: 'red', c: 500 }, { k: 'even', c: 500 }, { k: 'd:1', c: 500 }, { k: 'n:0', c: 100 }], k: 'z' + z++ }, tok); if (r.round.n === 0) break; if (await bal(tok) < 10000) await T('refill', {}, tok); }
   say(`Zero (spin ${z}): balance before ${E(b0)} · stake red 5 € + even 5 € + 1st 12 5 € + 0 1 € = ${E(r.round.staked)} · ball 0 · returned ${E(r.round.back)} · net ${E(r.round.back - r.round.staked)} · balance after ${E(r.demo)}`);
-  await p.reload(); await p.waitForTimeout(1800); await p.click('[data-v="out"]'); await shot(p, 'rl5-zero');
+  await p.reload(); await p.waitForTimeout(1800); await shot(p, 'rl5-zero');
   pk = await pocketNum(); ok(pk.n === 0, 'zero: ball drawn in the green pocket', JSON.stringify(pk));
   // Back during the spin, then return: the ball rests in the pocket of the result already decided
   await p.click('[data-spin]'); await p.waitForTimeout(900); await p.click('[data-back]'); await p.waitForTimeout(500);
@@ -117,12 +117,12 @@ say('\n=== ROULETTE (Chrome, iPhone 13 profile, 360 px and 390 px) ===');
   await p.context().close();
   // 360 px: chips, Undo and Spin fit; a number can be tapped
   const p3 = await phone(tok, 360); await p3.goto(BASE + '/#/table/roulette'); await p3.waitForTimeout(1500);
-  await p3.click('[data-v="num"]'); await p3.click('[data-g="1"]'); await p3.click('[data-n="23"]'); await p3.click('[data-n="24"]');
+  await p3.click('[data-n="23"]'); await p3.click('[data-n="24"]');
   const fits = await p3.evaluate(() => { const b = document.querySelector('.rl-bar').getBoundingClientRect(); return [...document.querySelectorAll('.rl-bar button')].every(x => { const r = x.getBoundingClientRect(); return r.right <= innerWidth + .5 && r.left >= -.5 && x.scrollWidth <= x.clientWidth + 1; }) && b.bottom <= innerHeight; });
   ok(fits, '360 px: chips, Undo and Spin fit, labels not cut');
-  const tot = await p3.textContent('[data-total]'); await p3.click('[data-v="out"]'); const tot2 = await p3.textContent('[data-total]');
+  const tot = await p3.textContent('[data-total]'); await p3.click('[data-v="race"]'); await p3.click('[data-v="table"]'); const tot2 = await p3.textContent('[data-total]');
   const marks = await p3.locator('.bchip').count();
-  ok(tot === tot2 && marks > 0, 'switching Numbers ↔ Outside keeps the chips and the total', `${tot} / ${tot2}`);
+  ok(tot === tot2 && marks > 0, 'switching Table ↔ Racetrack keeps the chips and the total', `${tot} / ${tot2}`);
   await p3.evaluate(() => document.querySelector('[data-stage]').scrollTo(0, 0)); await shot(p3, 'rl6-360');
   await p3.context().close();
 }
