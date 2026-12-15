@@ -61,7 +61,9 @@ export function defaultSettings() {
   return {
     games: Object.fromEntries(GAMES.map((g, i) => [g.id, { enabled: true, badge: g.badge, order: i, minBet: STAKES[0], maxBet: STAKES[STAKES.length - 1], payout: 100, title: g.title }])),
     promos: PROMOS.map(p => ({ ...p, enabled: true })),
-    wheel: { cooldownHours: 24, segments: WHEEL.map(w => ({ ...w })) },
+    wheel: { cooldownHours: 24, extraAfter: 100, segments: WHEEL.map(w => ({ ...w })) },
+    events: [],                                               // r36: event tournaments (admin), see _promo.js
+    drops: { on: false, games: [], pool: 200, chance: 150, prizes: [0.5, 1, 2, 5, 10, 25], minStake: 0.2 },   // r36: daily surprise drops
     missions: MISSIONS.map(m => ({ ...m, enabled: true })),
     welcome: { signupOn: true, signupCash: 1000, signupBonus: 250, bonus: 2500, freeSpins: 400, fsStake: 0.2 },
     jackpots: Object.fromEntries(Object.entries(JACKPOTS).map(([k, j]) => [k, { name: j.name, seed: { ...j.seed }, enabled: true }])),

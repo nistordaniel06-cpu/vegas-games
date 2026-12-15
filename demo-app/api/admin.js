@@ -1,5 +1,6 @@
 // Admin API for the Vegas Games admin panel (separate site). POST /api/admin { a: action, ...args }.
 // Roles: support (view, notes, messages) < admin (balances, blocks, game and promo settings) < owner (admins, maintenance, deletes).
+import * as PR from './_promo.js';
 import {
   cors, body, Fail, send, hashPw, randHex, safeEq, checkPw, newSession, readSession, endSession, endAllSessions,
   settings, saveSettings, defaultSettings, tierOf, pools, poolUpdate, pid, total, note, publicAccount, events, audit,
@@ -304,7 +305,7 @@ function cleanSection(section, v, s) {
       const segs = (v.segments || []).slice(0, 12).map(w => ({ id: str(w.id, 20) || randHex(3), label: str(w.label, 10), sub: str(w.sub, 14), kind: ['fs', 'bonus', 'jackpot'].includes(w.kind) ? w.kind : 'bonus', value: num(w.value, 0, 100000, 'Prize'), color: ['black', 'red', 'gold'].includes(w.color) ? w.color : 'black', weight: num(w.weight, 0, 1000, 'Weight') }));
       if (segs.length < 3) throw new Fail('The wheel needs at least 3 segments.');
       if (!segs.some(w => w.weight > 0)) throw new Fail('At least one segment needs a weight above 0.');
-      return { cooldownHours: num(v.cooldownHours, 1, 168, 'Cooldown (hours)'), segments: segs };
+      return { cooldownHours: num(v.cooldownHours, 1, 168, 'Cooldown (hours)'), extraAfter: Math.round(num(v.extraAfter ?? s.wheel.extraAfter ?? 0, 0, 10000, 'Extra spin after (paid spins)')), segments: segs };
     }
     case 'missions': return (v || []).map(m => { const base = s.missions.find(x => x.id === m.id); if (!base) return null; return { ...base, title: str(m.title, 40) || base.title, text: str(m.text, 120) || base.text, goal: num(m.goal, 1, 100000, 'Goal'), hours: num(m.hours, 1, 24 * 60, 'Hours'), reward: { kind: m.reward?.kind === 'fs' ? 'fs' : 'bonus', value: num(m.reward?.value, 1, 100000, 'Reward') }, enabled: !!m.enabled }; }).filter(Boolean);
     case 'welcome': return { signupOn: v.signupOn !== false, signupCash: num(v.signupCash, 0, 100000, 'Sign-up cash'), signupBonus: num(v.signupBonus, 0, 100000, 'Sign-up bonus'), bonus: num(v.bonus, 0, 100000, 'Welcome bonus'), freeSpins: Math.round(num(v.freeSpins, 0, 10000, 'Free spins')), fsStake: num(v.fsStake, 0.2, 10, 'Free spin stake') };
@@ -315,6 +316,8 @@ function cleanSection(section, v, s) {
       return { on: v?.on !== false, hours: hours.length ? hours : [1, 3, 6, 12] };
     }
     case 'jackpotRate': return num(v, 0, 10, 'Jackpot drop rate');
+    case 'events': return PR.cleanEvents(v, GAMES.map(g => g.id), ['roulette', 'blackjack', 'baccarat', 'holdem', 'wheel']);
+    case 'drops': return PR.cleanDrops(v, GAMES.map(g => g.id));
     case 'mechOff': return Object.fromEntries(Object.keys(RULES).filter(id => (RULES[id].fs || RULES[id].gfs || RULES[id].fsx || RULES[id].wheel) && v && v[id]).map(id => [id, true]));   // bonus features switched off, per slot
     case 'vip': return s.vip.map((t, i) => ({ ...t, name: str(v[i]?.name, 20) || t.name, at: i === 0 ? 0 : num(v[i]?.at, 1, 1e9, 'Points'), mult: num(v[i]?.mult, 1, 1000, 'Multiplier') }));
     case 'maxTopup': return num(v, 1, 1e6, 'Max top-up');

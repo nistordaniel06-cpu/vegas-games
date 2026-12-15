@@ -19,8 +19,8 @@ async function phone(tok, w = 393) {
 const [ta, tb, tc] = await Promise.all(['mpa', 'mpb', 'mpc'].map(n => reg(n + tag)));
 const pa = await phone(ta);
 // lobby
-await pa.goto(BASE + '/#/table/live'); await pa.waitForSelector('.lv-row', { timeout: 8000 });
-ok(await pa.locator('.lv-row').count() === 4, 'lobby lists 2 roulette + 2 blackjack tables');
+await pa.goto(BASE + '/#/table/live'); await pa.waitForSelector('.lc', { timeout: 8000 });
+ok(await pa.locator('.lc').count() === 12 && await pa.locator('.lc[data-id=rl1]').count() === 1 && await pa.locator('.lc[data-id=bj1]').count() === 1, 'lobby lists every live table (r36: 12 tables, roulette and blackjack included)');
 await pa.screenshot({ path: OUT + '/lobby.png' });
 // the home page links to it
 await pa.goto(BASE + '/#/'); await pa.waitForSelector('.lv-banner'); ok(await pa.locator('a.lv-banner[href="#/table/live"]').isVisible(), 'home has the Live Tables banner');
@@ -52,7 +52,7 @@ ok((await T('mpState', { table: 'bj1' }, tb)).table.myBet === 1000, 'blackjack: 
 await pb.screenshot({ path: OUT + '/bj-bet.png' }); ok(await pb.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no horizontal overflow (blackjack)');
 await pb.waitForFunction(() => /turn|Your turn|is playing|Dealer|Next round/.test(document.querySelector('[data-info]')?.textContent || ''), null, { timeout: 30000 });
 await pb.waitForTimeout(1200); await pb.screenshot({ path: OUT + '/bj-play.png' });
-const seatsShown = await pb.locator('.lb-seat:not(.empty)').count(); ok(seatsShown === 3, 'blackjack: three players seated on screen', String(seatsShown));
+const seatsShown = await pb.locator('.lb-seat:not(.empty)').count(); ok(seatsShown >= 3, 'blackjack: three players seated on screen (the shared test DB may already hold others)', String(seatsShown));
 ok(await pb.locator('.lb-seat.me .pc').count() >= 2, 'blackjack: my two cards are visible');
 // drive everyone to the end of the round by API so the screen reaches the result
 for (let i = 0; i < 60; i++) {

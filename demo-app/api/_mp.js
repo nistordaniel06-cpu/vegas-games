@@ -5,7 +5,7 @@
 // that is applied once, so a double tap, a retry or two tabs can never charge or pay twice.
 // The table advances when someone calls the API (a bet, an action, or the ~1 s refresh of every open client):
 // closing bets, spinning, settling, dealing, dealer play, timeouts and the next round are applied then.
-import { Fail, now, randHex, rand, events, getDoc } from './_core.js';
+import { Fail, now, randHex, rand, events, getDoc, settings } from './_core.js';
 import { call, Conflict } from './_db.js';
 import { decks, shuffle, bjValue, tenValue, isNatural, betInfo, rlSettle, RL, BJ, RED } from '../js/tables/core.js';
 import { rint, tgOf } from './_tables.js';
@@ -373,6 +373,7 @@ async function mutate(id, game, fn, opts = {}) {
     const rows = [...ev];
     for (const c of charge) rows.push({ kind: 'mp_in', username: c.u, amount: c.c / 100, meta: { table: id, tid: c.tid, cents: c.c, wallet: 'demo' } });
     if (rows.length) await events(rows);
+    if (hist.length && !cfg.private) await import('./_promo.js').then(async PR => PR.recordEventTables(await settings(), hist.map(h => ({ u: h.u, net: h.row.net, stake: h.row.stake, back: h.row.back, game: h.row.game })), Object.fromEntries([...Object.entries(T.players || {}).map(([x, p]) => [x, p.name]), ...(T.seats || []).filter(Boolean).map(x => [x.u, x.name])]))).catch(() => {});
     if (hist.length && !cfg.private) await recordTable(hist.map(h => ({ u: h.u, net: h.row.net })), Object.fromEntries([...Object.entries(T.players || {}).map(([x, p]) => [x, p.name]), ...(T.seats || []).filter(Boolean).map(x => [x.u, x.name])]));
     return { T, at };
   }

@@ -1501,3 +1501,20 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px soli
 .bw-spin i b{position:absolute;left:50%;top:7%;transform:translateX(-50%);font:800 11px/1 var(--fd);color:#fff;text-shadow:0 1px 3px #000}
 .bw-pin{position:absolute;left:50%;top:-6px;width:0;height:0;transform:translateX(-50%);border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid #fff;filter:drop-shadow(0 2px 2px #000)}
 .bw-res{font:800 18px/1.2 var(--fd);color:#ffe07d;min-height:22px;text-shadow:0 0 8px #b45309}
+/* r36: promotions, game card, search suggestions */
+.tile{position:relative}.tinfo{position:absolute;top:9px;right:46px;z-index:5;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#000a;border:1px solid #f2cf7a99;color:#f2cf7a;font:800 14px/1 Georgia,serif;font-style:italic;text-decoration:none}
+.tinfo::after{content:'';position:absolute;inset:-8px}
+.pr-sec{font-size:18px;margin:18px 4px 8px;color:#f2cf7a}.pr-ev,.pr-drops{margin-bottom:12px}
+.pr-h{display:flex;align-items:center;gap:8px}.pr-h h2{margin:0;font-size:19px}.pr-st{padding:2px 8px;border-radius:99px;font:800 11px/1.5 inherit;background:#444}.pr-st.live{background:#11823b}.pr-st.upcoming{background:#155e75}
+.pr-t{margin:4px 0 8px;font-weight:700;color:#f2cf7a}
+.pr-facts{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:4px;font-size:13px}.pr-facts b{color:#f2cf7a;margin-right:4px}.pr-facts a{color:#fff}
+.pr-board{list-style:none;padding:0;margin:8px 0;display:grid;gap:4px}.pr-board li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;padding:6px 10px;border-radius:10px;background:#ffffff0d}.pr-board li.me{outline:1px solid #f2cf7a}.pr-board i{font-style:normal;font-weight:800;color:#f2cf7a}
+.pr-me{font-weight:700;margin:6px 0}.pr-pool{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.pr-pool>div{background:#0007;border-radius:12px;padding:8px;text-align:center;display:grid}.pr-pool small{opacity:.8;font-size:11px}.pr-pool b{font-size:16px}
+.pr-log{list-style:none;padding:0;margin:6px 0;display:grid;gap:3px;font-size:13px}.pr-log li{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+.pr-links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gi{display:grid;gap:14px;padding:10px 4px}@media (min-width:760px){.gi{grid-template-columns:260px 1fr}}
+.gi-cv .tile{max-width:260px;margin:0 auto}.gi h1{margin:0;font-size:26px}.gi-facts{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px}.gi-facts b{display:inline-block;min-width:92px;color:#f2cf7a}
+.gi-f{display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:99px;background:#ffffff14;font-size:12px}.gi-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 6px}.gi-btns .btn{min-height:48px}
+.lobby-search{position:relative}.sugg{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:4px;border-radius:12px;background:#140a0b;border:1px solid #e2b45a88;box-shadow:0 10px 24px #000c;overflow:hidden}
+.sugg a{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;min-height:44px;align-items:center;color:#fff;text-decoration:none;border-bottom:1px solid #ffffff12}.sugg a small{opacity:.7}.sugg p{padding:10px 12px;margin:0}
+.lv-banner.lvb-promo{background:linear-gradient(90deg,#150a0cf2 0%,#150a0ccc 45%,#150a0c33 100%),url(/assets/games/banners/banner-tournament.webp) right center/cover no-repeat;margin:12px 0}

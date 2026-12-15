@@ -20,6 +20,7 @@ const T = {
   'nav.tables': ['Table games', 'Jocuri de masă', 'Tischspiele', 'Jeux de table', 'Giochi da tavolo', 'Juegos de mesa'],
   'nav.promos': ['Promotions', 'Promoții', 'Aktionen', 'Promotions', 'Promozioni', 'Promociones'],
   'nav.wheel': ['Champion Wheel', 'Champion Wheel', 'Champion Wheel', 'Champion Wheel', 'Champion Wheel', 'Champion Wheel'],
+  'nav.events': ['Tournaments & drops', 'Turnee și premii surpriză', 'Tournaments & drops', 'Tournaments & drops', 'Tournaments & drops', 'Tournaments & drops'],
   'nav.missions': ['Missions', 'Misiuni', 'Missionen', 'Missions', 'Missioni', 'Misiones'],
   'nav.jackpots': ['Jackpots', 'Jackpoturi', 'Jackpots', 'Jackpots', 'Jackpot', 'Botes'],
   'nav.vip': ['VIP tiers', 'Niveluri VIP', 'VIP-Stufen', 'Niveaux VIP', 'Livelli VIP', 'Niveles VIP'],

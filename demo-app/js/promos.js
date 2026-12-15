@@ -1,0 +1,100 @@
+// r36 promotions in the player app: the Promotions page (event tournaments with live leaderboards, daily drops),
+// the game card shown before a game starts (#/about/<id>), the lobby rows "Most played this week" and "Daily Drops",
+// and search suggestions. Return figures are never shown here (admin only).
+import * as st from './store.js';
+import { esc, tile, toast, timeLeft, when, confetti } from './ui.js';
+import { GAMES } from './data.js';
+import { volLabel } from './collections.js';
+
+let cache = { at: 0, v: null, p: null };
+export async function promos(force) {
+  if (!force && cache.v && Date.now() - cache.at < 30000) return cache.v;
+  if (!force && cache.p) return cache.p;
+  cache.p = st.api('promos').then(v => { cache = { at: Date.now(), v, p: null }; return v; }).catch(e => { cache.p = null; throw e; });
+  return cache.p;
+}
+const byId = id => GAMES.find(g => g.id === id);
+const TG = { roulette: 'Roulette', blackjack: 'Blackjack', baccarat: 'Baccarat', holdem: "Casino Hold'em", wheel: 'Wheel show' };
+const fmtV = (e, v) => e.metric === 'mult' ? `${Number(v).toLocaleString('en-GB', { maximumFractionDigits: 2 })}×` : st.fmt(v);
+
+// ---------------- Promotions page ----------------
+export async function promotionsPage(view) {
+  view.innerHTML = `<h1 class="marquee"><span>PROMOTIONS</span></h1><div data-pr><p class="muted" style="text-align:center">Loading…</p></div>`;
+  let P; try { P = await promos(true); } catch (e) { view.querySelector('[data-pr]').innerHTML = `<p class="muted" style="text-align:center">${esc(e.message)}</p>`; return; }
+  const box = view.querySelector('[data-pr]'); if (!box) return;
+  const ev = P.events || [], D = P.drops || {};
+  const live = ev.filter(e => e.status === 'live'), next = ev.filter(e => e.status === 'upcoming'), done = ev.filter(e => e.status === 'ended');
+  const gameLinks = e => e.kind === 'slots' ? e.games.map(id => byId(id)).filter(Boolean).map(g => `<a href="#/about/${g.id}">${esc(g.title)}</a>`).join(', ') : e.games.map(k => `<a href="#/table/live">${TG[k] || k}</a>`).join(', ');
+  const evCard = e => `<section class="sec card pr-ev" data-ev="${e.id}"><div class="pr-h"><span class="pr-st ${e.status}">${e.status === 'live' ? 'LIVE' : e.status === 'upcoming' ? 'SOON' : 'ENDED'}</span><h2>${esc(e.name)}</h2></div>
+    <p class="pr-t" data-left="${e.status === 'live' ? e.end : e.status === 'upcoming' ? e.start : ''}">${e.status === 'ended' ? 'Ended ' + when(e.end) : ''}</p>
+    <ul class="pr-facts"><li><b>Ranking</b> ${esc(P.metrics?.[e.metric] || e.metric)}</li><li><b>Games</b> ${gameLinks(e)}</li><li><b>Minimum stake</b> ${st.fmt(e.minStake)} per round</li>
+      <li><b>Prizes</b> ${e.prizes.map((p, i) => `${i + 1}. ${st.fmt(p)}`).join(' · ')} <span class="muted">(${e.kind === 'tables' ? 'play credits for the tables' : 'Bonus'})</span></li><li><b>Players</b> ${e.players}</li></ul>
+    ${e.desc ? `<p class="muted">${esc(e.desc)}</p>` : ''}
+    ${e.top.length ? `<ol class="pr-board">${e.top.map(r => `<li${r.me ? ' class="me"' : ''}><i>${r.rank}</i><span>${esc(r.name)}</span><b>${fmtV(e, r.v)}</b></li>`).join('')}</ol>` : `<p class="muted">${e.status === 'upcoming' ? 'Starts soon.' : 'No entries yet. Be the first!'}</p>`}
+    ${e.me ? `<p class="pr-me">Your place: <b>${e.me.rank}</b> · ${fmtV(e, e.me.v)}</p>` : ''}
+    ${e.due ? `<button class="btn btn-gold btn-block" data-claim="${e.id}">Claim ${st.fmt(e.due)}</button>` : e.claimed ? '<p class="pr-me">Prize claimed ✓</p>' : ''}</section>`;
+  box.innerHTML = `${D.on ? `<section class="sec card pr-drops"><div class="pr-h"><span class="pr-st live">DAILY</span><h2>Daily Drops</h2></div>
+      <p>Every paid spin of at least ${st.fmt(D.minStake)} on the slots below can drop a surprise Bonus prize, until today's pool is used up. A new pool starts at 00:00 UTC.</p>
+      <div class="pr-pool"><div><small>Left today</small><b class="num goldtext">${st.fmt(D.left)}</b><small>of ${st.fmt(D.pool)}</small></div><div><small>Prizes</small><b>${st.fmt(Math.min(...D.prizes))} – ${st.fmt(Math.max(...D.prizes))}</b></div><div><small>Ends in</small><b class="num" data-left="${D.endsAt}"></b></div></div>
+      <div class="rail">${D.games.map(byId).filter(Boolean).map(g => tile(g)).join('')}</div>
+      ${D.log?.length ? `<h3>Latest drops</h3><ul class="pr-log">${D.log.map(x => `<li><span>${esc(x.name)}</span><span>${esc(byId(x.game)?.title || x.game)}</span><b>${st.fmt(x.amount)}</b></li>`).join('')}</ul>` : ''}</section>` : ''}
+    ${live.length ? `<h2 class="pr-sec">Live tournaments</h2>${live.map(evCard).join('')}` : ''}
+    ${next.length ? `<h2 class="pr-sec">Coming up</h2>${next.map(evCard).join('')}` : ''}
+    ${done.length ? `<h2 class="pr-sec">Recently ended</h2>${done.map(evCard).join('')}` : ''}
+    ${!ev.length && !D.on ? '<p class="muted" style="text-align:center">No promotions right now. Check back soon.</p>' : ''}
+    <section class="sec card"><h2>Always on</h2><div class="pr-links"><a class="btn btn-ghost" href="#/daily">Daily Tournament</a><a class="btn btn-ghost" href="#/tournaments">Weekly Tournaments</a><a class="btn btn-ghost" href="#/wheel">Champion Wheel</a><a class="btn btn-ghost" href="#/missions">Missions</a></div></section>
+    <p class="muted" style="font-size:12px;text-align:center">Only paid rounds count. One account per player. Prizes are play money.</p>`;
+  const tick = () => { for (const el of view.querySelectorAll('[data-left]')) { const t = +el.dataset.left; if (!t) continue; const l = t - Date.now(); el.textContent = el.closest('.pr-ev') ? (el.closest('.pr-ev').querySelector('.pr-st.upcoming') ? 'Starts in ' : 'Ends in ') + timeLeft(l) : timeLeft(l); } };
+  tick(); const iv = setInterval(() => { if (!document.contains(box)) return clearInterval(iv); tick(); }, 1000);
+  box.querySelectorAll('[data-claim]').forEach(b => b.onclick = async () => {
+    if (!st.me()) return location.hash = '#/auth?next=' + encodeURIComponent('#/promotions');
+    b.disabled = true;
+    try { const r = await st.api('eventClaim', { id: b.dataset.claim }); confetti(); toast(`${st.fmt(r.prize)} added as ${r.wallet === 'table' ? 'play credits for the tables' : 'Bonus'}.`); promotionsPage(view); }
+    catch (e) { b.disabled = false; toast(e.message, 'red'); }
+  });
+}
+
+// ---------------- game card before the game starts ----------------
+export async function gameInfoPage(view, id) {
+  const g = byId(id);
+  if (!g || g.enabled === false) { view.innerHTML = '<p class="muted" style="text-align:center;padding:40px">This game is not available.</p>'; return; }
+  const feats = g.feats?.length ? g.feats : g.tags?.includes('bonus') ? ['Bonus round'] : [];
+  view.innerHTML = `<section class="gi"><div class="gi-cv">${tile(g)}</div>
+    <div class="gi-tx"><h1>${esc(g.title)}</h1><p class="muted">${esc(g.studio || '')}</p>
+      <ul class="gi-facts"><li><b>Board</b> ${esc(g.label || (g.lines ? g.lines + ' LINES' : ''))}</li><li><b>Volatility</b> ${volLabel(g)}</li>
+        <li><b>Stakes</b> ${st.fmt(g.minBet ?? 0.2)} – ${st.fmt(g.maxBet ?? 100)}</li>${g.cap ? `<li><b>Max win</b> ${g.cap.toLocaleString('en-GB')}× the stake per round</li>` : ''}
+        <li><b>Features</b> ${feats.length ? feats.map(f => `<span class="gi-f">${esc(f)}</span>`).join(' ') : 'Line wins'}</li>
+        ${g.jackpot ? '<li><b>Jackpots</b> Mini · Minor · Major · Grand</li>' : ''}<li data-today hidden></li></ul>
+      <div class="gi-btns"><a class="btn btn-ghost" href="#/game/${g.id}?demo">Play demo</a><a class="btn btn-gold" href="#/game/${g.id}">Play for real</a></div>
+      <p class="muted" style="font-size:12px">Demo uses practice credits in this browser; Real uses your account balance.</p></div></section>`;
+  try { const P = await promos(); const n = P.popular?.today?.[g.id] || 0, li = view.querySelector('[data-today]'); if (li && n > 0) { li.hidden = false; li.innerHTML = `<b>Today</b> played by ${n} player${n === 1 ? '' : 's'}`; }
+    const ev = (P.events || []).filter(e => e.status === 'live' && e.kind === 'slots' && e.games.includes(g.id)), dr = P.drops?.on && P.drops.games.includes(g.id);
+    if (ev.length || dr) view.querySelector('.gi-facts').insertAdjacentHTML('beforeend', `<li><b>Promotions</b> ${[dr ? '<a href="#/promotions">Daily Drops</a>' : '', ...ev.map(e => `<a href="#/promotions">${esc(e.name)}</a>`)].filter(Boolean).join(' · ')}</li>`);
+  } catch {}
+}
+
+// ---------------- lobby rows (filled after the page shows) ----------------
+export async function fillLobby(view) {
+  const slot = view.querySelector('[data-promorows]'); if (!slot) return;
+  let P; try { P = await promos(); } catch { return; }
+  if (!document.contains(slot)) return;
+  const visible = id => { const g = byId(id); return g && g.enabled !== false ? g : null; };
+  const most = (P.popular?.week || []).map(visible).filter(Boolean).slice(0, 10), D = P.drops || {}, live = (P.events || []).filter(e => e.status === 'live');
+  slot.innerHTML = `${true ? `<a class="lv-banner lvb-promo" href="#/promotions"><span class="lv-dot" aria-hidden="true"></span><span><b>Promotions</b><small>${[D.on ? `Daily Drops · ${st.fmt(D.left)} left today` : '', live.length ? `${live.length} live tournament${live.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'Tournaments, Daily Drops and more'}</small></span><i aria-hidden="true">›</i></a>` : ''}
+    ${D.on && D.games.length ? `<section class="sec" data-dropsrow><div class="sec-h"><h2>Daily <span class="goldtext">Drops</span></h2><a href="#/promotions">${st.fmt(D.left)} left</a></div><div class="rail">${D.games.map(visible).filter(Boolean).map(g => tile(g)).join('')}</div></section>` : ''}
+    ${most.length >= 3 ? `<section class="sec" data-mostrow><div class="sec-h"><h2>Most played <span class="goldtext">this week</span></h2><a href="#/slots?sort=popular">View all</a></div><div class="rail">${most.map(g => tile(g)).join('')}</div></section>` : ''}`;
+}
+
+// ---------------- search suggestions ----------------
+export function suggest(form, list) {
+  const inp = form?.querySelector('input'); if (!inp) return;
+  const box = document.createElement('div'); box.className = 'sugg'; box.setAttribute('role', 'listbox'); box.hidden = true; form.append(box);
+  const paint = () => {
+    const q = inp.value.trim().toLowerCase(); if (q.length < 2) { box.hidden = true; return; }
+    const hits = list().filter(g => (g.title + ' ' + (g.studio || '')).toLowerCase().includes(q)).slice(0, 6);
+    box.innerHTML = hits.length ? hits.map(g => `<a role="option" href="#/about/${g.id}"><b>${esc(g.title)}</b><small>${esc(g.studio || '')}</small></a>`).join('') : '<p class="muted">No game found</p>';
+    box.hidden = false;
+  };
+  inp.addEventListener('input', paint); inp.addEventListener('focus', paint);
+  inp.addEventListener('blur', () => setTimeout(() => { box.hidden = true; }, 200));
+}

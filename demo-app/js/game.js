@@ -629,7 +629,7 @@ function mount(g, opts) {
         }
         if (!alive) return;                     // left the game: nothing to show
         stake = res.round?.stake ?? res.stake; kind = res.kind; charged = kind === 'paid' ? res.stake : 0;
-        setBal(st.total(res.account) - res.total - (res.jackpot?.amount || 0));
+        setBal(st.total(res.account) - res.total - (res.jackpot?.amount || 0) - (res.drop?.amount || 0));
       }
     } catch (e) {
       if (!alive) return;
@@ -670,12 +670,13 @@ function mount(g, opts) {
     if (kind !== 'feature') onRound(stake, res.total);
     if (mode === 'demo' && kind === 'paid') dailyRound(g.id, stake, res.total);
     noteRound(charged, res.total);
-    setBal(mode === 'demo' ? S.guest.demo : st.total(acct()) - (res.jackpot?.amount || 0));
+    setBal(mode === 'demo' ? S.guest.demo : st.total(acct()) - (res.jackpot?.amount || 0) - (res.drop?.amount || 0));
     if (res.total > 0) { if (isBigWin(res.total, stake) && alive) await celebrate(res.total, stake); }
     else if (!feature() && !q('[data-msg]').dataset.near) q('[data-msg]').textContent = 'PLACE YOUR STAKE';
     if (res.freeSpins) { sfx.bonus(); toast(`${res.freeSpins} free spins! Wins x${FREE_SPINS.mult}.`); }
     if (res.missionsDone?.length) toast('Mission complete! Claim your reward in Missions.');
     if (res.jackpot) await jackpotWin(res.jackpot);
+    if (res.drop && alive) { sfx.bonus(); confetti(); toast(`Daily Drop! +${st.fmt(res.drop.amount)} Bonus`); setBal(st.total(acct()) - (res.jackpot ? 0 : 0)); }   // r36: surprise drop, paid as Bonus
     if (res.featureEnd != null) { await wait(500); if (alive) await celebrate(res.featureEnd, stake, 'FREE SPINS WIN'); }
     render();
     if (auto > 0) {   // the player's own stop rules (win size, balance drop, bonus)

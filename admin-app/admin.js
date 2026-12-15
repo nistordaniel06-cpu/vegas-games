@@ -98,7 +98,7 @@ async function logout() {
 // ---------------- shell ----------------
 const NAV = [
   ['dashboard', 'Dashboard', '▦', 'support'], ['support', 'Support inbox', '💬', 'support'], ['alerts', 'Alerts', '⚠', 'support'], ['notifications', 'Notifications', '🔔', 'support'], ['players', 'Players', '👤', 'support'], ['p360', 'Player 360', '🔎', 'support'], ['cashier', 'Cashier', '🏦', 'support'], ['activity', 'Activity', '⚡', 'support'], ['reports', 'Reports', '📈', 'support'], ['daily', 'Daily report', '📅', 'admin'],
-  ['games', 'Games', '🎰', 'admin'], ['tables', 'Table games', '🃏', 'support'], ['promos', 'Promotions', '🎁', 'admin'], ['wheel', 'Champion Wheel', '🎡', 'admin'], ['missions', 'Missions', '🏅', 'admin'],
+  ['games', 'Games', '🎰', 'admin'], ['tables', 'Table games', '🃏', 'support'], ['promos', 'Promotions', '🎁', 'admin'], ['wheel', 'Champion Wheel', '🎡', 'admin'], ['events', 'Tournaments & drops', '🏆', 'admin'], ['missions', 'Missions', '🏅', 'admin'],
   ['jackpots', 'Jackpots', '♠', 'admin'], ['vip', 'VIP tiers', '👑', 'admin'], ['messages', 'Messages', '✉', 'support'], ['audit', 'Audit log', '🧾', 'admin'],
   ['admins', 'Admins', '🛡', 'owner'], ['settings', 'Settings', '⚙', 'support']
 ];
@@ -124,7 +124,7 @@ async function render() {
   if (me.mustChange) return changePwView();
   const [p0, p1, p2] = location.hash.slice(2).split('/');
   if (p0 === 'deposits') return location.replace('#/cashier' + (p1 ? '/dep/' + p1 : ''));   // older links
-  const pages = { dashboard, daily: dailyPage, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), p360: () => p360Page(p1 ? decodeURIComponent(p1) : null), cashier: () => p1 && p2 ? cashierItem(p1 === 'wd' ? 'wd' : 'dep', decodeURIComponent(p2)) : cashierPage(p1), activity, reports, games, tables: () => tablesPage(p1 || 'settings'), promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
+  const pages = { events: eventsPage, dashboard, daily: dailyPage, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), p360: () => p360Page(p1 ? decodeURIComponent(p1) : null), cashier: () => p1 && p2 ? cashierItem(p1 === 'wd' ? 'wd' : 'dep', decodeURIComponent(p2)) : cashierPage(p1), activity, reports, games, tables: () => tablesPage(p1 || 'settings'), promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
   const page = pages[p0] ? p0 : 'dashboard';
   const need = NAV.find(n => n[0] === page)?.[3] || 'support';
   if (!can(need)) { location.hash = '#/dashboard'; return; }
@@ -456,14 +456,14 @@ async function wheel() {
   const c = shell(navName('wheel'));
   const s = await loadSettings(true), wl = s.wheel;
   const row = w => `<tr data-seg><td><select class="inp sm" data-k="kind">${[['fs', 'Free spins'], ['bonus', 'Bonus €'], ['jackpot', 'MINI jackpot']].map(([v, l]) => `<option value="${v}" ${w.kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td><td><input class="inp sm" data-k="value" type="number" min="0" value="${w.value}" style="width:90px"></td><td><select class="inp sm" data-k="color">${['black', 'red', 'gold'].map(v => `<option ${w.color === v ? 'selected' : ''}>${v}</option>`).join('')}</select></td><td><input class="inp sm" data-k="weight" type="number" min="0" value="${w.weight}" style="width:80px"></td><td class="prob" data-p></td><td><button class="btn btn-sm btn-dark" data-rm>✕</button></td></tr>`;
-  c.innerHTML = `<div class="card"><div class="row"><div><label class="lbl">Hours between free spins</label><input class="inp" data-cd type="number" min="1" max="168" value="${wl.cooldownHours}" style="width:120px"></div><p class="muted grow" style="margin:28px 0 0">Bonus prizes are multiplied by the player's VIP tier. Chance = weight ÷ total weight.</p></div>
+  c.innerHTML = `<div class="card"><div class="row"><div><label class="lbl">Hours between free spins</label><input class="inp" data-cd type="number" min="1" max="168" value="${wl.cooldownHours}" style="width:120px"></div><div><label class="lbl">Extra spin after paid spins today (0 = off)</label><input class="inp" data-xa type="number" min="0" max="10000" value="${wl.extraAfter ?? 100}" style="width:120px"></div><p class="muted grow" style="margin:28px 0 0">Bonus prizes are multiplied by the player's VIP tier. Chance = weight ÷ total weight.</p></div>
     <div class="tblwrap" style="margin-top:10px"><table><thead><tr><th>Prize</th><th>Value</th><th>Colour</th><th>Weight</th><th>Chance</th><th></th></tr></thead><tbody data-rows>${wl.segments.map(row).join('')}</tbody></table></div>
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-dark btn-sm" data-add>+ Segment</button><button class="btn btn-dark" data-reset>Reset</button><button class="btn btn-gold" data-save>Save wheel</button></div></div>`;
   const probs = () => { const rows = $$('[data-seg]'), tot = rows.reduce((t, r) => t + (+$('[data-k=weight]', r).value || 0), 0); rows.forEach(r => { $('[data-p]', r).textContent = tot ? ((+$('[data-k=weight]', r).value || 0) / tot * 100).toFixed(1) + '%' : '—'; }); };
   const bind = () => { $$('[data-rm]').forEach(b => b.onclick = () => { b.closest('tr').remove(); probs(); }); $$('[data-k=weight]').forEach(i => i.oninput = probs); probs(); };
   bind();
   $('[data-add]').onclick = () => { $('[data-rows]').insertAdjacentHTML('beforeend', row({ kind: 'fs', value: 10, color: 'black', weight: 10 })); bind(); };
-  $('[data-save]').onclick = e => save('wheel', { cooldownHours: +$('[data-cd]').value, segments: $$('[data-seg]').map((r, i) => { const o = Object.fromEntries($$('[data-k]', r).map(x => [x.dataset.k, x.type === 'number' ? +x.value : x.value])); return { id: 'seg' + i, ...o, label: o.kind === 'jackpot' ? 'JACKPOT' : o.kind === 'bonus' ? '€' + o.value : String(o.value), sub: o.kind === 'jackpot' ? 'MINI' : o.kind === 'bonus' ? 'BONUS' : 'FREE SPINS' }; }) }, e.target);
+  $('[data-save]').onclick = e => save('wheel', { cooldownHours: +$('[data-cd]').value, extraAfter: +$('[data-xa]').value, segments: $$('[data-seg]').map((r, i) => { const o = Object.fromEntries($$('[data-k]', r).map(x => [x.dataset.k, x.type === 'number' ? +x.value : x.value])); return { id: 'seg' + i, ...o, label: o.kind === 'jackpot' ? 'JACKPOT' : o.kind === 'bonus' ? '€' + o.value : String(o.value), sub: o.kind === 'jackpot' ? 'MINI' : o.kind === 'bonus' ? 'BONUS' : 'FREE SPINS' }; }) }, e.target);
   $('[data-reset]').onclick = async e => { if (await confirmBox('Reset wheel', 'Put the default prizes back?', 'Reset')) busy(e.target, async () => { await api('resetSection', { section: 'wheel' }); toast('Wheel reset.'); wheel(); }); };
 }
 async function missions() {
@@ -861,4 +861,46 @@ async function tablesPage(tab) {
     };
     $('[data-go]', box).onclick = load; await load();
   }
+}
+
+// ---------------- r36: tournaments (events) and daily drops ----------------
+async function eventsPage() {
+  const c = shell(navName('events'));
+  const s = await loadSettings(true), ev = s.events || [], D = { on: false, games: [], pool: 200, chance: 150, prizes: [0.5, 1, 2, 5, 10, 25], minStake: 0.2, ...(s.drops || {}) };
+  const TG = [['roulette', 'Roulette'], ['blackjack', 'Blackjack'], ['baccarat', 'Baccarat'], ['holdem', "Casino Hold'em"], ['wheel', 'Wheel show']];
+  const dt = ms => { const d = new Date(ms - new Date().getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); };
+  const card = (e, i) => `<div class="card" data-ev style="margin-bottom:12px"><div class="row"><b class="grow">${esc(e.name || 'New tournament')}</b><button class="switch" role="switch" data-on aria-checked="${e.on !== false}" aria-label="On"></button><button class="btn btn-sm btn-dark" data-del>Remove</button></div>
+    <input type="hidden" data-k="id" value="${esc(e.id || '')}"><div class="form">
+    <div><label class="lbl">Name (players see it)</label><input class="inp" data-k="name" maxlength="40" value="${esc(e.name || '')}"></div>
+    <div><label class="lbl">Type</label><select class="inp" data-k="kind">${[['slots', 'Slots'], ['tables', 'Live tables']].map(([v, l]) => `<option value="${v}" ${e.kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div><label class="lbl">Ranking</label><select class="inp" data-k="metric">${[['mult', 'Best single win (× stake)'], ['win', 'Total winnings'], ['net', 'Net result']].map(([v, l]) => `<option value="${v}" ${e.metric === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div><label class="lbl">Starts</label><input class="inp" type="datetime-local" data-k="start" value="${dt(e.start || Date.now())}"></div>
+    <div><label class="lbl">Ends</label><input class="inp" type="datetime-local" data-k="end" value="${dt(e.end || Date.now() + 7 * 864e5)}"></div>
+    <div><label class="lbl">Prizes € by place (comma separated)</label><input class="inp" data-k="prizes" value="${esc((e.prizes || [100, 50, 25]).join(', '))}"></div>
+    <div><label class="lbl">Minimum stake per round (€)</label><input class="inp" type="number" step="0.1" min="0.1" data-k="minStake" value="${e.minStake ?? 0.2}"></div>
+    <div style="grid-column:1/-1"><label class="lbl">Games</label><div class="chips" data-games>${(e.kind === 'tables' ? TG : catalog.map(g => [g.id, g.title])).map(([v, l]) => `<label class="chk"><input type="checkbox" value="${v}" ${(e.games || []).includes(v) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div></div>
+    <div style="grid-column:1/-1"><label class="lbl">Rules text (optional)</label><textarea class="inp" data-k="desc" maxlength="300" rows="2">${esc(e.desc || '')}</textarea></div></div></div>`;
+  c.innerHTML = `<div class="notice">Tournaments: players see them on the Promotions page with a live leaderboard. Prizes are claimed by the players after the end: slot tournaments pay Bonus on the account, live-table tournaments pay play credits for the tables. Results count from the start time; paid rounds only.</div>
+    <div class="row" style="margin:12px 0"><h2 class="grow" style="font-size:20px">TOURNAMENTS</h2><button class="btn btn-dark btn-sm" data-addev>+ Add tournament</button><button class="btn btn-gold" data-saveev>Save tournaments</button></div>
+    <div data-evs>${ev.map(card).join('') || '<div class="empty" data-none>No tournaments yet.</div>'}</div>
+    <div class="card" style="margin-top:18px"><h2>Daily surprise drops</h2><div class="muted" style="margin-bottom:10px">Each paid spin on the chosen slots has a chance (1 in N) to drop a Bonus prize, until today's pool is used up. The pool restarts at 00:00 UTC. This is a promotion cost on top of the games' return.</div>
+      <div class="form"><div class="row" style="grid-column:1/-1"><label class="grow">Drops on</label><button class="switch" role="switch" data-don aria-checked="${!!D.on}"></button></div>
+      <div><label class="lbl">Daily pool (€)</label><input class="inp" type="number" min="1" data-d="pool" value="${D.pool}"></div>
+      <div><label class="lbl">Chance: one drop in N paid spins</label><input class="inp" type="number" min="10" data-d="chance" value="${D.chance}"></div>
+      <div><label class="lbl">Prize amounts € (picked at random)</label><input class="inp" data-d="prizes" value="${esc(D.prizes.join(', '))}"></div>
+      <div><label class="lbl">Minimum stake (€)</label><input class="inp" type="number" step="0.1" min="0.1" data-d="minStake" value="${D.minStake}"></div>
+      <div style="grid-column:1/-1"><label class="lbl">Slots</label><div class="chips" data-dgames>${catalog.map(g => `<label class="chk"><input type="checkbox" value="${g.id}" ${D.games.includes(g.id) ? 'checked' : ''}> ${esc(g.title)}</label>`).join('')}</div></div></div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-gold" data-saved>Save drops</button></div></div>`;
+  const bind = () => {
+    $$('[data-ev] [data-on]').forEach(b => b.onclick = () => b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')));
+    $$('[data-ev] [data-del]').forEach(b => b.onclick = () => b.closest('[data-ev]').remove());
+    $$('[data-ev] [data-k=kind]').forEach(sel => sel.onchange = () => { const el = sel.closest('[data-ev]'), cur = readEv(el); cur.kind = sel.value; cur.games = []; el.outerHTML = card(cur); bind(); });
+  };
+  const readEv = el => ({ ...Object.fromEntries($$('[data-k]', el).map(i => [i.dataset.k, i.value])), start: new Date($('[data-k=start]', el).value).getTime(), end: new Date($('[data-k=end]', el).value).getTime(),
+    games: $$('[data-games] input:checked', el).map(i => i.value), on: $('[data-on]', el).getAttribute('aria-checked') === 'true' });
+  bind();
+  $('[data-addev]').onclick = () => { $('[data-none]')?.remove(); $('[data-evs]').insertAdjacentHTML('beforeend', card({ kind: 'slots', metric: 'mult', on: true, games: [] })); bind(); };
+  $('[data-saveev]').onclick = e => save('events', $$('[data-ev]').map(readEv), e.target);
+  $('[data-don]').onclick = e => e.currentTarget.setAttribute('aria-checked', String(e.currentTarget.getAttribute('aria-checked') !== 'true'));
+  $('[data-saved]').onclick = e => save('drops', { ...Object.fromEntries($$('[data-d]').map(i => [i.dataset.d, i.value])), on: $('[data-don]').getAttribute('aria-checked') === 'true', games: $$('[data-dgames] input:checked').map(i => i.value) }, e.target);
 }

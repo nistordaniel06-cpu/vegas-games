@@ -9,6 +9,7 @@ import {
 } from './_core.js';
 import { CASHBACK, CASHBACK_CAP } from '../js/data.js';
 import { LANG_IDS } from '../js/i18n.js';
+import * as PR from './_promo.js';
 
 const reelCache = new Map();
 const reelsOf = g => { if (!reelCache.has(g.id)) reelCache.set(g.id, buildReels(g)); return reelCache.get(g.id); };
@@ -185,6 +186,7 @@ A.spin = async (req, b) => {
     if (a.feature && a.feature.left <= 0) { featureEnd = a.feature.win; a.feature = null; }
     a.pendingWin = win > 0 && kind !== 'feature' && !res.freeSpins && (!def || def.features.gamble) ? { amount: win, game: g.id, rid: nonce || ('r' + now().toString(36) + Math.random().toString(36).slice(2, 8)), share } : null;
     const done = trackSpin(s, a, g, cost ?? stake, win, kind !== 'paid');
+    if (kind === 'paid') { const dk = PR.dayKey(); if (a.wheelX?.day !== dk) a.wheelX = { day: dk, n: 0, used: false }; a.wheelX.n++; }   // r36: paid spins today, for the extra wheel spin
     const meta = { ...(kind === 'paid' ? {} : { free: kind }), ...(nonce ? { nonce } : {}), pf: gk.payout, prv: gk.payoutRev };   // payout factor and its version used by this round
     if (round) Object.assign(meta, { rv: round.v, ...(round.done === false ? { pending: true } : {}), ...(round.choice != null ? { pair: round.choice } : {}), steps: round.steps.map(x => ({ type: x.type, grid: x.grid, stops: x.stops, wins: x.wins.map(w => ({ kind: w.kind, line: w.line, sym: w.sym, entry: w.entry, count: w.count, amount: w.amount })), total: x.total })) });
     ev.push({ kind: 'spin', username: ses.u, game: g.id, stake: kind === 'paid' ? (cost ?? stake) : 0, win, meta: buy ? { ...meta, bought: true, bet: stake } : ante ? { ...meta, ante: true, bet: stake } : meta });
@@ -209,12 +211,24 @@ A.spin = async (req, b) => {
     void pr;
   }
   if (info.kind === 'paid') await import('./_tour.js').then(m => m.recordSlot(ses.u, a.display, info.stake, info.win)).catch(() => {});
+  // r36: event tournaments and the daily surprise drops (paid spins only)
+  let drop = null;
+  if (info.kind === 'paid') {
+    await PR.recordEventSlot(s, ses.u, a.display, g.id, info.stake, info.win).catch(() => {});
+    drop = await PR.tryDrop(s, ses.u, a.display, g.id, info.stake, payBonus).catch(() => null);
+    if (drop) Object.assign(a, (await getDoc('player', ses.u)).data);
+  }
   await events(ev);
   // admin notice from an existing event source: a jackpot drop
   if (jackpot) await import('./_support.js').then(S => S.adminNotify('admin', { title: 'Jackpot won', body: `${ses.u} won the ${jackpot.tier.toUpperCase()} jackpot (€${jackpot.amount.toFixed(2)})`, url: `#/players/${encodeURIComponent(ses.u)}`, ref: 'jp-' + Date.now() })).catch(() => {});
   return { game: g.id, v2: !!round, round, grid: res.grid, wins: res.wins, scatter: res.scatter, expanded: res.expanded, total: res.total, freeSpins: res.freeSpins,
-    stake: info.stake, kind: info.kind, featureEnd: info.featureEnd, jackpot, missionsDone: info.done, account: publicAccount(a) };
+    stake: info.stake, kind: info.kind, featureEnd: info.featureEnd, jackpot, drop, missionsDone: info.done, account: publicAccount(a) };
 };
+// r36: pays play money as Bonus on the account (tournament prizes for slots, daily drops), with a note
+async function payBonus(u, amount, why) { await update('player', u, x => { x.bonus = round2(x.bonus + amount); note(x, `${why}: +€${amount.toFixed(2)} bonus.`); }); }
+const meOpt = async req => { const ses = await readSession(req, 'player'); return ses ? ses.u : null; };
+A.promos = async req => { const u = await meOpt(req), s = await settings(); const [ev, dr, pop] = await Promise.all([PR.eventsState(s, u), PR.dropsState(s), PR.popular()]); return { events: ev, drops: dr, popular: pop, metrics: PR.METRICS }; };
+A.eventClaim = async (req, b) => { const ses = await me(req), s = await settings(); const r = await PR.eventClaim(s, ses.u, String(b.id || ''), payBonus); const a = (await getDoc('player', ses.u)).data; return { ...r, account: publicAccount(a) }; };
 
 const RANKS = ['A', 'K', 'Q', 'J', '10'];
 A.gamble = async (req, b) => {
@@ -372,11 +386,13 @@ A.wheel = async req => {
   let out, ev = [];
   const r = await update('player', ses.u, a => {
     playable(a, s); ev = [];
-    if (a.wheel.last + cd > now()) throw new Fail('Your next free spin is not ready yet.');
+    const xa = s.wheel.extraAfter ?? 100, xs = a.wheelX, extra = a.wheel.last + cd > now() && xa > 0 && xs?.day === PR.dayKey() && xs.n >= xa && !xs.used;
+    if (a.wheel.last + cd > now() && !extra) throw new Fail('Your next free spin is not ready yet.');
+    if (extra) a.wheelX.used = true;
     let x = rand() * segs.reduce((t, w) => t + w.weight, 0), i = segs.findIndex(w => (x -= w.weight) < 0); if (i < 0) i = 0;
     const w = segs[i], today = dayKey(), yday = dayKey(now() - DAY), tier = tierOf(s, a.vip);
     a.wheel.streak = a.wheel.lastDay === yday ? Math.min(7, a.wheel.streak + 1) : a.wheel.lastDay === today ? a.wheel.streak : 1;
-    a.wheel.last = now(); a.wheel.lastDay = today;
+    if (!extra) { a.wheel.last = now(); a.wheel.lastDay = today; }
     out = { index: i, seg: w, mult: tier.mult };
     if (w.kind === 'bonus') { out.value = w.value * tier.mult; giveReward(a, { kind: 'bonus', value: out.value }, 'Champion Wheel', ev); }
     if (w.kind === 'fs') { out.value = w.value; giveReward(a, { kind: 'fs', value: w.value }, 'Champion Wheel', ev); }

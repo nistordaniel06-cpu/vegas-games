@@ -124,7 +124,8 @@ function render() {
     undefined: home, rounds, slots: () => slots(q), jackpots, wheel, missions, vip, tournaments: () => import('./tournaments.js').then(m => m.tournaments(view)), daily: () => import('./dailytour.js').then(m => m.dailyPage(view)), menu, notifications,
     auth: () => auth(q), wallet: () => need() || wallet(),
     account: () => p1 === 'language' ? languagePage() : need() || ({ details, verification, security, history: historyPage, limits }[p1] || menu)(),
-    page: () => info(p1)
+    page: () => info(p1),
+    promotions: () => import('./promos.js').then(m => m.promotionsPage(view)), about: () => import('./promos.js').then(m => m.gameInfoPage(view, p1))
   };
   if ((p0 === 'table' || p0 === 'game') && !navigator.onLine) {   // playing needs the server: say so, stay on the lobby
     goReplace('#/'); setTimeout(() => modal('You are offline', `<div style="text-align:center"><img src="img/logo-sm.webp" alt="" class="m-logo"><p class="muted" data-offline-msg>Playing needs an internet connection. The lobby is available offline; connect to the internet and open the game again.</p><button class="btn btn-red btn-block" data-close>OK</button></div>`), 80);
@@ -214,6 +215,7 @@ function home() {
   <section class="sec"><div class="sec-h"><h2>Top 10 <span class="goldtext">Slots</span></h2><a href="#/slots">View all</a></div>
     <div class="rail top10">${top.map((g, i) => `<div class="item"><span class="rank" aria-hidden="true">${i + 1}</span>${tile(g)}</div>`).join('')}</div></section>
   <section class="sec"><nav class="quick qimg" aria-label="Shortcuts">${[...QUICK.map(c => [`#/slots?cat=${c.id}`, c.name, QICON[c.id]]), ['#/jackpots', 'Jackpots', 'jackpots'], ['#/missions', 'Missions', 'missions'], ['#/wheel', 'Wheel', 'wheel']].map(([h, n, ic]) => `<a href="${h}"><img src="/img/skin/cat-${ic}.webp" alt="" width="228" height="228" draggable="false"><span>${n}</span></a>`).join('')}</nav></section>
+  <div data-promorows></div>
   ${newest.length ? `<section class="sec"><div class="sec-h"><h2>New <span class="goldtext">releases</span></h2><a href="#/slots?col=new">View all</a></div><div class="rail">${newest.map(g => tile(g)).join('')}</div></section>` : ''}
   ${colRows}
   ${appCard('home')}
@@ -230,6 +232,7 @@ function home() {
     <div class="wins" aria-label="Simulated big wins feed"><ul>${winsFeed()}</ul></div></section>
   ${footer()}`;
   placeLobbyBg();
+  import('./promos.js').then(m => { m.fillLobby(view); m.suggest($('[data-lsearch]'), games); }).catch(() => {});
   $('[data-lsearch]')?.addEventListener('submit', e => { e.preventDefault(); const q = $('#lsq').value.trim(); go('#/slots' + (q ? '?q=' + encodeURIComponent(q) : '')); });
   let i = 0, x0 = null;
   const track = $('[data-track]'), dots = $$('[data-dot]');
@@ -347,7 +350,9 @@ function wheel() {
   const N = segs.length, seg = 360 / N, C = { black: ['#1d1512', '#0a0706'], red: ['#c0222a', '#6e0b10'], gold: ['#ffe58f', '#c98a18'] };
   const pt = (ang, r) => { const t = (ang - 90) * Math.PI / 180; return `${(100 + r * Math.cos(t)).toFixed(2)} ${(100 + r * Math.sin(t)).toFixed(2)}`; };
   const arc = i => `M100 100 L${pt(i * seg - seg / 2, 96)} A96 96 0 0 1 ${pt(i * seg + seg / 2, 96)}Z`;
-  const cd = (cfg.cooldownHours || 24) * 36e5, left = a ? a.wheel.last + cd - Date.now() : 0;
+  const cd = (cfg.cooldownHours || 24) * 36e5, xa = cfg.extraAfter ?? 100, xs = a?.wheelX, xToday = xs?.day === dayKey();
+  const extraOk = !!a && xa > 0 && xToday && xs.n >= xa && !xs.used;            // r36: an extra spin after enough paid spins today
+  const left = a ? (extraOk ? 0 : a.wheel.last + cd - Date.now()) : 0;
   const streak = a ? (a.wheel.lastDay === dayKey() || a.wheel.lastDay === dayKey(new Date(Date.now() - 864e5)) ? a.wheel.streak : 0) : 0;
   const prize = w => w.kind === 'jackpot' ? ['JACKPOT', 'MINI'] : w.kind === 'bonus' ? ['€' + w.value, 'BONUS'] : [String(w.value), 'FREE SPINS'];
   view.innerHTML = `<h1 class="marquee"><span>CHAMPION WHEEL</span></h1>
@@ -363,7 +368,7 @@ function wheel() {
     <button class="hub" data-spinw aria-label="Spin the wheel">SPIN</button>
     <svg class="pointer" viewBox="0 0 40 50" aria-hidden="true"><defs><linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffe58f"/><stop offset="1" stop-color="#c98a18"/></linearGradient></defs><path d="M20 50 2 8a18 18 0 0 1 36 0z" fill="#b81d24" stroke="url(#pg)" stroke-width="3"/><circle cx="20" cy="14" r="5" fill="#ffe58f"/></svg></div>
   <button class="spinnow" data-spinw>SPIN NOW</button>
-  <div class="cooldown num" data-cool aria-live="polite">${a ? (left > 0 ? 'NEXT FREE SPIN IN ' + timeLeft(left) : 'YOUR FREE SPIN IS READY') : 'SIGN IN TO SPIN'}</div>${a ? '<div class="notifyme" data-notifyme hidden><button class="btn btn-ghost btn-sm" data-notifyon>Notify me when my spin is ready</button></div>' : ''}
+  <div class="cooldown num" data-cool aria-live="polite">${a ? (left > 0 ? 'NEXT FREE SPIN IN ' + timeLeft(left) : 'YOUR FREE SPIN IS READY') : 'SIGN IN TO SPIN'}</div>${a && xa > 0 ? `<p class="muted wx" style="text-align:center;margin:4px 0 0">${extraOk ? 'EXTRA SPIN UNLOCKED: you played ' + xa + ' paid spins today' : xToday && xs.used ? 'Extra spin used today' : `Extra spin: ${Math.min(xa, xToday ? xs.n : 0)}/${xa} paid spins today`}</p>` : ''}${a ? '<div class="notifyme" data-notifyme hidden><button class="btn btn-ghost btn-sm" data-notifyon>Notify me when my spin is ready</button></div>' : ''}
   <section class="sec card"><h2 style="font-size:20px">Prizes</h2><p class="muted">Free spins play at ${st.fmt(st.conf().welcome.fsStake)} on any slot. Bonus prizes are multiplied by your VIP tier (x${tier.mult}). JACKPOT pays the current Lucky Clover ♣ MINI meter. Spin every day to build your streak.</p></section>${footer()}`;
   pushState().then(ps => { const n = $('[data-notifyme]'); if (n && (ps === 'off' || ps === 'install-first')) { n.hidden = false; n.querySelector('button').onclick = async () => { if (await enablePush()) n.hidden = true; }; } });
   let spinning = false, rot = 0;
@@ -375,7 +380,8 @@ function wheel() {
     if (spinning) return;
     const a = st.me();
     if (!a) return askLogin('Sign in or create a free account to spin the Champion Wheel once every 24 hours.', '#/wheel');
-    const l = a.wheel.last + cd - Date.now();
+    const x2 = a.wheelX, ok2 = xa > 0 && x2?.day === dayKey() && x2.n >= xa && !x2.used;
+    const l = ok2 ? 0 : a.wheel.last + cd - Date.now();
     if (l > 0) { toast('Next free spin in ' + timeLeft(l), 'red'); return; }
     spinning = true; setReady(false);
     let r;

@@ -151,5 +151,15 @@ ok(await conserved('a'), 'baccarat: credits conserved');
   if (got) { const r = got.table.result; ok(r && r.mult >= 5, 'wheel: the bonus pays the multiplier of the pick', JSON.stringify(r)); }
   ok(await conserved('d'), 'wheel: credits conserved over many rounds');
 }
+// ---------- live-table tournament (r36 promotions): a round on a listed table game counts once it settles ----------
+{
+  const { defaultSettings } = await import('../demo-app/api/_core.js');
+  await putDoc('cfg', 'settings', { ...defaultSettings(), events: [{ id: 'tt1', name: 'Wheel Cup', kind: 'tables', games: ['wheel'], metric: 'win', start: clock - 1000, end: clock + 36e5, prizes: [5], minStake: 1, on: true }] });
+  adv(20000);                                                              // settings cache
+  await MP.mpAct('c', prof('c'), 'wh1', 'bet', { bets: { 1: 500 }, rid: 'ttw' });
+  let s = await run('c', 'wh1', 16000); for (let i = 0; i < 6 && s.table.phase !== 'result'; i++) s = await run('c', 'wh1', 7000);
+  const d = (await getDoc('evs', 'tt1'))?.data;
+  ok(s.table.phase === 'result' && d?.s?.c && d.s.c.n === 1, 'table tournament: the settled round is scored once', JSON.stringify(d));
+}
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
