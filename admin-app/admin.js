@@ -420,11 +420,19 @@ async function saveGames(v, btn, confirmPayout = false) {
       cache.settings = j.settings; toast(t('g.saved')); games();
     } catch (e) {
       if (e.code !== 'confirm_payout') throw e;
-      const stake = 1, rows = await Promise.all(e.changes.map(c => api('payoutPreview', { game: c.game, stake, pcts: [c.from, c.to] }).then(p => ({ ...c, p })).catch(() => ({ ...c, p: null }))));
+      // r36.6: Confirm / Cancel come first (on a phone the list of 29 slots pushed them off screen and the change was
+      // never saved); with many slots only a summary + the first 3 examples are shown, the full list stays folded
+      const stake = 1, few = e.changes.length <= 3, shown = e.changes.slice(0, 3);
+      const rows = await Promise.all(shown.map(c => api('payoutPreview', { game: c.game, stake, pcts: [c.from, c.to] }).then(p => ({ ...c, p })).catch(() => ({ ...c, p: null }))));
       const line = r => { const a = r.p?.rows.find(x => x.pct === r.from), b = r.p?.rows.find(x => x.pct === r.to); const w = b?.wins?.[0]; return `<tr><td><b>${esc(gameTitle(r.game))}</b><div class="muted" style="font-size:12px">${t('g.known')}${w ? `: ${w.count ? w.count + ' × ' : ''}${esc(w.entry || '')}` : ''}${r.p?.name ? ' · ' + esc(r.p.name) : ''}</div></td><td class="r num">${r.from}% → <b>${r.to}%</b></td><td class="r num">${a ? eur(a.total) : '—'} → <b>${b ? eur(b.total) : '—'}</b></td></tr>`; };
-      const ok = await new Promise(res => { let y = false; modal(t('g.confirmTitle'), `<p class="muted">${t('g.confirmText', { stake: eur(stake) })}</p><div class="tblwrap"><table><thead><tr><th>${t('nav.games')}</th><th class="r">${t('g.payout')}</th><th class="r">${t('g.pays')}</th></tr></thead><tbody>${rows.map(line).join('')}</tbody></table></div>
-        <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-dark" data-no>${t('b.cancel')}</button><button class="btn btn-gold btn-ic" data-yes><img src="img/btn/save-games.webp" alt="">${t('b.confirm')}</button></div>`, (b, close) => { $('[data-no]', b).onclick = close; $('[data-yes]', b).onclick = () => { y = true; close(); }; });
+      const groups = {}; e.changes.forEach(c => { const k = `${c.from}% → ${c.to}%`; groups[k] = (groups[k] || 0) + 1; });
+      const summary = `<p style="font-size:17px;margin:4px 0 10px"><b>${e.changes.length === 1 ? esc(gameTitle(e.changes[0].game)) : e.changes.length + ' slots'}</b>: ${Object.entries(groups).map(([k, n]) => `${e.changes.length > 1 ? n + ' × ' : ''}<b>${k}</b>`).join(', ')}</p>`;
+      const acts = `<div class="row" style="justify-content:flex-end;gap:8px;margin:6px 0 12px"><button class="btn btn-dark" data-no>${t('b.cancel')}</button><button class="btn btn-gold btn-ic" data-yes><img src="img/btn/save-games.webp" alt="">${t('b.confirm')}</button></div>`;
+      const table = `<p class="muted">${t('g.confirmText', { stake: eur(stake) })}</p><div class="tblwrap"><table><thead><tr><th>${t('nav.games')}</th><th class="r">${t('g.payout')}</th><th class="r">${t('g.pays')}</th></tr></thead><tbody>${rows.map(line).join('')}</tbody></table></div>`;
+      const all = few ? '' : `<details style="margin-top:8px"><summary class="muted">All ${e.changes.length} slots</summary><ul style="margin:6px 0 0 18px">${e.changes.map(c => `<li>${esc(gameTitle(c.game))}: ${c.from}% → <b>${c.to}%</b></li>`).join('')}</ul></details>`;
+      const ok = await new Promise(res => { let y = false; modal(t('g.confirmTitle'), summary + acts + table + all, (b, close) => { $('[data-no]', b).onclick = close; $('[data-yes]', b).onclick = () => { y = true; close(); }; });
         const iv = setInterval(() => { if (!document.querySelector('.modal [data-yes]')) { clearInterval(iv); res(y); } }, 100); });
+      if (!ok) toast('Not saved: the payout factors did not change.');
       if (ok) { btn.disabled = false; return saveGames(v, btn, true); }
     }
   });

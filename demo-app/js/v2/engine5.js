@@ -51,7 +51,7 @@ function playLines(def, ctx) {
     if (s.type === 'spin') {
       const st = { type: 'spin', grid: s.rawGrid || s.grid, stops: null, wins, total: s.total };
       if (s.expanded) st.expanded = s.expanded;
-      if (awarded) { st.trigger = true; st.triggerCells = ev.scatterCells(s.grid, sc.sym); if (fs.special) st.pick = fs.special; st.freeSpins = awarded; }
+      if (awarded) { st.trigger = true; st.triggerCells = ev.scatterCells(s.grid, sc.sym); if (fs.special) st.pick = fs.special; st.freeSpins = m.freeSpins.spins; }   // r36.6: spins given by this trigger (retriggers are added on their own spin)
       steps.push(st);
     } else {
       n++; if (s.retrigger) ofTotal += s.retrigger;
@@ -61,7 +61,7 @@ function playLines(def, ctx) {
       const paid = used === 1 ? wins : wins.map(w => ({ ...w, amount: round2(w.amount * used), x: used }));
       const total = used === 1 ? s.total : sum(paid);
       if (fx && s.total > 0) mult = Math.min(fx.cap, mult + fx.step);
-      steps.push({ type: 'feature', n, of: ofTotal, bar: `${NAMES[fs.special] ? NAMES[fs.special].toUpperCase() + ' · ' : ''}FREE SPIN ${n}/${ofTotal}${s.retrigger ? ' · +' + s.retrigger : ''}${used > 1 ? ' · x' + used : ''}`, grid: s.grid, stops: null, pick: fs.special, expand, wins: paid, total, ...(fx ? { mult: used } : {}) });
+      steps.push({ type: 'feature', n, of: ofTotal, bar: `${NAMES[fs.special] ? NAMES[fs.special].toUpperCase() + ' · ' : ''}FREE SPIN ${n}/${ofTotal}${s.retrigger ? ' · +' + s.retrigger : ''}${used > 1 ? ' · x' + used : ''}`, grid: s.grid, stops: null, pick: fs.special, expand, wins: paid, total, ...(fx ? { mult: used } : {}), ...(s.retrigger ? { retrigger: s.retrigger } : {}) });
     }
   });
   return { game: def.id, v: def.version, stake: ctx.stake, steps, total: round2(steps.reduce((a, x) => a + x.total, 0)), done: true, feature: !!awarded };
@@ -140,7 +140,7 @@ const line = (id, text) => ({
 export const ENGINE5 = [
   { ...line('golden-book', {
       howWin: 'Matching symbols on a payline, from the first reel to the right, win. The Golden Book is wild and also scatter: 3 or more anywhere pay a multiple of your total stake.',
-      feature: '3 Golden Books start 10 free spins. One symbol is chosen at random before the spins; whenever it lands on enough reels it expands over those reels and pays on every line. The feature can be retriggered. The win multiplier starts at x1 and grows by 1 after every free spin with a win, up to x3.',
+      feature: '3, 4 or 5 Golden Books anywhere start 10 free spins; the books also pay 2×, 4 books 20× and 5 books 200× your total stake. 3 or more books during the free spins add 10 more. One symbol is chosen at random before the spins; whenever it lands on enough reels it expands over those reels and pays on every line. The feature can be retriggered. The win multiplier starts at x1 and grows by 1 after every free spin with a win, up to x3.',
       ending: 'The round ends after the last free spin. Every win is added and paid once.' }),
     features: { gamble: true, jackpot: true, freeSpinsRound: true }, fsx: { mult: { start: 1, step: 1, cap: 3 } }, play: playLines },
   { ...line('blazing-fruits', {

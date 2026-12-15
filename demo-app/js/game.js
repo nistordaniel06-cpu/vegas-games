@@ -544,6 +544,7 @@ function mount(g, opts) {
         await ctl.land(stp.grid);
         if (!alive) return;
         grid = stp.grid;
+        if (stp.retrigger && !stp.heldReels) { q('[data-msg]').textContent = `+${stp.retrigger} FREE SPINS · ${stp.of} IN TOTAL`; sfx.bonus(); await wait(1100); }   // r36.6
         if (stp.newly?.length) { q('[data-msg]').textContent = 'STACK LOCKED!'; await expand(stp.newly); }
         if (stp.expand?.length) { q('[data-msg]').textContent = `${symName(stp.pick).toUpperCase()} EXPANDS!`; await expand(stp.expand, stp.pick); }
         if (stp.mirrored?.length) {               // night spins: mirrored diamonds on the outer reels
@@ -586,7 +587,10 @@ function mount(g, opts) {
       if (stp.ignite) flames = overlay(stp.ignite, 'flame');
       if (stp.values) { labels = valueLabels(stp.values, stake, k, !!def.orb); if (def.orb && stp.meter) meterPill(stp.meter); }
       if (stp.vineStep) { q('[data-msg]').textContent = `VINE STEP ${stp.vine}/3`; sfx.coin(); await wait(700); }
-      if (stp.trigger) { (stp.triggerCells || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = 'BONUS!'; sfx.bonus(); await wait(1200); if (stp.pick) await revealPick(stp.pick); }
+      if (stp.trigger) { (stp.triggerCells || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('win'));
+        // r36.6: say how many free spins this trigger gives (retriggers are announced on their own spin)
+        const ff = round.steps.find(x => x.type === 'feature'), nfs = stp.freeSpins || (ff && !ff.heldReels ? ff.of - (ff.retrigger || 0) : 0);
+        q('[data-msg]').textContent = nfs > 0 ? `BONUS! ${nfs} FREE SPINS` : 'BONUS!'; sfx.bonus(); await wait(1200); if (stp.pick) await revealPick(stp.pick); }
       if (i < round.steps.length - 1) await wait(stp.total > 0 ? 1300 : 500);
     }
     flames.forEach(f => f.remove());
