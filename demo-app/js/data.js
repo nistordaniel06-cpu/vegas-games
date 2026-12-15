@@ -92,7 +92,7 @@ export const JACKPOTS = {
 export const TIERS = ['grand', 'major', 'minor', 'mini'];
 export const TIER_ODDS = { grand: 1, major: 6, minor: 23, mini: 70 };
 
-export const STAKES = [0.2, 0.4, 0.5, 1, 2, 5, 10, 20, 50, 100];
+export const STAKES = [0.2, 0.4, 0.5, 1, 2, 5, 10, 20, 50, 100, 150, 200, 250, 300, 400, 500];   // r36: up to €500; each slot's max stake is set in the admin (default €100)
 
 export const VIP = [
   { id: 'amateur', name: 'Amateur', at: 0, mult: 1 },

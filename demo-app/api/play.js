@@ -174,7 +174,7 @@ A.spin = async (req, b) => {
     const win = res.total;
     creditWin(a, win, share);
     let jp = null;
-    if (kind === 'paid' && s.jackpots[g.jackpot]?.enabled !== false && rand() < (0.0006 + stake * 0.0002) * (s.jackpotRate ?? 1)) {
+    if (kind === 'paid' && s.jackpots[g.jackpot]?.enabled !== false && rand() < (0.0006 + Math.min(stake, 100) * 0.0002) * (s.jackpotRate ?? 1)) {
       let x = rand() * 100; jp = TIERS.find(t => (x -= { grand: 1, major: 6, minor: 23, mini: 70 }[t]) < 0) || 'mini';
     }
     if (a.feature) { a.feature.done++; a.feature.left--; a.feature.win = round2(a.feature.win + win); }

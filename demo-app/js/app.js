@@ -999,7 +999,12 @@ function resetZoomOut() {
   m.setAttribute('content', base + ',minimum-scale=1,maximum-scale=1');
   setTimeout(() => { m.setAttribute('content', base); delete m.dataset.fix; }, 600);
 }
-resetZoomOut(); addEventListener('pageshow', resetZoomOut); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resetZoomOut(); });
+resetZoomOut(); addEventListener('pageshow', resetZoomOut);
+// a phone that still shows the app much wider than a phone screen (Chrome's own page zoom is set below 100%): say how to fix it, once per visit
+setTimeout(() => {
+  const coarse = matchMedia('(pointer:coarse)').matches, tall = innerHeight / innerWidth > 1.6;
+  if (coarse && tall && innerWidth >= 560 && !sessionStorage.getItem('vg-zoomtip')) { try { sessionStorage.setItem('vg-zoomtip', '1'); } catch {} toast('The app looks zoomed out. Close it fully and open it again; if it stays small: Chrome › Settings › Accessibility › Page zoom → 100%.'); }
+}, 2000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resetZoomOut(); });
 view.innerHTML = '<div class="boot"><img src="img/logo-sm.webp" alt="Vegas Games" width="360" height="236"></div>';
 // First paint waits for the web fonts too (at most 1.5 s): drawing with the fallback font and swapping
 // later changed text heights after the screen was shown.

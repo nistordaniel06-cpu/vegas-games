@@ -59,7 +59,7 @@ export async function endAllSessions(kind, user) {
 // ---------- settings ----------
 export function defaultSettings() {
   return {
-    games: Object.fromEntries(GAMES.map((g, i) => [g.id, { enabled: true, badge: g.badge, order: i, minBet: STAKES[0], maxBet: STAKES[STAKES.length - 1], payout: 100, title: g.title }])),
+    games: Object.fromEntries(GAMES.map((g, i) => [g.id, { enabled: true, badge: g.badge, order: i, minBet: STAKES[0], maxBet: 100, payout: 100, title: g.title }])),
     promos: PROMOS.map(p => ({ ...p, enabled: true })),
     wheel: { cooldownHours: 24, extraAfter: 100, segments: WHEEL.map(w => ({ ...w })) },
     events: [],                                               // r36: event tournaments (admin), see _promo.js
