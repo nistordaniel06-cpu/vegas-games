@@ -49,6 +49,19 @@ export function openGame(id, opts = {}) {
   current = mount(g, opts);
 }
 
+// r36.3: scroll the quick-stake row so the chosen stake sits in the middle (instant on first show)
+function centerStake(row, instant) {
+  const b = row.querySelector('[aria-pressed="true"]'); if (!b) return;
+  const left = b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2;
+  row.scrollTo({ left: Math.max(0, left), behavior: instant ? 'auto' : 'smooth' });
+  stakeEdges(row);
+}
+// fade hints on the row's edges while more stakes are hidden that way
+function stakeEdges(row) {
+  const max = row.scrollWidth - row.clientWidth;
+  row.classList.toggle('more-l', row.scrollLeft > 4); row.classList.toggle('more-r', row.scrollLeft < max - 4);
+}
+
 function mount(g, opts) {
   const reels = buildReels(g), reg = entry(g), set = st.settings(), S = st.state();
   useGameSound(g.id);                                      // this game's own sound theme and music
@@ -263,11 +276,17 @@ function mount(g, opts) {
     if (!busy) setBal(balance());
     q('[data-win]').textContent = st.fmt(lastWin);
     { const pb = q('[data-prevbet]'); const show = prevBet > 0 && prevBet !== bet && !locked; pb.hidden = !show; if (show) { pb.textContent = `↺ ${st.fmt(prevBet)}`; pb.setAttribute('aria-label', `Repeat last stake ${st.fmt(prevBet)}`); } }
-    const i = Math.max(0, Math.min(ladder.length - 5, ladder.indexOf(bet) - 2));
+    // r36.3: the quick-stake row holds every stake of this slot and scrolls left/right (swipe); the chosen stake
+    // is brought to the middle only when it changes, so a player's own scrolling is never undone.
     // Controls are only rebuilt when what they show changes: render() also runs on every jackpot refresh
     // (every 5 s), and recreating images there made them blink on iPhone.
-    const qb = q('[data-qbets]'), qk = ladder.slice(i, i + 5).join() + '|' + bet + '|' + locked;
-    if (qb.dataset.k !== qk) { qb.dataset.k = qk; qb.innerHTML = ladder.slice(i, i + 5).map(v => `<button data-stake="${v}" aria-pressed="${v === bet}" ${locked ? 'disabled' : ''}><b>${v.toFixed(2)}</b><small>STAKE €</small></button>`).join(''); }
+    const qb = q('[data-qbets]'), qk = ladder.join() + '|' + bet + '|' + locked;
+    if (qb.dataset.k !== qk) {
+      const moved = qb.dataset.bet !== String(bet); qb.dataset.k = qk; qb.dataset.bet = String(bet);
+      qb.innerHTML = ladder.map(v => `<button data-stake="${v}" aria-pressed="${v === bet}" ${locked ? 'disabled' : ''}><b>${v.toFixed(2)}</b><small>STAKE €</small></button>`).join('');
+      if (moved) requestAnimationFrame(() => centerStake(qb, !qb.dataset.seen));
+      qb.dataset.seen = '1';
+    }
     const sp = q('[data-spin]'), stopping = busy || auto > 0;
     sp.classList.toggle('stop', stopping);
     const spArt = stopping ? 'stop' : 'spin'; if (sp.dataset.art !== spArt) { sp.dataset.art = spArt; sp.innerHTML = SK(spArt); }
@@ -311,6 +330,7 @@ function mount(g, opts) {
     }
     fit();
   }
+  { const qr = q('[data-qbets]'); qr.addEventListener('scroll', () => stakeEdges(qr), { passive: true }); }   // r36.3 edge hints
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-pair]'); if (!b || busy) return;
     set.neonPair = { ...(set.neonPair || {}), [g.id]: +b.dataset.pair }; st.save(); sfx.click?.(); render();

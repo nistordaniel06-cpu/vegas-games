@@ -1521,3 +1521,12 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px soli
 .pr-hero{display:block;width:100%;height:auto;aspect-ratio:1200/444;object-fit:cover;border-radius:16px;border:1.5px solid #e2b45a;margin:0 0 12px;box-shadow:0 8px 20px #000a}
 .pr-drops{background:linear-gradient(90deg,#140a0cf5 0%,#140a0ce0 55%,#140a0c99 100%),url(/assets/tables/promo-drops.webp) right top/auto 260px no-repeat}
 .lv-banner.lvb-promo{background:linear-gradient(90deg,#150a0cf2 0%,#150a0ccc 45%,#150a0c33 100%),url(/assets/tables/promo-hero.webp) right center/cover no-repeat}
+
+/* r36.3: the quick-stake row scrolls left/right through every stake of the slot (5 visible, snap to a button) */
+.qbets{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 32px) / 5);overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:none;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;padding-bottom:4px}
+.qbets::-webkit-scrollbar{display:none}
+.qbets button{scroll-snap-align:start}
+.game.compact .qbets{grid-auto-columns:calc((100% - 24px) / 5)}
+.qbets.more-r{-webkit-mask-image:linear-gradient(90deg,#000 84%,#0003);mask-image:linear-gradient(90deg,#000 84%,#0003)}
+.qbets.more-l{-webkit-mask-image:linear-gradient(90deg,#0003,#000 16%);mask-image:linear-gradient(90deg,#0003,#000 16%)}
+.qbets.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,#0003,#000 16%,#000 84%,#0003);mask-image:linear-gradient(90deg,#0003,#000 16%,#000 84%,#0003)}
