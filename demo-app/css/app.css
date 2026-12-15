@@ -1530,3 +1530,5 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px soli
 .qbets.more-r{-webkit-mask-image:linear-gradient(90deg,#000 84%,#0003);mask-image:linear-gradient(90deg,#000 84%,#0003)}
 .qbets.more-l{-webkit-mask-image:linear-gradient(90deg,#0003,#000 16%);mask-image:linear-gradient(90deg,#0003,#000 16%)}
 .qbets.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,#0003,#000 16%,#000 84%,#0003);mask-image:linear-gradient(90deg,#0003,#000 16%,#000 84%,#0003)}
+/* r36.4: no tick badge on the chosen quick stake (the scrolling row clipped it); the red button marks the choice */
+.game .qbets button[aria-pressed=true]::after,.game .qbets button[aria-pressed=true]::before,.qbets button[aria-pressed=true]::after{content:none;display:none}
