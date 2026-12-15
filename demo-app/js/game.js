@@ -66,6 +66,7 @@ function mount(g, opts) {
   const reels = buildReels(g), reg = entry(g), set = st.settings(), S = st.state();
   useGameSound(g.id);                                      // this game's own sound theme and music
   const def = RULES[g.id];                                 // v2 rules for migrated titles, else original engine
+  if (def?.bookReveal) ['cover', 'open', 'leaf'].forEach(n => { const i = new Image(); i.src = `/assets/games/bonus/gb-book-${n}.webp`; });   // r36.8: the book art is ready before the bonus
   const symName = s => (def?.symbols[s] || SYMBOL_NAMES[s] || s);
   const hasBuy = def ? !!(def.features.buy || def.features.buyRound) : g.buy, hasGamble = def ? !!def.features.gamble : true;
   const minBet = g.minBet ?? STAKES[0], maxBet = g.maxBet ?? STAKES[STAKES.length - 1];
@@ -440,6 +441,42 @@ function mount(g, opts) {
     }
     board.innerHTML = html;
   }
+  // r36.8 Golden Book: the book opens, its pages flip through the symbols and stop on the special expanding symbol
+  // (decided by the server/rules before; this only shows it). Art: assets/games/bonus/gb-book-*.webp (original, Canva).
+  async function bookReveal(sym, spins) {
+    const fast = set.speed === 3, syms = def.bookReveal.syms, img = s => `<img src="${symSrc(s)}" alt="">`;
+    clearInterval(cycleTimer); clearLines();   // the trigger's line wins stop cycling under the book
+    const d = document.createElement('div'); d.className = 'bookreveal'; d.setAttribute('role', 'img'); d.setAttribute('aria-label', `Special symbol: ${symName(sym)}`);
+    d.innerHTML = `<div class="br-stage closed"><img class="br-open" src="/assets/games/bonus/gb-book-open.webp" alt="">
+      <div class="br-left"><small>FREE SPINS</small><b>${spins || ''}</b><span class="br-name" hidden></span></div>
+      <div class="br-right"><span class="br-sym"></span></div>
+      <div class="br-leaf"><img src="/assets/games/bonus/gb-book-leaf.webp" alt=""><span class="br-sym"></span></div>
+      <img class="br-cover" src="/assets/games/bonus/gb-book-cover.webp" alt=""></div>`;
+    q('[data-reels]').append(d);
+    const stage = d.querySelector('.br-stage'), right = d.querySelector('.br-right .br-sym'), leaf = d.querySelector('.br-leaf'), leafSym = leaf.querySelector('.br-sym');
+    sfx.bonus(); await wait(fast ? 350 : 700); if (!alive) return d.remove();
+    stage.classList.replace('closed', 'opening'); sfx.flip(); await wait(fast ? 450 : 800); if (!alive) return d.remove();
+    stage.classList.add('open');
+    // pages: each flip shows a new symbol under the leaf; the last one is the special symbol
+    const n = fast ? 5 : 8; let prev = syms[Math.floor(Math.random() * syms.length)];
+    for (let i = 0; i < n && alive; i++) {
+      let next = i === n - 1 ? sym : syms[Math.floor(Math.random() * syms.length)];
+      if (next === prev && i < n - 1) next = syms[(syms.indexOf(next) + 1) % syms.length];
+      leafSym.innerHTML = i ? img(prev) : ''; right.innerHTML = img(next);
+      const ms = fast ? 170 : 150 + Math.round(170 * (i / (n - 1)) ** 2);   // slows down towards the last page
+      leaf.style.animationDuration = ms + 'ms'; leaf.classList.remove('flip'); void leaf.offsetWidth; leaf.classList.add('flip'); sfx.flip();
+      await wait(ms + 30); prev = next;
+    }
+    if (!alive) return d.remove();
+    leaf.hidden = true; d.querySelector('.br-right').classList.add('chosen');
+    const nm = d.querySelector('.br-name'); nm.hidden = false; nm.innerHTML = `SPECIAL SYMBOL<br><b>${symName(sym)}</b><br>expands on every reel`;
+    q('[data-msg]').textContent = `SPECIAL SYMBOL: ${symName(sym).toUpperCase()}`; sfx.bonus();
+    await wait(fast ? 1000 : 1900);
+    d.classList.add('out'); await wait(300); d.remove();
+    specialBadge(sym);
+  }
+  // the special symbol stays shown on the reels during the free spins
+  function specialBadge(sym) { q('.spbadge')?.remove(); if (!sym) return; const b = document.createElement('div'); b.className = 'spbadge'; b.innerHTML = `<img src="${symSrc(sym)}" alt=""><small>SPECIAL</small>`; b.setAttribute('aria-label', `Special symbol: ${symName(sym)}`); (q('.machine') || q('[data-reels]')).append(b); }
   async function revealPick(sym) {          // Desert Scroll: the chosen animal is shown before the free spins
     const d = document.createElement('div'); d.className = 'pickreveal';
     d.innerHTML = `<small>CHOSEN SYMBOL</small><img src="${symSrc(sym)}" alt=""><b>${symName(sym)}</b><small>expands during the free spins</small>`;
@@ -590,10 +627,10 @@ function mount(g, opts) {
       if (stp.trigger) { (stp.triggerCells || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('win'));
         // r36.6: say how many free spins this trigger gives (retriggers are announced on their own spin)
         const ff = round.steps.find(x => x.type === 'feature'), nfs = stp.freeSpins || (ff && !ff.heldReels ? ff.of - (ff.retrigger || 0) : 0);
-        q('[data-msg]').textContent = nfs > 0 ? `BONUS! ${nfs} FREE SPINS` : 'BONUS!'; sfx.bonus(); await wait(1200); if (stp.pick) await revealPick(stp.pick); }
+        q('[data-msg]').textContent = nfs > 0 ? `BONUS! ${nfs} FREE SPINS` : 'BONUS!'; sfx.bonus(); await wait(1200); if (stp.pick) await (def?.bookReveal ? bookReveal(stp.pick, nfs) : revealPick(stp.pick)); }
       if (i < round.steps.length - 1) await wait(stp.total > 0 ? 1300 : 500);
     }
-    flames.forEach(f => f.remove());
+    flames.forEach(f => f.remove()); q('.spbadge')?.remove();   // r36.8: the special-symbol badge ends with the free spins
     // value labels stay on their bells until the next spin starts (clearLines removes them)
     if (round.steps.length > 1) {
       clearInterval(cycleTimer);

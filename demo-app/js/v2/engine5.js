@@ -143,7 +143,9 @@ export const ENGINE5 = [
       howWin: 'Matching symbols on a payline, from the first reel to the right, win. The Golden Book is wild and also scatter: 3 or more anywhere pay a multiple of your total stake.',
       feature: '3 Golden Books anywhere start 10 free spins, 4 books 15 and 5 books 20; the books also pay 2×, 20× or 200× your total stake. 3, 4 or 5 books during the free spins add 10, 15 or 20 more. One symbol is chosen at random before the spins; whenever it lands on enough reels it expands over those reels and pays on every line. The feature can be retriggered. The win multiplier starts at x1 and grows by 1 after every free spin with a win, up to x3.',
       ending: 'The round ends after the last free spin. Every win is added and paid once.' }),
-    features: { gamble: true, jackpot: true, freeSpinsRound: true }, fsx: { mult: { start: 1, step: 1, cap: 3 }, spinsBy: { 3: 10, 4: 15, 5: 20 } }, play: playLines },
+    features: { gamble: true, jackpot: true, freeSpinsRound: true }, fsx: { mult: { start: 1, step: 1, cap: 3 }, spinsBy: { 3: 10, 4: 15, 5: 20 } },
+    bookReveal: { syms: Object.keys(MATH['golden-book'].freeSpins.expanding.weights) },   // r36.8: the book opens and its pages stop on the special symbol
+    play: playLines },
   { ...line('blazing-fruits', {
       howWin: 'Matching fruits on a payline, from the first reel to the right, win. Stars are scatters: 3 or more anywhere pay a multiple of your total stake.',
       feature: 'Classic fruit machine. No bonus round; every round is one spin.', ending: 'Every round is one spin.' }),

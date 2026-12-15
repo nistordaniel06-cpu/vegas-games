@@ -211,3 +211,12 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - The bonus start says how many spins it gives; a retrigger says how many it adds and the new total.
 - **Payout factor (admin).** It multiplies every prize: `tools/sim-payout.mjs` → `docs/sim/payout-factor.json`
   (every slot ≈ ×0.5 at 50 %, ×1.2 at 120 %). The confirmation window shows a summary and Confirm/Cancel first.
+
+## r36.8: Golden Book — the book opens and picks the special symbol (admin-only notes)
+
+- At the bonus a closed golden book opens, its pages flip through the symbols and stop on the special expanding symbol
+  that the rules already picked (server in real mode); the page says the spins and the symbol. During the free spins the
+  symbol stays on the frame (`.spbadge`). Turbo plays it faster; reduced motion skips the movement.
+- Mechanic inspired by the classic "book" slots (to verify legally before a commercial launch; not legal advice).
+  Name, art, sounds, paytable and code are our own: book cover, open book and page are original Canva images
+  (`assets/games/bonus/gb-book-*.webp`; Canva media MAHdzBp9_vM, MAHdzL6cVIw). Math unchanged. Test: `tests/book-reveal.mjs`.

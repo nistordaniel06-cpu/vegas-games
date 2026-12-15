@@ -1532,3 +1532,37 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px soli
 .qbets.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,#0003,#000 16%,#000 84%,#0003);mask-image:linear-gradient(90deg,#0003,#000 16%,#000 84%,#0003)}
 /* r36.4: no tick badge on the chosen quick stake (the scrolling row clipped it); the red button marks the choice */
 .game .qbets button[aria-pressed=true]::after,.game .qbets button[aria-pressed=true]::before,.qbets button[aria-pressed=true]::after{content:none;display:none}
+/* r36.8 Golden Book: the book opens and its pages stop on the special symbol (art: assets/games/bonus, original) */
+.bookreveal{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 55%,#5a3a0ccc,#0a0503f2 70%);border-radius:10px;animation:fade .3s;transition:opacity .3s;overflow:hidden}
+.bookreveal.out{opacity:0}
+.br-stage{position:relative;width:min(96%,560px);aspect-ratio:900/551;perspective:1600px;transition:transform .8s cubic-bezier(.3,.7,.3,1)}
+.br-stage.closed{transform:translateX(-24%) scale(.92)}
+.br-stage>*{position:absolute}
+.br-open{inset:0;width:100%;height:100%;opacity:0;transition:opacity .45s .15s;filter:drop-shadow(0 10px 24px #000c)}
+.br-stage:not(.closed) .br-open{opacity:1}
+.br-cover{left:50%;top:0;height:100%;width:auto;transform-origin:0 50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .8s cubic-bezier(.5,.1,.4,1);z-index:4;filter:drop-shadow(0 8px 20px #000d)}
+.br-stage.closed .br-cover{animation:brglow 1.4s ease-in-out infinite alternate}
+.br-stage.opening .br-cover,.br-stage.open .br-cover{transform:rotateY(-178deg)}
+.br-right,.br-leaf{left:50%;top:4.54%;width:39.33%;height:85.66%;display:grid;place-items:center}
+.br-right{z-index:1}
+.br-leaf{z-index:3;transform-origin:0 50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;opacity:0}
+.br-stage.open .br-leaf{opacity:1}
+.br-leaf>img{position:absolute;inset:0;width:100%;height:100%}
+.br-leaf.flip{animation:brflip 200ms ease-in forwards}
+.br-sym{position:relative;display:grid;place-items:center;width:72%;aspect-ratio:1}
+.br-sym img{width:100%;height:100%;object-fit:contain;filter:sepia(.25) drop-shadow(0 2px 3px #3a1e0688)}
+.br-right.chosen .br-sym{animation:brpick 1s ease-in-out infinite alternate}
+.br-right.chosen .br-sym img{filter:drop-shadow(0 0 10px #ffcc33) drop-shadow(0 0 22px #ff9d00)}
+.br-left{left:11%;top:10%;width:37%;height:78%;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;color:#4a2a08;opacity:0;transition:opacity .4s .3s}
+.br-stage:not(.closed) .br-left{opacity:1}
+.br-left small{font:800 clamp(9px,2.6vw,13px)/1 var(--fd);letter-spacing:.12em}
+.br-left>b{font:900 clamp(30px,10vw,54px)/1 var(--fd);color:#7a3d00;text-shadow:0 1px 0 #fff6}
+.br-name{font:700 clamp(9px,2.5vw,12px)/1.25 var(--f);letter-spacing:.06em;margin-top:6px}
+.br-name b{font:900 clamp(13px,3.8vw,19px)/1.2 var(--fd);color:#7a1f00;letter-spacing:.02em}
+@keyframes brflip{from{transform:rotateY(0)}to{transform:rotateY(-180deg)}}
+@keyframes brpick{from{transform:scale(1)}to{transform:scale(1.09)}}
+@keyframes brglow{from{filter:drop-shadow(0 0 6px #ffb21a88)}to{filter:drop-shadow(0 0 22px #ffcc33)}}
+.spbadge{position:absolute;top:-12px;left:-8px;z-index:9;width:46px;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.spbadge img{width:42px;height:42px;object-fit:contain;border-radius:50%;background:radial-gradient(#3a2208,#0a0503);border:2px solid #e9b949;box-shadow:0 0 12px #ffb21a88,0 3px 8px #000c;padding:3px}
+.spbadge small{margin-top:-6px;padding:1px 5px;border-radius:6px;background:#7a1f00;border:1px solid #e9b949;font:800 8px/1.2 var(--fd);letter-spacing:.08em;color:#ffe08a}
+@media (prefers-reduced-motion:reduce){.br-stage,.br-cover{transition:none}.br-leaf.flip{animation-duration:1ms!important}.br-right.chosen .br-sym,.br-stage.closed .br-cover{animation:none}}
