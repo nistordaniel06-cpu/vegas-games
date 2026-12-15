@@ -40,12 +40,12 @@ export async function openTable(game, q) {
   closeTable();
   const root = document.createElement('section');
   root.className = 'tg tg-' + game;
-  const K = { blackjack: 'bj', roulette: 'rl', poker: 'pk', live: 'live' }[game];
+  const K = { blackjack: 'bj', roulette: 'rl', poker: 'pk', live: 'live', baccarat: 'g.baccarat', holdem: 'g.holdem', wheel: 'g.wheel' }[game];
   root.setAttribute('aria-label', tt(K));
   const title = tt(K);
   root.innerHTML = `<header class="tg-top">
       <a class="tg-logo" href="#/" aria-label="Vegas Games lobby"><img src="img/logo-sm.webp" alt="Vegas Games" draggable="false"></a>
-      <img class="tg-gic" src="/assets/ui/${{ blackjack: 'cards', roulette: 'roulette', poker: 'chips', live: 'live' }[game]}.webp" alt="" draggable="false"><b class="tg-name">${esc(title)}</b>
+      <img class="tg-gic" src="/assets/ui/${{ blackjack: 'cards', roulette: 'roulette', poker: 'chips', live: 'live', baccarat: 'cards', holdem: 'cards', wheel: 'wheel' }[game]}.webp" alt="" draggable="false"><b class="tg-name">${esc(title)}</b>
       <button class="tg-wal" data-walbtn aria-label="${esc(tt('demoBal'))}"><b data-bal>…</b></button>
       <a class="tg-plus" href="#/wallet" aria-label="Add EUR (cashier)">+ €</a>
     </header>
@@ -63,7 +63,7 @@ export async function openTable(game, q) {
   ctx.setBal = c => { root.querySelector('[data-bal]').textContent = eur(c); ctx.demo = c; };
   ctx.err = e => { if (e.status === 401) { askSignIn(ctx); return; } toast(e.message || tt('offline'), 'red'); };
   root.querySelector('[data-back]').onclick = () => { sfx.click(); go(lobbyTarget()); };
-  root.querySelector('[data-rules]').onclick = () => modal(tt('rules') + ' · ' + root.getAttribute('aria-label'), `<div class="tg-rules">${rulesHtml(game, ctx.rules)}</div>`, null, null, { vgp: true });
+  root.querySelector('[data-rules]').onclick = () => modal(tt('rules') + ' · ' + root.getAttribute('aria-label'), `<div class="tg-rules">${ctx.rulesHtml ? ctx.rulesHtml() : rulesHtml(game, ctx.rules)}</div>`, null, null, { vgp: true });
   root.querySelector('[data-hist]').onclick = () => showHistory(ctx);
   root.querySelector('[data-walbtn]').onclick = () => walletSheet(ctx);
   const snd = root.querySelector('[data-snd]');
@@ -71,7 +71,9 @@ export async function openTable(game, q) {
   current = { destroy() { useGameSound(null); ctx.alive = false; ctx.timers.forEach(clearTimeout); ctx.onDestroy.forEach(f => { try { f(); } catch {} }); root.remove(); document.documentElement.classList.remove('tg-open'); } };
   if (!st.me()) return askSignIn(ctx);
   const live = q?.has?.('live');
-  const mod = game === 'live' ? await import('./live.js') : game === 'blackjack' ? await import(live ? './live-bj.js' : './blackjack.js') : game === 'roulette' ? await import('./roulette.js') : await import('./poker.js');
+  const lid = String(q?.get?.('live') || '');
+  const mod = game === 'live' ? await import('./live.js') : game === 'blackjack' ? await import(!live ? './blackjack.js' : /^bu/.test(lid) ? './live-bju.js' : './live-bj.js') : game === 'roulette' ? await import('./roulette.js')
+    : game === 'baccarat' ? await import('./live-bac.js') : game === 'holdem' ? await import('./live-ch.js') : game === 'wheel' ? await import('./live-wh.js') : await import('./poker.js');
   if (!ctx.alive) return;
   try { await mod.mount(ctx); } catch (e) { ctx.err(e); }
   if (q?.has?.('rules')) root.querySelector('[data-rules]').click();
@@ -82,7 +84,7 @@ function askSignIn(ctx) {
 async function showHistory(ctx) {
   let rows = [];
   try { rows = (await tapi('state', { game: ctx.game })).hist || []; } catch (e) { return ctx.err(e); }
-  const name = { blackjack: tt('bj'), roulette: tt('rl'), poker: tt('pk') };
+  const name = { blackjack: tt('bj'), roulette: tt('rl'), poker: tt('pk'), baccarat: tt('g.baccarat'), holdem: tt('g.holdem'), wheel: tt('g.wheel'), live: tt('live') };
   const html = rows.length ? `<table class="tg-hist"><thead><tr><th>#</th><th>${tt('stake')}</th><th>${tt('returned')}</th><th>${tt('net')}</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${esc(r.id)}</b><br><small>${new Date(r.at).toLocaleTimeString()}${r.detail?.n != null ? ' · ' + r.detail.n : ''}</small></td><td>${eur(r.stake)}</td><td>${eur(r.back)}</td><td class="${r.net > 0 ? 'up' : r.net < 0 ? 'down' : ''}">${r.net > 0 ? '+' : ''}${eur(r.net)}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">${tt('none')}</p>`;
   modal(tt('history') + ' · ' + name[ctx.game], `<div class="tg-rules">${html}</div>`, null, null, { vgp: true });
 }

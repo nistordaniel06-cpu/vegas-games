@@ -54,6 +54,9 @@ A.mpBjSit = async (req, b) => { const { u, prof } = await who(req); return MP.bj
 A.mpBjBet = async (req, b) => { const { u } = await who(req); return MP.bjBetPack(u, mid(b), b); };
 A.mpBjAct = async (req, b) => { const { u } = await who(req); return MP.bjActPack(u, mid(b), b); };
 A.mpBjLeave = async (req, b) => { const { u } = await who(req); return MP.bjLeavePack(u, mid(b)); };
+A.mpBjBehind = async (req, b) => { const { u, prof } = await who(req); return MP.bjBehindPack(u, prof, mid(b), b); };
+// r36: baccarat, Casino Hold'em, wheel show, unlimited blackjack — b.act = bet | decide | pick | act
+A.mpAct = async (req, b) => { const { u, prof } = await who(req); return MP.mpAct(u, prof, mid(b), String(b.act2 || ''), b); };
 
 A.tour = async req => { const { u } = await who(req); return TR.state(u); };
 A.tourClaim = async req => { const { u } = await who(req); const r = await TR.claim(u); return { ...r, ...TB.walletView(TB.tgOf((await getDoc('tg', u))?.data)) }; };

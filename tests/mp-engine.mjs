@@ -102,7 +102,7 @@ const rejects = async (p, code) => { try { await p; return false; } catch (e) { 
   await MP.bjBetPack('a', 'bj2', { bet: 2000, rid: 'cl3' }); const b2 = await bal('a');
   await putDoc('cfg', 'live', { bj2: { on: false, min: 2000, max: 100000 } }); MP.dropLive();
   await MP.bjLeavePack('a', 'bj2'); ok(await bal('a') === b2 + 2000, 'admin: a player can still leave a closed table and gets the open bet back');
-  const adm = await MP.adminLive(); ok(adm.length === 4 && adm.find(t => t.id === 'bj2').on === false, 'admin: live tables list shows state');
+  const adm = await MP.adminLive(); ok(adm.length === 12 && adm.find(t => t.id === 'bj2').on === false, 'admin: live tables list shows state');
   ok((() => { try { MP.cleanLive({ rl1: { min: 50, max: 100 } }); return false; } catch { return true; } })(), 'admin: invalid limits are rejected');
   await putDoc('cfg', 'live', {}); MP.dropLive();
 }

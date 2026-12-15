@@ -7,22 +7,36 @@
 // closing bets, spinning, settling, dealing, dealer play, timeouts and the next round are applied then.
 import { Fail, now, randHex, rand, events, getDoc } from './_core.js';
 import { call, Conflict } from './_db.js';
-import { decks, shuffle, bjValue, tenValue, isNatural, betInfo, rlSettle, RL, BJ } from '../js/tables/core.js';
+import { decks, shuffle, bjValue, tenValue, isNatural, betInfo, rlSettle, RL, BJ, RED } from '../js/tables/core.js';
 import { rint, tgOf } from './_tables.js';
 import { recordTable } from './_tour.js';
+import { GAMES2 } from './_mp2.js';
+import { drawStrikes, rlSettleStrike, pairSide, p3Side, behindBack } from '../js/tables/core2.js';
 
 // ---------- tables (admin control comes with the Admin update) ----------
 export const LIVE = {
   roulette: [
     { id: 'rl1', game: 'roulette', name: 'Vegas Roulette', min: 100, maxTotal: 50000, betSec: 25 },
-    { id: 'rl2', game: 'roulette', name: 'High Stakes Roulette', min: 1000, maxTotal: 500000, betSec: 25 }
+    { id: 'rl2', game: 'roulette', name: 'High Stakes Roulette', min: 1000, maxTotal: 500000, betSec: 25 },
+    { id: 'rl3', game: 'roulette', name: 'Speed Roulette', min: 100, maxTotal: 50000, betSec: 12, spinMs: 5000, resMs: 3000, speed: 'speed' },
+    { id: 'rl4', game: 'roulette', name: 'Auto Roulette', min: 100, maxTotal: 50000, betSec: 10, spinMs: 4000, resMs: 2500, speed: 'auto' },
+    { id: 'rl5', game: 'roulette', name: 'Vegas Strike Roulette', min: 100, maxTotal: 50000, betSec: 20, strike: true }
   ],
   blackjack: [
     { id: 'bj1', game: 'blackjack', name: 'Vegas 21', min: 100, max: 50000, betSec: 15, turnSec: 15, seats: 7 },
-    { id: 'bj2', game: 'blackjack', name: 'High Stakes 21', min: 1000, max: 500000, betSec: 15, turnSec: 15, seats: 7 }
-  ]
+    { id: 'bj2', game: 'blackjack', name: 'High Stakes 21', min: 1000, max: 500000, betSec: 15, turnSec: 15, seats: 7 },
+    { id: 'bu1', game: 'bju', name: 'Vegas 21 Unlimited', min: 100, max: 50000, betSec: 15, turnSec: 10 }
+  ],
+  baccarat: [
+    { id: 'ba1', game: 'baccarat', name: 'Vegas Baccarat', min: 100, max: 100000, betSec: 15 },
+    { id: 'ba2', game: 'baccarat', name: 'Baccarat No Commission', min: 100, max: 100000, betSec: 15, nc: true }
+  ],
+  holdem: [{ id: 'ch1', game: 'holdem', name: "Casino Hold'em", min: 100, max: 25000, betSec: 15 }],
+  wheel: [{ id: 'wh1', game: 'wheel', name: 'Vegas Wheel Live', min: 100, max: 50000, betSec: 15 }]
 };
-const BASE_TABLES = () => [...LIVE.roulette, ...LIVE.blackjack];
+const BASE_TABLES = () => [...LIVE.roulette, ...LIVE.blackjack, ...LIVE.baccarat, ...LIVE.holdem, ...LIVE.wheel];
+// the route each table opens in the player app (#/table/<route>?live=<id>)
+export const ROUTE = { roulette: 'roulette', blackjack: 'blackjack', bju: 'blackjack', baccarat: 'baccarat', holdem: 'holdem', wheel: 'wheel' };
 export const cfgOf = id => BASE_TABLES().find(t => t.id === id);
 // admin overrides (cfg/live): { <id>: { on, min, max } } — cached 5 s; a closed table refuses new bets and seats
 let lc = { at: 0, v: {} };
@@ -47,7 +61,7 @@ export async function adminLive() {
   return Promise.all(BASE_TABLES().map(async b => {
     const c = await effCfg(b.id), T = (await getDoc('mpt', b.id))?.data, at = now();
     return { id: b.id, game: b.game, name: b.name, on: c.on, min: c.min, max: b.game === 'roulette' ? c.maxTotal : c.max, round: T?.lastNo || 0, phase: T?.round?.phase || null,
-      players: !T ? [] : b.game === 'roulette' ? Object.entries(T.players || {}).filter(([, p]) => at - p.seen <= AWAY_MS).map(([u]) => u) : T.seats.filter(Boolean).map(x => x.u) };
+      players: !T ? [] : b.game !== 'blackjack' ? Object.entries(T.players || {}).filter(([, p]) => at - p.seen <= AWAY_MS).map(([u]) => u) : T.seats.filter(Boolean).map(x => x.u) };
   }));
 }
 export function cleanLive(v) {
@@ -66,7 +80,7 @@ const pushHist = (g, row) => { g.hist = [row, ...(g.hist || [])].slice(0, HIST);
 
 // ---------- blank tables ----------
 const newRlRound = (T, at) => ({ no: (T.lastNo = (T.lastNo || 0) + 1), id: 'RL-' + randHex(4).toUpperCase(), phase: 'bet', end: at + T.cfg.betSec * 1000, bets: {}, n: null, results: {} });
-const blank = cfg => cfg.game === 'roulette'
+const blank = cfg => GAMES2[cfg.game] ? GAMES2[cfg.game].blank(cfg) : cfg.game === 'roulette'
   ? { id: cfg.id, cfg, rev: 1, lastNo: 0, round: null, hist: [], players: {}, log: [] }
   : { id: cfg.id, cfg, rev: 1, lastNo: 0, round: null, shoe: null, seats: Array(cfg.seats).fill(null), log: [] };
 const say = (T, p) => { T.log = [...T.log, { at: now(), ...p }].slice(-LOG); };
@@ -78,16 +92,17 @@ function rlTick(T, at, o) {
     const R = T.round;
     if (R.phase === 'bet' && at >= R.end) {
       if (!Object.keys(R.bets).length) { R.end = at + T.cfg.betSec * 1000; o.changed = true; break; }       // nobody bet: wait for the first chip
-      R.n = rint(37); R.phase = 'spin'; R.end = at + SPIN_MS; o.changed = true; break;
+      R.n = rint(37); if (T.cfg.strike) R.strikes = drawStrikes(rand);
+      R.phase = 'spin'; R.end = at + (T.cfg.spinMs || SPIN_MS); o.changed = true; break;
     } else if (R.phase === 'spin' && at >= R.end) {
       for (const [u, bets] of Object.entries(R.bets)) {
-        const staked = bets.reduce((t, b) => t + b.c, 0), r = rlSettle(bets, R.n);
+        const staked = bets.reduce((t, b) => t + b.c, 0), r = T.cfg.strike ? rlSettleStrike(bets, R.n, R.strikes || []) : rlSettle(bets, R.n);
         R.results[u] = { staked, back: r.back, lines: r.lines };
         if (r.back > 0) o.pay.push({ u, c: r.back, tid: `RP-${R.id}-${u}`, why: 'roulette' });
         o.hist.push({ u, row: { game: 'roulette', id: R.id, at, stake: staked, back: r.back, net: r.back - staked, detail: { n: R.n, live: T.id } } });
         o.ev.push({ kind: 'table', username: u, game: 'roulette', stake: staked / 100, win: r.back / 100, meta: { round: R.id, table: T.id, n: R.n, wallet: 'demo', live: true } });
       }
-      T.hist = [R.n, ...(T.hist || [])].slice(0, 20); R.phase = 'result'; R.end = at + RL_RESULT_MS; o.changed = true; break;
+      T.hist = [R.n, ...(T.hist || [])].slice(0, 100); R.phase = 'result'; R.end = at + (T.cfg.resMs || RL_RESULT_MS); o.changed = true; break;
     } else if (R.phase === 'result' && at >= R.end) {
       T.round = newRlRound(T, at); o.changed = true;
       for (const u of Object.keys(T.players)) if (at - T.players[u].seen > AWAY_MS) delete T.players[u];
@@ -102,9 +117,18 @@ function rlView(T, u, at) {
     .map(([x, p]) => ({ name: p.name, av: p.av, pic: p.pic, bet: totals.find(t => t.x === x)?.t || 0, me: x === u, back: R.phase === 'result' ? (R.results[x]?.back ?? null) : null }));
   const res = R.phase === 'result' ? R.results[u] || null : null;
   return { game: 'roulette', on: T.cfg.on !== false, id: T.id, name: T.cfg.name, min: T.cfg.min, maxTotal: T.cfg.maxTotal, rev: T.rev, round: R.no, roundId: R.id, phase: R.phase,
-    left: Math.max(0, R.end - at), phaseMs: R.phase === 'bet' ? T.cfg.betSec * 1000 : R.phase === 'spin' ? SPIN_MS : RL_RESULT_MS, n: pub ? R.n : null,
-    spinElapsed: R.phase === 'spin' ? SPIN_MS - Math.max(0, R.end - at) : 0, hist: T.hist || [], players, count: players.length,
+    left: Math.max(0, R.end - at), phaseMs: R.phase === 'bet' ? T.cfg.betSec * 1000 : R.phase === 'spin' ? (T.cfg.spinMs || SPIN_MS) : (T.cfg.resMs || RL_RESULT_MS), n: pub ? R.n : null,
+    spinElapsed: R.phase === 'spin' ? (T.cfg.spinMs || SPIN_MS) - Math.max(0, R.end - at) : 0, hist: (T.hist || []).slice(0, 20), stats: rlStats(T.hist || []), players, count: players.length,
+    speed: T.cfg.speed || 'normal', strike: !!T.cfg.strike, strikes: pub && T.cfg.strike ? R.strikes || [] : null,
     mine: mine.map(b => ({ k: b.k, c: b.c })), staked: mine.reduce((t, b) => t + b.c, 0), result: res, log: T.log.slice(-8), names: undefined };
+}
+// table statistics over the last 100 spins (no prediction: every spin is independent, as the rules say)
+export function rlStats(h) {
+  const n = h.length; if (!n) return null;
+  const cnt = Array(37).fill(0); h.forEach(x => cnt[x]++);
+  const by = [...cnt.keys()].sort((a, b) => cnt[b] - cnt[a] || a - b), red = h.filter(x => RED.has(x)).length, zero = cnt[0];
+  return { n, hot: by.slice(0, 5).map(x => [x, cnt[x]]), cold: by.slice(-5).reverse().map(x => [x, cnt[x]]), red, black: n - red - zero, zero,
+    even: h.filter(x => x && x % 2 === 0).length, odd: h.filter(x => x % 2 === 1).length, low: h.filter(x => x >= 1 && x <= 18).length, high: h.filter(x => x >= 19).length };
 }
 export async function rlBet(u, prof, id, b) {
   const rid = String(b.rid || randHex(6)).replace(/[^a-z0-9-]/gi, '').slice(0, 24);
@@ -129,7 +153,7 @@ export async function rlBet(u, prof, id, b) {
 }
 
 // ================= Blackjack =================
-const newBjRound = (T, at) => ({ no: (T.lastNo = (T.lastNo || 0) + 1), id: 'BJ-' + randHex(4).toUpperCase(), phase: 'bet', end: at + T.cfg.betSec * 1000, bets: {}, hands: {}, dealer: [], turn: -1, hi: 0, deadline: 0, turnNo: 0, results: {} });
+const newBjRound = (T, at) => ({ no: (T.lastNo = (T.lastNo || 0) + 1), id: 'BJ-' + randHex(4).toUpperCase(), phase: 'bet', end: at + T.cfg.betSec * 1000, bets: {}, side: {}, sideRes: {}, behind: {}, hands: {}, dealer: [], turn: -1, hi: 0, deadline: 0, turnNo: 0, results: {} });
 function draw(T) { return T.shoe.cards.pop(); }
 const total = h => bjValue(h.cards).total;
 function startShoe(T) { if (!T.shoe || T.shoe.cards.length < BJ.decks * 52 * (1 - BJ.reshuffleAt)) T.shoe = { id: randHex(4), cards: shuffle(decks(BJ.decks), rint) }; }
@@ -139,6 +163,16 @@ function bjDeal(T, at, o) {
   for (let pass = 0; pass < 2; pass++) { for (const s of seats) R.hands[s][0].cards.push(draw(T)); R.dealer.push(draw(T)); }
   const up = R.dealer[0], dNat = isNatural(R.dealer, false);
   for (const s of seats) if (isNatural(R.hands[s][0].cards, false)) R.hands[s][0].done = true;
+  // r36: side bets are settled on the first cards (Pair: the seat's two cards; Poker 3: those two + the dealer's up card)
+  for (const [sk, sb] of Object.entries(R.side || {})) {
+    const s = Number(sk), seat = T.seats[s], h = R.hands[s]?.[0]; if (!seat || !h) continue;
+    const pr = sb.pair ? pairSide(h.cards[0], h.cards[1]) : null, p3 = sb.p3 ? p3Side([h.cards[0], h.cards[1], up]) : null;
+    const r = { pair: sb.pair ? (pr ? sb.pair * (pr.pays + 1) : 0) : null, p3: sb.p3 ? (p3 ? sb.p3 * (p3.pays + 1) : 0) : null, pk: pr?.kind || null, p3k: p3?.kind || null };
+    R.sideRes[s] = r; const back = (r.pair || 0) + (r.p3 || 0);
+    if (back) o.pay.push({ u: seat.u, c: back, tid: `BX-${R.id}-${s}`, why: 'side' });
+  }
+  // Bet Behind on a seat that did not play this round: the stake goes back
+  for (const [u, x] of Object.entries(R.behind || {})) if (!R.hands[x.s]) { o.pay.push({ u, c: x.c, tid: `BHR-${R.id}-${u}`, why: 'unbet' }); delete R.behind[u]; }
   R.phase = 'play'; R.peeked = up[0] === 'A' || tenValue(up);
   if (R.peeked && dNat) { for (const s of seats) R.hands[s].forEach(h => { h.done = true; }); }
   bjAdvance(T, at, o);
@@ -173,9 +207,17 @@ function bjSettle(T, at, o) {
     R.results[s] = { back, staked };
     if (!seat) continue;
     if (back > 0) o.pay.push({ u: seat.u, c: back, tid: `BP-${R.id}-${s}`, why: 'blackjack' });
-    o.hist.push({ u: seat.u, row: { game: 'blackjack', id: R.id, at, stake: staked, back, net: back - staked, detail: { dealer: R.dealer, hands: hs.map(h => ({ cards: h.cards, bet: h.bet, result: h.res })), live: T.id } } });
-    o.ev.push({ kind: 'table', username: seat.u, game: 'blackjack', stake: staked / 100, win: back / 100, meta: { round: R.id, table: T.id, wallet: 'demo', live: true } });
+    const sb = R.side?.[s] || {}, sr = R.sideRes?.[s] || {}, sStake = (sb.pair || 0) + (sb.p3 || 0), sBack = (sr.pair || 0) + (sr.p3 || 0);
+    o.hist.push({ u: seat.u, row: { game: 'blackjack', id: R.id, at, stake: staked + sStake, back: back + sBack, net: back + sBack - staked - sStake, detail: { dealer: R.dealer, hands: hs.map(h => ({ cards: h.cards, bet: h.bet, result: h.res })), side: R.sideRes?.[s] || null, live: T.id } } });
+    o.ev.push({ kind: 'table', username: seat.u, game: 'blackjack', stake: (staked + sStake) / 100, win: (back + sBack) / 100, meta: { round: R.id, table: T.id, wallet: 'demo', live: true } });
   }
+  for (const [u, x] of Object.entries(R.behind || {})) {              // Bet Behind follows the seat's first hand at its original stake
+    const h = R.hands[x.s]?.[0]; const back = h ? behindBack(x.c, h.res) : x.c; x.back = back; x.res = h?.res || 'push';
+    if (back > 0) o.pay.push({ u, c: back, tid: `BHP-${R.id}-${u}`, why: 'blackjack' });
+    o.hist.push({ u, row: { game: 'blackjack', id: R.id + '-BB', at, stake: x.c, back, net: back - x.c, detail: { dealer: R.dealer, behind: x.s + 1, hands: h ? [{ cards: h.cards, bet: x.c, result: x.res }] : [], live: T.id } } });
+    o.ev.push({ kind: 'table', username: u, game: 'blackjack', stake: x.c / 100, win: back / 100, meta: { round: R.id, table: T.id, wallet: 'demo', live: true, behind: true } });
+  }
+  T.res = [d > 21 ? 'B' : String(d), ...(T.res || [])].slice(0, 20);
   R.phase = 'result'; R.end = at + BJ_RESULT_MS; o.changed = true;
 }
 function bjTick(T, at, o) {
@@ -211,7 +253,9 @@ function bjView(T, u, at) {
   return { game: 'blackjack', on: T.cfg.on !== false, id: T.id, name: T.cfg.name, min: T.cfg.min, max: T.cfg.max, rev: T.rev, round: R.no, roundId: R.id, phase: R.phase, left: Math.max(0, (R.phase === 'play' ? R.deadline : R.end) - at),
     phaseMs: R.phase === 'bet' ? T.cfg.betSec * 1000 : R.phase === 'play' ? T.cfg.turnSec * 1000 : BJ_RESULT_MS, turnNo: R.turnNo,
     dealer: hidden ? [R.dealer[0], null] : R.dealer, dealerTotal: R.dealer.length ? bjValue(hidden ? [R.dealer[0]] : R.dealer).total : 0, seats, me, options: me >= 0 ? bjOptions(T, me) : null,
-    myBet: me >= 0 && R.phase === 'bet' ? R.bets[me] || 0 : 0, log: T.log.slice(-8) };
+    myBet: me >= 0 && R.phase === 'bet' ? R.bets[me] || 0 : 0, mySide: me >= 0 ? R.side?.[me] || {} : {}, sideRes: me >= 0 ? R.sideRes?.[me] || null : null,
+    behind: Object.values(R.behind || {}).reduce((m, x) => { m[x.s] = (m[x.s] || 0) + x.c; return m; }, {}), myBehind: R.behind?.[u] ? { s: R.behind[u].s, c: R.behind[u].c, back: R.behind[u].back ?? null, res: R.phase === 'result' ? R.behind[u].res : null } : null,
+    log: T.log.slice(-8) };
 }
 const seatOf = (T, u) => T.seats.findIndex(s => s && s.u === u);
 export async function bjSit(u, prof, id, b) {
@@ -229,10 +273,14 @@ export async function bjBet(u, id, b) {
     const R = T.round; if (R.phase !== 'bet' || at >= R.end - CLOSE_GRACE) throw new Fail('Bets are closed for this round.', 409, { code: 'closed_bets' });
     const c = Math.round(Number(b.bet)); if (!Number.isFinite(c) || c < 0 || c % 100) throw new Fail('Stakes are whole euros.', 400, { code: 'bad_stake' });
     if (c && (c < T.cfg.min || c > T.cfg.max)) throw new Fail(`Stake between €${T.cfg.min / 100} and €${T.cfg.max / 100}.`, 400, { code: 'limits' });
-    const old = R.bets[s] || 0; if (c === old) return;
-    if (c) { R.bets[s] = c; if (!old && Object.keys(R.bets).length === 1) R.end = Math.max(R.end, at + FIRST_BET_MIN_MS); } else delete R.bets[s];
+    const side = {}; for (const k of ['pair', 'p3']) { const v = Math.round(Number(b.side?.[k] ?? R.side?.[s]?.[k] ?? 0)); if (!Number.isFinite(v) || v < 0 || v % 100) throw new Fail('Stakes are whole euros.', 400, { code: 'bad_stake' }); if (v && c) side[k] = v; }
+    if ((side.pair || 0) > c || (side.p3 || 0) > c) throw new Fail('A side bet can be at most your main bet.', 400, { code: 'limits' });
+    const oldSide = R.side?.[s] || {}, old = (R.bets[s] || 0) + (oldSide.pair || 0) + (oldSide.p3 || 0), now2 = c + (side.pair || 0) + (side.p3 || 0);
+    if (now2 === old && c === (R.bets[s] || 0)) return;
+    R.side = R.side || {};
+    if (c) { if (!R.bets[s] && Object.keys(R.bets).length === 0) R.end = Math.max(R.end, at + FIRST_BET_MIN_MS); R.bets[s] = c; if (side.pair || side.p3) R.side[s] = side; else delete R.side[s]; } else { delete R.bets[s]; delete R.side[s]; }
     T.seats[s].timeouts = 0; T.seats[s].seen = at;
-    const d = c - old, out = { changed: true };
+    const d = now2 - old, out = { changed: true };
     if (d > 0) out.charge = [{ u, c: d, tid: 'BB-' + rid }]; else out.pay = [{ u, c: -d, tid: 'BR-' + rid, why: 'unbet' }];
     return out;
   });
@@ -257,11 +305,28 @@ export async function bjAct(u, id, b) {
     return out;
   });
 }
+// Bet Behind: any player (seated elsewhere or not seated) backs one seat's hand; 0 takes the bet back
+export async function bjBehind(u, prof, id, b) {
+  const rid = String(b.rid || randHex(6)).replace(/[^a-z0-9-]/gi, '').slice(0, 24);
+  return mutate(id, 'blackjack', (T, at) => {
+    const R = T.round; if (R.phase !== 'bet' || at >= R.end - CLOSE_GRACE) throw new Fail('Bets are closed for this round.', 409, { code: 'closed_bets' });
+    const s = Number(b.seat), c = Math.round(Number(b.bet)); R.behind = R.behind || {};
+    if (!(s >= 0 && s < T.seats.length) || !T.seats[s] || T.seats[s].u === u) throw new Fail('Choose a seat with another player.', 400, { code: 'bad_seat' });
+    if (!Number.isFinite(c) || c < 0 || c % 100) throw new Fail('Stakes are whole euros.', 400, { code: 'bad_stake' });
+    if (c && (c < T.cfg.min || c > T.cfg.max)) throw new Fail(`Stake between €${T.cfg.min / 100} and €${T.cfg.max / 100}.`, 400, { code: 'limits' });
+    const old = R.behind[u]?.c || 0; if (c === old && R.behind[u]?.s === s) return;
+    if (c) R.behind[u] = { s, c, name: prof.name }; else delete R.behind[u];
+    T.players = T.players || {}; T.players[u] = { name: prof.name, av: prof.av, pic: prof.pic, seen: at };
+    const d = c - old, out = { changed: true };
+    if (d > 0) out.charge = [{ u, c: d, tid: 'BHB-' + rid }]; else if (d < 0) out.pay = [{ u, c: -d, tid: 'BHR-' + rid, why: 'unbet' }];
+    return out;
+  });
+}
 export async function bjLeave(u, id) {
   return mutate(id, 'blackjack', (T, at) => {
     const s = seatOf(T, u); if (s < 0) return;
     const R = T.round, out = { changed: true, pay: [], hist: [], ev: [] };
-    if (R.phase === 'bet') { if (R.bets[s]) { out.pay.push({ u, c: R.bets[s], tid: `BL-${R.id}-${s}`, why: 'unbet' }); delete R.bets[s]; } T.seats[s] = null; }
+    if (R.phase === 'bet') { const back = (R.bets[s] || 0) + (R.side?.[s]?.pair || 0) + (R.side?.[s]?.p3 || 0); if (back) out.pay.push({ u, c: back, tid: `BL-${R.id}-${s}`, why: 'unbet' }); delete R.bets[s]; delete R.side?.[s]; T.seats[s] = null; }
     else {
       T.seats[s].leaving = true;                                    // a hand in play is finished by standing; the seat is freed after the round
       if (R.phase === 'play' && R.hands[s]) { R.hands[s].forEach(h => { h.done = true; }); const o = { pay: [], hist: [], ev: [], changed: false }; bjAdvance(T, at, o); out.pay.push(...o.pay); out.hist = o.hist; out.ev = o.ev; }
@@ -273,10 +338,10 @@ export async function bjLeave(u, id) {
 // ================= shared =================
 function tick(T, at) {
   const o = { changed: false, pay: [], hist: [], ev: [] };
-  if (T.cfg.game === 'roulette') rlTick(T, at, o); else bjTick(T, at, o);
+  if (GAMES2[T.cfg.game]) GAMES2[T.cfg.game].tick(T, at, o); else if (T.cfg.game === 'roulette') rlTick(T, at, o); else bjTick(T, at, o);
   return o;
 }
-const viewOf = (T, u, at) => T.cfg.game === 'roulette' ? rlView(T, u, at) : bjView(T, u, at);
+const viewOf = (T, u, at) => GAMES2[T.cfg.game] ? GAMES2[T.cfg.game].view(T, u, at) : T.cfg.game === 'roulette' ? rlView(T, u, at) : bjView(T, u, at);
 // one atomic step: tick → fn → write table + wallets together (all or nothing) → events
 async function mutate(id, game, fn, opts = {}) {
   const cfg = await effCfg(id); if (!cfg || cfg.game !== game) throw new Fail('This table does not exist.', 404);
@@ -319,15 +384,20 @@ const pack = async (u, r) => ({ table: viewOf(r.T, u, r.at), ...(await wallet(u)
 export async function lobby(u) {
   const rows = await Promise.all(BASE_TABLES().map(async b => {
     const c = await effCfg(b.id), T = (await getDoc('mpt', c.id))?.data, at = now();
-    const players = !T ? 0 : c.game === 'roulette' ? Object.values(T.players || {}).filter(p => at - p.seen <= AWAY_MS).length : T.seats.filter(Boolean).length;
-    return { id: c.id, on: c.on, game: c.game, name: c.name, min: c.min, max: c.game === 'roulette' ? c.maxTotal : c.max, seats: c.seats || null, players, mine: !!T && (c.game === 'blackjack' ? T.seats.some(s => s?.u === u) : !!T.players?.[u]) };
+    const players = !T ? 0 : c.game !== 'blackjack' ? Object.values(T.players || {}).filter(p => at - p.seen <= AWAY_MS).length : T.seats.filter(Boolean).length;
+    // r36: what the lobby card shows — recent results, the phase and the time left (a table that nobody polled opens a new round at once)
+    const R = T?.round, open = !R || at >= R.end, phase = !R ? 'bet' : open ? (R.phase === 'result' ? 'bet' : R.phase) : R.phase;
+    const last = !T ? [] : GAMES2[c.game] ? GAMES2[c.game].lobby(T, at).last : c.game === 'roulette' ? (T.hist || []).slice(0, 12) : (T.res || []).slice(0, 12);
+    return { id: c.id, on: c.on, game: c.game, route: ROUTE[c.game], name: c.name, min: c.min, max: c.game === 'roulette' ? c.maxTotal : c.max, seats: c.seats || null, players,
+      speed: c.speed || 'normal', strike: !!c.strike, nc: !!c.nc, last, phase, left: R && !open ? R.end - at : null,
+      mine: !!T && (c.game === 'blackjack' ? T.seats.some(s => s?.u === u) : !!T.players?.[u]) };
   }));
   return { tables: rows };
 }
 export async function state(u, prof, id) {
   const cfg = await effCfg(id); if (!cfg) throw new Fail('This table does not exist.', 404);
   const r = await mutate(id, cfg.game, (T, at) => {
-    if (cfg.game === 'roulette') { const p = T.players[u]; if (!p || at - p.seen > 5000) { T.players[u] = { ...(p || {}), name: prof.name, av: prof.av, pic: prof.pic, seen: at }; return { changed: true }; } }
+    if (cfg.game !== 'blackjack') { T.players = T.players || {}; const p = T.players[u]; if (!p || at - p.seen > 5000) { T.players[u] = { ...(p || {}), name: prof.name, av: prof.av, pic: prof.pic, seen: at }; return { changed: true }; } }
     else { const s = seatOf(T, u); if (s >= 0 && at - T.seats[s].seen > 5000) { T.seats[s].seen = at; return { changed: true }; } }
   }, { view: true });
   return pack(u, r);
@@ -342,6 +412,13 @@ export async function react(u, prof, id, emoji) {
   });
   return pack(u, r);
 }
+// r36: one entry point for the actions of the new tables (bet, decide, pick, act) — see _mp2.js
+export async function mpAct(u, prof, id, act, b) {
+  const cfg = await effCfg(id); const G = cfg && GAMES2[cfg.game]; const fn = G?.acts?.[act];
+  if (!fn) throw new Fail('Unknown action.', 404);
+  return pack(u, await mutate(id, cfg.game, (T, at) => fn(T, at, u, prof, b)));
+}
+export async function bjBehindPack(u, prof, id, b) { return pack(u, await bjBehind(u, prof, id, b)); }
 export async function rlBetPack(u, prof, id, b) { return pack(u, await rlBet(u, prof, id, b)); }
 export async function bjSitPack(u, prof, id, b) { return pack(u, await bjSit(u, prof, id, b)); }
 export async function bjBetPack(u, id, b) { return pack(u, await bjBet(u, id, b)); }

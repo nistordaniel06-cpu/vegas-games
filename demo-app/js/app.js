@@ -132,7 +132,7 @@ function render() {
   }
   if (p0 === 'table') {                                    // Blackjack, roulette, poker: full-screen table over the lobby
     if (!view.querySelector('.grid,.hero')) home();
-    openTable(['blackjack', 'roulette', 'poker', 'live'].includes(p1) ? p1 : 'blackjack', q);
+    openTable(['blackjack', 'roulette', 'poker', 'live', 'baccarat', 'holdem', 'wheel'].includes(p1) ? p1 : 'blackjack', q);
     return;
   }
   if (p0 === 'game') {

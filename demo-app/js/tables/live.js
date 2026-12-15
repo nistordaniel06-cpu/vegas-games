@@ -1,48 +1,104 @@
-// Live Tables lobby: the roulette and blackjack tables where several players share one round.
-// The list refreshes every few seconds with how many people are at each table.
+// Live Tables lobby (r36): one card per table with its recent results, limits, players, pace and a countdown,
+// filters (game, limits, pace, favourites, my tables) and favourite tables. The list refreshes every few seconds.
 import { tapi, eur, esc, tt } from './shell.js';
+import { colorOf } from './core.js';
 
+const FKEY = 'vg-lvfilt', FAV = 'vg-lvfav';
+const load = (k, d) => { try { return JSON.parse((k === FAV ? localStorage : sessionStorage).getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { (k === FAV ? localStorage : sessionStorage).setItem(k, JSON.stringify(v)); } catch {} };
+const KIND = t => t.game === 'bju' ? 'blackjack' : t.game;
+// one recent result as a small coloured token
+function token(t, x) {
+  if (t.game === 'roulette') return `<i class="lr ${colorOf(+x)}">${x}</i>`;
+  if (t.game === 'baccarat') return `<i class="lr b-${x}">${x === 'p' ? 'P' : x === 'b' ? 'B' : 'T'}</i>`;
+  if (t.game === 'wheel') return `<i class="lr w-${esc(x)}">${x === 'chest' ? '◆' : x === 'race' ? '★' : esc(x)}</i>`;
+  if (t.game === 'holdem') return `<i class="lr h-${esc(x)}">${{ w: 'W', l: 'L', p: '=', f: '–', q: 'Q' }[x] || '·'}</i>`;
+  return `<i class="lr d">${esc(x)}</i>`;
+}
 export async function mount(ctx) {
   const { stage } = ctx;
-  let stopped = false, pollT = 0;
-  ctx.onDestroy.push(() => { stopped = true; clearTimeout(pollT); });
+  let stopped = false, pollT = 0, secT = 0, got = 0;
+  ctx.onDestroy.push(() => { stopped = true; clearTimeout(pollT); clearInterval(secT); });
   ctx.rules = {};
-  let D = null, tick = 0, pvGame = 'roulette', pvStakes = 'low';
+  let D = null, tick = 0, pvGame = 'roulette', pvStakes = 'low', L = null;
+  const F = Object.assign({ g: 'all', lim: 'all', sp: 'all', fav: false, mine: false }, load(FKEY, {}));
+  const favs = () => new Set(load(FAV, []));
   const mineKey = 'vg-pv', mine = () => { try { return JSON.parse(localStorage.getItem(mineKey) || '[]').filter(x => Date.now() - x.at < 12 * 36e5); } catch { return []; } };
   const remember = r => { try { localStorage.setItem(mineKey, JSON.stringify([{ id: r.id, game: r.game, name: r.name, at: Date.now() }, ...mine().filter(x => x.id !== r.id)].slice(0, 5))); } catch {} };
   const go = r => { location.hash = `#/table/${r.game}?live=${r.id}`; };
-  async function paint() {
-    let L;
-    try { L = await tapi('mpLobby'); if (!stopped) { const w = await tapi('state'); ctx.setBal(w.demo); } } catch (e) { if (!stopped) ctx.err(e); return; }
-    if (!stopped && tick++ % 5 === 0) { try { D = (await tapi('tour')).daily; } catch {} }
-    if (stopped) return;
-    const inp = stage.querySelector('[data-pvjoin] input');
-    if (inp && (inp.value || document.activeElement === inp)) { pollT = setTimeout(paint, 4000); return; }      // do not wipe a code that is being typed
-    const row = t => {
-      const bj = t.game === 'blackjack';
-      return `<li><a href="#/table/${t.game}?live=${t.id}" class="pk-trow lv-row">
-        <span class="lv-ic ${t.game}" aria-hidden="true"></span>
-        <span class="pk-tn"><b>${esc(t.name)}</b><small>${tt(bj ? 'bj' : 'rl')} · ${eur(t.min)}–${eur(t.max)}</small></span>
-        <span class="pk-ts"><i>${bj ? tt('l.seats', { n: t.players, m: t.seats }) : tt('l.pl', { n: t.players })}</i>${t.mine ? `<em>${tt('l.you')}</em>` : ''}</span>
-        <span class="tg-btn sm gold">${t.on === false ? tt('closed').split('.')[0] : tt('l.open')}</span></a></li>`;
-    };
-    stage.innerHTML = `<div class="pk-lobby lv-lobby"><h1>${tt('live')}</h1><img class="lv-hero" src="/assets/games/banners/banner-live.webp" alt="" draggable="false"><p class="tg-note">${tt('l.sub')}</p>
-      <h2 class="lv-h">${tt('rl')}</h2><ul class="pk-tables">${L.tables.filter(t => t.game === 'roulette').map(row).join('')}</ul>
-      <h2 class="lv-h">${tt('bj')}</h2><ul class="pk-tables">${L.tables.filter(t => t.game === 'blackjack').map(row).join('')}</ul>
-      <h2 class="lv-h">${tt('pv.h')}</h2><div class="lv-pv"><p class="tg-note">${tt('pv.sub')}</p>
-        <div class="lv-seg" data-g>${['roulette', 'blackjack'].map(g => `<button type="button" data-v="${g}" aria-pressed="${g === pvGame}">${tt(g === 'roulette' ? 'pv.rl' : 'pv.bj')}</button>`).join('')}</div>
-        <div class="lv-seg" data-s>${['low', 'high'].map(g => `<button type="button" data-v="${g}" aria-pressed="${g === pvStakes}">${tt('pv.' + g)}</button>`).join('')}</div>
-        <button class="tg-btn gold" data-pvnew>${tt('pv.open')}</button>
-        <form class="lv-code" data-pvjoin><input name="c" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="${tt('pv.code')}" aria-label="${tt('pv.code')}"><button class="tg-btn sm">${tt('pv.join')}</button></form>
-        ${mine().length ? `<h3 class="lv-h3">${tt('pv.mine')}</h3><ul class="pk-tables">${mine().map(x => `<li><a class="pk-trow lv-row" href="#/table/${x.game}?live=${x.id}"><span class="lv-ic ${x.game}" aria-hidden="true"></span><span class="pk-tn"><b>${esc(x.name)}</b><small>${x.id.slice(2).toUpperCase()}</small></span><span class="tg-btn sm gold">${tt('l.open')}</span></a></li>`).join('')}</ul>` : ''}
-        <p class="tg-note">${tt('pv.exp')}</p></div>
-      <h2 class="lv-h">${tt('dl.h')}</h2><div class="lv-day">${D?.top?.length ? `<ol>${D.top.map(r => `<li${r.me ? ' class="me"' : ''}><i>${r.rank}</i><span>${esc(r.name)}</span><b>+${eur(r.net)}</b></li>`).join('')}</ol>` : `<p class="tg-note">${tt('dl.none')}</p>`}${D?.me ? `<p class="tg-note">${tt('dl.you', { r: D.me.rank, x: eur(D.me.net) })}</p>` : ''}</div>
-      <p class="tg-note">${tt('demoNote')}</p></div>`;
-    stage.querySelectorAll('[data-g] button').forEach(b => b.onclick = () => { pvGame = b.dataset.v; paint(); });
-    stage.querySelectorAll('[data-s] button').forEach(b => b.onclick = () => { pvStakes = b.dataset.v; paint(); });
-    stage.querySelector('[data-pvnew]').onclick = async () => { try { const r = await tapi('mpPvCreate', { game: pvGame, stakes: pvStakes }); remember(r); go(r); } catch (e) { ctx.err(e); } };
-    stage.querySelector('[data-pvjoin]').onsubmit = async e => { e.preventDefault(); try { const r = await tapi('mpPvJoin', { code: e.target.c.value }); remember(r); go(r); } catch (er) { ctx.err(er); } };
-    pollT = setTimeout(paint, 4000);
+  const phaseTxt = (t, left) => t.on === false ? tt('closed').split('.')[0] : t.phase === 'bet' ? (left > 0 ? tt('lc.bets', { s: Math.ceil(left / 1000) }) : tt('lc.open')) : t.phase === 'result' ? tt('lc.res') : tt('lc.play');
+  const show = t => {
+    const fv = favs();
+    if (F.g !== 'all' && KIND(t) !== F.g) return false;
+    if (F.lim === 'low' && t.min > 100) return false;
+    if (F.lim === 'high' && t.min < 1000) return false;
+    if (F.sp !== 'all' && (t.game !== 'roulette' || (t.speed || 'normal') !== F.sp)) return false;
+    if (F.fav && !fv.has(t.id)) return false;
+    if (F.mine && !t.mine) return false;
+    return true;
+  };
+  function card(t) {
+    const fv = favs().has(t.id), left = t.left == null ? 0 : t.left - (Date.now() - got);
+    const badges = [t.speed === 'speed' && tt('lc.speed'), t.speed === 'auto' && tt('lc.auto'), t.strike && tt('lc.strike'), t.nc && tt('lc.nc'), t.game === 'bju' && tt('lc.unl')].filter(Boolean);
+    return `<li class="lc" data-id="${t.id}"><a href="#/table/${t.route}?live=${t.id}" class="lc-a" aria-label="${esc(t.name)} · ${tt('l.open')}">
+      <span class="lc-h"><span class="lv-ic ${KIND(t)}" aria-hidden="true"></span><span class="lc-n"><b>${esc(t.name)}</b><small>${tt('g.' + KIND(t))}${badges.map(b => ` · <em>${esc(b)}</em>`).join('')}</small></span></span>
+      <span class="lc-r" aria-label="${tt('lc.last')}">${(t.last || []).slice(0, 10).map(x => token(t, x)).join('') || `<small class="tg-note">—</small>`}</span>
+      <span class="lc-f"><span>${eur(t.min)}–${eur(t.max)}</span><span>${t.seats ? tt('l.seats', { n: t.players, m: t.seats }) : tt('l.pl', { n: t.players })}</span>${t.mine ? `<em>${tt('l.you')}</em>` : ''}<b class="lc-t" data-ph="${t.phase}" data-left="${t.id}">${phaseTxt(t, left)}</b></span></a>
+      <button type="button" class="lc-fav" data-fav="${t.id}" aria-pressed="${fv}" aria-label="${fv ? tt('lc.unfav') : tt('lc.fav')}">${fv ? '★' : '☆'}</button></li>`;
   }
-  await paint();
+  const seg = (k, opts) => `<div class="lv-seg lc-seg" data-f="${k}" role="group">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${F[k] === v}">${l}</button>`).join('')}</div>`;
+  function paintList() {
+    const box = stage.querySelector('[data-list]'); if (!box || !L) return;
+    const rows = L.tables.filter(show), order = ['roulette', 'blackjack', 'baccarat', 'holdem', 'wheel'];
+    box.innerHTML = rows.length ? order.map(g => { const r = rows.filter(t => KIND(t) === g); return r.length ? `<h2 class="lv-h">${tt('g.' + g)}</h2><ul class="lc-list">${r.map(card).join('')}</ul>` : ''; }).join('') : `<p class="tg-note lc-none">${tt('f.none')}</p>`;
+    box.querySelectorAll('[data-fav]').forEach(b => b.onclick = e => { e.preventDefault(); const s = favs(); s.has(b.dataset.fav) ? s.delete(b.dataset.fav) : s.add(b.dataset.fav); save(FAV, [...s]); paintList(); });
+  }
+  function paintTimers() {
+    if (!L) return;
+    for (const t of L.tables) { const el = stage.querySelector(`[data-left="${t.id}"]`); if (el) el.textContent = phaseTxt(t, t.left == null ? 0 : t.left - (Date.now() - got)); }
+  }
+  function paintShell() {
+    stage.innerHTML = `<div class="pk-lobby lv-lobby"><h1>${tt('live')}</h1><img class="lv-hero" src="/assets/games/banners/banner-live.webp" alt="" draggable="false"><p class="tg-note">${tt('l.sub')}</p>
+      <div class="lc-filters">
+        ${seg('g', [['all', tt('g.all')], ['roulette', tt('g.roulette')], ['blackjack', tt('g.blackjack')], ['baccarat', tt('g.baccarat')], ['holdem', 'Hold’em'], ['wheel', tt('g.wheel')]])}
+        ${seg('lim', [['all', tt('f.limit') + ': ' + tt('g.all')], ['low', tt('f.low')], ['high', tt('f.high')]])}
+        ${seg('sp', [['all', tt('f.speed') + ': ' + tt('g.all')], ['normal', tt('f.normal')], ['speed', tt('f.fast')], ['auto', tt('f.auto')]])}
+        <div class="lv-seg lc-seg" role="group"><button type="button" data-t="fav" aria-pressed="${F.fav}">★ ${tt('f.fav')}</button><button type="button" data-t="mine" aria-pressed="${F.mine}">${tt('f.mine')}</button></div>
+      </div>
+      <div data-list></div>
+      <h2 class="lv-h">${tt('pv.h')}</h2><div class="lv-pv" data-pv></div>
+      <h2 class="lv-h">${tt('dl.h')}</h2><div class="lv-day" data-day></div>
+      <p class="tg-note">${tt('demoNote')}</p></div>`;
+    stage.querySelectorAll('[data-f] button').forEach(b => b.onclick = () => { F[b.parentElement.dataset.f] = b.dataset.v; save(FKEY, F); b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); paintList(); });
+    stage.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { F[b.dataset.t] = !F[b.dataset.t]; save(FKEY, F); b.setAttribute('aria-pressed', String(F[b.dataset.t])); paintList(); });
+    paintPv();
+  }
+  function paintPv() {
+    const box = stage.querySelector('[data-pv]'); if (!box) return;
+    box.innerHTML = `<p class="tg-note">${tt('pv.sub')}</p>
+      <div class="lv-seg" data-g>${['roulette', 'blackjack'].map(g => `<button type="button" data-v="${g}" aria-pressed="${g === pvGame}">${tt(g === 'roulette' ? 'pv.rl' : 'pv.bj')}</button>`).join('')}</div>
+      <div class="lv-seg" data-s>${['low', 'high'].map(g => `<button type="button" data-v="${g}" aria-pressed="${g === pvStakes}">${tt('pv.' + g)}</button>`).join('')}</div>
+      <button class="tg-btn gold" data-pvnew>${tt('pv.open')}</button>
+      <form class="lv-code" data-pvjoin><input name="c" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="${tt('pv.code')}" aria-label="${tt('pv.code')}"><button class="tg-btn sm">${tt('pv.join')}</button></form>
+      ${mine().length ? `<h3 class="lv-h3">${tt('pv.mine')}</h3><ul class="pk-tables">${mine().map(x => `<li><a class="pk-trow lv-row" href="#/table/${x.game}?live=${x.id}"><span class="lv-ic ${x.game}" aria-hidden="true"></span><span class="pk-tn"><b>${esc(x.name)}</b><small>${x.id.slice(2).toUpperCase()}</small></span><span class="tg-btn sm gold">${tt('l.open')}</span></a></li>`).join('')}</ul>` : ''}
+      <p class="tg-note">${tt('pv.exp')}</p>`;
+    box.querySelectorAll('[data-g] button').forEach(b => b.onclick = () => { pvGame = b.dataset.v; paintPv(); });
+    box.querySelectorAll('[data-s] button').forEach(b => b.onclick = () => { pvStakes = b.dataset.v; paintPv(); });
+    box.querySelector('[data-pvnew]').onclick = async () => { try { const r = await tapi('mpPvCreate', { game: pvGame, stakes: pvStakes }); remember(r); go(r); } catch (e) { ctx.err(e); } };
+    box.querySelector('[data-pvjoin]').onsubmit = async e => { e.preventDefault(); try { const r = await tapi('mpPvJoin', { code: e.target.c.value }); remember(r); go(r); } catch (er) { ctx.err(er); } };
+  }
+  function paintDay() {
+    const box = stage.querySelector('[data-day]'); if (!box) return;
+    box.innerHTML = `${D?.top?.length ? `<ol>${D.top.map(r => `<li${r.me ? ' class="me"' : ''}><i>${r.rank}</i><span>${esc(r.name)}</span><b>+${eur(r.net)}</b></li>`).join('')}</ol>` : `<p class="tg-note">${tt('dl.none')}</p>`}${D?.me ? `<p class="tg-note">${tt('dl.you', { r: D.me.rank, x: eur(D.me.net) })}</p>` : ''}`;
+  }
+  async function poll() {
+    try { L = await tapi('mpLobby'); got = Date.now(); if (!stopped) { const w = await tapi('state'); ctx.setBal(w.demo); } } catch (e) { if (!stopped) ctx.err(e); }
+    if (!stopped && tick++ % 5 === 0) { try { D = (await tapi('tour')).daily; } catch {} paintDay(); }
+    if (stopped) return;
+    paintList();
+    pollT = setTimeout(poll, 4000);
+  }
+  paintShell();
+  secT = setInterval(paintTimers, 1000);
+  await poll();
 }

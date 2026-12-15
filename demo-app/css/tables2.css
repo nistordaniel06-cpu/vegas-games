@@ -94,3 +94,72 @@
 .lv-day{padding:10px 12px;border:1px solid #d9a93a55;border-radius:14px;background:#0d0a07cc}
 .lv-day ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}.lv-day li{display:flex;gap:10px;align-items:center;min-height:32px}
 .lv-day li i{width:22px;text-align:center;font-style:normal;color:#f2c75c}.lv-day li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lv-day li b{color:#7be29b}.lv-day li.me{background:#d9a93a22;border-radius:8px}
+/* r36: live lobby cards, filters, recent results */
+.lc-filters{display:grid;gap:6px;margin:10px 0 4px}
+.lc-seg{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}.lc-seg::-webkit-scrollbar{display:none}
+.lc-seg button{flex:none;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid #e2b45a66;background:#140a0bcc;color:#f3e6c4;font:600 13px/1 inherit;white-space:nowrap}
+.lc-seg button[aria-pressed=true]{background:linear-gradient(#f2cf7a,#c48d2c);color:#1a0d00;border-color:#f2cf7a}
+.lc-list{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:10px}
+@media (min-width:760px){.lc-list{grid-template-columns:1fr 1fr}}
+.lc{position:relative}
+.lc-a{display:grid;gap:8px;padding:12px 52px 12px 12px;border-radius:16px;border:1px solid #e2b45a55;background:linear-gradient(115deg,#0a1a3ae6,#151032e6 55%,#2a0b0ee6);color:#f6ecd2;text-decoration:none;box-shadow:0 6px 16px #0008}
+.lc-a:focus-visible{outline:3px solid #f2cf7a;outline-offset:2px}
+.lc-h{display:flex;align-items:center;gap:10px}.lc-n b{display:block;font-size:15px}.lc-n small{display:block;font-size:12px;opacity:.85}.lc-n em{font-style:normal;color:#f2cf7a}
+.lc-r{display:flex;gap:4px;min-height:24px;overflow:hidden}
+.lr{flex:none;min-width:24px;height:24px;padding:0 4px;border-radius:12px;display:grid;place-items:center;font:700 12px/1 inherit;font-style:normal;background:#2a2a2a;color:#fff;border:1px solid #fff3}
+.lr.red{background:#b3141b}.lr.black{background:#141414}.lr.green{background:#11823b}
+.lr.b-p{background:#1d4fd8}.lr.b-b{background:#b3141b}.lr.b-t{background:#11823b}
+.lr.w-chest{background:#7a4a00}.lr.w-race{background:#5b21b6}.lr.w-51,.lr.w-25{background:#b8860b;color:#1a0d00}.lr.w-12{background:#155e75}
+.lr.h-w{background:#11823b}.lr.h-l{background:#7f1d1d}.lr.h-q{background:#155e75}.lr.d{background:#26314d}
+.lc-f{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:12px;opacity:.95}.lc-f em{font-style:normal;color:#5fe08a}
+.lc-t{margin-left:auto;font-weight:700;color:#f2cf7a}.lc-t[data-ph=spin],.lc-t[data-ph=deal],.lc-t[data-ph=play],.lc-t[data-ph=decide],.lc-t[data-ph=bonus]{color:#ff9b8a}
+.lc-fav{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:1px solid #e2b45a66;background:#0008;color:#f2cf7a;font-size:20px}
+.lc-fav[aria-pressed=true]{background:#3a2a06}
+.lc-none{padding:12px}
+.lv-ic.baccarat,.lv-ic.holdem{background-image:url(/assets/ui/cards.webp)}.lv-ic.wheel{background-image:url(/assets/ui/wheel.webp)}
+/* r36: strike numbers, stats */
+.lv-stb{margin-left:6px;min-height:32px;padding:0 10px;border-radius:99px;border:1px solid #e2b45a88;background:#0008;color:#f2cf7a;font:700 12px/1 inherit}
+.rl-sk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 8px}.rl-sk>b{font-size:12px;color:#f2cf7a;margin-right:2px}
+.rl-sk .sk{display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 2px;border-radius:99px;background:#0009;border:1px solid #e2b45a88}
+.rl-sk .sk i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px/1 inherit;font-style:normal;color:#fff;background:#141414}
+.rl-sk .sk.red i{background:#b3141b}.rl-sk .sk.green i{background:#11823b}.rl-sk .sk em{font-style:normal;font-weight:800;color:#f2cf7a;font-size:13px}
+.rl-sk .sk.hit{background:#f2cf7a;color:#1a0d00}.rl-sk .sk.hit em{color:#1a0d00}
+.st-bars p{display:flex;gap:8px;justify-content:space-between;margin:6px 0;padding:6px 10px;border-radius:10px;background:#ffffff10}
+/* r36: blackjack side bets and Bet Behind */
+.lb-side{display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}.lb-side>span{font-size:12px;color:#f2cf7a}
+.lb-side .tg-btn.on{background:linear-gradient(#f2cf7a,#c48d2c);color:#1a0d00}
+.lb-seat{position:relative}.lb-bh{position:absolute;top:-8px;right:-4px;padding:1px 6px;border-radius:99px;background:#5b21b6;color:#fff;font:700 10px/1.4 inherit;z-index:2}.lb-bh.mine{outline:2px solid #f2cf7a}
+.lb-bhb{display:block;margin:2px auto 0;min-height:28px;padding:0 8px;border-radius:99px;border:1px dashed #e2b45a;background:#0008;color:#f2cf7a;font:700 10px/1 inherit}
+/* r36: the new live tables (baccarat, Casino Hold'em, wheel show, unlimited blackjack) */
+.lx{display:flex;flex-direction:column;height:100%;min-height:0;background:radial-gradient(120% 80% at 50% 20%,#0f5132 0%,#0a2e20 55%,#06140e 100%)}
+.lx-wheel{background:radial-gradient(120% 80% at 50% 25%,#3b0f4a 0%,#1a0b2a 55%,#0a0612 100%)}
+.lx-area{flex:1;min-height:0;overflow:auto;padding:8px 10px;display:grid;align-content:start;gap:8px}
+.lx-ctrl{padding:8px 10px 10px;border-top:1px solid rgba(217,164,65,.3);background:rgba(0,0,0,.55)}
+.lx-info{text-align:center;font-size:13px;font-weight:700;min-height:18px;margin-bottom:6px}
+.lx-row{display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}.lx .tg-chips{display:flex;gap:6px}
+.lx-act{display:flex;gap:8px;justify-content:center;margin-top:6px}.lx-act:empty{display:none}.lx-act .tg-btn{min-width:110px;min-height:48px}
+.bx-main,.bx-side,.wh-spots{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}.bx-side{margin-top:6px}
+.wh-spots{grid-template-columns:repeat(4,1fr)}.wh-spots .lx-spot.wchest,.wh-spots .lx-spot.wrace{grid-column:span 2}
+.lx-spot{position:relative;min-height:56px;border-radius:12px;border:1.5px solid #e2b45a88;background:#0009;color:#f6ecd2;display:grid;place-content:center;gap:2px;font:inherit;padding:6px 4px}
+.lx-spot b{font-size:14px}.lx-spot small{font-size:11px;opacity:.8}.lx-spot em{font-style:normal;font-weight:800;color:#1a0d00;background:#f2cf7a;border-radius:99px;padding:1px 8px;font-size:12px}
+.lx-spot.p{border-color:#5b8cff}.lx-spot.b{border-color:#ff6b6b}.lx-spot.t{border-color:#4fd18b}.lx-spot.on{box-shadow:0 0 0 2px #f2cf7a inset}
+.lx-spot:disabled{opacity:.6}
+.bx-table{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bx-hand{border-radius:14px;padding:8px;background:#0006;border:1.5px solid #5b8cff66;text-align:center;min-height:118px}.bx-hand.b{border-color:#ff6b6b66}
+.bx-hand.win{box-shadow:0 0 0 2px #f2cf7a,0 0 18px #f2cf7a88}.bx-hand small{display:block;font-weight:700;color:#f2cf7a}.bx-hand>b{display:block;font-size:22px;margin-top:2px}
+.bx-cards{display:flex;gap:4px;justify-content:center;min-height:66px;align-items:center}.lx .pc.sm{--cw:46px}.lx .pc.ghost{width:46px;height:64px;border-radius:6px;border:1.5px dashed #ffffff33}
+.bx-res{text-align:center;font-weight:800;color:#f2cf7a;margin:0}
+.bx-roads{display:grid;gap:6px;background:#0007;border-radius:12px;padding:6px}
+.bx-bead{display:grid;grid-auto-flow:column;grid-template-rows:repeat(6,22px);grid-auto-columns:22px;gap:2px;overflow-x:auto}.bx-bead .lr{min-width:20px;height:20px;font-size:10px}
+.bx-big{display:flex;gap:2px;overflow-x:auto;min-height:24px}.bx-big span{display:grid;grid-template-rows:repeat(6,14px);gap:1px}.bx-big i{width:14px;height:14px;border-radius:50%;border:2.5px solid #5b8cff}.bx-big i.bg-b{border-color:#ff6b6b}.bx-big i.t{box-shadow:inset 0 0 0 2px #4fd18b}
+.ch-tab{display:grid;gap:8px}.ch-row{display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:6px;background:#0006;border-radius:12px;padding:6px 8px}.ch-row small{font-weight:700;color:#f2cf7a}.ch-row.me{border:1px solid #f2cf7a88}
+.bu-tot{font-size:18px;min-width:30px;text-align:right}.bu-n{margin:0;text-align:center}
+.wh-wrap{display:grid;place-items:center}.wh-svg{width:min(78vw,300px);height:auto;filter:drop-shadow(0 6px 16px #000a)}
+.wh-hist{display:flex;gap:4px;overflow-x:auto;justify-content:center}
+.wh-bonus h3{margin:4px 0;text-align:center;color:#f2cf7a}.wh-chests{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wh-chest{min-height:64px;border-radius:12px;border:2px solid #e2b45a;background:linear-gradient(#7a4a00,#3a2200);color:#f2cf7a;font:800 22px/1 inherit}.wh-chest.mine{box-shadow:0 0 0 3px #fff}.wh-chest b{font-size:18px}
+.wh-places{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;font-size:12px;margin:0 0 6px}
+.wh-lanes{display:grid;gap:6px}.wh-lane{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;border-radius:99px;border:1.5px solid #e2b45a88;background:linear-gradient(90deg,#5b21b6 var(--p),#0008 var(--p));color:#fff;font:700 13px/1 inherit;padding:0 12px;transition:background .8s}
+.wh-lane.mine{border-color:#fff}.wh-lane i{font-style:normal;color:#f2cf7a;font-size:18px}.wh-lane b{margin-left:auto;color:#f2cf7a}
+@media (prefers-reduced-motion:reduce){.wh-lane{transition:none}}
+.rl-top{position:relative}.rl-skt{position:absolute;left:4px;right:4px;top:4px;z-index:6;justify-content:center;background:#000b;border-radius:12px}.rl-skt[hidden]{display:none}

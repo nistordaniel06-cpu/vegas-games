@@ -7,6 +7,8 @@ import { reactions } from './live-react.js';
 // one geometry for pockets, numbers and the ball. The server picks the pocket; the animation computes its end angle
 // from that pocket and the last frame is set exactly, so the ball rests where the next static frame draws it.
 import { tapi, uid, chipHtml, eur, sfx, toast, esc, tt, reduced, onVisible } from './shell.js';
+import { modal } from '../ui.js';
+import { rulesHtml, rulesLive } from './tt.js';
 import { WHEEL, colorOf, RL, betInfo, splitKey, streetKey, lineKey, cornerKey, PAYS } from './core.js';
 
 const SEG = 360 / 37;
@@ -36,8 +38,8 @@ export async function mount(ctx) {
   const { stage } = ctx;
   const LV = String(ctx.q?.get?.('live') || '').replace(/[^a-z0-9]/gi, '');          // live table id: many players, one wheel
   stage.innerHTML = `<div class="rl${LV ? ' live' : ''}">
-    ${LV ? '<div class="lv-bar"><b data-lvname></b><span data-lvt role="timer"></span><span class="lv-n" data-lvn></span></div><div class="lv-pl" data-lvpl aria-label="Players"></div>' : ''}
-    <div class="rl-top"><div class="rl-wheel">${wheelSvg()}</div>
+    ${LV ? `<div class="lv-bar"><b data-lvname></b><span data-lvt role="timer"></span><span class="lv-n" data-lvn></span><button type="button" class="lv-stb" data-stats>${tt('st.btn')}</button></div><div class="lv-pl" data-lvpl aria-label="Players"></div>` : ''}
+    <div class="rl-top">${LV ? '<div class="rl-sk rl-skt" data-sk aria-live="polite" hidden></div>' : ''}<div class="rl-wheel">${wheelSvg()}</div>
       <div class="rl-last" data-last aria-label="Last numbers"></div>
       <div class="rl-total2" aria-live="polite"><span>${tt('total')}</span><b data-total>${eur(0)}</b></div></div>
     <div class="rl-mid">
@@ -66,11 +68,11 @@ export async function mount(ctx) {
   // ---------- wheel ----------
   const setWheel = (w, b, r) => { rot.setAttribute('transform', `rotate(${w.toFixed(3)})`); ballG.setAttribute('transform', `rotate(${b.toFixed(3)})`); ballI.setAttribute('y', (-r - BALL / 2).toFixed(2)); };
   const restOn = n => setWheel(0, WHEEL.indexOf(n) * SEG, R_BALL_REST);      // ball resting in pocket n (wheel at 0)
-  function spinTo(n) {
+  function spinTo(n, dur = 5200) {
     return new Promise(done => {
       const target = WHEEL.indexOf(n) * SEG;
       if (reduced()) { restOn(n); return done(); }
-      const T = 5200, wTurns = 360 * 2 + 90, wF = wTurns;                     // wheel turns clockwise
+      const T = Math.max(2000, Math.min(5200, dur)), wTurns = 360 * 2 + 90, wF = wTurns;                     // wheel turns clockwise
       const bF = wF + target, b0 = bF + 360 * 4;                               // the ball runs the other way and ends in pocket n
       const ease = t => 1 - Math.pow(1 - t, 3), easeB = t => 1 - Math.pow(1 - t, 2.4);
       let t0 = 0, tick = 0, dropped = false;
@@ -217,6 +219,11 @@ export async function mount(ctx) {
     if (T.phase === 'bet' && sec <= 3 && sec > 0 && LT.tickSec !== sec && placed.length) { LT.tickSec = sec; sfx.timer(); }
     q('[data-spin]').textContent = T.phase === 'bet' ? `${sec}s` : T.phase === 'spin' ? '…' : `${sec}s`;
     ctx.rules = { min: T.min, maxTotal: T.maxTotal };
+    if (T.strike || T.speed !== 'normal') ctx.rulesHtml = () => rulesHtml('roulette', ctx.rules) + rulesLive(T.strike ? 'strike' : 'speed', { min: T.min, max: T.maxTotal });
+    // r36: struck numbers (multiplier table) and the statistics sheet
+    const sk = q('[data-sk]');
+    if (sk) { const on = T.strike && T.strikes && T.strikes.length && T.phase !== 'bet'; sk.hidden = !on; if (on) { const k = T.roundId + T.phase; if (sk.dataset.k !== k) { sk.dataset.k = k; sk.innerHTML = `<b>${tt('sk.h')}</b>${T.strikes.map(x => `<span class="sk ${colorOf(x.n)}${T.phase === 'result' && x.n === T.n ? ' hit' : ''}"><i>${x.n}</i><em>${x.m}×</em></span>`).join('')}`; } } }
+    LT.stats = T.stats;
     q('[data-lvpl]').innerHTML = T.players.map(p => `<span class="lp${p.me ? ' me' : ''}" title="${esc(p.name)}"><i>${initial(p.name)}</i><b>${esc(p.name)}</b>${p.bet ? `<em>${eur(p.bet)}</em>` : ''}${p.back != null && p.back > 0 ? `<em class="w">+${eur(p.back)}</em>` : ''}</span>`).join('');
     if (T.roundId !== curRound) {                                    // a new round: the board is clear, chips come from the server
       curRound = T.roundId;
@@ -224,7 +231,7 @@ export async function mount(ctx) {
     }
     if (T.phase === 'spin' && spunFor !== T.roundId) {
       spunFor = T.roundId; busy = true; setPhase('spin'); paintBoard();
-      if (T.spinElapsed > 1500 || reduced()) { restOn(T.n); } else { animating = true; spinTo(T.n).then(() => { animating = false; if (ctx.alive && LT?.phase === 'result') finish(); }); }
+      if (T.spinElapsed > 1500 || reduced()) { restOn(T.n); } else { animating = true; spinTo(T.n, T.phaseMs - 600).then(() => { animating = false; if (ctx.alive && LT?.phase === 'result') finish(); }); }
     }
     if (T.phase === 'result') { if (spunFor !== T.roundId) { spunFor = T.roundId; restOn(T.n); } finish(); }
     paintLast();
@@ -236,6 +243,13 @@ export async function mount(ctx) {
     if (!stopped) pollT = setTimeout(livePoll, document.visibilityState === 'visible' ? 1000 : 4000);
   }
   if (LV) ctx.onDestroy.push(() => { stopped = true; clearTimeout(pollT); clearTimeout(sendT); });
+  if (LV) q('[data-stats]').onclick = () => {
+    const S2 = LT?.stats; if (!S2) return toast(tt('none'));
+    const pct = x => Math.round(x * 100 / S2.n) + '%', ball = ([n, c]) => `<span class="sk ${colorOf(n)}"><i>${n}</i><em>${c}×</em></span>`;
+    modal(tt('st.h'), `<div class="tg-rules rl-stats"><p class="tg-note">${tt('st.sub', { n: S2.n })}</p>
+      <h3>${tt('st.hot')}</h3><div class="rl-sk">${S2.hot.map(ball).join('')}</div><h3>${tt('st.cold')}</h3><div class="rl-sk">${S2.cold.map(ball).join('')}</div>
+      <div class="st-bars"><p><span>${tt('red')} ${pct(S2.red)}</span><span>0 ${pct(S2.zero)}</span><span>${tt('black')} ${pct(S2.black)}</span></p><p><span>${tt('even')} ${pct(S2.even)}</span><span>${tt('odd')} ${pct(S2.odd)}</span></p><p><span>1–18 ${pct(S2.low)}</span><span>19–36 ${pct(S2.high)}</span></p></div></div>`, null, null, { vgp: true });
+  };
 
   async function refresh() {
     S = await tapi('state', {});

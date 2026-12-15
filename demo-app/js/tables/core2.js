@@ -1,0 +1,143 @@
+// r36: rules of the new live tables, shared by the server (which decides every result) and the browser (which draws them).
+// Pure functions, integer cents. Pay tables and names are our own; the mechanics are generic casino mechanics.
+// Return figures live in docs/ENGINE5.md and in the admin only, never in the player UI.
+import { bjValue, rankOf, best7, cmpScore, PAYS, betInfo } from './core.js';
+
+// ---------------- Multiplier roulette ("Vegas Strike Roulette") ----------------
+// Each round, after bets close, 1–5 numbers get a multiplier for a straight-up bet. A plain straight-up pays 29:1
+// on this table (35:1 elsewhere); a straight-up on a struck number pays the multiplier (50:1 … 500:1). Every other
+// bet pays as on a normal European table.
+export const STRIKE = { count: [[1, 25], [2, 30], [3, 25], [4, 12], [5, 8]], mult: [[50, 420], [100, 250], [150, 150], [200, 90], [300, 50], [400, 25], [500, 15]], straight: 29 };
+const pickW = (w, r) => { const tot = w.reduce((t, x) => t + x[1], 0); let v = r * tot; for (const [k, p] of w) { if ((v -= p) < 0) return k; } return w[w.length - 1][0]; };
+// rand() → [0,1); returns [{ n, m }]
+export function drawStrikes(rand) {
+  const k = pickW(STRIKE.count, rand()), out = [], used = new Set();
+  while (out.length < k) { const n = Math.floor(rand() * 37); if (used.has(n)) continue; used.add(n); out.push({ n, m: pickW(STRIKE.mult, rand()) }); }
+  return out;
+}
+export function rlSettleStrike(bets, n, strikes) {
+  let back = 0; const lines = [];
+  for (const b of bets) {
+    const i = betInfo(b.k), win = !!i && i.nums.includes(n);
+    let r = 0;
+    if (win) { if (i.type === 'straight') { const s = strikes.find(x => x.n === n); r = b.c * ((s ? s.m : STRIKE.straight) + 1); } else r = b.c * (PAYS[i.type] + 1); }
+    back += r; lines.push({ k: b.k, c: b.c, win, back: r });
+  }
+  return { back, lines };
+}
+
+// ---------------- Blackjack side bets ----------------
+// Pair (player's first two cards): any pair 6:1, same colour 12:1, same suit 26:1.
+export const PAIR_PAYS = { mixed: 6, colour: 12, suited: 26 };
+const red = c => c[1] === 'h' || c[1] === 'd';
+export function pairSide(a, b) {
+  if (!a || !b || a[0] !== b[0]) return null;
+  if (a[1] === b[1]) return { kind: 'suited', pays: PAIR_PAYS.suited };
+  if (red(a) === red(b)) return { kind: 'colour', pays: PAIR_PAYS.colour };
+  return { kind: 'mixed', pays: PAIR_PAYS.mixed };
+}
+// Poker 3 (player's two cards + dealer's up card): flush 5:1, straight 10:1, three of a kind 30:1, straight flush 40:1, suited three of a kind 100:1.
+export const P3_PAYS = { flush: 5, straight: 10, trips: 30, sflush: 40, strips: 100 };
+export function p3Side(cs) {
+  if (cs.length !== 3 || cs.some(c => !c)) return null;
+  const r = cs.map(rankOf).sort((x, y) => x - y), fl = cs.every(c => c[1] === cs[0][1]);
+  const trips = r[0] === r[2], st = (r[2] - r[0] === 2 && r[0] !== r[1] && r[1] !== r[2]) || r.join() === '2,3,14';
+  if (trips && fl) return { kind: 'strips', pays: P3_PAYS.strips };
+  if (trips) return { kind: 'trips', pays: P3_PAYS.trips };
+  if (st && fl) return { kind: 'sflush', pays: P3_PAYS.sflush };
+  if (st) return { kind: 'straight', pays: P3_PAYS.straight };
+  if (fl) return { kind: 'flush', pays: P3_PAYS.flush };
+  return null;
+}
+// Bet Behind follows the seat's first hand at its original stake: blackjack 3:2, win 1:1, push stake back, else lost.
+export const behindBack = (c, res) => res === 'blackjack' ? c * 5 / 2 : res === 'win' ? c * 2 : res === 'push' ? c : 0;
+
+// ---------------- Baccarat (8 decks) ----------------
+export const BAC = { decks: 8, reshuffleAt: 0.8, pays: { player: 1, banker: 0.95, tie: 8, ppair: 11, bpair: 11 }, chips: [100, 500, 1000, 2500, 10000] };
+export const bacVal = c => { const r = c[0]; return r === 'A' ? 1 : 'TJQK'.includes(r) ? 0 : Number(r); };
+export const bacTotal = cs => cs.reduce((t, c) => t + bacVal(c), 0) % 10;
+// draw() → next card from the shoe; the standard drawing rules (naturals 8/9, player draws on 0–5, banker table)
+export function bacPlay(draw) {
+  const P = [draw(), null], B = [draw(), null]; P[1] = draw(); B[1] = draw();
+  let pt = bacTotal(P), bt = bacTotal(B);
+  if (pt < 8 && bt < 8) {
+    let p3 = null;
+    if (pt <= 5) { p3 = draw(); P.push(p3); }
+    const v = p3 ? bacVal(p3) : -1;
+    const bDraw = !p3 ? bt <= 5 : bt <= 2 || (bt === 3 && v !== 8) || (bt === 4 && v >= 2 && v <= 7) || (bt === 5 && v >= 4 && v <= 7) || (bt === 6 && (v === 6 || v === 7));
+    if (bDraw) B.push(draw());
+    pt = bacTotal(P); bt = bacTotal(B);
+  }
+  return { P, B, pt, bt, win: pt > bt ? 'player' : bt > pt ? 'banker' : 'tie', ppair: P[0][0] === P[1][0], bpair: B[0][0] === B[1][0] };
+}
+// returned amount for one bet; nc = commission-free table (banker wins on 6 pay 1:2, other banker wins 1:1)
+export function bacBack(k, c, g, nc) {
+  if (k === 'player') return g.win === 'player' ? c * 2 : g.win === 'tie' ? c : 0;
+  if (k === 'banker') { if (g.win === 'tie') return c; if (g.win !== 'banker') return 0; return nc ? (g.bt === 6 ? c * 3 / 2 : c * 2) : c + c * 95 / 100; }
+  if (k === 'tie') return g.win === 'tie' ? c * 9 : 0;
+  if (k === 'ppair') return g.ppair ? c * 12 : 0;
+  if (k === 'bpair') return g.bpair ? c * 12 : 0;
+  return 0;
+}
+export const BAC_KEYS = ['player', 'banker', 'tie', 'ppair', 'bpair'];
+
+// ---------------- Casino Hold'em (players against the dealer, one deck) ----------------
+// Ante; after the flop Call (2× ante) or Fold. Dealer qualifies with a pair of 4s or better.
+// Ante pays by the player's hand: royal flush 100:1, straight flush 20:1, four of a kind 10:1, full house 3:1, flush 2:1, straight or lower 1:1.
+// "AA Bonus" side bet (player's two cards + flop): pair of aces or better.
+export const CH = { anteMult: [[9.5, 100], [8, 20], [7, 10], [6, 3], [5, 2]], aa: [[9.5, 100], [8, 50], [7, 40], [6, 30], [5, 20], [4, 7], [3, 7], [2, 7], [1, 7]], chips: [100, 500, 1000, 2500] };
+const royal = s => s[0] === 8 && s[1] === 14;
+export const handRank = s => royal(s) ? 9.5 : s[0];
+const payOf = (tbl, r) => { for (const [min, p] of tbl) if (r >= min) return p; return 1; };
+export function chQualifies(score) { return score[0] >= 2 || (score[0] === 1 && score[1] >= 4); }
+// returns { ante, call, aa } returned amounts for one player, and the hand details
+export function chSettle(pc, dc, board, ante, called, aa) {
+  const ps = best7([...pc, ...board]), ds = best7([...dc, ...board]);
+  const out = { ante: 0, call: 0, aa: 0, player: ps.name, dealer: ds.name, qual: chQualifies(ds.score), win: '' };
+  const flop = best7([...pc, ...board.slice(0, 3)]).score;
+  if (aa) { const r = handRank(flop); if (r >= 2 || (r === 1 && flop[1] === 14)) out.aa = aa * (payOf(CH.aa, r) + 1); }
+  if (!called) { out.win = 'fold'; return out; }
+  const pr = handRank(ps.score), anteWin = ante * (pr >= 5 ? payOf(CH.anteMult, pr) : 1) + ante;
+  if (!out.qual) { out.ante = anteWin; out.call = called; out.win = 'noqual'; return out; }
+  const d = cmpScore(ps.score, ds.score);
+  if (d > 0) { out.ante = anteWin; out.call = called * 2; out.win = 'win'; }
+  else if (d === 0) { out.ante = ante; out.call = called; out.win = 'push'; }
+  else out.win = 'lose';
+  return out;
+}
+// A simple, published decision helper for "auto" (time-out) play: call unless the hand is weak (no pair, no draw).
+export function chAdvice(pc, flop) {
+  const s = best7([...pc, ...flop]).score;
+  if (s[0] >= 1) return 'call';
+  const all = [...pc, ...flop], suits = {}; all.forEach(c => { suits[c[1]] = (suits[c[1]] || 0) + 1; });
+  if (Math.max(...Object.values(suits)) >= 4) return 'call';
+  const r = [...new Set(all.map(rankOf))].sort((a, b) => a - b); for (let i = 0; i + 3 < r.length; i++) if (r[i + 3] - r[i] <= 4) return 'call';
+  return pc.some(c => rankOf(c) >= 12) ? 'call' : 'fold';
+}
+
+// ---------------- Wheel show ("Vegas Wheel Live") ----------------
+// 54 segments: 1 (×26, pays 1:1), 3 (×13, 3:1), 12 (×4, 12:1), 25 (×2, 25:1), 51 (×1, 51:1), CHEST (×4), RACE (×4).
+// The two bonus rounds pay an average of 13× the bet (including the bet).
+export const WH_SPOTS = [['1', 26, 1], ['3', 13, 3], ['12', 4, 12], ['25', 2, 25], ['51', 1, 51], ['chest', 4, 0], ['race', 4, 0]];
+export const WH_KEYS = WH_SPOTS.map(x => x[0]);
+// fixed order around the wheel, built once: bonus and big segments spread between the 1s and 3s
+export const WH_WHEEL = (() => {
+  // 1s on every other segment; the 28 others: 3s with the specials spread evenly between them
+  const odd = ['chest', '3', '12', '3', 'race', '3', '25', '3', 'chest', '3', '12', '3', 'race', '51', '3', 'chest', '3', '12', '3', 'race', '3', '25', '3', 'chest', '12', '3', 'race', '3'];
+  return odd.flatMap((x, i) => i % 14 === 13 ? [x] : ['1', x]);       // 26 ones, 28 others = 54
+})();
+// bonus multipliers (returned amount ÷ bet); both tables have mean 13
+export const WH_CHEST = [[5, 31], [8, 25], [10, 17], [15, 11], [20, 7], [30, 4], [50, 3], [100, 2]];
+export const WH_RACE = WH_CHEST;
+export const drawBonusMult = (rand, tbl = WH_CHEST) => pickW(tbl, rand());
+export function whBack(k, c, seg, bonusMult) {
+  if (k !== seg) return 0;
+  if (seg === 'chest' || seg === 'race') return c * bonusMult;
+  const s = WH_SPOTS.find(x => x[0] === k); return s ? c * (s[2] + 1) : 0;
+}
+
+// ---------------- Unlimited blackjack (common draw) ----------------
+// Every player gets the same first two cards and then the next cards of one shared row, in order; each player decides
+// alone (hit, stand, double). No split on this table. Dealer stands on all 17, peeks for blackjack.
+export const bjuHand = (row, hits) => row.slice(0, 2 + hits);
+export const bjuTotal = (row, hits) => bjValue(bjuHand(row, hits)).total;

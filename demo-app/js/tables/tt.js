@@ -52,7 +52,24 @@ const T = {
   'buyQ': ['Buy-in for {t}', 'Buy-in la {t}'], 'buyHelp': ['Chips at the table are apart from your wallet until you leave.', 'Fișele de la masă sunt separate de portofel până pleci.'],
   'mainPot': ['Main pot', 'Pot principal'], 'sidePot': ['Side pot {n}', 'Pot secundar {n}'], 'toCall': ['To call', 'De plătit'], 'chooseSeat': ['Tap a free seat to sit down', 'Atinge un loc liber ca să iei loc'],
   'raiseBy': ['Raise to', 'Mărește la'], 'betBy': ['Bet', 'Pariază'], 'seat': ['Seat {n}', 'Locul {n}'],
-  'seatTaken': ['Someone just took that seat.', 'Cineva tocmai a ocupat acel loc.'], 'reconnected': ['Reconnected: same seat, same cards.', 'Reconectat: același loc, aceleași cărți.']
+  'seatTaken': ['Someone just took that seat.', 'Cineva tocmai a ocupat acel loc.'], 'reconnected': ['Reconnected: same seat, same cards.', 'Reconectat: același loc, aceleași cărți.'],
+  // r36: live lobby and the new live tables
+  'g.all': ['All', 'Toate'], 'g.roulette': ['Roulette', 'Ruletă'], 'g.blackjack': ['Blackjack', 'Blackjack'], 'g.baccarat': ['Baccarat', 'Baccarat'], 'g.holdem': ['Casino Hold’em', 'Casino Hold’em'], 'g.wheel': ['Game show', 'Game show'],
+  'f.limit': ['Limits', 'Limite'], 'f.low': ['From €1', 'De la 1 €'], 'f.high': ['High stakes', 'Mize mari'], 'f.speed': ['Pace', 'Ritm'], 'f.normal': ['Normal', 'Normal'], 'f.fast': ['Speed', 'Rapid'], 'f.auto': ['Auto', 'Auto'],
+  'f.fav': ['Favourites', 'Favorite'], 'f.mine': ['My tables', 'Mesele mele'], 'f.none': ['No table matches these filters.', 'Nicio masă nu se potrivește filtrelor.'],
+  'lc.open': ['Bets open', 'Pariuri deschise'], 'lc.bets': ['Bets · {s}s', 'Pariuri · {s}s'], 'lc.play': ['In play', 'În joc'], 'lc.res': ['Result', 'Rezultat'], 'lc.fav': ['Add to favourites', 'Adaugă la favorite'], 'lc.unfav': ['Remove from favourites', 'Scoate din favorite'],
+  'lc.speed': ['Speed', 'Rapid'], 'lc.auto': ['Auto', 'Auto'], 'lc.strike': ['Multipliers', 'Multiplicatori'], 'lc.nc': ['No commission', 'Fără comision'], 'lc.unl': ['Unlimited seats', 'Locuri nelimitate'], 'lc.last': ['Last results', 'Ultimele rezultate'],
+  'st.h': ['Table statistics', 'Statistici masă'], 'st.sub': ['Last {n} spins. Every spin is independent: past results do not change the next one.', 'Ultimele {n} rotiri. Fiecare rotire e independentă: rezultatele trecute nu o schimbă pe următoarea.'],
+  'st.hot': ['Hot', 'Calde'], 'st.cold': ['Cold', 'Reci'], 'st.btn': ['Stats', 'Statistici'], 'sk.h': ['Strike numbers', 'Numere lovite'],
+  'sb.h': ['Side bets', 'Pariuri laterale'], 'sb.pair': ['Pair', 'Pereche'], 'sb.p3': ['Poker 3', 'Poker 3'], 'sb.won': ['{k} pays {x}', '{k} plătește {x}'], 'sb.off': ['Off', 'Oprit'],
+  'bh.h': ['Bet Behind', 'Pariu în spate'], 'bh.on': ['Behind seat {n}: {x}', 'În spatele locului {n}: {x}'], 'bh.tap': ['Bet Behind on a player: tap their seat', 'Pariu în spatele unui jucător: atinge locul lui'], 'bh.clear': ['Remove Bet Behind', 'Scoate pariul'],
+  'ba.player': ['Player', 'Jucător'], 'ba.banker': ['Banker', 'Bancher'], 'ba.tie': ['Tie', 'Egal'], 'ba.ppair': ['P Pair', 'Pereche J'], 'ba.bpair': ['B Pair', 'Pereche B'], 'ba.wins': ['{w} wins {a}–{b}', 'Câștigă {w} {a}–{b}'], 'ba.tied': ['Tie {a}–{b}', 'Egal {a}–{b}'], 'ba.road': ['Roads', 'Drumuri'],
+  'ch.ante': ['Ante', 'Ante'], 'ch.aa': ['AA Bonus', 'Bonus AA'], 'ch.call': ['Call {x}', 'Call {x}'], 'ch.fold': ['Fold', 'Pas'], 'ch.decide': ['Call or fold · {s}s', 'Call sau pas · {s}s'], 'ch.wait': ['Waiting for the others · {s}s', 'Se așteaptă ceilalți · {s}s'],
+  'ch.noqual': ['Dealer does not qualify', 'Dealerul nu se califică'], 'ch.you': ['Your hand', 'Mâna ta'], 'ch.dealer': ['Dealer', 'Dealer'], 'ch.board': ['Board', 'Masa'],
+  'wh.chest': ['Chest Hunt', 'Cufere'], 'wh.race': ['Star Race', 'Cursa stelelor'], 'wh.pick': ['Pick one · {s}s', 'Alege unul · {s}s'], 'wh.picked': ['Your pick is in. Waiting…', 'Alegerea ta e înregistrată. Așteaptă…'],
+  'wh.bonus': ['Bonus round!', 'Rundă bonus!'], 'wh.notin': ['Bonus round for the players who bet on it', 'Rundă bonus pentru jucătorii care au pariat pe ea'], 'wh.place': ['{p}. place {m}×', 'Locul {p}: {m}×'],
+  'bu.same': ['Everyone gets the same first two cards; each player decides alone.', 'Toți primesc aceleași două cărți; fiecare decide singur.'], 'bu.wait': ['{n} still deciding · {s}s', '{n} încă decid · {s}s'], 'bu.main': ['Main bet', 'Pariu principal'],
+  'x.bet': ['Bet', 'Pariu'], 'x.won': ['You won {x}', 'Ai câștigat {x}'], 'x.lost': ['No win this round', 'Fără câștig în această rundă'], 'x.nobet': ['You did not bet this round', 'Nu ai pariat în această rundă']
 };
 export const L = () => lang() === 'ro' ? 1 : 0;
 export function tt(key, p = {}) { const v = T[key]; let s = Array.isArray(v) ? (v[L()] ?? v[0]) : key; for (const [k, x] of Object.entries(p)) s = s.replaceAll('{' + k + '}', x); return s; }
@@ -111,4 +128,37 @@ export function rulesHtml(game, s = {}) {
     <li>Tied hands split the pot; cents that can’t be split go one each to the winners, starting with the first seat left of the button.</li><li>At showdown every remaining hand is turned up. “Show cards” (optional) appears only after the hand is over.</li></ul>
     <h3>Time, leaving, reconnecting</h3><ul><li>You have ${s.turnSec || 20} seconds per decision. When time runs out: check if possible, otherwise fold. After two in a row you sit out (no cards) until you tap “I’m back”.</li>
     <li>If you lose the connection your seat and cards stay; reload the page to come back.</li><li>If you leave during a hand your hand is folded (an all-in stays in). The chips left go back to your play credits once, as soon as your stack is final.</li></ul>`;
+}
+
+// r36 rules of the new live tables (English for every language in this version)
+export function rulesLive(kind, s = {}) {
+  const eur = c => (c / 100).toLocaleString('en-GB', { style: 'currency', currency: 'EUR' }), lim = s.min ? `<li>Limits: ${eur(s.min)} – ${eur(s.max)}.</li>` : '';
+  const demo = `<p class="tg-note">${tt('demoNote')}</p><p class="tg-note">Live tables are shared rounds run by the server with an animated dealer; every result is decided by the server's random number generator.</p>`;
+  const R = {
+    strike: `<h3>Vegas Strike Roulette</h3><ul><li>European roulette, single zero.</li><li>When bets close, 1 to 5 numbers are struck with a multiplier from 50× to 500×.</li>
+      <li>A straight-up bet on a struck number pays its multiplier (for example 200:1). A straight-up bet on any other number pays <b>29:1</b> on this table.</li>
+      <li>All other bets pay as on a normal table (split 17:1, street 11:1, corner 8:1, line 5:1, dozen/column 2:1, even chances 1:1).</li>${lim}</ul>`,
+    speed: `<h3>Speed and Auto Roulette</h3><ul><li>European roulette with a shorter round: Speed about 12 s of betting, Auto about 10 s with no dealer presentation.</li><li>Pays as a normal table. Table statistics show the last 100 spins; each spin is independent.</li>${lim}</ul>`,
+    blackjack: `<h3>Side bets</h3><ul><li><b>Pair</b> (your first two cards): any pair 6:1, same colour 12:1, same suit 26:1.</li>
+      <li><b>Poker 3</b> (your two cards and the dealer's up card): flush 5:1, straight 10:1, three of a kind 30:1, straight flush 40:1, suited three of a kind 100:1.</li>
+      <li>Side bets are settled as soon as the cards are dealt; each is at most your main bet.</li></ul>
+      <h3>Bet Behind</h3><ul><li>You can back another player's seat. Your bet follows that seat's first hand at its original stake: blackjack pays 3:2, a win 1:1, a push returns the bet. You do not follow their double or split.</li><li>If the seat does not play the round, your bet is returned.</li></ul>`,
+    bju: `<h3>Vegas 21 Unlimited</h3><ul><li>Any number of players. Everyone gets the same first two cards and then the next cards of one shared row; each player decides alone: Hit, Stand or Double (on the first two cards). No split on this table.</li>
+      <li>Eight decks. Dealer stands on all 17s and checks for blackjack. Blackjack pays 3:2, a win 1:1, a tie returns the bet.</li><li>Each decision step has a timer; when time runs out you stand.</li>
+      <li>Side bets Pair and Poker 3 as on the other blackjack tables.</li>${lim}</ul>`,
+    baccarat: `<h3>Baccarat</h3><ul><li>Eight decks. Bet on Player, Banker or Tie, and on Player Pair / Banker Pair.</li><li>Cards: aces 1, 2–9 face value, tens and pictures 0; the total is the last digit.</li>
+      <li>Naturals (8 or 9) end the hand. The Player draws on 0–5. The Banker draws by the standard table: on 0–2 always; 3 unless the Player's third card is 8; 4 on 2–7; 5 on 4–7; 6 on 6–7; with no Player third card the Banker draws on 0–5.</li>
+      <li>Player pays 1:1. Banker pays 0.95:1 (5% commission)${s.nc ? `; on this No Commission table Banker pays 1:1, except a Banker win with 6 which pays 1:2` : ''}. Tie pays 8:1 (Player and Banker bets are returned). Pairs pay 11:1.</li>
+      <li>Side bets (Tie, pairs) together are at most 5× your main bet.</li>${lim}</ul>`,
+    holdem: `<h3>Casino Hold'em</h3><ul><li>You play against the dealer, not against the other players; everyone at the table shares the same cards. One deck, shuffled every round.</li>
+      <li>Place an Ante (and the optional AA Bonus). You get two cards and see the flop. Then Call (2× the Ante) or Fold (you lose the Ante). No decision in time = Fold.</li>
+      <li>The dealer qualifies with a pair of 4s or better. If not, the Ante pays by the table below and the Call is returned. If the dealer qualifies and you win, the Ante pays by the table and the Call 1:1; a tie returns both.</li>
+      <li>Ante pays: royal flush 100:1, straight flush 20:1, four of a kind 10:1, full house 3:1, flush 2:1, straight or lower 1:1.</li>
+      <li>AA Bonus (your two cards + the flop): royal flush 100:1, straight flush 50:1, four of a kind 40:1, full house 30:1, flush 20:1, a pair of aces up to a straight 7:1. Paid even if you fold.</li>${lim}</ul>`,
+    wheel: `<h3>Vegas Wheel Live</h3><ul><li>A wheel of 54 segments: 1 (26 segments, pays 1:1), 3 (13, pays 3:1), 12 (4, pays 12:1), 25 (2, pays 25:1), 51 (1, pays 51:1), Chest Hunt (4) and Star Race (4).</li>
+      <li><b>Chest Hunt</b>: six closed chests each hide a multiplier (5× to 100×). Pick one; you win your Chest Hunt bet times the multiplier in your chest.</li>
+      <li><b>Star Race</b>: five stars race; the finishing places carry multipliers shown before the start (5× to 100×). Pick a star; you win your Star Race bet times the multiplier of the place your star finishes.</li>
+      <li>No pick in time: a random one is made for you. Only players who bet on the bonus that came up take part in it.</li>${lim}</ul>`
+  };
+  return demo + (R[kind] || '');
 }
