@@ -24,7 +24,7 @@ class RandRNG extends RNGService {
 const NAMES = {
   book: 'Golden Book', explorer: 'Explorer', pharaoh: 'Pharaoh', scarab: 'Scarab', ankh: 'Ankh', A: 'Ace', K: 'King', Q: 'Queen', J: 'Jack', ten: 'Ten',
   cherry: 'Cherry', lemon: 'Lemon', orange: 'Orange', plum: 'Plum', grape: 'Grapes', watermelon: 'Watermelon', seven: 'Red 7', star: 'Gold Star',
-  apple: 'Apple', bell: 'Golden Bell', clover: 'Clover', crown: 'Crown', bellcoin: 'Bell Coin',
+  apple: 'Apple', bell: 'Golden Bell', clover: 'Clover', crown: 'Crown', bellcoin: 'Bell Coin', dollar: 'Dollar',
   banana: 'Banana', blue: 'Blue Candy', green: 'Green Candy', purple: 'Purple Candy', heart: 'Heart Candy', lollipop: 'Lollipop', bomb: 'Multiplier Bomb'
 };
 const symbolsOf = m => Object.fromEntries(Object.keys(m.symbols).map(s => [s, NAMES[s] || s]));
@@ -134,8 +134,8 @@ function sheetOf(def) {
 const base = { version: 1, payBasis: 'stake', fixtures: [], features: { gamble: true, jackpot: true } };
 const line = (id, text) => ({
   ...base, id, family: 'lines', board: MATH[id].board, lines: MATH[id].lines, label: `${MATH[id].lines} LINES`, title: MATH[id].title,
-  symbols: symbolsOf(MATH[id]), entries: entriesOf(MATH[id]), scatters: MATH[id].scatter ? [{ sym: MATH[id].scatter.sym, name: NAMES[MATH[id].scatter.sym] }] : [],
-  wild: MATH[id].wild?.sym, weights: MATH[id].weights.base, engine5: true, ...text
+  symbols: symbolsOf(MATH[id]), entries: entriesOf(MATH[id]), scatters: [MATH[id].scatter, ...(MATH[id].scatters || [])].filter(Boolean).map(x => ({ sym: x.sym, name: NAMES[x.sym] })),
+  wild: MATH[id].wild?.sym, expandWild: !!MATH[id].wild?.expand, weights: MATH[id].weights.base, engine5: true, ...text
 });
 
 export const ENGINE5 = [
@@ -154,6 +154,11 @@ export const ENGINE5 = [
       howWin: 'Matching symbols on a payline, from the first reel to the right, win. The crown is wild on reels 2, 3 and 4. Clovers are scatters.',
       feature: 'When a crown lands and the expanded reel pays more, it grows to fill the whole reel.', ending: 'Every round is one spin.' }),
     play: playLines },
+  { ...line('burning-hot-vegas', {
+      howWin: 'Fruits and sevens pay on 5 fixed lines, from the first reel to the right; cherries pay from 2. The green Clover is wild on reels 2, 3 and 4 and stands in for every symbol except the Stars and the Dollars.',
+      feature: 'When a Clover lands and filling its reel pays more, the Clover grows to fill the whole reel. Stars land on reels 1, 3 and 5: three Stars anywhere pay 15× your total stake. Dollars land on every reel: 3, 4 or 5 anywhere pay 3×, 15× or 75× your total stake. Scatter pays are added to the line wins.',
+      ending: 'Every round is one spin. After a win you can gamble it on the colour of a card.' }),
+    features: { gamble: true, jackpot: true }, names: { star: 'Violet Star', clover: 'Clover', dollar: 'Dollar' }, play: playLines },
   { ...line('crown-bell-link-40', {
       howWin: '40 paylines pay from the first reel to the right. The crown is wild.',
       feature: '5 or more Bell Coins anywhere start Hold & Spin: the coins lock with their prizes (cash, MINI, MINOR, MAJOR or GRAND, or a multiplier) and you get 3 respins. Each new coin resets the respins to 3.',
@@ -166,5 +171,8 @@ export const ENGINE5 = [
     feature: 'Tumble: winning symbols disappear, the rest fall and new ones drop in; the new screen is paid again. 4 or more Lollipops on the first screen pay and start free spins: 4 Lollipops give 10 spins, 5 give 12 and 6 or more give 15; 3 or more on a free spin add 5. In free spins, Multiplier Bombs add their values and multiply the tumble wins of that spin. Buy Bonus starts the free spins directly.',
     ending: 'A spin ends on the first screen without a win. All wins of the round are added and paid once.',
     features: { gamble: true, jackpot: true, gambleAfterFeature: true, buyRound: true }, spinsBy: { 4: 10, 5: 12, 6: 15 }, buyCost: MATH['sweet-tumble'].buyBonus.costMult, play: playTumble }
-].map(d => ({ ...d, sheet: sheetOf(d) }));
+].map(d => {   // r36.10: a game can rename its own symbols (Burning Hot Vegas has a violet star, not the gold one)
+  if (d.names) { d.symbols = Object.fromEntries(Object.entries(d.symbols).map(([k, v]) => [k, d.names[k] ? v.replace(NAMES[k] || k, d.names[k]) : v])); d.scatters = d.scatters.map(x => ({ ...x, name: d.names[x.sym] || x.name })); d.entries = d.entries.map(e => ({ ...e, name: d.names[e.id] || e.name })); }
+  return { ...d, sheet: sheetOf(d) };
+});
 export { fmtMult };

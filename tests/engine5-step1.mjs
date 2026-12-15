@@ -144,9 +144,10 @@ await ok('Math files: weights, paytables and scatter/wild ids all use declared s
     for (const w of ws) for (const [s, v] of Object.entries(w)) { assert.ok(sy.includes(s), `${id}: weight symbol ${s}`); assert.ok(v > 0, `${id}: weight ${s}`); }
     for (const s of Object.keys(d.paytable)) assert.ok(sy.includes(s), `${id}: pay symbol ${s}`);
     for (const k of ['wild', 'scatter']) if (d[k]) assert.ok(sy.includes(d[k].sym), `${id}: ${k}`);
+    for (const x of d.scatters || []) assert.ok(sy.includes(x.sym), `${id}: scatter ${x.sym}`);   // r36.10: two scatters
     if (d.hold) assert.ok(sy.includes(d.hold.sym));
     if (d.bomb) assert.ok(sy.includes(d.bomb.sym));
-    assert.equal(d.rtp.target, 0.96);
+    assert.equal(d.rtp.target, id === 'burning-hot-vegas' ? 0.955 : 0.96);   // r36.10: the owner chose 95.5 % for the new slot
   }
 });
 await ok('RTP (indicative, 150k rounds): line games land within 5 points of 96% (sweet-tumble is calibrated in step 2)', () => {
@@ -158,8 +159,11 @@ await ok('RTP (indicative, 150k rounds): line games land within 5 points of 96% 
 });
 await ok('Manifest: every symbol of every game resolves to a file; missing art resolves to a placeholder, never to nothing', async () => {
   const m = await loadManifest();
-  const problems = checkManifest(m, Object.values(defs), p => fs.existsSync(new URL('../demo-app' + p, import.meta.url)));
+  const problems = checkManifest(m, Object.values(defs).filter(d => m.games[d.id]), p => fs.existsSync(new URL('../demo-app' + p, import.meta.url)));
   assert.deepEqual(problems, []);
+  // r36.10: Burning Hot Vegas keeps its own art in assets/slots (slots manifest): every symbol has a file
+  const sm = JSON.parse(fs.readFileSync(new URL('../demo-app/assets/slots/manifest.json', import.meta.url), 'utf8'));
+  for (const s of Object.keys(defs['burning-hot-vegas'].symbols)) { const f = `assets/slots/burning-hot-vegas/symbols/${s}.webp`; assert.ok(sm.files.includes(f) && fs.existsSync(new URL('../demo-app/' + f, import.meta.url)), f); }
   const miss = resolveSymbol(m, 'sweet-tumble', 'does-not-exist'); assert.equal(miss.key, 'missing'); assert.ok(miss.placeholder && miss.missing);
   const ankh = resolveSymbol(m, 'golden-book', 'ankh'); assert.ok(!ankh.placeholder && !ankh.missing); assert.ok(!resolveSymbol(m, 'golden-book', 'A').placeholder); assert.ok(!resolveSymbol(m, 'blazing-fruits', 'star').placeholder);
   assert.ok(!resolveSymbol(m, 'sweet-tumble', 'heart').placeholder);

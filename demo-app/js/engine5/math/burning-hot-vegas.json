@@ -1,0 +1,161 @@
+{
+ "id": "burning-hot-vegas",
+ "version": 1,
+ "evaluator": "standard-line",
+ "family": "classic",
+ "title": "Burning Hot Vegas",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 5,
+ "symbols": {
+  "cherry": "low",
+  "lemon": "low",
+  "orange": "low",
+  "plum": "low",
+  "grape": "mid",
+  "watermelon": "mid",
+  "seven": "high",
+  "clover": "wild",
+  "star": "scatter",
+  "dollar": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "cherry": 220,
+    "lemon": 200,
+    "orange": 200,
+    "plum": 200,
+    "grape": 120,
+    "watermelon": 120,
+    "seven": 60,
+    "dollar": 40,
+    "star": 45
+   },
+   {
+    "cherry": 220,
+    "lemon": 200,
+    "orange": 200,
+    "plum": 200,
+    "grape": 120,
+    "watermelon": 120,
+    "seven": 60,
+    "dollar": 40,
+    "clover": 25
+   },
+   {
+    "cherry": 220,
+    "lemon": 200,
+    "orange": 200,
+    "plum": 200,
+    "grape": 120,
+    "watermelon": 120,
+    "seven": 60,
+    "dollar": 40,
+    "clover": 25,
+    "star": 45
+   },
+   {
+    "cherry": 220,
+    "lemon": 200,
+    "orange": 200,
+    "plum": 200,
+    "grape": 120,
+    "watermelon": 120,
+    "seven": 60,
+    "dollar": 40,
+    "clover": 25
+   },
+   {
+    "cherry": 220,
+    "lemon": 200,
+    "orange": 200,
+    "plum": 200,
+    "grape": 120,
+    "watermelon": 120,
+    "seven": 60,
+    "dollar": 40,
+    "star": 45
+   }
+  ]
+ },
+ "paytable": {
+  "cherry": {
+   "2": 2,
+   "3": 10,
+   "4": 25,
+   "5": 100
+  },
+  "lemon": {
+   "3": 10,
+   "4": 25,
+   "5": 100
+  },
+  "orange": {
+   "3": 10,
+   "4": 25,
+   "5": 100
+  },
+  "plum": {
+   "3": 10,
+   "4": 25,
+   "5": 100
+  },
+  "grape": {
+   "3": 25,
+   "4": 60,
+   "5": 350
+  },
+  "watermelon": {
+   "3": 25,
+   "4": 60,
+   "5": 350
+  },
+  "seven": {
+   "3": 50,
+   "4": 500,
+   "5": 2500
+  }
+ },
+ "wild": {
+  "sym": "clover",
+  "notFor": [
+   "star",
+   "dollar"
+  ],
+  "expand": {
+   "reels": [
+    1,
+    2,
+    3
+   ],
+   "mode": "ifImproves"
+  }
+ },
+ "scatters": [
+  {
+   "sym": "star",
+   "pays": {
+    "3": 15
+   }
+  },
+  {
+   "sym": "dollar",
+   "pays": {
+    "3": 3,
+    "4": 15,
+    "5": 75
+   }
+  }
+ ],
+ "gamble": true,
+ "rtp": {
+  "target": 0.955,
+  "scale": 0.9824,
+  "measured": 0.9531,
+  "measuredAtScale": 0.9815,
+  "simRounds": 8000000
+ }
+}

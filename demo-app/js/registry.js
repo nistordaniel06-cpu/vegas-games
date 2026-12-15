@@ -30,7 +30,7 @@ const BY_ID = {
   'big-catch-reels': 'reef', 'fruit-fiesta': 'reef', 'grape-escape': 'reef',
   'candy-cascade': 'candy', 'neon-sevens': 'neon', 'vegas-nights-40': 'neon', 'star-burst-20': 'neon',
   'lucky-clover-link': 'ember', 'clover-stacks': 'ember',
-  'golden-book': 'temple', 'blazing-fruits': 'ember', 'regal-crown': 'crimson', 'crown-bell-link-40': 'neon', 'sweet-tumble': 'candy'
+  'golden-book': 'temple', 'blazing-fruits': 'ember', 'regal-crown': 'crimson', 'crown-bell-link-40': 'neon', 'sweet-tumble': 'candy', 'burning-hot-vegas': 'ember'
 };
 
 let available = new Set(), frames = {}, gamesManifest = null;

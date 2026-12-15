@@ -2,7 +2,7 @@
 import * as st from './store.js';
 import { toast } from './ui.js';
 import { plays } from './reco.js';
-export const NEW_THEMES = ['golden-book', 'blazing-fruits', 'regal-crown', 'crown-bell-link-40', 'sweet-tumble'];
+export const NEW_THEMES = ['golden-book', 'blazing-fruits', 'regal-crown', 'crown-bell-link-40', 'sweet-tumble', 'burning-hot-vegas'];
 export const BADGES = [
   { id: 'first-spin', name: 'First spin', desc: 'Play your first round.', ok: s => s.rounds >= 1 },
   { id: 'big-win', name: 'First big win', desc: 'Win 20 times your stake or more in one round.', ok: s => s.best >= 20 },

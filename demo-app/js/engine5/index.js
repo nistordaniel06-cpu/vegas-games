@@ -7,7 +7,7 @@ import { HoldAndSpinEvaluator } from './evaluators/hold-and-spin.js';
 
 export { RNGService, simulate, rtpScale, verifySeed, probabilities, PaylineEvaluator, StandardLineEvaluator, ClusterScatterEvaluator, HoldAndSpinEvaluator };
 
-export const GAME_IDS = ['golden-book', 'blazing-fruits', 'regal-crown', 'crown-bell-link-40', 'sweet-tumble'];
+export const GAME_IDS = ['golden-book', 'blazing-fruits', 'regal-crown', 'crown-bell-link-40', 'sweet-tumble', 'burning-hot-vegas'];
 const EVALUATORS = { 'standard-line': StandardLineEvaluator, 'cluster-scatter': ClusterScatterEvaluator, 'hold-and-spin': HoldAndSpinEvaluator };
 
 export const createEvaluator = def => {

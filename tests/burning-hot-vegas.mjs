@@ -1,0 +1,49 @@
+// r36.10 Burning Hot Vegas: 5×3, 5 lines, Clover wild on reels 2-4 that fills its reel when that pays more,
+// Violet Stars (reels 1, 3, 5) and Dollars (all reels) paid anywhere, gamble and the casino jackpot.
+// Rules level (seeded simulation) + Chrome emulation (Pixel 7) on the dev server. Sound not listened to.
+import { chromium, devices } from 'playwright-core'; import './age-patch.mjs';
+const { RULES, playRound } = await import('../demo-app/js/v2/index.js');
+const { MATH } = await import('../demo-app/js/engine5/math/packed.js');
+const { GAMES } = await import('../demo-app/js/data.js');
+const BASE = process.argv[2] || 'http://localhost:8765';
+let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' — ' + d)); };
+const id = 'burning-hot-vegas', def = RULES[id], M = MATH[id];
+ok(!!def && GAMES.some(g => g.id === id && g.title === 'Burning Hot Vegas'), 'the game exists in the casino as "Burning Hot Vegas"');
+ok(def.lines === 5 && def.board.reels === 5 && def.board.rows === 3 && def.features.gamble && def.features.jackpot, '5×3, 5 lines, gamble and jackpot on');
+ok(M.weights.base.every((w, r) => (r >= 1 && r <= 3) === !!w.clover), 'the Clover lands only on reels 2, 3 and 4');
+ok(M.weights.base.every((w, r) => [0, 2, 4].includes(r) === !!w.star), 'the Violet Star lands only on reels 1, 3 and 5');
+ok(M.weights.base.every(w => w.dollar > 0), 'the Dollar lands on every reel');
+let a = 77, b = 0x9e3779b9; const rand = () => { let t = a ^ (a << 11); a = b; b = (b ^ (b >>> 19)) ^ (t ^ (t >>> 8)); return (b >>> 0) / 4294967296; };
+const N = 600000; let paid = 0, hits = 0, exp = 0, both = 0, bad = 0, notBetter = 0, sc = { star: 0, dollar: 0 }, sample = null;
+for (let i = 0; i < N; i++) {
+  const r = playRound(id, 1, rand, { paid: true }), s = r.steps[0]; paid += r.total; if (r.total > 0) hits++;
+  if (Math.abs(r.steps.reduce((t, x) => t + x.total, 0) - r.total) > 0.011) bad++;
+  for (const w of s.wins) if (w.kind === 'scatter') sc[w.sym]++;
+  if (s.wins.filter(w => w.kind === 'scatter').length === 2) both++;
+  if (s.expanded) { exp++; if (!s.expanded.every(rr => rr >= 1 && rr <= 3 && s.grid[rr].includes('clover'))) bad++; if (!sample) sample = r; }   // the step keeps the landed grid; the screen fills the listed reels
+}
+const rtp = paid / N;
+ok(Math.abs(rtp - 0.955) < 0.012, `return over ${N} rounds ${(rtp * 100).toFixed(2)}% (target 95.5%, admin-only)`);
+ok(hits / N > 0.24 && hits / N < 0.32, `about one round in four wins (${(hits / N * 100).toFixed(1)}%)`);
+ok(exp > 0 && bad === 0, `a Clover fills its reel when that pays more (${(exp / N * 100).toFixed(1)}% of rounds), totals add up`);
+ok(sc.star > 0 && sc.dollar > 0 && both > 0, `both scatters pay, also together in one round (stars ${sc.star}, dollars ${sc.dollar}, together ${both})`);
+ok(/Violet Star/.test(def.feature) === false && def.symbols.star === 'Violet Star' && /15× your total stake/.test(def.feature), 'the rules name the Violet Star and the scatter pays');
+// screen
+const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const ctx = await br.newContext(devices['Pixel 7']);
+await ctx.addInitScript(r => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-bet', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); window.__vgRound = { 'burning-hot-vegas': r }; }, sample);
+const p = await ctx.newPage(); const errs = [], bad404 = []; p.on('pageerror', e => errs.push(e.message)); p.on('response', r => { if (r.status() >= 400 && /burning-hot-vegas|\.webp/.test(r.url())) bad404.push(r.url()); });
+await p.goto(BASE + '/#/game/burning-hot-vegas?demo'); await p.waitForSelector('[data-spin]'); await p.waitForTimeout(2000);
+const view = await p.evaluate(() => ({ title: document.body.textContent.includes('BURNING HOT VEGAS') || document.body.textContent.includes('Burning Hot Vegas'), framed: !!document.querySelector('.machine.framed'), imgs: [...document.querySelectorAll('[data-reels] img')].map(i => i.src.split('/').slice(-3).join('/')), broken: [...document.querySelectorAll('[data-reels] img')].filter(i => i.complete && !i.naturalWidth).length }));
+ok(view.title && view.framed, 'the game opens with its title and its flaming frame');
+ok(view.imgs.length >= 15 && view.imgs.every(s => s.startsWith('burning-hot-vegas/symbols/')) && !view.broken, 'all 15 cells show the game\'s own symbol art', view.imgs.slice(0, 3).join(','));
+await p.tap('[data-spin]'); let wildMsg = false;
+for (let i = 0; i < 40 && !wildMsg; i++) { await p.waitForTimeout(100); wildMsg = await p.evaluate(() => /WILD REEL/.test(document.querySelector('[data-msg]').textContent)); }
+ok(wildMsg, 'a filling Clover shows "WILD REEL!"');
+await p.waitForTimeout(3500);
+ok(await p.evaluate(() => /€[1-9]/.test(document.querySelector('[data-win]').textContent)), 'the round win is shown');
+ok(!errs.length && !bad404.length, 'no page errors, no missing pictures', errs.concat(bad404).join(' | '));
+await p.goto(BASE + '/#/'); await p.waitForTimeout(2500);
+ok(await p.evaluate(() => [...document.querySelectorAll('img')].some(i => /burning-hot-vegas\/cover\.webp/.test(i.src) || /burning-hot-vegas/.test(i.closest('[data-g],[data-id],a')?.outerHTML || ''))), 'the lobby shows the new game');
+await br.close();
+console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

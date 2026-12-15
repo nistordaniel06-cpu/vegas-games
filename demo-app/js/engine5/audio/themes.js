@@ -142,4 +142,4 @@ export const SWEET_TUMBLE = {
   } }
 };
 
-export const THEMES = { 'golden-book': GOLDEN_BOOK, 'blazing-fruits': BLAZING_FRUITS, 'regal-crown': REGAL_CROWN, 'crown-bell-link-40': CROWN_BELL_LINK, 'sweet-tumble': SWEET_TUMBLE };
+export const THEMES = { 'golden-book': GOLDEN_BOOK, 'blazing-fruits': BLAZING_FRUITS, 'burning-hot-vegas': BLAZING_FRUITS, 'regal-crown': REGAL_CROWN, 'crown-bell-link-40': CROWN_BELL_LINK, 'sweet-tumble': SWEET_TUMBLE };

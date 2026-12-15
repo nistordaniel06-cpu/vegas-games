@@ -36,7 +36,7 @@ const r = await p.evaluate(async ([ids, EVENTS]) => {
   return out;
 }, [ids, EVENTS]);
 await ok('every slot of the catalog has its own theme, plus roulette, blackjack and poker', () => {
-  const slots = GAMES.filter(g => !['golden-book', 'blazing-fruits', 'regal-crown', 'crown-bell-link-40', 'sweet-tumble'].includes(g.id)).map(g => g.id);
+  const slots = GAMES.filter(g => !['golden-book', 'blazing-fruits', 'regal-crown', 'crown-bell-link-40', 'sweet-tumble', 'burning-hot-vegas'].includes(g.id)).map(g => g.id);
   assert.equal(slots.length, 24); for (const id of slots) assert.ok(SLOT_IDS.includes(id), id + ' has no theme');
   for (const t of ['roulette', 'blackjack', 'poker']) assert.ok(TABLE_THEMES[t], t);
 });

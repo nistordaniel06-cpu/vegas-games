@@ -38,6 +38,19 @@
   "assets/slots/blazing-sevens/symbols/seven-blue.webp",
   "assets/slots/blazing-sevens/symbols/seven.webp",
   "assets/slots/blazing-sevens/symbols/star.webp",
+  "assets/slots/burning-hot-vegas/background.webp",
+  "assets/slots/burning-hot-vegas/cover.webp",
+  "assets/slots/burning-hot-vegas/frame.webp",
+  "assets/slots/burning-hot-vegas/symbols/cherry.webp",
+  "assets/slots/burning-hot-vegas/symbols/clover.webp",
+  "assets/slots/burning-hot-vegas/symbols/dollar.webp",
+  "assets/slots/burning-hot-vegas/symbols/grape.webp",
+  "assets/slots/burning-hot-vegas/symbols/lemon.webp",
+  "assets/slots/burning-hot-vegas/symbols/orange.webp",
+  "assets/slots/burning-hot-vegas/symbols/plum.webp",
+  "assets/slots/burning-hot-vegas/symbols/seven.webp",
+  "assets/slots/burning-hot-vegas/symbols/star.webp",
+  "assets/slots/burning-hot-vegas/symbols/watermelon.webp",
   "assets/slots/candy-cascade/background.webp",
   "assets/slots/candy-cascade/cover.webp",
   "assets/slots/candy-cascade/frame.webp",
@@ -449,6 +462,18 @@
    "ib": 0.1087,
    "il": 0.073,
    "ir": 0.0723
+  },
+  "burning-hot-vegas": {
+   "aspect": 1.312,
+   "win": 1.4611,
+   "pl": 0.0833,
+   "pr": 0.0822,
+   "pt": 0.0956,
+   "pb": 0.0956,
+   "it": 0.1254,
+   "ib": 0.1254,
+   "il": 0.0833,
+   "ir": 0.0822
   }
  }
 }

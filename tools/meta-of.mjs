@@ -6,6 +6,6 @@ export function metaOf(d) {
     // r36: what the game card shows before the game starts (names of generic features; never a return figure)
     feats: [fsOn && 'Free spins', (d.fs?.retrigger || d.gfs?.retrigger || d.fsx?.retrigger || d.features.freeSpinsRound || d.orb) && 'Retrigger', (d.fs?.mult || d.gfs?.mult || d.fsx?.mult || d.orb) && 'Growing multiplier',
       (d.respinChance != null || d.token) && 'Hold & Respin', d.fsx?.collector && 'Collector', d.wheel && 'Bonus Wheel', d.resolve && 'Pick bonus', (d.features.buy || d.features.buyRound) && 'Bonus Buy',
-      (d.family === 'grid' || d.orb) && 'Tumble', d.features.gamble && 'Gamble x2'].filter(Boolean),
+      (d.family === 'grid' || d.orb) && 'Tumble', d.expandWild && 'Expanding wild', d.scatters?.length > 1 && 'Two scatters', d.features.gamble && 'Gamble x2'].filter(Boolean),
     cap: (d.fs || d.gfs || d.fsx?.sym) ? ((d.fs || d.gfs || d.fsx).capX || 5000) : null };
 }

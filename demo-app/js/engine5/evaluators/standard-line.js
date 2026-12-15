@@ -45,11 +45,15 @@ export class StandardLineEvaluator extends PaylineEvaluator {
 
   scatterCells(grid, sym) { const cells = []; grid.forEach((col, r) => col.forEach((s, row) => { if (s === sym) cells.push([r, row]); })); return cells; }
 
+  // one scatter (def.scatter) or several (def.scatters, r36.10: Burning Hot Vegas has stars and dollars), each paid on its own
   evaluateScatter(grid, bet) {
-    const sc = this.def.scatter; if (!sc) return [];
-    const cells = this.scatterCells(grid, sc.sym), top = Math.max(...Object.keys(sc.pays).map(Number));
-    const c = Math.min(cells.length, top), m = sc.pays[c];
-    return m ? [{ kind: 'scatter', sym: sc.sym, count: cells.length, mult: m, cells, amount: this.credit(bet, m) }] : [];
+    const all = [this.def.scatter, ...(this.def.scatters || [])].filter(Boolean), out = [];
+    for (const sc of all) {
+      const cells = this.scatterCells(grid, sc.sym), top = Math.max(...Object.keys(sc.pays).map(Number));
+      const c = Math.min(cells.length, top), m = sc.pays[c];
+      if (m) out.push({ kind: 'scatter', sym: sc.sym, count: cells.length, mult: m, cells, amount: this.credit(bet, m) });
+    }
+    return out;
   }
 
   /** wild expansion: reels that hold a wild become all-wild. Returns the grid to pay (expanded only if it pays more, or always). */

@@ -26,7 +26,8 @@ ok((await p.textContent('.gi')).includes('Volatility') && await p.locator('.gi-b
 ok((await p.textContent('.gi')).includes('Daily Drops') && (await p.textContent('.gi')).includes('Sevens Cup'), 'game card: shows the promotions this game is in');
 await p.screenshot({ path: OUT + '/about.png' });
 await p.goto(BASE + '/#/about/desert-scroll'); await p.waitForSelector('.gi'); await p.waitForTimeout(500);
-ok((await p.textContent('.gi')).includes('Ante Bet') && (await p.textContent('.gi')).includes('5,000×'), 'game card: features and the win cap', (await p.textContent('.gi-facts')).slice(0, 200));
+ok((await p.textContent('.gi')).includes('Retrigger') && (await p.textContent('.gi')).includes('5,000×'), 'game card: features and the win cap',   // r36.9: Ante Bet removed
+   (await p.textContent('.gi-facts')).slice(0, 200));
 await p.screenshot({ path: OUT + '/about-desert.png' });
 await p.goto(BASE + '/#/promotions'); await p.waitForSelector('.pr-ev'); await p.waitForTimeout(1200);
 ok(await p.locator('.pr-ev').count() === 2 && await p.locator('.pr-drops').count() === 1, 'promotions page: drops + live + upcoming');

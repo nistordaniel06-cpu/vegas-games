@@ -19,8 +19,8 @@ await ok('first round → "First spin" only; a 25x win → "First big win"; a 15
   assert.deepEqual(r, [['first-spin'], ['big-win'], ['mega-win'], []]);
 });
 await ok('a win under 20x does not award the big-win badge', async () => assert.deepEqual(await run(m => m.onRound(2, 39).map(x => x.id)), ['first-spin']));
-await ok('theme explorer needs all 5 new themes', async () => {
-  const r = await run(m => { const out = []; ['golden-book', 'blazing-fruits', 'regal-crown', 'crown-bell-link-40'].forEach(id => { const o = JSON.parse(localStorage.getItem('vg-plays') || '{}'); o[id] = 1; localStorage.setItem('vg-plays', JSON.stringify(o)); }); out.push(m.evaluate().map(x => x.id)); const o = JSON.parse(localStorage.getItem('vg-plays')); o['sweet-tumble'] = 1; localStorage.setItem('vg-plays', JSON.stringify(o)); out.push(m.evaluate().map(x => x.id)); return out; });
+await ok('theme explorer needs all 6 new themes', async () => {
+  const r = await run(m => { const out = []; ['golden-book', 'blazing-fruits', 'regal-crown', 'crown-bell-link-40', 'burning-hot-vegas'].forEach(id => { const o = JSON.parse(localStorage.getItem('vg-plays') || '{}'); o[id] = 1; localStorage.setItem('vg-plays', JSON.stringify(o)); }); out.push(m.evaluate().map(x => x.id)); const o = JSON.parse(localStorage.getItem('vg-plays')); o['sweet-tumble'] = 1; localStorage.setItem('vg-plays', JSON.stringify(o)); out.push(m.evaluate().map(x => x.id)); return out; });
   assert.deepEqual(r, [[], ['explorer']]);
 });
 await ok('100 rounds → "Regular"', async () => assert.ok((await run(m => { let g = []; for (let i = 0; i < 100; i++) g = g.concat(m.onRound(1, 0).map(x => x.id)); return g; })).includes('regular')));

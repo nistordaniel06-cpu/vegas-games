@@ -220,3 +220,16 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - Mechanic inspired by the classic "book" slots (to verify legally before a commercial launch; not legal advice).
   Name, art, sounds, paytable and code are our own: book cover, open book and page are original Canva images
   (`assets/games/bonus/gb-book-*.webp`; Canva media MAHdzBp9_vM, MAHdzL6cVIw). Math unchanged. Test: `tests/book-reveal.mjs`.
+
+## r36.10: Burning Hot Vegas (admin-only notes)
+
+- New classic slot, 5×3, 5 fixed lines, engine5 `standard-line` (`js/engine5/math/burning-hot-vegas.json`).
+  Clover wild on reels 2–4, fills its reel when that pays more (`expand.mode: ifImproves`); cherries pay from 2.
+  Two scatters, paid anywhere on the total stake (new: `scatters` array in the evaluator): Violet Star on reels 1, 3, 5
+  (3 = 15×), Dollar on all reels (3/4/5 = 3×/15×/75×). Gamble and the casino jackpot; no free spins.
+- Own paytable and weights; pay scale 0.9824 → return ≈ 95.5 % (8 M seeded rounds through the server path: 95.31 % ±0.16
+  at scale 0.9815; target 95.5 %), hit rate 27.8 %, max seen ≈ 1,200× stake. Never shown to players.
+- Inspired by a classic fruit-slot format (expanding wild + two scatters). The name was chosen by the owner and contains
+  another studio's game name: to verify legally before a commercial launch (not legal advice). Art is original (Canva media
+  MAHd1Re_ZP4, MAHd1UY2X60, MAHd1cwDHAA, MAHd1cwVc2g, MAHd1cya_bE) in `assets/slots/burning-hot-vegas/`; sounds use our
+  own engine5 arcade theme. Test: `tests/burning-hot-vegas.mjs`.
