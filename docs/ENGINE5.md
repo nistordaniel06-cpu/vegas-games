@@ -200,3 +200,14 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - The rules sheets of the new tables are in English for every language; the UI labels have English and Romanian.
 - Updates 1–7 are in one commit (the engine file is shared by all of them).
 - **De verificat juridic înainte de lansare comercială**: multiplier roulette, side bets, Bet Behind, the wheel show, drops and tournaments are generic mechanics seen on the market; names, art and pay tables are ours.
+
+## r36.6–r36.7: free-spin counts and payout factor (admin-only)
+
+- **More scatters, more spins.** Thirteen slots have free spins; eight already gave more spins for more scatters.
+  The other five now do too, only while the feature is switched on in the admin (switched off = original game, `kOff` unchanged):
+  Golden Book 3/4/5 books = 10/15/20 (retriggers the same), Desert Scroll and Big Catch Reels 3/4/5 = 8/12/16 (max 28),
+  Midnight Diamonds 3/4/5 = 4/6/8 (max 16), Sweet Tumble 4/5/6+ = 10/12/15 (Buy Bonus keeps 10, `kBuy` = 1).
+- Pay factors re-calibrated with `tools/calibrate-r367.mjs` (seeded simulation, two runs pooled) so each slot keeps its target return.
+- The bonus start says how many spins it gives; a retrigger says how many it adds and the new total.
+- **Payout factor (admin).** It multiplies every prize: `tools/sim-payout.mjs` → `docs/sim/payout-factor.json`
+  (every slot ≈ ×0.5 at 50 %, ×1.2 at 120 %). The confirmation window shows a summary and Confirm/Cancel first.

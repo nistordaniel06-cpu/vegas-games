@@ -34,7 +34,7 @@ for (const d of Object.values(RULES)) {   // the rules sheet says what the new s
   if (d.wheel) d.ending += ' BONUS WHEEL: on any paid spin the Bonus Wheel can drop at random after the round. It lands on a multiple of your stake (x2 up to x100) that is added to the round win.';
 }
 // Neon Sevens: one factor per reel pair so every pair has the same expected return
-export const kOf = (def, choice, noFeature, ante) => (ante && !noFeature && CAL[def.id]?.kAnte) || (noFeature && CAL[def.id]?.kOff) || (choice != null && CAL[def.id]?.kChoice?.[choice]) || CAL[def.id]?.k || 1;
+export const kOf = (def, choice, noFeature, ante, buy) => (buy && CAL[def.id]?.kBuy) || (ante && !noFeature && CAL[def.id]?.kAnte) || (noFeature && CAL[def.id]?.kOff) || (choice != null && CAL[def.id]?.kChoice?.[choice]) || CAL[def.id]?.k || 1;
 export const isV2 = id => !!RULES[id];
 
 // r34 BONUS WHEEL (def.wheel = { chance, segments: [[multiple, weight], ...] }): after a paid round, with probability `chance` the Bonus Wheel is awarded.
@@ -55,7 +55,7 @@ function addWheel(def, r, stake, k, rand) {
 export function playRound(id, stake, rand, opts = {}) {
   const def = RULES[id];
   const ante = !!opts.ante && !!def.ante && !opts.noFeature && !opts.buy;
-  const k = opts.k ?? kOf(def, opts.choice, opts.noFeature, ante);
+  const k = opts.k ?? kOf(def, opts.choice, opts.noFeature, ante, !!opts.buy);
   const r = def.play(def, { stake: round2(stake), rand, strips: stripsOf(def, ante), ante, k, state: opts.state || null, choice: opts.choice, paid: opts.paid, buy: opts.buy, noFeature: !!opts.noFeature });
   if (def.wheel && !opts.noFeature && !opts.buy) addWheel(def, r, stake, k, rand);
   r.k = k; if (ante) r.ante = true;      // the pay factor this round used: the screen shows token values with exactly it

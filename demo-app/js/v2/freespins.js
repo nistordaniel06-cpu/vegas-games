@@ -36,7 +36,9 @@ const scaleX = (wins, m) => m === 1 ? wins : wins.map(w => ({ ...w, amount: roun
 /** a feature loop: `spin(n, grid)` returns the ordinary wins of one feature spin; this adds scatter pay, retrigger and the multiplier */
 function runFeature(def, ctx, fx, steps, spin, barOf, extra = () => ({})) {
   const on = fsxOn(def, ctx), cfg = def.fsx;
-  let left = def.spins, given = def.spins, n = 0, mult = on ? (cfg.mult?.start || 1) : 1;
+  // r36.7: more scatters at the trigger give more spins (fsx.spinsBy); with the feature switched off it is the original fixed count
+  const first = on && cfg.spinsBy ? atN(cfg.spinsBy, steps[0]?.triggerCells?.length || 3) || def.spins : def.spins;
+  let left = first, given = first, n = 0, mult = on ? (cfg.mult?.start || 1) : 1;
   while (left > 0) {
     left--; n++;
     const { grid, stops } = fx?.spins ? { grid: fx.spins[n - 1] || FILL, stops: null } : drawGrid(on ? featureStripsX(def) : featureStrips(def), 3, ctx.rand);
@@ -141,7 +143,7 @@ export const FREESPINS = [
     id: 'desert-scroll', version: 2, family: 'lines', board: { reels: 5, rows: 3 }, lines: 10, label: '10 LINES', spins: 8,
     symbols: { 'd-falcon': 'Pharaoh', 'd-camel': 'Explorer', 'd-scarab': 'Scarab', 'd-fox': 'Jackal God', 'suit-spade': 'A', 'suit-heart': 'K', 'suit-diamond': 'Q', 'suit-club': '10', scroll: 'Eye of Horus (scatter)' },
     animals: ['d-falcon', 'd-camel', 'd-scarab', 'd-fox'],
-    fsx: { sym: 'scroll', scatterWeight: 3, retrigger: { 3: 3, 4: 5, 5: 8 }, maxSpins: 20, mult: { start: 1, step: 1, cap: 5, on: 'win' } },
+    fsx: { sym: 'scroll', scatterWeight: 3, spinsBy: { 3: 8, 4: 12, 5: 16 }, retrigger: { 3: 3, 4: 5, 5: 8 }, maxSpins: 28, mult: { start: 1, step: 1, cap: 5, on: 'win' } },
     weights: { 'd-falcon': 3, 'd-camel': 4, 'd-scarab': 5, 'd-fox': 5, 'suit-spade': 8, 'suit-heart': 8, 'suit-diamond': 8, 'suit-club': 8, scroll: 2 },
     featureWeights: { 'd-falcon': 4, 'd-camel': 5, 'd-scarab': 6, 'd-fox': 6, 'suit-spade': 8, 'suit-heart': 8, 'suit-diamond': 8, 'suit-club': 8 },
     entries: [
@@ -150,8 +152,8 @@ export const FREESPINS = [
       ...suitPays({ 3: 5, 4: 15, 5: 50 })
     ],
     scatters: [{ id: 'scroll', sym: 'scroll', name: 'Scroll', pays: { 3: 2, 4: 10, 5: 50 } }],
-    feature: 'Three or more Eyes of Horus anywhere pay a scatter award and start 8 free spins. At the start one high symbol (Pharaoh, Explorer, Scarab or Jackal God) is revealed and stays chosen for all 8 spins. On a free spin, when the chosen symbol lands on enough reels for an award (2 reels for the Pharaoh, 3 for the others), it expands over those whole reels and pays on all 10 lines, even when the reels are not next to each other. This bonus award is added to the normal line wins.',
-    ending: 'The feature starts with 8 spins. Eyes of Horus can land during it: 3 or more add 3, 5 or 8 spins (at most 20 in all) and pay their scatter award. After every spin with a win, the win multiplier of the next spin grows by 1 (x1 to x5). The whole feature belongs to the triggering round and is settled once.',
+    feature: 'Three or more Eyes of Horus anywhere pay a scatter award and start free spins: 3 Eyes give 8 spins, 4 give 12 and 5 give 16. At the start one high symbol (Pharaoh, Explorer, Scarab or Jackal God) is revealed and stays chosen for all the spins. On a free spin, when the chosen symbol lands on enough reels for an award (2 reels for the Pharaoh, 3 for the others), it expands over those whole reels and pays on all 10 lines, even when the reels are not next to each other. This bonus award is added to the normal line wins.',
+    ending: 'The feature starts with 8, 12 or 16 spins. Eyes of Horus can land during it: 3 or more add 3, 5 or 8 spins (at most 28 in all) and pay their scatter award. After every spin with a win, the win multiplier of the next spin grows by 1 (x1 to x5). The whole feature belongs to the triggering round and is settled once.',
     features, legacy,
     fixtures: [
       { name: 'zero win, two scrolls (no trigger)', fx: { base: put(FILL, [[0, 0, 'scroll'], [3, 1, 'scroll']]) }, expect: { steps: 1, total: 0 } },
@@ -165,7 +167,7 @@ export const FREESPINS = [
     id: 'big-catch-reels', version: 2, family: 'lines', board: { reels: 5, rows: 3 }, lines: 10, label: '10 LINES', spins: 8,
     symbols: { 'f-boat': 'Off-road Truck', 'f-rod': 'Fishing Rod', 'f-tackle': 'Tackle Box', fish: 'Bass', 'suit-spade': 'A', 'suit-heart': 'K', 'suit-diamond': 'Q', 'suit-club': '10', buoy: 'Leaping Bass (scatter)', captain: 'Fisherman (fishing spins only)' },
     virtual: ['captain'],
-    fsx: { sym: 'buoy', scatterWeight: 3, retrigger: { 3: 3, 4: 5, 5: 8 }, maxSpins: 20, mult: { start: 1, step: 1, cap: 4, on: 'win' } },
+    fsx: { sym: 'buoy', scatterWeight: 3, spinsBy: { 3: 8, 4: 12, 5: 16 }, retrigger: { 3: 3, 4: 5, 5: 8 }, maxSpins: 28, mult: { start: 1, step: 1, cap: 4, on: 'win' } },
     weights: { 'f-boat': 3, 'f-rod': 4, 'f-tackle': 5, fish: 6, 'suit-spade': 8, 'suit-heart': 8, 'suit-diamond': 8, 'suit-club': 8, buoy: 2 },
     featureWeights: { 'f-boat': 3, 'f-rod': 4, 'f-tackle': 5, fish: 10, 'suit-spade': 7, 'suit-heart': 7, 'suit-diamond': 7, 'suit-club': 7, captain: 2 },
     fishValues: { 0.2: 30, 0.5: 25, 1: 18, 2: 12, 5: 6, 10: 3, 25: 1 },
@@ -175,8 +177,8 @@ export const FREESPINS = [
       ...suitPays({ 3: 4, 4: 10, 5: 40 })
     ],
     scatters: [{ id: 'buoy', sym: 'buoy', name: 'Buoy', pays: { 3: 2, 4: 10, 5: 50 } }],
-    feature: 'Three or more Leaping Bass scatters anywhere pay a scatter award and start 8 fishing spins. During fishing spins every bass shows a value (a multiple of your stake). When the fisherman lands, all bass visible on that spin are collected and paid once; two or more fishermen on the same spin still collect once. Bass on a spin without a fisherman pay no collection.',
-    ending: 'The feature starts with 8 spins. Leaping Bass can land during it: 3 or more add 3, 5 or 8 spins (at most 20 in all) and pay their scatter award. After every spin with a win, the multiplier of the next spin grows by 1 (x1 to x4). Line wins are paid on every fishing spin too. The feature belongs to the triggering round and is settled once.',
+    feature: 'Three or more Leaping Bass scatters anywhere pay a scatter award and start fishing spins: 3 scatters give 8 spins, 4 give 12 and 5 give 16. During fishing spins every bass shows a value (a multiple of your stake). When the fisherman lands, all bass visible on that spin are collected and paid once; two or more fishermen on the same spin still collect once. Bass on a spin without a fisherman pay no collection.',
+    ending: 'The feature starts with 8, 12 or 16 spins. Leaping Bass can land during it: 3 or more add 3, 5 or 8 spins (at most 28 in all) and pay their scatter award. After every spin with a win, the multiplier of the next spin grows by 1 (x1 to x4). Line wins are paid on every fishing spin too. The feature belongs to the triggering round and is settled once.',
     features, legacy,
     fixtures: [
       { name: 'zero win, two buoys (no trigger)', fx: { base: put(FILL, [[1, 0, 'buoy'], [4, 2, 'buoy']]) }, expect: { steps: 1, total: 0 } },
@@ -189,7 +191,7 @@ export const FREESPINS = [
     id: 'midnight-diamonds', version: 2, family: 'ways', board: { reels: 5, rows: 3 }, lines: 0, ways: 243, waysDiv: 50, label: '243 WAYS', spins: 4,
     symbols: { 'm-diamond': 'Midnight Diamond', 'm-owl': 'Ruby Ring', 'm-lantern': 'Midnight Hourglass', 'm-rose': 'Ruby Heart', ...SUITS, moon: 'Moon (scatter)' },
     weights: { 'm-diamond': 3, 'm-owl': 4, 'm-lantern': 5, 'm-rose': 5, 'suit-spade': 8, 'suit-heart': 8, 'suit-diamond': 8, 'suit-club': 8, moon: 2 },
-    fsx: { sym: 'moon', scatterWeight: 3, retrigger: { 3: 2, 4: 3, 5: 5 }, maxSpins: 12, mult: { start: 1, step: 1, cap: 5, on: 'spin' } },
+    fsx: { sym: 'moon', scatterWeight: 3, spinsBy: { 3: 4, 4: 6, 5: 8 }, retrigger: { 3: 2, 4: 3, 5: 5 }, maxSpins: 16, mult: { start: 1, step: 1, cap: 5, on: 'spin' } },
     featureWeights: { 'm-diamond': 5, 'm-owl': 4, 'm-lantern': 5, 'm-rose': 5, 'suit-spade': 8, 'suit-heart': 8, 'suit-diamond': 8, 'suit-club': 8 },
     entries: [
       { id: 'm-diamond', set: ['m-diamond'], pays: { 3: 10, 4: 40, 5: 120 } }, { id: 'm-owl', set: ['m-owl'], pays: { 3: 6, 4: 20, 5: 80 } },
@@ -198,8 +200,8 @@ export const FREESPINS = [
     ],
     scatters: [{ id: 'moon', sym: 'moon', name: 'Moon', pays: { 3: 2, 4: 10, 5: 50 } }],
     howWin: 'There are no lines: a win is the same symbol on adjacent reels starting from reel 1, in any row. Every different path through matching positions is one way (up to 3×3×3×3×3 = 243). The award is the symbol pay × the number of ways; each path is counted once.',
-    feature: 'Three or more moons anywhere pay a scatter award and start 4 night spins. On every night spin the two outer reels mirror each other\'s diamonds: any row with a diamond on reel 1 or reel 5 shows a diamond on both. The mirrored diamonds are marked before the ways are counted.',
-    ending: 'The feature starts with 4 spins. Moons can land during it: 3 or more add 2, 3 or 5 spins (at most 12 in all) and pay their scatter award. The win multiplier grows by 1 after every night spin (x1 to x5). The feature belongs to the triggering round and is settled once.',
+    feature: 'Three or more moons anywhere pay a scatter award and start night spins: 3 moons give 4 spins, 4 give 6 and 5 give 8. On every night spin the two outer reels mirror each other\'s diamonds: any row with a diamond on reel 1 or reel 5 shows a diamond on both. The mirrored diamonds are marked before the ways are counted.',
+    ending: 'The feature starts with 4, 6 or 8 spins. Moons can land during it: 3 or more add 2, 3 or 5 spins (at most 16 in all) and pay their scatter award. The win multiplier grows by 1 after every night spin (x1 to x5). The feature belongs to the triggering round and is settled once.',
     features, legacy,
     fixtures: [
       { name: 'zero win, two moons (no trigger)', fx: { base: put(FILL, [[0, 1, 'moon'], [2, 2, 'moon']]) }, expect: { steps: 1, total: 0 } },

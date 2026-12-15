@@ -1,5 +1,5 @@
 // r36.6: the bonus says how many free spins it gives, a retrigger says how many it adds, and every announced spin is
-// played (Golden Book: 4 books = 10 free spins + 20× the stake; 3+ books in the free spins = +10).
+// played (Golden Book r36.7: 3/4/5 books = 10/15/20 free spins, 4 books also pay 20× the stake; 3 books in the free spins = +10).
 // Chrome emulation (Pixel 7), Demo mode with a forced round from the same rules engine.
 import { chromium, devices } from 'playwright-core'; import './age-patch.mjs';
 const { playRound, RULES, kOf } = await import('../demo-app/js/v2/index.js');
@@ -10,10 +10,10 @@ const k = kOf(RULES['golden-book']); let re = null, four = null;
 for (let i = 0; i < 3e6 && !(re && four); i++) {
   const r = playRound('golden-book', 0.2, rand, { k, paid: true }); if (!r.steps[0].trigger) continue;
   const f = r.steps.filter(x => x.type === 'feature'), books = r.steps[0].grid.flat().filter(x => x === 'book').length;
-  if (!re && f.length === 20 && f.some(x => x.retrigger)) re = r;
-  if (!four && books === 4 && f.length === 10) four = r;
+  if (!re && books === 3 && f.length === 20 && f.filter(x => x.retrigger).length === 1 && f.find(x => x.retrigger).retrigger === 10) re = r;
+  if (!four && books === 4 && f.length === 15) four = r;
 }
-ok(four.steps[0].freeSpins === 10 && four.steps[0].wins.some(w => w.kind === 'scatter' && w.count === 4 && w.mult === 20), 'rules: 4 books give 10 free spins and pay 20× the stake');
+ok(four.steps[0].freeSpins === 15 && four.steps[0].wins.some(w => w.kind === 'scatter' && w.count === 4 && w.mult === 20), 'rules: 4 books give 15 free spins and pay 20× the stake');
 ok(re.steps[0].freeSpins === 10, 'a round with a retrigger still announces 10 at the start');
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
 async function play(round) {
@@ -29,9 +29,9 @@ async function play(round) {
   const r = await p.evaluate(() => ({ m: window.__m, b: window.__b })); await ctx.close(); return { ...r, errs };
 }
 let r = await play(four);
-ok(r.m.includes('BONUS! 10 FREE SPINS'), '4 books: the screen says "BONUS! 10 FREE SPINS"', r.m.slice(0, 4).join(' | '));
+ok(r.m.includes('BONUS! 15 FREE SPINS'), '4 books: the screen says "BONUS! 15 FREE SPINS"', r.m.slice(0, 4).join(' | '));
 ok(r.m.some(x => /^4 × Golden Book anywhere = /.test(x)), '4 books: the 20× prize is shown as money', r.m.filter(x => /anywhere/.test(x)).join(' | '));
-ok(r.b.length === 10 && /10\/10/.test(r.b.at(-1)), 'all 10 free spins are played', r.b.at(-1));
+ok(r.b.length === 15 && /15\/15/.test(r.b.at(-1)), 'all 15 free spins are played', r.b.at(-1));
 ok(!r.errs.length, 'no page errors', r.errs.join('|'));
 r = await play(re);
 ok(r.m.includes('BONUS! 10 FREE SPINS'), 'retrigger round: starts with "BONUS! 10 FREE SPINS"');

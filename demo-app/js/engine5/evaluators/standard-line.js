@@ -86,24 +86,26 @@ export class StandardLineEvaluator extends PaylineEvaluator {
   }
 
   /** a whole round: the base spin and, when it triggers, the free spins (all decided here, on the server) */
-  play(rng, bet) {
+  // opts.spinsBy (r36.7): spins by scatter count, e.g. {3:10, 4:15, 5:20}, for the trigger and for retriggers; default fs.spins
+  play(rng, bet, opts = {}) {
     const def = this.def, steps = [this.spin(rng, bet)];
-    const fs = def.freeSpins; let awarded = 0, special = null;
+    const fs = def.freeSpins; let awarded = 0, initial = 0, special = null;
+    const spinsFor = n => { const t = opts.spinsBy; if (!t) return fs.spins; let c = Math.min(n, Math.max(...Object.keys(t).map(Number))); while (c > 0 && !t[c]) c--; return t[c] || fs.spins; };
     if (fs) {
       const trig = this.scatterCells(steps[0].grid, fs.trigger.sym).length;
       if (trig >= fs.trigger.count) {
-        awarded = fs.spins; special = fs.expanding ? rng.pick(fs.expanding.weights) : null;
-        let left = fs.spins, guard = 0;
+        awarded = initial = spinsFor(trig); special = fs.expanding ? rng.pick(fs.expanding.weights) : null;
+        let left = initial, guard = 0;
         while (left > 0 && guard++ < 200) {
           left--;
           const grid = this.draw(rng, 'free'), r = this.evaluate(grid, bet, { special });
-          const again = fs.retrigger ? this.scatterCells(grid, fs.trigger.sym).length >= fs.trigger.count : false;
-          if (again) { left += fs.spins; awarded += fs.spins; }
-          steps.push({ type: 'free', grid, wins: r.wins, total: r.total, special, ...(again ? { retrigger: fs.spins } : {}) });
+          const nsc = fs.retrigger ? this.scatterCells(grid, fs.trigger.sym).length : 0, again = nsc >= fs.trigger.count, add = again ? spinsFor(nsc) : 0;
+          if (again) { left += add; awarded += add; }
+          steps.push({ type: 'free', grid, wins: r.wins, total: r.total, special, ...(again ? { retrigger: add } : {}) });
         }
       }
     }
     const total = round2(steps.reduce((a, s) => a + s.total, 0));
-    return { game: def.id, v: def.version, bet, steps, total, freeSpins: { awarded, special }, done: true };
+    return { game: def.id, v: def.version, bet, steps, total, freeSpins: { awarded, initial, special }, done: true };
   }
 }

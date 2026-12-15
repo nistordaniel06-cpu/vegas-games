@@ -1,19 +1,19 @@
 {
  "id": "desert-scroll",
- "rounds": 10000000,
- "generated": "2026-12-14",
+ "rounds": 6000000,
+ "generated": "2026-12-15",
  "note": "admin-only: observed return of the bonus feature; players never see it",
  "on": {
-  "rtp": 0.94828,
-  "rtpStdErr": 0.00419,
+  "rtp": 0.9557,
+  "rtpStdErr": 0.00552,
   "hitRate": 0.1831,
-  "stdDev": 13.24,
+  "stdDev": 13.53,
   "volatility": "high",
-  "maxWinX": 2957.2,
+  "maxWinX": 2839.3,
   "featureEvery": 74,
-  "featureShareOfReturn": 0.808,
-  "avgFreeSpins": 9.46,
-  "longestFeature": 20,
+  "featureShareOfReturn": 0.817,
+  "avgFreeSpins": 9.79,
+  "longestFeature": 28,
   "capped": 0,
   "histogramX": {
    "labels": [
@@ -30,27 +30,27 @@
     "1000+"
    ],
    "counts": [
-    9517340,
-    257221,
-    94691,
-    26426,
-    24278,
-    35001,
-    22180,
-    21913,
-    844,
-    106,
+    5711005,
+    160768,
+    52774,
+    12977,
+    15156,
+    19756,
+    13302,
+    13670,
+    519,
+    73,
     0
    ]
   }
  },
  "off": {
-  "rtp": 0.9586,
-  "rtpStdErr": 0.00295,
-  "hitRate": 0.1832,
-  "stdDev": 9.34,
+  "rtp": 0.95866,
+  "rtpStdErr": 0.00382,
+  "hitRate": 0.1831,
+  "stdDev": 9.35,
   "volatility": "high",
-  "maxWinX": 1160.8,
+  "maxWinX": 1148.7,
   "histogramX": {
    "labels": [
     "0",
@@ -66,16 +66,16 @@
     "1000+"
    ],
    "counts": [
-    9231184,
-    286414,
-    279711,
-    78053,
-    30679,
-    53526,
-    25405,
-    14746,
-    260,
-    22,
+    5538824,
+    171663,
+    167926,
+    46687,
+    18546,
+    32130,
+    15213,
+    8833,
+    164,
+    14,
     0
    ]
   }

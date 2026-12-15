@@ -1,19 +1,19 @@
 {
  "id": "golden-book",
- "rounds": 10000000,
- "generated": "2026-12-14",
+ "rounds": 6000000,
+ "generated": "2026-12-15",
  "note": "admin-only: observed return of the bonus feature; players never see it",
  "on": {
-  "rtp": 0.95172,
-  "rtpStdErr": 0.00323,
-  "hitRate": 0.2634,
-  "stdDev": 10.2,
+  "rtp": 0.94933,
+  "rtpStdErr": 0.00426,
+  "hitRate": 0.2635,
+  "stdDev": 10.43,
   "volatility": "high",
-  "maxWinX": 1938.5,
+  "maxWinX": 1866.8,
   "featureEvery": 100,
-  "featureShareOfReturn": 0.641,
-  "avgFreeSpins": 11.12,
-  "longestFeature": 60,
+  "featureShareOfReturn": 0.655,
+  "avgFreeSpins": 11.73,
+  "longestFeature": 65,
   "capped": 0,
   "histogramX": {
    "labels": [
@@ -30,25 +30,25 @@
     "1000+"
    ],
    "counts": [
-    9162631,
-    501175,
-    117409,
-    125701,
-    16688,
-    29580,
-    27127,
-    19503,
-    156,
-    30,
+    5496895,
+    301352,
+    71400,
+    75099,
+    9908,
+    17022,
+    16210,
+    11965,
+    133,
+    16,
     0
    ]
   }
  },
  "off": {
-  "rtp": 0.95664,
-  "rtpStdErr": 0.00236,
+  "rtp": 0.95687,
+  "rtpStdErr": 0.00305,
   "hitRate": 0.2637,
-  "stdDev": 7.46,
+  "stdDev": 7.48,
   "volatility": "medium",
   "maxWinX": 1256.5,
   "histogramX": {
@@ -66,16 +66,16 @@
     "1000+"
    ],
    "counts": [
-    8732947,
-    428130,
-    563397,
-    63759,
-    132088,
-    43452,
-    22779,
-    13308,
-    126,
-    14,
+    5239485,
+    257273,
+    337930,
+    38270,
+    79277,
+    26129,
+    13539,
+    8007,
+    82,
+    8,
     0
    ]
   }

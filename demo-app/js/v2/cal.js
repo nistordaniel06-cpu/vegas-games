@@ -207,49 +207,52 @@ export const CAL = {
   "anteFeatureEvery": 102
  },
  "desert-scroll": {
-  "k": 0.92515,
-  "method": "simulated (4000000 rounds)",
+  "k": 0.88825,
+  "method": "simulated (12000000 rounds, r36.7 more spins for more scatters), two runs pooled",
   "targetRtp": 0.955,
-  "simRtp": 0.9303,
+  "simRtp": 0.9557,
   "simRtpMinStake": 0.9512,
   "hitRate": 0.1825,
-  "featureEvery": 75,
+  "featureEvery": 74,
   "featureShareOfReturn": 0.84,
   "simSpins": 500000,
   "kOff": 1.86323,
-  "kAnte": 0.50574,
-  "anteRtp": 0.9428,
-  "anteFeatureEvery": 30
+  "kAnte": 0.4513,
+  "anteRtp": 0.955,
+  "anteFeatureEvery": 30,
+  "simRtpStdErr": 0.00552
  },
  "big-catch-reels": {
-  "k": 1.08327,
-  "method": "simulated (4000000 rounds)",
+  "k": 1.03547,
+  "method": "simulated (12000000 rounds, r36.7 more spins for more scatters), two runs pooled",
   "targetRtp": 0.955,
-  "simRtp": 0.9345,
+  "simRtp": 0.95598,
   "simRtpMinStake": 0.9604,
   "hitRate": 0.1689,
-  "featureEvery": 80,
+  "featureEvery": 78,
   "featureShareOfReturn": 0.865,
   "simSpins": 500000,
   "kOff": 2.73246,
-  "kAnte": 0.60248,
-  "anteRtp": 0.9522,
-  "anteFeatureEvery": 33
+  "kAnte": 0.55121,
+  "anteRtp": 0.955,
+  "anteFeatureEvery": 33,
+  "simRtpStdErr": 0.0041
  },
  "midnight-diamonds": {
-  "k": 5.80413,
-  "method": "simulated (4000000 rounds)",
+  "k": 5.65452,
+  "method": "simulated (12000000 rounds, r36.7 more spins for more scatters), two runs pooled",
   "targetRtp": 0.955,
-  "simRtp": 0.9579,
+  "simRtp": 0.95611,
   "simRtpMinStake": 0.981,
   "hitRate": 0.3098,
-  "featureEvery": 53,
+  "featureEvery": 54,
   "featureShareOfReturn": 0.611,
   "simSpins": 500000,
   "kOff": 7.20932,
-  "kAnte": 3.93788,
-  "anteRtp": 0.9638,
-  "anteFeatureEvery": 27
+  "kAnte": 3.7273,
+  "anteRtp": 0.955,
+  "anteFeatureEvery": 27,
+  "simRtpStdErr": 0.00345
  },
  "golden-bell-deluxe": {
   "k": 2.24644,
@@ -315,15 +318,24 @@ export const CAL = {
   "simSpins": 200000
  },
  "golden-book": {
-  "k": 0.62809,
-  "method": "simulated (4000000 rounds)",
+  "k": 0.59898,
+  "method": "simulated (12000000 rounds, r36.7 more spins for more scatters), two runs pooled",
   "targetRtp": 0.9531,
-  "simRtp": 0.9562,
-  "simRtpStdErr": 0.0052,
+  "simRtp": 0.94933,
+  "simRtpStdErr": 0.00426,
   "hitRate": 0.2634,
   "featureEvery": 100,
   "featureShareOfReturn": 0.704,
   "kOff": 1,
   "simRtpOff": 0.9584
+ },
+ "sweet-tumble": {
+  "k": 0.98236,
+  "method": "simulated (6000000 rounds, r36.7 more spins for more scatters), two runs pooled",
+  "targetRtp": 0.956,
+  "simRtp": 0.956,
+  "simRtpStdErr": 0.0048,
+  "featureEvery": 133,
+  "kBuy": 1
  }
 };

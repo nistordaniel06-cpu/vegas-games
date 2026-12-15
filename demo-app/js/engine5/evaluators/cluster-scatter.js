@@ -93,18 +93,21 @@ export class ClusterScatterEvaluator extends PaylineEvaluator {
   play(rng, bet, opts = {}) {
     const fs = this.def.freeSpins, spins = [], buy = !!opts.buy;
     let awarded = 0, retriggers = 0;
+    // r36.7: opts.spinsBy = spins by scatter count at the trigger (e.g. {4:10, 5:12, 6:15}); the Buy Bonus keeps fs.spins
+    const spinsFor = n => { const t = opts.spinsBy; if (!t) return fs.spins; let c = Math.min(n, Math.max(...Object.keys(t).map(Number))); while (c > 0 && !t[c]) c--; return t[c] || fs.spins; };
     if (!buy) {
       const base = this.sequence(rng, bet, 'base'); spins.push({ mode: 'base', ...base });
-      if (base.scatter.count >= fs.trigger.count) awarded = fs.spins;
+      if (base.scatter.count >= fs.trigger.count) awarded = spinsFor(base.scatter.count);
     } else awarded = fs.spins;
+    const initial = awarded;
     let left = awarded, guard = 0;
     while (left > 0 && guard++ < 500) {
       left--;
-      const q = this.sequence(rng, bet, 'free'); spins.push({ mode: 'free', left, ...q });
-      if (q.scatter.count >= fs.retrigger.count) { left += fs.retrigger.spins; awarded += fs.retrigger.spins; retriggers++; }
+      const q = this.sequence(rng, bet, 'free'), re = q.scatter.count >= fs.retrigger.count; spins.push({ mode: 'free', left, ...q, ...(re ? { retrigger: fs.retrigger.spins } : {}) });
+      if (re) { left += fs.retrigger.spins; awarded += fs.retrigger.spins; retriggers++; }
     }
     const steps = spins.flatMap((sp, i) => sp.steps.map(st => ({ ...st, spin: i, mode: sp.mode })));
     const total = round2(spins.reduce((a, sp) => a + sp.total, 0));
-    return { game: this.def.id, v: this.def.version, bet, cost: buy ? this.buyCost(bet) : bet, bought: buy, spins, steps, total, freeSpins: { awarded, retriggers }, done: true };
+    return { game: this.def.id, v: this.def.version, bet, cost: buy ? this.buyCost(bet) : bet, bought: buy, spins, steps, total, freeSpins: { awarded, initial, retriggers }, done: true };
   }
 }

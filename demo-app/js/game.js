@@ -626,7 +626,7 @@ function mount(g, opts) {
         if (def && !demoFeature) {
           // test hook (Practice only): window.__vgFixture = { gameId: fixture } replays a rules fixture
           const fxh = window.__vgFixture?.[g.id];
-          const choice = def.choices ? pairOf() : undefined, kk = kOf(def, choice, false, anteOn) * (g.payout ?? 100) / 100, sk = String(stake);
+          const choice = def.choices ? pairOf() : undefined, kk = kOf(def, choice, false, anteOn && !o.buy, !!o.buy) * (g.payout ?? 100) / 100, sk = String(stake);
           const forced = window.__vgRound?.[g.id], rd = forced ? structuredClone(forced) : fxh ? replayRound(def, stake, { ...fxh, ...(def.stateful ? { state: S.guest.vstate?.[g.id]?.[sk] || fxh.state } : {}) }, kk) : playRound(g.id, stake, rng, { k: kk, choice, ante: anteOn && !o.buy, state: S.guest.vstate?.[g.id]?.[sk] || null, paid: true, buy: !!o.buy }), stp = rd.steps[rd.steps.length - 1];
           if (rd.nextState) { S.guest.vstate ||= {}; (S.guest.vstate[g.id] ||= {})[sk] = rd.nextState; }
           if (rd.done === false) { S.guest.pending ||= {}; S.guest.pending[g.id] = { round: rd, stake }; }

@@ -43,15 +43,16 @@ function toWin(w) {
   return { ...w, entry: w.sym };
 }
 function playLines(def, ctx) {
-  const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake);
+  // r36.7: def.fsx.spinsBy (more books, more spins) only with the feature on; switched off it is the original game
+  const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake, def.fsx?.spinsBy && !ctx.noFeature ? { spinsBy: def.fsx.spinsBy } : {});
   const m = MATH[def.id], fs = r.freeSpins, awarded = fs?.awarded || 0, sc = m.freeSpins?.trigger;
-  const steps = []; let n = 0, ofTotal = m.freeSpins?.spins || 0, mult = def.fsx?.mult?.start || 1;
+  const steps = []; let n = 0, ofTotal = fs?.initial || m.freeSpins?.spins || 0, mult = def.fsx?.mult?.start || 1;
   r.steps.forEach((s, i) => {
     const wins = s.wins.map(toWin);
     if (s.type === 'spin') {
       const st = { type: 'spin', grid: s.rawGrid || s.grid, stops: null, wins, total: s.total };
       if (s.expanded) st.expanded = s.expanded;
-      if (awarded) { st.trigger = true; st.triggerCells = ev.scatterCells(s.grid, sc.sym); if (fs.special) st.pick = fs.special; st.freeSpins = m.freeSpins.spins; }   // r36.6: spins given by this trigger (retriggers are added on their own spin)
+      if (awarded) { st.trigger = true; st.triggerCells = ev.scatterCells(s.grid, sc.sym); if (fs.special) st.pick = fs.special; st.freeSpins = fs.initial || m.freeSpins.spins; }   // r36.6: spins given by this trigger (retriggers are added on their own spin)
       steps.push(st);
     } else {
       n++; if (s.retrigger) ofTotal += s.retrigger;
@@ -86,13 +87,13 @@ function playHold(def, ctx) {
 
 // ---------- tumble (sweet-tumble) ----------
 function playTumble(def, ctx) {
-  const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake, { buy: !!ctx.buy });
+  const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake, { buy: !!ctx.buy, ...(def.spinsBy ? { spinsBy: def.spinsBy } : {}) });
   const awarded = r.freeSpins.awarded, steps = [];
-  let freeN = 0, freeOf = awarded;
+  let freeN = 0, freeOf = r.freeSpins.initial ?? awarded;   // r36.7: the bar starts at the spins of the trigger; a retrigger adds its own
   r.spins.forEach((sp, si) => {
     const free = sp.mode === 'free', seq = sp.steps;
     if (free) freeN++;
-    if (free && sp.scatter?.count >= ev.def.freeSpins.retrigger.count) freeOf = Math.max(freeOf, awarded);
+    if (free && sp.retrigger) freeOf += sp.retrigger;
     seq.forEach((s, i) => {
       const values = {}; (s.bombs || []).forEach(b => { values[b.cell.join(',')] = b.value; });
       const bombsHere = (s.bombs || []).reduce((a, b) => a + b.value, 0);
@@ -101,9 +102,9 @@ function playTumble(def, ctx) {
       if (i === 0 && sp.scatter?.amount) { wins.push({ kind: 'scatter', sym: ev.def.scatter.sym, entry: ev.def.scatter.sym, count: sp.scatter.count, mult: sp.scatter.mult, cells: sp.scatter.cells, amount: sp.scatter.amount }); total = round2(total + sp.scatter.amount); }
       const st = { grid: s.grid, wins, total, ...(free && Object.keys(values).length ? { values, meter: bombsHere } : {}) };
       if (i === 0) {
-        if (free) Object.assign(st, { type: 'feature', n: freeN, of: freeOf, bar: `FREE SPIN ${freeN}/${freeOf}`, stops: null });
+        if (free) Object.assign(st, { type: 'feature', n: freeN, of: freeOf, bar: `FREE SPIN ${freeN}/${freeOf}${sp.retrigger ? ' · +' + sp.retrigger : ''}`, stops: null, ...(sp.retrigger ? { retrigger: sp.retrigger } : {}) });
         else Object.assign(st, { type: 'spin', stops: null });
-        if (!free && awarded && !r.bought) { st.trigger = true; st.triggerCells = sp.scatter.cells; }
+        if (!free && awarded && !r.bought) { st.trigger = true; st.triggerCells = sp.scatter.cells; st.freeSpins = r.freeSpins.initial ?? awarded; }
       } else {
         const prev = seq[i - 1], removed = prev.removed || [], drops = Array(ev.def.board.reels).fill(0);
         removed.forEach(([c]) => { drops[c]++; });
@@ -140,9 +141,9 @@ const line = (id, text) => ({
 export const ENGINE5 = [
   { ...line('golden-book', {
       howWin: 'Matching symbols on a payline, from the first reel to the right, win. The Golden Book is wild and also scatter: 3 or more anywhere pay a multiple of your total stake.',
-      feature: '3, 4 or 5 Golden Books anywhere start 10 free spins; the books also pay 2×, 4 books 20× and 5 books 200× your total stake. 3 or more books during the free spins add 10 more. One symbol is chosen at random before the spins; whenever it lands on enough reels it expands over those reels and pays on every line. The feature can be retriggered. The win multiplier starts at x1 and grows by 1 after every free spin with a win, up to x3.',
+      feature: '3 Golden Books anywhere start 10 free spins, 4 books 15 and 5 books 20; the books also pay 2×, 20× or 200× your total stake. 3, 4 or 5 books during the free spins add 10, 15 or 20 more. One symbol is chosen at random before the spins; whenever it lands on enough reels it expands over those reels and pays on every line. The feature can be retriggered. The win multiplier starts at x1 and grows by 1 after every free spin with a win, up to x3.',
       ending: 'The round ends after the last free spin. Every win is added and paid once.' }),
-    features: { gamble: true, jackpot: true, freeSpinsRound: true }, fsx: { mult: { start: 1, step: 1, cap: 3 } }, play: playLines },
+    features: { gamble: true, jackpot: true, freeSpinsRound: true }, fsx: { mult: { start: 1, step: 1, cap: 3 }, spinsBy: { 3: 10, 4: 15, 5: 20 } }, play: playLines },
   { ...line('blazing-fruits', {
       howWin: 'Matching fruits on a payline, from the first reel to the right, win. Stars are scatters: 3 or more anywhere pay a multiple of your total stake.',
       feature: 'Classic fruit machine. No bonus round; every round is one spin.', ending: 'Every round is one spin.' }),
@@ -160,8 +161,8 @@ export const ENGINE5 = [
     symbols: symbolsOf(MATH['sweet-tumble']), entries: entriesOf(MATH['sweet-tumble']), scatters: [{ sym: 'lollipop', name: 'Lollipop' }], orb: 'bomb', engine5: true,
     weights: MATH['sweet-tumble'].weights.base, fill: MATH['sweet-tumble'].weights.base, minCount: MATH['sweet-tumble'].minCluster,
     howWin: '8 or more matching symbols anywhere on the 6×5 board win. The award depends on the count and is a multiple of your total stake. Different symbols can win together.',
-    feature: 'Tumble: winning symbols disappear, the rest fall and new ones drop in; the new screen is paid again. 4 or more Lollipops on the first screen pay and start 10 free spins. In free spins, Multiplier Bombs add their values and multiply the tumble wins of that spin. Buy Bonus starts the free spins directly.',
+    feature: 'Tumble: winning symbols disappear, the rest fall and new ones drop in; the new screen is paid again. 4 or more Lollipops on the first screen pay and start free spins: 4 Lollipops give 10 spins, 5 give 12 and 6 or more give 15; 3 or more on a free spin add 5. In free spins, Multiplier Bombs add their values and multiply the tumble wins of that spin. Buy Bonus starts the free spins directly.',
     ending: 'A spin ends on the first screen without a win. All wins of the round are added and paid once.',
-    features: { gamble: true, jackpot: true, gambleAfterFeature: true, buyRound: true }, buyCost: MATH['sweet-tumble'].buyBonus.costMult, play: playTumble }
+    features: { gamble: true, jackpot: true, gambleAfterFeature: true, buyRound: true }, spinsBy: { 4: 10, 5: 12, 6: 15 }, buyCost: MATH['sweet-tumble'].buyBonus.costMult, play: playTumble }
 ].map(d => ({ ...d, sheet: sheetOf(d) }));
 export { fmtMult };
