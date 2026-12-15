@@ -46,7 +46,7 @@
 
 /* ---------- Poker: midnight room, gold-rimmed felt, lobby cards with art ---------- */
 .tg-poker{background:#050a16}
-.pk{background:#050a16 url(/assets/tables/pk-room.webp) center/cover no-repeat}
+.pk{background:#050a16 url(/assets/tables/pk-room2.webp) center/cover no-repeat}
 .pk-lobby{background:linear-gradient(#050a16cc,#050a16ee)}
 .pk-lobby h1{font-size:24px;letter-spacing:.03em;text-shadow:0 2px 12px #e2b45a55}
 .pk-lobby h1::before{content:"";display:block;width:84px;height:84px;margin:0 auto 6px;background:url(/assets/ui/chips.webp) center/contain no-repeat;filter:drop-shadow(0 4px 8px #000b)}
