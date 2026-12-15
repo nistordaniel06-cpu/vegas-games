@@ -12,7 +12,7 @@ for (const [name, dev] of [['Pixel 7', devices['Pixel 7']], ['iPhone 13', device
   for (const h of ['#/', '#/jackpots', '#/menu', '#/wheel', '#/slots', '#/promotions']) {
     await p.goto(BASE + '/' + h); await p.waitForTimeout(1300);
     const m = await p.evaluate(() => ({ hc: document.documentElement.classList.contains('hc'), w: document.documentElement.getBoundingClientRect().width, vw: innerWidth, sw: document.documentElement.scrollWidth, h: document.documentElement.getBoundingClientRect().height }));
-    ok(m.hc && Math.abs(m.w - m.vw) < 1 && m.sw <= m.vw + 1 && m.h > 300, `${name} ${h}: high contrast on, full width, nothing sideways`, JSON.stringify(m));
+    ok(m.hc && Math.abs(m.w - m.vw) < 1 && m.sw <= m.vw + 1 && m.h > 300 && m.vw === dev.viewport.width, `${name} ${h}: high contrast on, full width, nothing sideways`, JSON.stringify(m));
   }
   await ctx.close();
 }

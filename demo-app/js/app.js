@@ -988,6 +988,18 @@ function applyMotion() { document.documentElement.classList.toggle('reduced', st
 try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', applyMotion); } catch {}
 
 applyMotion(); applyUiSize(); applyContrast();
+// r36: before the fix, high contrast made the page wider than the screen and the phone zoomed out to fit it (about 720 px wide,
+// "desktop" look). The phone keeps that zoom when the app is reopened, so when the page is shown smaller than the screen,
+// bring the scale back to 1 once; pinch-zoom stays allowed afterwards.
+function resetZoomOut() {
+  const m = document.querySelector('meta[name=viewport]'), vv = window.visualViewport;
+  const out = (vv && vv.scale < 0.95) || (screen.width > 0 && innerWidth > screen.width * 1.08 && matchMedia('(pointer:coarse)').matches);
+  if (!m || !out || m.dataset.fix) return;
+  const base = m.getAttribute('content'); m.dataset.fix = '1';
+  m.setAttribute('content', base + ',minimum-scale=1,maximum-scale=1');
+  setTimeout(() => { m.setAttribute('content', base); delete m.dataset.fix; }, 600);
+}
+resetZoomOut(); addEventListener('pageshow', resetZoomOut); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resetZoomOut(); });
 view.innerHTML = '<div class="boot"><img src="img/logo-sm.webp" alt="Vegas Games" width="360" height="236"></div>';
 // First paint waits for the web fonts too (at most 1.5 s): drawing with the fallback font and swapping
 // later changed text heights after the screen was shown.
