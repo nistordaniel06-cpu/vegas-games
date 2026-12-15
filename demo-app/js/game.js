@@ -72,7 +72,8 @@ function mount(g, opts) {
   const minBet = g.minBet ?? STAKES[0], maxBet = g.maxBet ?? STAKES[STAKES.length - 1];
   const ladder = STAKES.filter(v => v >= minBet && v <= maxBet);
   let mode = opts.demo || !st.me() ? 'demo' : 'real';
-  let anteOn = !!def?.ante && localStorage.getItem('vg-ante-' + g.id) === '1';   // Ante Bet (price x1.25, bonus scatter more likely)
+  // r36.9: Ante Bet and the 'repeat last stake' button were removed at the owner's request; old saved choices are cleared
+  const anteOn = false; try { localStorage.removeItem('vg-ante-' + g.id); localStorage.removeItem('vg-bet-prev'); } catch {}
   const costOf = (stake, o = {}) => o.buy ? st.round2(g.buyCost * stake) : anteOn && def?.ante ? st.round2(def.ante.cost * stake) : stake;
   let bet = Number(localStorage.getItem('vg-bet')) || ladder[0];
   if (!ladder.includes(bet)) bet = ladder[0];
@@ -127,9 +128,7 @@ function mount(g, opts) {
     </div>
     <div class="spdrow">
       <div class="spdseg"><button type="button" class="spdbtn" data-speedbtn><img src="img/skin/speed-1.webp" alt="" width="274" height="162" draggable="false"></button></div>
-      <button type="button" class="prevbet" data-prevbet hidden></button>
       ${hasBuy ? `<button class="buybtn" data-buy></button>` : ''}
-      ${def?.ante && !hasBuy ? `<button class="buybtn antebtn" data-ante aria-pressed="false"></button>` : ''}
     </div>
   </div>
   <footer class="util util2">
@@ -276,7 +275,7 @@ function mount(g, opts) {
     q('.mode').dataset.m = mode;                 // the two-segment art follows the current mode
     if (!busy) setBal(balance());
     q('[data-win]').textContent = st.fmt(lastWin);
-    { const pb = q('[data-prevbet]'); const show = prevBet > 0 && prevBet !== bet && !locked; pb.hidden = !show; if (show) { pb.textContent = `↺ ${st.fmt(prevBet)}`; pb.setAttribute('aria-label', `Repeat last stake ${st.fmt(prevBet)}`); } }
+    if (q('[data-prevbet]')) { const pb = q('[data-prevbet]'); const show = prevBet > 0 && prevBet !== bet && !locked; pb.hidden = !show; if (show) { pb.textContent = `↺ ${st.fmt(prevBet)}`; pb.setAttribute('aria-label', `Repeat last stake ${st.fmt(prevBet)}`); } }
     // r36.3: the quick-stake row holds every stake of this slot and scrolls left/right (swipe); the chosen stake
     // is brought to the middle only when it changes, so a player's own scrolling is never undone.
     // Controls are only rebuilt when what they show changes: render() also runs on every jackpot refresh
@@ -699,7 +698,7 @@ function mount(g, opts) {
       if (!alive) return;
       busy = false; auto = 0; render();
       if (e.status === 401) { toast(e.message, 'red'); go('#/auth'); return; }
-      if (e.status) { toast(e.message, 'red'); if (anteOn && /Ante Bet is not available/.test(e.message)) { anteOn = false; localStorage.setItem('vg-ante-' + g.id, '0'); render(); } }
+      if (e.status) { toast(e.message, 'red');  }
       else {
         toast('Connection problem. If this spin was accepted, its result is in your game history.', 'red');
         st.api('me').then(render).catch(() => {});
@@ -1004,7 +1003,7 @@ function mount(g, opts) {
     if (t.closest('[data-speedbtn]')) { e.preventDefault(); e.stopPropagation(); set.speed = set.speed >= 3 ? 1 : (set.speed || 1) + 1; st.save(); paintSpeed(); sfx.click(); return; }
     if (t.closest('[data-usefree]')) { set.useFree = !set.useFree; st.save(); render(); return; }
     if (t.closest('[data-buy]')) { buyBonus(); return; }
-    if (t.closest('[data-ante]')) { anteOn = !anteOn; localStorage.setItem('vg-ante-' + g.id, anteOn ? '1' : '0'); render(); toast(anteOn ? `Ante Bet on: each spin costs ${st.fmt(costOf(bet))}. The bonus symbol is more likely.` : 'Ante Bet off.'); return; }
+    // r36.9: no Ante Bet button any more
   });
   const say = t => { const l = q('[data-live]'); if (l) { l.textContent = ''; setTimeout(() => { l.textContent = t; }, 30); } };   // screen-reader announcement
   const onKey = e => {

@@ -30,7 +30,7 @@ const WHEEL = { chance: 0.006, segments: [[2, 26], [3, 22], [5, 18], [8, 12], [1
 for (const id of ['golden-bell-deluxe', 'treasure-vault', 'vegas-nights-40', 'grape-escape']) if (RULES[id]) RULES[id].wheel = WHEEL;
 for (const [id, [sym, ratio]] of Object.entries(ANTE)) if (RULES[id]) RULES[id].ante = { cost: 1.25, sym, ratio };
 for (const d of Object.values(RULES)) {   // the rules sheet says what the new switches do
-  if (d.ante) d.ending += ` ANTE BET: with the Ante Bet switched on every spin costs ${Math.round((d.ante.cost - 1) * 100)}% more and the symbol that starts the bonus appears more often. The higher price is part of the stake.`;
+  // r36.9: Ante Bet removed from the game screen and the server, so the rules sheet no longer describes it
   if (d.wheel) d.ending += ' BONUS WHEEL: on any paid spin the Bonus Wheel can drop at random after the round. It lands on a multiple of your stake (x2 up to x100) that is added to the round win.';
 }
 // Neon Sevens: one factor per reel pair so every pair has the same expected return

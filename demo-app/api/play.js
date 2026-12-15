@@ -72,6 +72,7 @@ function giveReward(a, r, why, ev) {
   if (r.kind === 'fs') { a.freeSpins += r.value; note(a, `${why}: +${r.value} free spins (€${a.fsStake.toFixed(2)} each).`); ev.push({ kind: 'bonus', username: a.username, amount: 0, meta: { why, freeSpins: r.value } }); }
 }
 
+const ANTE_BET = false;   // r36.9: Ante Bet switched off for every slot (owner's request)
 const A = {};
 
 A.pub = async () => {
@@ -151,7 +152,7 @@ A.spin = async (req, b) => {
       // Buy Bonus played as one round (Sweet Tumble): the player pays the bonus price instead of the stake
       if (b.buy) { if (!def?.features.buyRound) throw new Fail('Buy Bonus is not available on this slot.'); buy = true; cost = round2(def.buyCost * stake); }
       // Ante Bet: the player pays the ante price and the bonus scatter is more likely (own calibrated pay factor)
-      if (b.ante) {
+      if (b.ante && ANTE_BET) {   // r36.9: Ante Bet removed; an old app asking for it plays a normal spin at the normal stake
         if (!def?.ante || buy) throw new Fail('Ante Bet is not available on this slot.');
         if (s.mechOff?.[g.id]) throw new Fail('Ante Bet is not available on this slot right now.');
         ante = true; cost = round2(def.ante.cost * stake);

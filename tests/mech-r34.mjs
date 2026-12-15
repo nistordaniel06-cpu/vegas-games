@@ -142,26 +142,20 @@ else {
   const bal = async () => (await post('/api/play', { a: 'me' }, tok)).account?.cash;
   const spin = (game, extra = {}) => post('/api/play', { a: 'spin', game, bet: 1, useFree: false, nonce: 'r' + Math.random().toString(36).slice(2, 12), ...extra }, tok);
   const near = (a, b) => Math.abs(a - b) < 0.011;
-  // ante: charged 1.25 x stake, round flagged, own pay factor
+  // r36.9: Ante Bet removed — a request for it (an old app) plays a normal round at the normal stake and pay factor
   let b0 = await bal(); const a1 = await spin('lucky-lemons', { ante: true }); let b1 = await bal();
-  ok(!a1.error && a1.round?.ante === true && near(a1.stake, 1.25), 'server: ante round is flagged and costs 1.25', JSON.stringify([a1.error, a1.stake]));
-  const expectK = kOf(RULES['lucky-lemons'], undefined, false, true);
-  ok(near(a1.round.k, expectK), `server: ante round paid with the ante pay factor (${a1.round?.k} vs ${expectK})`);
-  ok(near(b1 - b0 + 1.25, a1.round.total) || Math.abs(Math.round((b1 - b0 + 1.25 - a1.round.total) * 100) / 100 - 250) < 0.011, 'server: balance moved by total minus the ante price', JSON.stringify([b1 - b0, a1.round.total]));
-  const bad = await spin('blazing-sevens', { ante: true });
-  ok(!!bad.error, 'server: ante is refused on a slot without it', JSON.stringify(bad).slice(0, 100));
-  const noBuy = await spin('lucky-lemons', { ante: true, buy: true });
-  ok(!!noBuy.error, 'server: ante together with buy is refused');
+  ok(!a1.error && !a1.round?.ante && near(a1.stake, 1), 'server: an ante request is a normal spin at the normal stake (Ante Bet removed)', JSON.stringify([a1.error, a1.stake, a1.round?.ante]));
+  const expectK = kOf(RULES['lucky-lemons']);
+  ok(near(a1.round.k, expectK), `server: paid with the normal pay factor (${a1.round?.k} vs ${expectK})`);
+  ok(near(b1 - b0 + 1, a1.round.total) || Math.abs(Math.round((b1 - b0 + 1 - a1.round.total) * 100) / 100 - 250) < 0.011, 'server: balance moved by total minus the stake', JSON.stringify([b1 - b0, a1.round.total]));
   // wheel appears online
   let wheels = 0, spins = 0;
   for (let i = 0; i < 1200 && !wheels; i++) { const r = await spin('vegas-nights-40'); spins++; if (r.round?.steps?.[0]?.wheel) wheels++; }
   ok(wheels > 0, `server: a Bonus Wheel came through the API (${spins} spins)`);
-  // admin switch: ante refused, no wheel
+  // admin switch: no wheel
   const off = await post('/api/admin', { a: 'saveSettings', section: 'mechOff', value: { 'lucky-lemons': true, 'vegas-nights-40': true } }, at);
   ok(!off.error, 'server: admin switched the bonus off', JSON.stringify(off).slice(0, 100));
   await new Promise(s => setTimeout(s, 200));
-  const an = await spin('lucky-lemons', { ante: true });
-  ok(!!an.error && /not available/.test(an.error), 'server: ante refused while the bonus is switched off', JSON.stringify(an).slice(0, 120));
   let w2 = 0;
   for (let i = 0; i < 600; i++) { const r = await spin('vegas-nights-40'); if (r.round?.steps?.[0]?.wheel) w2++; }
   ok(w2 === 0, 'server: no wheel while switched off');

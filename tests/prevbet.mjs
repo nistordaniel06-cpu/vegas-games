@@ -1,4 +1,4 @@
-// Quick replay: one tap goes back to the previous stake; the speed button reaches Turbo in two taps.
+// r36.9: no "repeat last stake" button and no Ante Bet button (removed at the owner's request); stakes and the speed button still work.
 import { chromium, devices } from 'playwright-core';
 import './age-patch.mjs';
 import { spawn } from 'node:child_process';
@@ -14,13 +14,12 @@ const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e
 await p.goto(`http://localhost:${PORT}/#/game/golden-book?demo`); await p.waitForTimeout(1800);
 await p.evaluate(() => document.querySelectorAll('.modal [data-x], .modal .x, .modal [data-close]').forEach(x => x.click()));
 const chips = () => p.locator('[data-stake]'); const bet = () => p.evaluate(() => localStorage.getItem('vg-bet'));
-await ok('no "repeat stake" button before the stake was changed', async () => assert.equal(await p.locator('[data-prevbet]').isVisible(), false));
 const first = await p.locator('[data-stake][aria-pressed="true"]').first().getAttribute('data-stake'); const n = await chips().count(); const pick = chips().nth(n - 1); const picked = await pick.getAttribute('data-stake');
 await pick.click(); await p.waitForTimeout(300);
-await ok('after changing the stake the button shows the previous stake', async () => { assert.equal(await bet(), picked); assert.equal(await p.locator('[data-prevbet]').isVisible(), true); assert.match(await p.locator('[data-prevbet]').innerText(), /↺/); });
-await p.locator('[data-prevbet]').click(); await p.waitForTimeout(300);
-await ok('one tap returns to the previous stake, and the button now offers the other one', async () => { assert.equal(await bet(), first); assert.equal(await p.locator('[data-prevbet]').isVisible(), true); assert.equal(await p.evaluate(() => localStorage.getItem('vg-bet-prev')), picked); });
-await ok('the button hides while a round runs', async () => { await p.locator('[data-spin]').click(); await p.waitForTimeout(300); assert.equal(await p.locator('[data-prevbet]').isVisible(), false); await p.waitForTimeout(5500); });
+await ok('changing the stake works and no "repeat stake" button appears', async () => { assert.equal(await bet(), picked); assert.notEqual(picked, first); assert.equal(await p.locator('[data-prevbet]').count(), 0); });
+await ok('the bottom row holds only the speed button (no Ante Bet)', async () => { assert.equal(await p.locator('[data-ante], .antebtn').count(), 0); assert.equal(await p.locator('.spdrow button').count(), 1); });
 await ok('speed: Normal → Fast → Turbo in two taps', async () => { await p.locator('[data-speedbtn]').click(); await p.locator('[data-speedbtn]').click(); assert.equal(await p.evaluate(k => JSON.parse(localStorage.getItem(k)).settings.speed, KEY), 3); });
+await p.goto(`http://localhost:${PORT}/#/game/lucky-lemons?demo`); await p.waitForTimeout(1500);
+await ok('a slot that had Ante Bet: no Ante button and no Ante text in the rules', async () => { assert.equal(await p.locator('[data-ante], .antebtn').count(), 0); const { RULES } = await import('../demo-app/js/v2/index.js'); assert.ok(!/ANTE BET/.test(RULES['lucky-lemons'].ending)); });
 await ok('no page errors', () => assert.equal(errs.length, 0, errs[0]));
 await b.close(); srv.kill(); console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
