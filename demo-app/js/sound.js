@@ -4,13 +4,14 @@ import { settings } from './store.js';
 import { AudioManager } from './engine5/audio/audio-manager.js';
 let ctx = null, bus = null, noiseBuf = null;
 function ac() {
+  if (ctx && ctx.state === 'closed') { mgr?.stopMusic(); mgr = null; ctx = null; }   // r36.5: a context the phone closed is rebuilt
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .18;
     bus = ctx.createGain(); bus.gain.value = .9 * (Number.isFinite(Number(settings().vol)) ? Number(settings().vol) : 1); bus.connect(comp).connect(ctx.destination);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;    setTimeout(loadBank, 0);
   }
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {});   // 'suspended' (Android) or 'interrupted' (iPhone)
   return ctx;
 }
 const on = () => settings().sound !== false;
@@ -48,8 +49,19 @@ export function applyMix() {
 export function duck(ms = 1500) {
   try { if (!mgr?.music) return; const g = mgr.music.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(.55 * musicVol() * .2, t, .04); g.setTargetAtTime(.55 * musicVol(), t + ms / 1000, .35); } catch {}
 }
-// iOS and Android only allow audio after a touch: unlock on the first one
-['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, () => { try { if (on()) ac(); } catch {} }, { once: true, passive: true }));
+// iOS and Android only allow audio after a touch: unlock on the first one, and again on any touch after the
+// sound was stopped (r36.5: the listener used to run only once, so sound stayed off after leaving the app)
+['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, () => { try { if (on() && (!ctx || ctx.state !== 'running')) { ac(); wakeMusic(); } } catch {} }, { passive: true, capture: true }));
+// r36.5: leaving the app (home screen, another app, screen off) pauses all sound; coming back resumes it and restarts
+// the music from now. Android otherwise kept a 'running' but silent context after the app came back.
+function sleepAudio() { try { mgr?.stopMusic(); if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); } catch {} }
+function wakeMusic() { try { if (gid && on()) { mgr?.stopMusic(); syncMusic(); } } catch {} }
+function wakeAudio() {
+  if (!ctx || document.hidden || !on()) return;
+  try { (ctx.state === 'running' ? Promise.resolve() : ctx.resume()).then(wakeMusic, wakeMusic); } catch {}
+}
+document.addEventListener('visibilitychange', () => document.hidden ? sleepAudio() : wakeAudio());
+addEventListener('pagehide', sleepAudio); addEventListener('pageshow', wakeAudio); addEventListener('focus', wakeAudio);
 
 function osc(freq, { type = 'sine', when = 0, dur = .2, vol = .2, attack = .004, slide = 0, out } = {}) {
   const c = ac(), t = c.currentTime + when, o = c.createOscillator(), g = c.createGain();
@@ -183,4 +195,6 @@ export const sfx = {
   })
 };
 /** what is playing behind the game (read by tests and diagnostics) */
-export const audioInfo = () => ({ game: gid, style: musicStyle(), lobby: mgr ? mgr.lobby : null, ambience: !!mgr?._amb });
+/** the audio context itself, for tests only */
+export const _audioCtx = () => ctx;
+export const audioInfo = () => ({ game: gid, style: musicStyle(), lobby: mgr ? mgr.lobby : null, ambience: !!mgr?._amb, state: ctx ? ctx.state : null, music: !!mgr?.musicOn });
