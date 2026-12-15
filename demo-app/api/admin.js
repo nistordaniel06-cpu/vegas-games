@@ -287,7 +287,7 @@ A.settings = async req => {
   const st = await settings(true), pv = await payouts(), live = { ...st, payouts: pv };
   // the Games table shows the payout factor in force (cfg/payout), with its version
   const shown = { ...st, games: Object.fromEntries(Object.entries(st.games).map(([id, c]) => [id, { ...c, payout: gameFor(live, id)?.payout ?? c.payout, payoutRev: pv.games?.[id]?.rev || 0 }])) };
-  return { settings: shown, pools: await pools(), catalog: GAMES.map(g => ({ id: g.id, title: g.title, studio: g.studio, mode: g.mode, lines: g.lines, vol: g.vol, buy: g.buy, jackpot: g.jackpot, icon: g.icon, colors: g.colors, mech: (RULES[g.id]?.fs || RULES[g.id]?.gfs) ? 'Free spins' : undefined })), stakes: STAKES };
+  return { settings: shown, pools: await pools(), catalog: await DR().then(D => GAMES.map(g => ({ id: g.id, target: D.targetRtp(g.id, 100), title: g.title, studio: g.studio, mode: g.mode, lines: g.lines, vol: g.vol, buy: g.buy, jackpot: g.jackpot, icon: g.icon, colors: g.colors, mech: (RULES[g.id]?.fs || RULES[g.id]?.gfs) ? 'Free spins' : undefined }))), stakes: STAKES };
 };
 function cleanSection(section, v, s) {
   switch (section) {
