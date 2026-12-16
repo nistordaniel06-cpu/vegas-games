@@ -114,11 +114,15 @@ function rlView(T, u, at) {
   const totals = Object.entries(R.bets).map(([x, bets]) => ({ x, t: bets.reduce((a, b) => a + b.c, 0) }));
   const names = Object.fromEntries(Object.entries(T.players).map(([x, p]) => [x, p]));
   const players = Object.entries(T.players).filter(([x, p]) => at - p.seen <= AWAY_MS || R.bets[x]).slice(0, 40)
-    .map(([x, p]) => ({ name: p.name, av: p.av, pic: p.pic, bet: totals.find(t => t.x === x)?.t || 0, me: x === u, back: R.phase === 'result' ? (R.results[x]?.back ?? null) : null }));
+    .map(([x, p]) => ({ x, name: p.name, av: p.av, pic: p.pic, bet: totals.find(t => t.x === x)?.t || 0, me: x === u, back: R.phase === 'result' ? (R.results[x]?.back ?? null) : null }));
+  // r36.12: the other players' chips on the table, as [bet key, player index, cents] (the index points into players)
+  const others = [];
+  players.forEach((pl, i) => { if (pl.me) return; for (const b of R.bets[pl.x] || []) if (others.length < 400) others.push([b.k, i, b.c]); });
+  players.forEach(pl => delete pl.x);
   const res = R.phase === 'result' ? R.results[u] || null : null;
   return { game: 'roulette', on: T.cfg.on !== false, id: T.id, name: T.cfg.name, min: T.cfg.min, maxTotal: T.cfg.maxTotal, rev: T.rev, round: R.no, roundId: R.id, phase: R.phase,
     left: Math.max(0, R.end - at), phaseMs: R.phase === 'bet' ? T.cfg.betSec * 1000 : R.phase === 'spin' ? (T.cfg.spinMs || SPIN_MS) : (T.cfg.resMs || RL_RESULT_MS), n: pub ? R.n : null,
-    spinElapsed: R.phase === 'spin' ? (T.cfg.spinMs || SPIN_MS) - Math.max(0, R.end - at) : 0, hist: (T.hist || []).slice(0, 20), stats: rlStats(T.hist || []), players, count: players.length,
+    spinElapsed: R.phase === 'spin' ? (T.cfg.spinMs || SPIN_MS) - Math.max(0, R.end - at) : 0, hist: (T.hist || []).slice(0, 20), stats: rlStats(T.hist || []), players, count: players.length, others,
     speed: T.cfg.speed || 'normal', strike: !!T.cfg.strike, strikes: pub && T.cfg.strike ? R.strikes || [] : null,
     mine: mine.map(b => ({ k: b.k, c: b.c })), staked: mine.reduce((t, b) => t + b.c, 0), result: res, log: T.log.slice(-8), names: undefined };
 }

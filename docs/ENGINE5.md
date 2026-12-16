@@ -245,3 +245,13 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   between its wheel neighbours, the wheel leaves and the table lights the winning number and bets. Server unchanged.
 - Original Canva art: felt `assets/tables/rl-felt.webp` (MAHd1oE6p0A), title plate `rl-plate.webp` (MAHd1ood1Lg).
   Layout and animation inspired by the reference video the owner sent. Test: `tests/roulette-r36-11.mjs`.
+
+## r36.12: roulette on a computer, players at the live table
+
+- Wide landscape screens (min 900 px wide, landscape, min 540 px tall) get the flat table: wheel on top (grows into the
+  middle for the spin and goes back), racetrack always on the left, 0 on the left of three rows (3 on top), dozens and the
+  even-money bets underneath, 2:1 on the right; clicks on edges/corners map to the same bets as on the phone. Phones keep
+  the upright r36.11 table. Original Canva background `assets/tables/rl-desk.webp` (MAHd37ScAJs, design DAHd3yf48AE).
+- Live roulette: everyone at the table with avatar, name, stake and "+€" win; each player has a colour, and their chips
+  show on your table in that colour (server `rlView` sends `others` = [bet key, player index, cents], max 400).
+  Real players only; the solo table stays yours alone. Test: `tests/roulette-r36-12.mjs`.

@@ -14,6 +14,8 @@ import { rulesHtml, rulesLive } from './tt.js';
 import { WHEEL, colorOf, RL, betInfo, splitKey, cornerKey, PAYS, ANNOUNCED, neighbours } from './core.js';
 
 const SEG = 360 / 37;
+const AVP = ['emerald', 'silver', 'ruby', 'fedora', 'sapphire', 'velvet', 'rose', 'teal'];
+const PCOL = ['#38bdf8', '#f472b6', '#a3e635', '#fb923c', '#c084fc', '#2dd4bf', '#facc15', '#f87171', '#60a5fa', '#e879f9'];   // one colour per player at a live table
 // geometry (SVG units, wheel artwork 720 × 720 centred on 0,0): the red band of the artwork holds the pockets
 const R_IN = 204, R_POCKET = 230, R_OUT = 264, R_BALL_REST = 217, R_TRACK = 300, BALL = 26;
 function wheelSvg() {
@@ -78,17 +80,18 @@ export async function mount(ctx) {
     ${LV ? `<div class="lv-bar"><b data-lvname></b><span data-lvt role="timer"></span><span class="lv-n" data-lvn></span><button type="button" class="lv-stb" data-stats>${tt('st.btn')}</button></div><div class="lv-pl" data-lvpl aria-label="Players"></div>` : ''}
     <div class="rl-head"><div class="rl-plate"><span>European</span><b>Roulette</b></div>
       <div class="rl-last" data-last aria-label="Last numbers"></div>
-      <div class="rl-total2" aria-live="polite"><span>${tt('total')}</span><b data-total>${eur(0)}</b></div></div>
+      <div class="rl-total2" aria-live="polite"><span>${tt('total')}</span><b data-total>${eur(0)}</b></div>
+      ${LV ? '<div class="rl-seats l" data-seatl></div><div class="rl-seats r" data-seatr></div>' : ''}</div>
     ${LV ? '<div class="rl-sk rl-skt" data-sk aria-live="polite" hidden></div>' : ''}
     <div class="rl-mid">
       <div class="tg-seg rl-seg" role="tablist" data-seg><button role="tab" data-v="table" aria-selected="true">${tt('rt.table')}</button><button role="tab" data-v="race" aria-selected="false">${tt('rt.race')}</button></div>
       <div class="rl-felt">
         <div class="rb" data-board>
           <button class="rb-z green" data-n="0" aria-label="0"><span>0</span></button>
-          ${Array.from({ length: 36 }, (_, i) => i + 1).map(n => `<button class="rb-n ${colorOf(n)}" data-n="${n}" style="grid-column:${3 + (n - 1) % 3};grid-row:${2 + Math.floor((n - 1) / 3)}" aria-label="${n}"><span>${n}</span></button>`).join('')}
-          ${[1, 2, 3].map(d => `<button class="rb-o rb-d" data-k="d:${d}" style="grid-row:${2 + (d - 1) * 4}/span 4"><span>${tt('d' + d)}</span></button>`).join('')}
-          ${outs.map(([k, l], i) => `<button class="rb-o rb-e ${k}" data-k="${k}" style="grid-row:${2 + i * 2}/span 2" aria-label="${k}"><span>${l}</span></button>`).join('')}
-          ${[1, 2, 3].map(c => `<button class="rb-o rb-c" data-k="col:${c}" style="grid-column:${2 + c}" aria-label="${tt('c' + c)}"><span>2:1</span></button>`).join('')}
+          ${Array.from({ length: 36 }, (_, i) => i + 1).map(n => `<button class="rb-n ${colorOf(n)}" data-n="${n}" style="--c:${(n - 1) % 3};--r:${Math.floor((n - 1) / 3)}" aria-label="${n}"><span>${n}</span></button>`).join('')}
+          ${[1, 2, 3].map(d => `<button class="rb-o rb-d" data-k="d:${d}" style="--i:${d - 1}"><span>${tt('d' + d)}</span></button>`).join('')}
+          ${outs.map(([k, l], i) => `<button class="rb-o rb-e ${k}" data-k="${k}" style="--i:${i}" aria-label="${k}"><span>${l}</span></button>`).join('')}
+          ${[1, 2, 3].map(c => `<button class="rb-o rb-c" data-k="col:${c}" style="--i:${c - 1}" aria-label="${tt('c' + c)}"><span>2:1</span></button>`).join('')}
           <div class="rb-chips" data-chips aria-hidden="true"></div>
         </div>
         <div class="rl-race" data-race hidden>${racetrack()}<p class="rl-hint">${tt('rt.hint')}</p></div>
@@ -104,6 +107,10 @@ export async function mount(ctx) {
         <button class="tg-btn gold spin" data-spin>${tt('spin')}</button></div></div>
   </div>`;
   const q = s => stage.querySelector(s), root = q('.rl');
+  // r36.12: on a computer (wide landscape screen) the table lies flat as on a real casino table: wheel on top,
+  // racetrack on the left, 0 on the left of three rows of numbers; phones keep the upright r36.11 table.
+  const MQ = matchMedia('(min-width:900px) and (min-aspect-ratio:23/20) and (min-height:540px)');
+  let W = MQ.matches; root.classList.toggle('wide', W);
   const rot = q('[data-rot]'), ballG = q('[data-ball]'), ballI = q('[data-bc]'), board = q('[data-board]');
   let S = null, view = 'table', chip = Number(localStorage.getItem('vg-rl-chip')) || 500, busy = false, raf = 0, last = null, hitN = null;
   if (!RL.chips.includes(chip)) chip = 500;
@@ -185,17 +192,25 @@ export async function mount(ctx) {
     const o = board.querySelector(`[data-k="${k}"]`); if (o) { const r = R(o); return [r.cx, r.cy]; }
     const i = betInfo(k); if (!i) return null; const ns = i.nums, cs = ns.map(n => R(cellOf(n)));
     const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
-    if (k === 'f4') return [cs[1].l, cs[1].t];
-    if (/^tr:/.test(k)) return [cs[1].r, cs[1].t];
-    if (i.type === 'split' && ns[0] === 0) return [cs[1].cx, cs[1].t];
     if (i.type === 'straight' && ns[0] === 0) return [cs[0].cx, cs[0].cy];
-    if (i.type === 'street') return [cs[0].l, cs[0].cy];
-    if (i.type === 'line') return [cs[0].l, cs[0].b];
+    if (W) {                                         // flat table: streets are columns, 1 at the bottom left, 0 on the left
+      if (k === 'f4') return [cs[1].l, cs[1].b];
+      if (/^tr:/.test(k)) return [cs[1].l, cs[1].t];
+      if (i.type === 'split' && ns[0] === 0) return [cs[1].l, cs[1].cy];
+      if (i.type === 'street') return [cs[0].cx, cs[0].b];
+      if (i.type === 'line') return [cs[0].r, cs[0].b];
+    } else {
+      if (k === 'f4') return [cs[1].l, cs[1].t];
+      if (/^tr:/.test(k)) return [cs[1].r, cs[1].t];
+      if (i.type === 'split' && ns[0] === 0) return [cs[1].cx, cs[1].t];
+      if (i.type === 'street') return [cs[0].l, cs[0].cy];
+      if (i.type === 'line') return [cs[0].l, cs[0].b];
+    }
     return [avg(cs.map(c => c.cx)), avg(cs.map(c => c.cy))];
   }
   function paintBoard() {
     const m = byKey(), win = hitN != null ? n => betInfo(n)?.nums.includes(hitN) : () => false;
-    q('[data-chips]').innerHTML = [...m].map(([k, c]) => { const p = anchor(k); return p ? `<span class="bchip${win(k) ? ' win' : ''}" style="left:${p[0].toFixed(1)}px;top:${p[1].toFixed(1)}px" data-bk="${k}">${chipHtml(topChip(c), 'xs')}${c !== topChip(c) ? `<i>${eur(c)}</i>` : ''}</span>` : ''; }).join('');
+    q('[data-chips]').innerHTML = otherChips() + [...m].map(([k, c]) => { const p = anchor(k); return p ? `<span class="bchip${win(k) ? ' win' : ''}" style="left:${p[0].toFixed(1)}px;top:${p[1].toFixed(1)}px" data-bk="${k}">${chipHtml(topChip(c), 'xs')}${c !== topChip(c) ? `<i>${eur(c)}</i>` : ''}</span>` : ''; }).join('');
     board.querySelectorAll('[data-n]').forEach(b => b.classList.toggle('hit', +b.dataset.n === hitN));
     board.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('hit', hitN != null && hitN > 0 && betInfo(b.dataset.k).nums.includes(hitN)));
     q('[data-total]').textContent = eur(sum());
@@ -204,14 +219,41 @@ export async function mount(ctx) {
     if (LV) q('[data-spin]').disabled = true;
   }
   new ResizeObserver(() => paintBoard()).observe(board);
+  // on a wide screen the racetrack and the table are both on screen; on a phone the Table / Racetrack switch picks one
+  function applyView() { q('[data-race]').hidden = !W && view !== 'race'; board.hidden = !W && view === 'race'; root.classList.toggle('race', !W && view === 'race'); }
+  applyView();
+  const hintW = () => { q('.rl-thint').textContent = tt(W ? 'rt.thintw' : 'rt.thint'); };
+  hintW();
+  const onMQ = () => { W = MQ.matches; root.classList.toggle('wide', W); applyView(); hintW(); paintBoard(); if (LT) paintSeats(LT); };
+  MQ.addEventListener?.('change', onMQ); ctx.onDestroy.push(() => MQ.removeEventListener?.('change', onMQ));
+  // r36.12 live: the other players' chips, a small chip in each player's colour around the bet's place (up to 3 per bet)
+  const OFF = [[.55, -.5], [-.55, -.5], [.55, .5], [-.55, .5]];
+  function otherChips() {
+    if (!LV || !LT?.others?.length) return '';
+    const by = new Map(); for (const [k, i, c] of LT.others) { const a = by.get(k) || new Map(); a.set(i, (a.get(i) || 0) + c); by.set(k, a); }
+    const d = W ? 21 : 13, win = hitN != null ? k => betInfo(k)?.nums.includes(hitN) : () => false;
+    let h = '';
+    for (const [k, a] of by) {
+      const p = anchor(k); if (!p) continue;
+      [...a].slice(0, 4).forEach(([i, c], j) => { const pl = LT.players[i]; h += `<span class="ochip${win(k) ? ' win' : ''}" style="left:${(p[0] + OFF[j][0] * d).toFixed(1)}px;top:${(p[1] + OFF[j][1] * d).toFixed(1)}px;--pc:${PCOL[i % PCOL.length]}" title="${esc(pl?.name || '')} · ${eur(c)}"></span>`; });
+      if (a.size > 4) h += `<span class="ochip more" style="left:${p[0].toFixed(1)}px;top:${(p[1] + d).toFixed(1)}px">+${a.size - 4}</span>`;
+    }
+    return h;
+  }
   // a tap on a number: the middle bets the number, an edge the split / street, a corner the corner / six line
   function tapCell(e, n) {
     if (n === 0) return put('n:0');
     const el = e.currentTarget, r = el.getBoundingClientRect();
     const x = (e.clientX ?? r.left + r.width / 2) - r.left, y = (e.clientY ?? r.top + r.height / 2) - r.top;
-    const ex = Math.min(16, r.width * .22), ey = Math.min(11, r.height * .27);
     const c = (n - 1) % 3, row = Math.floor((n - 1) / 3);
-    let dc = x < ex ? -1 : x > r.width - ex ? 1 : 0, dr = y < ey ? -1 : y > r.height - ey ? 1 : 0;
+    let dc, dr;
+    if (W) {                                           // flat table: the bottom edge is the lower number of the street, the left edge the street before
+      const ex = Math.min(14, r.width * .24), ey = Math.min(13, r.height * .26);
+      dr = x < ex ? -1 : x > r.width - ex ? 1 : 0; dc = y > r.height - ey ? -1 : y < ey ? 1 : 0;
+    } else {
+      const ex = Math.min(16, r.width * .22), ey = Math.min(11, r.height * .27);
+      dc = x < ex ? -1 : x > r.width - ex ? 1 : 0; dr = y < ey ? -1 : y > r.height - ey ? 1 : 0;
+    }
     if (dc === 1 && c === 2) dc = 0; if (dr === 1 && row === 11) dr = 0;
     if (dc === -1 && c === 0) {                                     // left side of the row: street, or six line on a row edge
       if (dr === 0) return put(`st:${row * 3 + 1}`);
@@ -248,7 +290,7 @@ export async function mount(ctx) {
   q('[data-race]').querySelectorAll('[data-ann]').forEach(c => c.onclick = () => { const a = ANNOUNCED[c.dataset.ann]; putMany(a.bets, a.name); });
 
   // ---------- controls ----------
-  stage.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; stage.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-selected', String(x === b))); q('[data-race]').hidden = view !== 'race'; board.hidden = view === 'race'; root.classList.toggle('race', view === 'race'); paintBoard(); });
+  stage.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; stage.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-selected', String(x === b))); applyView(); paintBoard(); });
   const chipsUi = () => stage.querySelectorAll('[data-chip]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.chip === chip)));
   stage.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => { chip = +b.dataset.chip; localStorage.setItem('vg-rl-chip', String(chip)); sfx.click(); chipsUi(); });
   chipsUi();
@@ -276,8 +318,20 @@ export async function mount(ctx) {
     } catch (e) { setPhase(''); ctx.err(e); } finally { busy = false; if (ctx.alive) paintBoard(); }
   };
   // ---------- live table: the server runs the round, everyone sees the same spin ----------
+  let oSigLast = '[]';
   let LT = null, curRound = null, spunFor = null, shownFor = null, animating = false, sendT = 0, sending = false, dirty = false, stopped = false, pollT = 0;
   const initial = n => esc(String(n || '?').slice(0, 1).toUpperCase());
+  // r36.12: everyone at the table with avatar, name, stake and win; the colour ring matches their chips on the table
+  const avatar = p => p.pic && AVP[p.av] ? `<img src="/img/avatars/${AVP[p.av]}.webp" alt="" draggable="false">` : `<i>${initial(p.name)}</i>`;
+  const seat = (p, i) => `<span class="lp${p.me ? ' me' : ''}${p.back > 0 ? ' won' : ''}" style="--pc:${p.me ? '#f6d77e' : PCOL[i % PCOL.length]}" title="${esc(p.name)}"><span class="av">${avatar(p)}</span><b>${p.me ? tt('rt.you') : esc(p.name)}</b>${p.back != null && p.back > 0 ? `<em class="w">+${eur(p.back)}</em>` : p.bet ? `<em>${eur(p.bet)}</em>` : ''}</span>`;
+  function paintSeats(T) {
+    const all = T.players.map((p, i) => [p, i]), me = all.filter(([p]) => p.me), rest = all.filter(([p]) => !p.me);
+    const list = [...me, ...rest];                                                   // you first, then the others
+    q('[data-lvpl]').innerHTML = list.map(([p, i]) => seat(p, i)).join('');
+    const MAX = 10, shown = list.slice(0, MAX), more = list.length - shown.length, half = Math.ceil(shown.length / 2);
+    q('[data-seatl]').innerHTML = shown.slice(0, half).map(([p, i]) => seat(p, i)).join('');
+    q('[data-seatr]').innerHTML = shown.slice(half).map(([p, i]) => seat(p, i)).join('') + (more > 0 ? `<span class="lp more"><b>+${more}</b></span>` : '');
+  }
   function queueSend() { clearTimeout(sendT); sendT = setTimeout(sendBets, 220); }
   async function sendBets() {
     if (sending) { dirty = true; return; }
@@ -316,7 +370,9 @@ export async function mount(ctx) {
     const sk = q('[data-sk]');
     if (sk) { const on = T.strike && T.strikes && T.strikes.length && T.phase !== 'bet'; sk.hidden = !on; if (on) { const k = T.roundId + T.phase; if (sk.dataset.k !== k) { sk.dataset.k = k; sk.innerHTML = `<b>${tt('sk.h')}</b>${T.strikes.map(x => `<span class="sk ${colorOf(x.n)}${T.phase === 'result' && x.n === T.n ? ' hit' : ''}"><i>${x.n}</i><em>${x.m}×</em></span>`).join('')}`; } } }
     LT.stats = T.stats;
-    q('[data-lvpl]').innerHTML = T.players.map(p => `<span class="lp${p.me ? ' me' : ''}" title="${esc(p.name)}"><i>${initial(p.name)}</i><b>${esc(p.name)}</b>${p.bet ? `<em>${eur(p.bet)}</em>` : ''}${p.back != null && p.back > 0 ? `<em class="w">+${eur(p.back)}</em>` : ''}</span>`).join('');
+    paintSeats(T);
+    const oSig = JSON.stringify(T.others || []);                    // the other players' chips moved: redraw the table
+    if (oSig !== oSigLast) { oSigLast = oSig; paintBoard(); }
     if (T.roundId !== curRound) {                                    // a new round: the board is clear, chips come from the server
       curRound = T.roundId;
       if (T.phase === 'bet') { placed = (T.mine || []).map(b => ({ k: b.k, c: b.c })); keep(); busy = false; hitN = null; setPhase(''); paintBoard(); }
