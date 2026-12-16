@@ -33,12 +33,18 @@ function wheelSvg() {
     <image href="/assets/tables/rl-table.png" x="-360" y="-360" width="720" height="720"/>
     <g data-rot>${ring}${pockets}<g class="fr">${frets}</g>${nums}
       <circle r="${R_OUT}" fill="none" stroke="#d9a441" stroke-width="3"/><circle r="${R_POCKET}" fill="none" stroke="#d9a441" stroke-width="1.5"/>
-      <image href="/assets/tables/rl-cone.png" x="-${R_IN}" y="-${R_IN}" width="${R_IN * 2}" height="${R_IN * 2}"/></g>
+      <image href="/assets/tables/rl-cone2.webp" x="-${R_IN}" y="-${R_IN}" width="${R_IN * 2}" height="${R_IN * 2}"/></g>
     <g data-ball><image data-bc href="/assets/tables/rl-ball.png" x="${-BALL / 2}" y="${-R_TRACK - BALL / 2}" width="${BALL}" height="${BALL}"/></g>
   </svg>`;
 }
 
 
+// r36.13: the turret (the brass cross in the middle) stands up off the wheel in 3D. Canva art cut into rings by
+// height: shadow on the wood, then arms, knobs, collar and dome, each a stack of layers lifted with translateZ inside
+// the tilted wheel (CSS preserve-3d), so the browser draws it in perspective and it turns with the wheel.
+const stack = (k, z0, z1, b0) => { const out = []; for (let z = z0; z <= z1 + .01; z += 1.5) out.push([k, +z.toFixed(1), +(b0 + (1 - b0) * (z - z0) / (z1 - z0)).toFixed(2)]); return out; };
+const TUR = [['shadow', 0, 1], ...stack('arms', 7, 13, .45), ...stack('knobs', 9, 18, .4), ...stack('ring', 5, 22, .35), ...stack('dome', 12, 31, .45)];
+const turret = () => `<div class="rl-tur" data-tur aria-hidden="true">${TUR.map(([k, z, b]) => `<i class="t-${k}" style="--z:${z};--b:${b}"></i>`).join('')}</div>`;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // racetrack geometry (SVG units): an upright stadium, 0 at the bottom, the wheel order running anticlockwise
 const RT = { w: 300, h: 560, t: 46 };
@@ -97,7 +103,7 @@ export async function mount(ctx) {
         <div class="rl-race" data-race hidden>${racetrack()}<p class="rl-hint">${tt('rt.hint')}</p></div>
       </div>
       <div class="rl-resc" data-resc role="status" aria-live="polite"></div>
-      <div class="rl-wbox" data-wbox aria-hidden="true"><div class="rl-wheel">${wheelSvg()}</div><div class="rl-zoom" data-zoom></div></div>
+      <div class="rl-wbox" data-wbox aria-hidden="true"><div class="rl-wheel">${wheelSvg()}${turret()}</div><div class="rl-zoom" data-zoom></div></div>
     </div>
     <div class="rl-bar">
       <div class="tg-chips" role="group" aria-label="Chip value">${RL.chips.map(c => `<button class="chipbtn" data-chip="${c}" aria-pressed="false" aria-label="${eur(c)}">${chipHtml(c)}</button>`).join('')}</div>
@@ -111,7 +117,7 @@ export async function mount(ctx) {
   // racetrack on the left, 0 on the left of three rows of numbers; phones keep the upright r36.11 table.
   const MQ = matchMedia('(min-width:900px) and (min-aspect-ratio:23/20) and (min-height:540px)');
   let W = MQ.matches; root.classList.toggle('wide', W);
-  const rot = q('[data-rot]'), ballG = q('[data-ball]'), ballI = q('[data-bc]'), board = q('[data-board]');
+  const rot = q('[data-rot]'), tur = q('[data-tur]'), ballG = q('[data-ball]'), ballI = q('[data-bc]'), board = q('[data-board]');
   let S = null, view = 'table', chip = Number(localStorage.getItem('vg-rl-chip')) || 500, busy = false, raf = 0, last = null, hitN = null;
   if (!RL.chips.includes(chip)) chip = 500;
   let placed = [];                                     // chips in the order they were put down; g groups an announced bet (Undo takes it whole)
@@ -126,7 +132,7 @@ export async function mount(ctx) {
   const setPhase = p => { root.classList.toggle('spin', p === 'spin'); root.classList.toggle('res', p === 'res'); };
 
   // ---------- wheel ----------
-  const setWheel = (w, b, r) => { rot.setAttribute('transform', `rotate(${w.toFixed(3)})`); ballG.setAttribute('transform', `rotate(${b.toFixed(3)})`); ballI.setAttribute('y', (-r - BALL / 2).toFixed(2)); };
+  const setWheel = (w, b, r) => { rot.setAttribute('transform', `rotate(${w.toFixed(3)})`); tur.style.transform = `rotate(${w.toFixed(3)}deg)`; ballG.setAttribute('transform', `rotate(${b.toFixed(3)})`); ballI.setAttribute('y', (-r - BALL / 2).toFixed(2)); };
   const restOn = n => setWheel(0, WHEEL.indexOf(n) * SEG, R_BALL_REST);      // ball resting in pocket n (wheel at 0)
   function spinTo(n, dur = 5200) {
     return new Promise(done => {

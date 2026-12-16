@@ -42,6 +42,10 @@ await D.click('[data-spin]'); await D.waitForTimeout(1300);
 const w2 = await box('.rl-wheel'), H = 768;
 ok(w2.width > bWheel.width * 1.4 && Math.abs((w2.y + w2.height / 2) - (bBoard.y + bBoard.height / 2)) < H * .2, 'Spin: the wheel grows into the middle of the table', JSON.stringify([bWheel, w2]));
 await D.screenshot({ path: OUT + '/desk-spin.png' });
+// r36.13: the 3D turret: height layers inside the tilted wheel, turning with it
+const tz = await D.evaluate(() => { const t = document.querySelector('.rl-tur'), ls = [...t.querySelectorAll('i')]; return { n: ls.length, rot: t.style.transform, zmax: Math.max(...ls.map(l => +l.style.getPropertyValue('--z'))), p3d: getComputedStyle(document.querySelector('.rl-wheel')).transformStyle }; });
+await D.waitForTimeout(300); const rot2 = await D.evaluate(() => document.querySelector('.rl-tur').style.transform);
+ok(tz.n >= 20 && tz.zmax >= 30 && tz.p3d === 'preserve-3d' && tz.rot !== rot2, '3D turret: layered in height inside the tilted wheel and turning with it', JSON.stringify({ ...tz, rot2 }));
 await D.waitForSelector('.rl2.res', { timeout: 15000 }); await D.waitForTimeout(900);
 const hit = await D.evaluate(() => +document.querySelector('.rb [data-n].hit')?.dataset.n);
 const hb = await box(`.rb [data-n="${hit}"]`), rc = await box('.rl-resc'), w3 = await box('.rl-wheel');
@@ -73,7 +77,8 @@ const oc = await D.locator('.rb-chips .ochip').first().evaluate(e => getComputed
 ok(oc && oc.trim() === sc.trim(), 'the chip colour matches the player\'s seat', oc + ' / ' + sc);
 ok(await P.locator('.lv-pl .lp').count() >= 2 && await P.locator('.lv-pl .lp .av').count() >= 2, 'phone: players strip with avatars');
 await D.screenshot({ path: OUT + '/live-bets.png' }); await P.screenshot({ path: OUT + '/live-phone.png' });
-await D.waitForFunction(() => document.querySelector('[data-lvt]')?.dataset.ph === 'result', null, { timeout: 40000 }); await D.waitForTimeout(1500);
+await D.waitForFunction(() => document.querySelector('[data-lvt]')?.dataset.ph === 'result', null, { timeout: 40000 });
+await D.waitForSelector('.rb [data-n].hit', { timeout: 8000 }).catch(() => {}); await D.waitForTimeout(300);
 const n = await D.evaluate(() => +document.querySelector('.rb [data-n].hit')?.dataset.n);
 const wonSeat = await D.locator('.rl-seats .lp.won em.w').count();
 ok(n === 0 ? true : wonSeat >= 1, 'after the spin the winner\'s seat shows +€', `n=${n} won=${wonSeat}`);

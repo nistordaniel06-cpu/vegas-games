@@ -326,3 +326,12 @@
 .rl2.wide.live .rl-lines{max-height:calc(var(--wh) - 110px)}
 .rl2.wide .rl-sum{grid-template-columns:1fr;gap:5px}
 .rl2.wide .rl-sum .tg-btn{min-height:38px}
+/* ===== r36.13: 3D turret (Canva art in height layers, lifted with translateZ in the tilted wheel) ===== */
+.rl-wbox .rl-wheel{transform-style:preserve-3d;container-type:inline-size}
+.rl-tur{position:absolute;left:23.6%;top:23.6%;width:52.8%;height:52.8%;transform-style:preserve-3d;pointer-events:none}
+.rl-tur i{position:absolute;inset:0;background:center/100% 100% no-repeat;transform:translateZ(calc(var(--z) * 100cqw / 720));filter:brightness(var(--b));backface-visibility:hidden}
+.rl-tur .t-shadow{background-image:url(/assets/tables/rl-tur-shadow.webp);opacity:.7;translate:1.5% 2.5%;filter:none}
+.rl-tur .t-arms{background-image:url(/assets/tables/rl-tur-arms.webp)}
+.rl-tur .t-knobs{background-image:url(/assets/tables/rl-tur-knobs.webp)}
+.rl-tur .t-ring{background-image:url(/assets/tables/rl-tur-ring.webp)}
+.rl-tur .t-dome{background-image:url(/assets/tables/rl-tur-dome.webp)}

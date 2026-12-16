@@ -255,3 +255,10 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - Live roulette: everyone at the table with avatar, name, stake and "+€" win; each player has a colour, and their chips
   show on your table in that colour (server `rlView` sends `others` = [bet key, player index, cents], max 400).
   Real players only; the solo table stays yours alone. Test: `tests/roulette-r36-12.mjs`.
+
+## r36.13: 3D turret on the roulette wheel
+
+- The brass cross in the middle of the wheel is Canva art (MAHd4HfpYVU, design DAHd4DGGZwc) cut into height rings
+  (shadow, arms, knobs, collar, dome: `assets/tables/rl-tur-*.webp`), each a stack of layers lifted with translateZ
+  inside the tilted wheel (preserve-3d), so it stands up in perspective and turns with the wheel. The flat cross was
+  removed from the wooden cone (`rl-cone2.webp`).
