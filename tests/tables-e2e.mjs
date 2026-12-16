@@ -14,11 +14,16 @@ const T = (a, b, t) => post('/api/table', { a, ...b }, t);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const tag = Date.now() % 1e6;
 const bal = async t => (await T('state', {}, t)).demo;
-const refillIfLow = async t => { if (await bal(t) < 10000) await T('refill', {}, t); };
+// r36.14: the tables play from the account balance (no play credits); a low balance is topped up by the test admin (cash adjustment)
+let ADT = null;
+const adminPost = async b => (await (await fetch(BASE + '/api/admin', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://localhost:8766', ...(ADT ? { authorization: 'Bearer ' + ADT } : {}) }, body: JSON.stringify(b) })).json());
+const userOf = {};
+const refillIfLow = async t => { if (await bal(t) >= 10000) return; ADT ||= (await adminPost({ a: 'login', username: 'e2eowner', password: 'Owner123x' })).token; await adminPost({ a: 'adjust', id: userOf[t], field: 'cash', delta: 2000, reason: 'tables-e2e top-up' }); };
+const acct = async t => { const a = (await post('/api/play', { a: 'me' }, t)).account; return Math.round(((a.cash || 0) + (a.bonus || 0)) * 100); };
 
 // ================= Blackjack =================
 say('\n=== BLACKJACK ===');
-const bj = await reg('bj' + tag);
+const bj = await reg('bj' + tag); userOf[bj] = 'bj' + tag;
 // 1) natural blackjack at €10 → €25 returned in total
 {
   let r, tries = 0, b0;
@@ -78,7 +83,17 @@ const bj = await reg('bj' + tag);
 
 // ================= Roulette =================
 say('\n=== ROULETTE ===');
-const rl = await reg('rl' + tag);
+const rl = await reg('rl' + tag); userOf[rl] = 'rl' + tag;
+{
+  // r36.14: one wallet — the table balance is the account balance; no refill; a spin moves the account itself
+  const a0 = await acct(rl), t0 = await bal(rl);
+  ok(t0 === a0 && t0 > 0, 'one wallet: the table balance is the account balance (Cash + Bonus)', JSON.stringify({ a0, t0 }));
+  const rf = await T('refill', {}, rl).catch(e => e);
+  ok(rf.code === 'refill_gone', 'no play-credit refill any more');
+  const r = await T('rlSpin', { bets: [{ k: 'red', c: 500 }], k: 'acct1' }, rl), a1 = await acct(rl);
+  say(`  account before ${E(a0)} · stake ${E(500)} · returned ${E(r.round.back)} · account after ${E(a1)}`);
+  ok(a1 === a0 - 500 + r.round.back && r.demo === a1, 'a roulette spin is paid from the account and its win goes back to it', JSON.stringify({ a0, a1, back: r.round.back, demo: r.demo }));
+}
 async function until(n, bets, label) {
   let r, b0, tries = 0;
   for (;;) { await refillIfLow(rl); b0 = await bal(rl); r = await T('rlSpin', { bets, k: label + tries }, rl); tries++; if (r.round.n === n || tries > 600) break; }
@@ -114,15 +129,16 @@ async function until(n, bets, label) {
 say('\n=== POKER ===');
 // fresh table id from the settings (the default table p2: blinds 1/2, buy-in 40–400)
 const P = ['pa' + tag, 'pb' + tag, 'pc' + tag], tok = {};
-for (const n of P) tok[n] = await reg(n);
+for (const n of P) { tok[n] = await reg(n); userOf[tok[n]] = n; }
 const TBL = 'p2';
 const view = async n => (await T('pkState', { table: TBL }, tok[n])).table;
 const conserve = async () => { let s = 0; for (const n of P) s += await bal(tok[n]); const v = await view(P[0]); return s + v.seats.reduce((a, x) => a + (x ? x.stack : 0), 0) + (v.hand && !v.hand.ended ? v.hand.pot : 0); };
-const start = 3 * 100000;
+const b00 = {}; for (const n of P) b00[n] = await bal(tok[n]);
+const start = P.reduce((t, n) => t + b00[n], 0);
 // two tabs + a double tap on "Sit down": one seat, one buy-in
 await Promise.all([T('pkJoin', { table: TBL, seat: 0, amount: 4000, k: 'A1' }, tok[P[0]]), T('pkJoin', { table: TBL, seat: 0, amount: 4000, k: 'A1' }, tok[P[0]]).catch(e => e), T('pkJoin', { table: TBL, seat: 3, amount: 4000, k: 'A2' }, tok[P[0]]).catch(e => e)]);
 const va = await view(P[0]);
-ok(va.seats.filter(s => s && s.me).length === 1 && await bal(tok[P[0]]) === 96000, 'two tabs + double tap on Sit down → one seat, one buy-in of 40 €', JSON.stringify(va.seats.map(s => s && s.stack)));
+ok(va.seats.filter(s => s && s.me).length === 1 && await bal(tok[P[0]]) === b00[P[0]] - 4000, 'two tabs + double tap on Sit down → one seat, one buy-in of 40 €', JSON.stringify(va.seats.map(s => s && s.stack)));
 await T('pkJoin', { table: TBL, seat: 1, amount: 20000, k: 'B1' }, tok[P[1]]);
 await T('pkJoin', { table: TBL, seat: 2, amount: 20000, k: 'C1' }, tok[P[2]]);
 for (const n of P) say(`  ${n}: wallet ${E(await bal(tok[n]))}`);
@@ -176,7 +192,7 @@ for (const n of P) {
   ok(b1 === b0 + (stack || 0), `${n}: stack returned once when leaving (pressed twice)`, JSON.stringify({ b0, b1, stack }));
 }
 let tot = 0; for (const n of P) tot += await bal(tok[n]);
-ok(tot === start, 'after everyone left: the three wallets hold exactly the 3 000 € they started with', String(tot));
+ok(tot === start, 'after everyone left: the three accounts hold exactly what they started with', String(tot));
 
 say(`\n${pass} passed, ${fail} failed`);
 fs.writeFileSync(OUT + '/tables-e2e.txt', log.join('\n') + '\n');

@@ -1,9 +1,12 @@
-// Table games (Blackjack, European roulette, Texas Hold'em): settings, the Demo wallet, Blackjack and roulette.
+// Table games (Blackjack, European roulette, Texas Hold'em): settings, the table state, Blackjack and roulette.
 // Poker tables are in _poker.js. The server decides every result; the browser only sends choices.
-// Money: integer cents. Wallet for this version: Play credits per account (doc tg/<username>), apart from
-// the account's Cash / Bonus / reserved amounts, which the table games don't touch.
+// Money: integer cents. r36.14: the tables play from the account balance (doc player/<username>, Cash then
+// Bonus, as the slots; see _twallet.js). doc tg/<username> keeps only the table state (rounds, history, seats);
+// its old `demo` play credits are no longer used and are not paid out.
 import crypto from 'node:crypto';
-import { Fail, now, randHex, events, getDoc, update } from './_core.js';
+import { Fail, now, randHex, events, getDoc } from './_core.js';
+import { updateMany } from './_db.js';
+import { balC, take, give } from './_twallet.js';
 import { BJ, RL, decks, shuffle, bjValue, tenValue, isNatural, betInfo, rlSettle, WHEEL } from '../js/tables/core.js';
 
 export const rint = n => crypto.randomInt(0, n);        // uniform, from the OS secure source
@@ -14,7 +17,7 @@ const HIST = 30;
 // ---------- settings (cfg/tables). A round keeps the rules it started with. ----------
 export function defaultTables() {
   return {
-    wallet: 'demo',              // 'demo' until the bonus/Cash rules for table games are decided
+    wallet: 'account',           // r36.14: the account balance (Cash, then Bonus), as the slots
     blackjack: { on: true, min: BJ.min, max: BJ.max },
     roulette: { on: true, min: RL.min, maxTotal: RL.maxTotal },
     poker: {
@@ -41,7 +44,7 @@ export function cleanTables(v, cur) {
   const euro = (x, lo, hi, what) => { const c = n(x, lo, hi, what); if (c % 100) throw new Fail(`${what} must be a whole number of euros.`); return c; };
   const bj = v.blackjack || cur.blackjack, rl = v.roulette || cur.roulette, pk = v.poker || cur.poker;
   const out = {
-    wallet: 'demo',
+    wallet: 'account',
     blackjack: { on: !!bj.on, min: euro(bj.min, 100, 100000, 'Blackjack minimum'), max: 0 },
     roulette: { on: !!rl.on, min: euro(rl.min, 100, 100000, 'Roulette minimum'), maxTotal: 0 },
     poker: { on: !!pk.on, rake: 0, tables: [] }
@@ -60,24 +63,22 @@ export function cleanTables(v, cur) {
   return out;
 }
 
-// ---------- the Demo wallet (one doc per player: tg/<username>) ----------
-const blankTg = () => ({ demo: DEMO_START, shoe: null, bj: null, rl: null, hist: [], px: [], seats: {} });
-export const tgOf = d => ({ ...blankTg(), ...(d || {}) });
+// ---------- table state (one doc per player: tg/<username>) + the account balance ----------
+const blankTg = () => ({ shoe: null, bj: null, rl: null, hist: [], px: [], seats: {} });
+export const tgOf = d => { const g = { ...blankTg(), ...(d || {}) }; delete g.demo; return g; };   // r36.14: old play credits dropped
+// read-change-write the table state and the account together (all or nothing); fn(g, a)
 export async function withTg(u, fn) {
-  const r = await update('tg', u, d => { Object.assign(d, tgOf(d)); return fn(d); }, { create: blankTg });
-  return r.out && r.out.abort ? r.out : { g: r.data, out: r.out };
+  const r = await updateMany([['tg', u], ['player', u]], async ds => {
+    if (!ds[1]) throw new Fail('Please sign in again.', 401, { code: 'auth' });
+    ds[0] = tgOf(ds[0]); return fn(ds[0], ds[1]);
+  });
+  return r.out && r.out.abort ? r.out : { g: r.datas[0], a: r.datas[1], out: r.out };
 }
 const pushHist = (g, row) => { g.hist = [row, ...(g.hist || [])].slice(0, HIST); };
-export function walletView(g) { return { wallet: 'demo', demo: g.demo, canRefill: g.demo < REFILL_BELOW && !Object.keys(g.seats || {}).length, seats: g.seats || {} }; }
-export async function refill(u) {
-  const r = await withTg(u, g => {
-    if (g.demo >= REFILL_BELOW) throw new Fail('Your play balance can be refilled below €100.', 400, { code: 'refill_not_needed' });
-    if (Object.keys(g.seats || {}).length) throw new Fail('Leave the poker table first.', 400, { code: 'seated' });
-    const before = g.demo; g.demo = DEMO_START; return { before };
-  });
-  events([{ kind: 'tdemo', username: u, amount: (DEMO_START - r.out.before) / 100, meta: { why: 'refill', from: r.out.before, to: DEMO_START, wallet: 'demo' } }]);
-  return walletView(r.g);
-}
+// `demo` keeps its old name for the app: it is now the account balance in cents
+export function walletView(g, a) { return { wallet: 'account', demo: a ? balC(a) : 0, canRefill: false, seats: g?.seats || {} }; }
+export async function walletOf(u) { const [d, p] = await Promise.all([getDoc('tg', u), getDoc('player', u)]); return walletView(tgOf(d?.data), p?.data); }
+export async function refill() { throw new Fail('Table games use your account balance now.', 400, { code: 'refill_gone' }); }
 
 // ================= Blackjack =================
 // Six decks · dealer stands on every 17 (soft 17 too) · dealer peeks with an ace or a ten up · natural 3:2 ·
@@ -104,18 +105,18 @@ function bjOptions(r, g) {
   if (r.hands.length === 1 && h.cards.length === 2 && h.cards[0][0] === h.cards[1][0]) o.push('split');
   return o;
 }
-function bjNext(g, r) {
+function bjNext(g, a, r) {
   // move to the next hand that still needs decisions; when none, the dealer plays and the round settles
   while (r.active < r.hands.length && r.hands[r.active].done) r.active++;
   if (r.active < r.hands.length) {
     const h = r.hands[r.active];
-    if (h.cards.length === 1) { h.cards.push(draw(g)); if (h.split && h.cards[0][0] === 'A') { h.done = true; return bjNext(g, r); } }
-    if (handTotal(h) >= 21) { h.done = true; return bjNext(g, r); }
+    if (h.cards.length === 1) { h.cards.push(draw(g)); if (h.split && h.cards[0][0] === 'A') { h.done = true; return bjNext(g, a, r); } }
+    if (handTotal(h) >= 21) { h.done = true; return bjNext(g, a, r); }
     return;
   }
-  bjSettle(g, r);
+  bjSettle(g, a, r);
 }
-function bjSettle(g, r) {
+function bjSettle(g, a, r) {
   const live = r.hands.some(h => handTotal(h) <= 21 && !(isNatural(h.cards, h.split)));
   if (live) while (bjValue(r.dealer).total < 17) r.dealer.push(draw(g));     // stands on all 17s
   const d = bjValue(r.dealer).total, dNat = isNatural(r.dealer, false);
@@ -133,7 +134,7 @@ function bjSettle(g, r) {
     h.result = res; h.back = ret; h.done = true; back += ret;
   }
   r.status = 'done'; r.back = back; r.endAt = now();
-  g.demo += back;
+  if (r.w === 'acct') give(a, back, r.staked > 0 ? Math.min(1, (r.real || 0) / r.staked) : 0);   // a hand dealt with the old play credits pays nothing into the account
   pushHist(g, { game: 'blackjack', id: r.id, at: r.endAt, stake: r.staked, back, net: back - r.staked, detail: { dealer: r.dealer, hands: r.hands.map(h => ({ cards: h.cards, bet: h.bet, result: h.result })) } });
 }
 export async function bjDeal(u, b) {
@@ -141,29 +142,28 @@ export async function bjDeal(u, b) {
   const bet = cents(b.bet, 'Stake'), k = String(b.k || '').slice(0, 40);
   if (bet % 100) throw new Fail('Stakes are whole euros, so a 3:2 blackjack pays exact cents.', 400, { code: 'bad_stake' });
   if (bet < s.blackjack.min || bet > s.blackjack.max) throw new Fail(`Stake between €${s.blackjack.min / 100} and €${s.blackjack.max / 100}.`, 400, { code: 'limits' });
-  const r = await withTg(u, g => {
+  const r = await withTg(u, (g, a) => {
     if (g.bj && g.bj.k === k && k) return { again: true };                       // same request again (double tap, retry)
     if (g.bj && g.bj.status === 'play') throw new Fail('Finish the hand on the table first.', 409, { code: 'in_play' });
-    if (g.demo < bet) throw new Fail('Not enough play credits.', 400, { code: 'funds' });
-    g.demo -= bet;
+    const real = take(a, bet);
     const id = 'BJ-' + randHex(5).toUpperCase();
     const p1 = draw(g), d1 = draw(g), p2 = draw(g), d2 = draw(g);
-    const rd = { id, k, at: now(), status: 'play', seq: 0, bet, staked: bet, rules: bjRules(s.blackjack), dealer: [d1, d2], hands: [{ cards: [p1, p2], bet, doubled: false, split: false, done: false }], active: 0 };
+    const rd = { id, k, at: now(), status: 'play', seq: 0, bet, staked: bet, real, w: 'acct', rules: bjRules(s.blackjack), dealer: [d1, d2], hands: [{ cards: [p1, p2], bet, doubled: false, split: false, done: false }], active: 0 };
     g.bj = rd;
     // dealer peeks for blackjack (ace or ten up) before any decision; a natural on either side ends the hand
     const up = d1, dNat = isNatural([d1, d2], false), pNat = isNatural([p1, p2], false);
     if (up[0] === 'A' || tenValue(up)) rd.peeked = true;
-    if ((rd.peeked && dNat) || pNat) { rd.hands[0].done = true; bjSettle(g, rd); }
+    if ((rd.peeked && dNat) || pNat) { rd.hands[0].done = true; bjSettle(g, a, rd); }
     return markLog(g);
   });
   const g = r.g;
   if (r.out?.log) await logBj(u, g.bj);
-  return { round: bjView(g.bj), ...walletView(g) };
+  return { round: bjView(g.bj), ...walletView(g, r.a) };
 }
 export async function bjAct(u, b) {
   const act = String(b.act || ''), seq = Number(b.seq);
   if (!['hit', 'stand', 'double', 'split'].includes(act)) throw new Fail('Unknown move.', 400);
-  const r = await withTg(u, g => {
+  const r = await withTg(u, (g, a) => {
     const rd = g.bj;
     if (!rd || rd.id !== b.id) throw new Fail('This hand is over.', 409, { code: 'gone' });
     if (rd.status !== 'play' || seq !== rd.seq) return { again: true };          // already applied (double tap / retry)
@@ -172,27 +172,25 @@ export async function bjAct(u, b) {
     if (act === 'hit') { h.cards.push(draw(g)); if (handTotal(h) >= 21) h.done = true; }
     else if (act === 'stand') h.done = true;
     else if (act === 'double') {
-      if (g.demo < h.bet) throw new Fail('Not enough play credits to double.', 400, { code: 'funds' });
-      g.demo -= h.bet; rd.staked += h.bet; h.bet *= 2; h.doubled = true; h.cards.push(draw(g)); h.done = true;
+      rd.real = (rd.real || 0) + take(a, h.bet, 'Not enough balance to double.'); rd.staked += h.bet; h.bet *= 2; h.doubled = true; h.cards.push(draw(g)); h.done = true;
     } else if (act === 'split') {
-      if (g.demo < h.bet) throw new Fail('Not enough play credits to split.', 400, { code: 'funds' });
-      g.demo -= h.bet; rd.staked += h.bet;
+      rd.real = (rd.real || 0) + take(a, h.bet, 'Not enough balance to split.'); rd.staked += h.bet;
       const [c1, c2] = h.cards;
       rd.hands = [{ cards: [c1], bet: h.bet, doubled: false, split: true, done: false }, { cards: [c2], bet: h.bet, doubled: false, split: true, done: false }];
       rd.active = 0;
     }
     rd.seq++;
-    bjNext(g, rd);
+    bjNext(g, a, rd);
     return markLog(g);
   });
   const g = r.g;
   if (r.out?.log) await logBj(u, g.bj);
-  return { round: bjView(g.bj), ...walletView(g) };
+  return { round: bjView(g.bj), ...walletView(g, r.a) };
 }
 // the settled round is logged once: the flag is set in the same write that settled it
 const markLog = g => { if (g.bj?.status === 'done' && !g.bj.logged) { g.bj.logged = true; return { log: true }; } };
 async function logBj(u, rd) {
-  await events([{ kind: 'table', username: u, game: 'blackjack', stake: rd.staked / 100, win: rd.back / 100, meta: { round: rd.id, wallet: 'demo', cents: { stake: rd.staked, back: rd.back }, dealer: rd.dealer, hands: rd.hands.map(h => ({ cards: h.cards, bet: h.bet, result: h.result })) } }]);
+  await events([{ kind: 'table', username: u, game: 'blackjack', stake: rd.staked / 100, win: rd.back / 100, meta: { round: rd.id, wallet: 'account', cents: { stake: rd.staked, back: rd.back }, dealer: rd.dealer, hands: rd.hands.map(h => ({ cards: h.cards, bet: h.bet, result: h.result })) } }]);
 }
 
 // ================= European roulette =================
@@ -209,19 +207,19 @@ export async function rlSpin(u, b) {
   if (!bets.length) throw new Fail('Place a chip first.', 400, { code: 'no_bets' });
   if (staked < s.roulette.min || staked > s.roulette.maxTotal) throw new Fail(`Total stake between €${s.roulette.min / 100} and €${s.roulette.maxTotal / 100}.`, 400, { code: 'limits' });
   let fresh = false;
-  const r = await withTg(u, g => {
+  const r = await withTg(u, (g, a) => {
     fresh = false;
     if (g.rl && g.rl.k === k && k) return;                                    // this spin was already made
-    if (g.demo < staked) throw new Fail('Not enough play credits.', 400, { code: 'funds' });
+    const real = take(a, staked);
     const n = WHEEL[rint(37)];                                                // one pocket, uniform over the 37
     const st = rlSettle(bets, n);
-    g.demo = g.demo - staked + st.back;
+    give(a, st.back, real / staked);
     g.rl = { id: 'RL-' + randHex(5).toUpperCase(), k, at: now(), n, pocket: WHEEL.indexOf(n), bets, staked, back: st.back, lines: st.lines, rules: { wheel: 'european', zero: 1, min: s.roulette.min, maxTotal: s.roulette.maxTotal } };
     pushHist(g, { game: 'roulette', id: g.rl.id, at: g.rl.at, stake: staked, back: st.back, net: st.back - staked, detail: { n, bets } });
     fresh = true;
   });
   const g = r.g;
-  if (fresh) await events([{ kind: 'table', username: u, game: 'roulette', stake: staked / 100, win: g.rl.back / 100, meta: { round: g.rl.id, wallet: 'demo', n: g.rl.n, cents: { stake: staked, back: g.rl.back }, bets } }]);
-  return { round: rlView(g.rl), ...walletView(g) };
+  if (fresh) await events([{ kind: 'table', username: u, game: 'roulette', stake: staked / 100, win: g.rl.back / 100, meta: { round: g.rl.id, wallet: 'account', n: g.rl.n, cents: { stake: staked, back: g.rl.back }, bets } }]);
+  return { round: rlView(g.rl), ...walletView(g, r.a) };
 }
 export { getDoc };

@@ -6,6 +6,7 @@
 import { Fail, now, getDoc } from './_core.js';
 import { update, getDoc as _g } from './_db.js';
 import { withTg } from './_tables.js';
+import { give } from './_twallet.js';
 
 export const PRIZES = [5000, 2500, 1000];                 // Play credits (cents) for places 1, 2, 3 of each board
 export const MIN_STAKE = 0.2, TOP = 20;
@@ -61,6 +62,6 @@ export async function claim(u) {
     d.paid[u] = { at: now(), c: due };
   });
   if (!due || r.abort || r.missing) throw new Fail('There is no prize to claim.', 409, { code: 'none' });
-  await withTg(u, g => { g.demo += due; });
+  await withTg(u, (g, a) => { give(a, due, 0); });        // r36.14: into the account (play Cash, not withdrawable)
   return { claimed: due };
 }

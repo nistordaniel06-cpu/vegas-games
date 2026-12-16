@@ -38,7 +38,7 @@ function placeBets(T, at, u, prof, b, keys, check) {
 const settleRow = (o, T, R, u, game, staked, back, detail) => {
   if (back > 0) o.pay.push({ u, c: back, tid: `XP-${R.id}-${u}`, why: game });
   o.hist.push({ u, row: { game, id: R.id, at: R.endAt || Date.now(), stake: staked, back, net: back - staked, detail: { ...detail, live: T.id } } });
-  o.ev.push({ kind: 'table', username: u, game, stake: staked / 100, win: back / 100, meta: { round: R.id, table: T.id, wallet: 'demo', live: true } });
+  o.ev.push({ kind: 'table', username: u, game, stake: staked / 100, win: back / 100, meta: { round: R.id, table: T.id, wallet: 'account', live: true } });
 };
 const newRound = (T, at, pre, extra = {}) => ({ no: (T.lastNo = (T.lastNo || 0) + 1), id: pre + '-' + hid(), phase: 'bet', end: at + T.cfg.betSec * 1000, bets: {}, results: {}, ...extra });
 const idleWait = (T, R, at, o) => { if (!Object.keys(R.bets).length) { R.end = at + T.cfg.betSec * 1000; o.changed = true; return true; } return false; };
@@ -243,7 +243,7 @@ const bju = {
       const sideBack = (h.side?.pair || 0) + (h.side?.p3 || 0), staked = bet + (b.pair || 0) + (b.p3 || 0);
       if (ret > 0) o.pay.push({ u, c: ret, tid: `XP-${R.id}-${u}`, why: 'blackjack' });
       o.hist.push({ u, row: { game: 'blackjack', id: R.id, at, stake: staked, back: ret + sideBack, net: ret + sideBack - staked, detail: { dealer: R.dealer, hands: [{ cards: bjuHand(R.row, h.hits), bet, result: res }], live: T.id } } });
-      o.ev.push({ kind: 'table', username: u, game: 'blackjack', stake: staked / 100, win: (ret + sideBack) / 100, meta: { round: R.id, table: T.id, wallet: 'demo', live: true } });
+      o.ev.push({ kind: 'table', username: u, game: 'blackjack', stake: staked / 100, win: (ret + sideBack) / 100, meta: { round: R.id, table: T.id, wallet: 'account', live: true } });
     }
     pushH(T, { d: d > 21 ? 'B' : String(d) }, 30);
     R.phase = 'result'; R.end = at + BJU_RES_MS; o.changed = true;

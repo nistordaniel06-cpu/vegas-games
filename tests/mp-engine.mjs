@@ -8,8 +8,8 @@ const { putDoc, getDoc } = await import('../demo-app/api/_core.js');
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' — ' + d)); };
 const prof = u => ({ name: u, av: 1, pic: false });
 const USERS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-for (const u of USERS) await putDoc('tg', u, { demo: 100000, px: [], seats: {}, hist: [] });
-const bal = async u => (await getDoc('tg', u)).data.demo;
+for (const u of USERS) { await putDoc('tg', u, { px: [], seats: {}, hist: [] }); await putDoc('player', u, { cash: 1000, bonus: 0, real: 0 }); }   // r36.14: the account balance
+const bal = async u => { const a = (await getDoc('player', u)).data; return Math.round(((a.cash || 0) + (a.bonus || 0)) * 100); };
 const sum = async () => { let t = 0; for (const u of USERS) t += await bal(u); return t; };
 const TOTAL = USERS.length * 100000;
 const rejects = async (p, code) => { try { await p; return false; } catch (e) { return !code || e.code === code; } };

@@ -28,7 +28,7 @@ export async function promotionsPage(view) {
   const evCard = e => `<section class="sec card pr-ev" data-ev="${e.id}"><div class="pr-h"><span class="pr-st ${e.status}">${e.status === 'live' ? 'LIVE' : e.status === 'upcoming' ? 'SOON' : 'ENDED'}</span><h2>${esc(e.name)}</h2></div>
     <p class="pr-t" data-left="${e.status === 'live' ? e.end : e.status === 'upcoming' ? e.start : ''}">${e.status === 'ended' ? 'Ended ' + when(e.end) : ''}</p>
     <ul class="pr-facts"><li><b>Ranking</b> ${esc(P.metrics?.[e.metric] || e.metric)}</li><li><b>Games</b> ${gameLinks(e)}</li><li><b>Minimum stake</b> ${st.fmt(e.minStake)} per round</li>
-      <li><b>Prizes</b> ${e.prizes.map((p, i) => `${i + 1}. ${st.fmt(p)}`).join(' · ')} <span class="muted">(${e.kind === 'tables' ? 'play credits for the tables' : 'Bonus'})</span></li><li><b>Players</b> ${e.players}</li></ul>
+      <li><b>Prizes</b> ${e.prizes.map((p, i) => `${i + 1}. ${st.fmt(p)}`).join(' · ')} <span class="muted">(Bonus)</span></li><li><b>Players</b> ${e.players}</li></ul>
     ${e.desc ? `<p class="muted">${esc(e.desc)}</p>` : ''}
     ${e.top.length ? `<ol class="pr-board">${e.top.map(r => `<li${r.me ? ' class="me"' : ''}><i>${r.rank}</i><span>${esc(r.name)}</span><b>${fmtV(e, r.v)}</b></li>`).join('')}</ol>` : `<p class="muted">${e.status === 'upcoming' ? 'Starts soon.' : 'No entries yet. Be the first!'}</p>`}
     ${e.me ? `<p class="pr-me">Your place: <b>${e.me.rank}</b> · ${fmtV(e, e.me.v)}</p>` : ''}
@@ -49,7 +49,7 @@ export async function promotionsPage(view) {
   box.querySelectorAll('[data-claim]').forEach(b => b.onclick = async () => {
     if (!st.me()) return location.hash = '#/auth?next=' + encodeURIComponent('#/promotions');
     b.disabled = true;
-    try { const r = await st.api('eventClaim', { id: b.dataset.claim }); confetti(); toast(`${st.fmt(r.prize)} added as ${r.wallet === 'table' ? 'play credits for the tables' : 'Bonus'}.`); promotionsPage(view); }
+    try { const r = await st.api('eventClaim', { id: b.dataset.claim }); confetti(); toast(`${st.fmt(r.prize)} added as Bonus.`); promotionsPage(view); }
     catch (e) { b.disabled = false; toast(e.message, 'red'); }
   });
 }

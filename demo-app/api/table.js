@@ -17,16 +17,16 @@ async function who(req) {
   if (p.excludedUntil > now()) throw new Fail('Your account is self-excluded.', 403);
   if (p.breakUntil > now()) throw new Fail('You are on a break.', 403);
   if (timeUp(p)) throw new Fail('You reached your daily time limit. You can play again tomorrow.', 403, { code: 'timelimit' });
-  return { u: ses.u, prof: { name: String(p.display || ses.u).slice(0, 16), av: p.avatar || 0, pic: !!p.portrait } };
+  return { u: ses.u, p, prof: { name: String(p.display || ses.u).slice(0, 16), av: p.avatar || 0, pic: !!p.portrait } };
 }
 const pub = s => ({ wallet: s.wallet, blackjack: s.blackjack, roulette: s.roulette, poker: { on: s.poker.on, rake: 0 } });
 
 const A = {};
 A.state = async (req, b) => {
-  const { u } = await who(req);
+  const { u, p } = await who(req);
   const [s, d] = await Promise.all([TB.tableSettings(), getDoc('tg', u)]);
   const g = TB.tgOf(d?.data);
-  return { settings: pub(s), ...TB.walletView(g), bj: TB.bjView(g.bj), rl: TB.rlView(g.rl), hist: (g.hist || []).filter(h => !b.game || h.game === b.game).slice(0, 20) };
+  return { settings: pub(s), ...TB.walletView(g, p), bj: TB.bjView(g.bj), rl: TB.rlView(g.rl), hist: (g.hist || []).filter(h => !b.game || h.game === b.game).slice(0, 20) };
 };
 A.refill = async req => { const { u } = await who(req); return TB.refill(u); };
 A.bjDeal = async (req, b) => { const { u } = await who(req); return TB.bjDeal(u, b); };
@@ -34,7 +34,7 @@ A.bjAct = async (req, b) => { const { u } = await who(req); return TB.bjAct(u, b
 A.rlSpin = async (req, b) => { const { u } = await who(req); return TB.rlSpin(u, b); };
 A.pkLobby = async req => { const { u } = await who(req); return PK.lobby(u); };
 const tid = b => String(b.table || '').replace(/[^a-z0-9]/gi, '').slice(0, 8);
-const withWallet = async (u, v) => ({ table: v, ...TB.walletView(TB.tgOf((await getDoc('tg', u))?.data)) });
+const withWallet = async (u, v) => ({ table: v, ...(await TB.walletOf(u)) });
 A.pkState = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.state(u, tid(b))); };
 A.pkJoin = async (req, b) => { const { u, prof } = await who(req); return withWallet(u, await PK.join(u, prof, tid(b), b)); };
 A.pkAct = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.action(u, tid(b), b)); };
@@ -59,7 +59,7 @@ A.mpBjBehind = async (req, b) => { const { u, prof } = await who(req); return MP
 A.mpAct = async (req, b) => { const { u, prof } = await who(req); return MP.mpAct(u, prof, mid(b), String(b.act2 || ''), b); };
 
 A.tour = async req => { const { u } = await who(req); return TR.state(u); };
-A.tourClaim = async req => { const { u } = await who(req); const r = await TR.claim(u); return { ...r, ...TB.walletView(TB.tgOf((await getDoc('tg', u))?.data)) }; };
+A.tourClaim = async req => { const { u } = await who(req); const r = await TR.claim(u); return { ...r, ...(await TB.walletOf(u)) }; };
 
 export default async function handler(req, res) {
   cors(req, res, '*');

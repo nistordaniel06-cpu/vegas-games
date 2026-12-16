@@ -68,7 +68,8 @@ export async function openTable(game, q) {
   root.querySelector('[data-walbtn]').onclick = () => walletSheet(ctx);
   const snd = root.querySelector('[data-snd]');
   snd.onclick = () => modal(tt('sound'), mixerHtml(), b => { mixerWire(b); b.addEventListener('click', () => snd.setAttribute('aria-pressed', String(st.settings().sound !== false))); }, null, { vgp: true });
-  current = { destroy() { useGameSound(null); ctx.alive = false; ctx.timers.forEach(clearTimeout); ctx.onDestroy.forEach(f => { try { f(); } catch {} }); root.remove(); document.documentElement.classList.remove('tg-open'); } };
+  current = { destroy() { if (st.me()) st.api('me').catch(() => {});   // r36.14: the tables play from the account, so the app's balance is fetched again
+    useGameSound(null); ctx.alive = false; ctx.timers.forEach(clearTimeout); ctx.onDestroy.forEach(f => { try { f(); } catch {} }); root.remove(); document.documentElement.classList.remove('tg-open'); } };
   if (!st.me()) return askSignIn(ctx);
   const live = q?.has?.('live');
   const lid = String(q?.get?.('live') || '');
@@ -91,9 +92,7 @@ async function showHistory(ctx) {
 async function walletSheet(ctx) {
   let w; try { w = await tapi('state'); } catch (e) { return ctx.err(e); }
   ctx.setBal(w.demo);
-  modal(tt('demoBal'), `<div class="tg-rules"><p class="tg-big">${eur(w.demo)}</p><p>${tt('demoNote')}</p>${w.canRefill ? `<button class="btn btn-gold btn-block" data-refill>${tt('refill')}</button>` : ''}</div>`, (b, close) => {
-    b.querySelector('[data-refill]')?.addEventListener('click', async () => { try { const r = await tapi('refill'); ctx.setBal(r.demo); toast(tt('refilled')); close(); ctx.onRefill?.(r); } catch (e) { ctx.err(e); } });
-  }, null, { vgp: true });
+  modal(tt('demoBal'), `<div class="tg-rules"><p class="tg-big">${eur(w.demo)}</p><p>${tt('demoNote')}</p><a class="btn btn-gold btn-block" href="#/wallet">${tt('toWallet')}</a></div>`, null, null, { vgp: true });
 }
 export function onVisible(ctx, f) { const h = () => { if (document.visibilityState === 'visible') f(); }; document.addEventListener('visibilitychange', h); ctx.onDestroy.push(() => document.removeEventListener('visibilitychange', h)); }
 export const reduced = () => st.isReduced();

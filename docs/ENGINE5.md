@@ -262,3 +262,16 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   (shadow, arms, knobs, collar, dome: `assets/tables/rl-tur-*.webp`), each a stack of layers lifted with translateZ
   inside the tilted wheel (preserve-3d), so it stands up in perspective and turns with the wheel. The flat cross was
   removed from the wooden cone (`rl-cone2.webp`).
+
+## r36.14: one wallet — table games play from the account balance
+
+- Solo roulette and blackjack, poker, and every live table now stake from the account (Cash first, then Bonus, the
+  same `debit`/`creditWin` as the slots) — `api/_twallet.js`. The table doc `tg/<username>` keeps only the table state;
+  its old `demo` play credits are dropped (owner's choice: not paid into the account), refill is gone.
+- Withdrawable share: solo rounds carry the exact share of their stake (`real`); live tables and poker keep a running
+  pool per player (`ip`) because many players settle in one write. Hands/seats/bets made with the old play credits pay
+  nothing into the account. Table tournament prizes pay Bonus; the weekly tables+slots prize pays play Cash.
+- Writes are atomic across the table doc(s) and the player doc (`updateMany` / `put_many`); no DB schema change.
+- Not changed: guest (signed-out) demo play, the client-side level bonus and daily-tournament credits, and the admin
+  SQL reports, which still count slot spins only. Test: `tests/one-wallet.mjs`; tables-e2e / tables-ui / tables-mobile
+  top up through the test admin instead of the old refill.

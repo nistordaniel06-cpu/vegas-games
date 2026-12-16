@@ -3,7 +3,6 @@
 // (Bonus on the account for slots, play credits for the tables), never shown as a return figure to players.
 import { Fail, now, rand, getDoc, events, round2 } from './_core.js';
 import { call, update } from './_db.js';
-import { withTg } from './_tables.js';
 
 const DAY = 864e5;
 export const dayKey = (t = now()) => new Date(t).toISOString().slice(0, 10);
@@ -83,10 +82,9 @@ export async function eventClaim(s, u, id, payBonus) {
     d.paid[u] = { at: now(), prize, rank: i + 1 };
   });
   if (!prize) throw new Fail('There is no prize to claim.', 409, { code: 'none' });
-  if (e.kind === 'tables') await withTg(u, g => { g.demo += Math.round(prize * 100); });
-  else await payBonus(u, prize, `Tournament “${e.name}”`);
-  await events([{ kind: 'bonus', username: u, amount: prize, meta: { why: 'Tournament prize', event: e.id, wallet: e.kind === 'tables' ? 'demo' : 'bonus' } }]);
-  return { prize, wallet: e.kind === 'tables' ? 'table' : 'bonus' };
+  await payBonus(u, prize, `Tournament “${e.name}”`);                            // r36.14: table tournaments pay into the account too
+  await events([{ kind: 'bonus', username: u, amount: prize, meta: { why: 'Tournament prize', event: e.id, wallet: 'bonus' } }]);
+  return { prize, wallet: 'bonus' };
 }
 
 // ---------------- daily surprise drops ----------------

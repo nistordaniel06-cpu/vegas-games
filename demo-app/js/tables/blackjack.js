@@ -167,7 +167,6 @@ export async function mount(ctx) {
       if (S.bj.status === 'play' && note) toast(tt('resumed'));
     } else draw(null, false);
   }
-  ctx.onRefill = () => refresh(false);
   await refresh(true);
   onVisible(ctx, () => { if (!busy) refresh(false).catch(() => {}); });
 }

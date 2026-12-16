@@ -9,6 +9,7 @@ import { Fail, now, randHex, events, getDoc } from './_core.js';
 import { call, Conflict } from './_db.js';
 import { decks, shuffle, best7, cmpScore, buildPots, splitPot } from '../js/tables/core.js';
 import { rint, tableSettings, tgOf } from './_tables.js';
+import { take, poolIn, poolPay } from './_twallet.js';
 
 export const SEATS = 6;
 const SHOW_MS = 7000, FOLD_END_MS = 3500, AWAY_MS = 15000, LOG = 40;
@@ -191,27 +192,33 @@ async function mutate(id, fn, { create } = {}) {
     T.rev = (T.rev || 0) + 1;
     const handLog = T.handLog; delete T.handLog;
     const users = [...new Set([...pay, ...(out.charge || [])].map(x => x.u))];
-    const tgs = await Promise.all(users.map(x => getDoc('tg', x)));
+    const tgs = await Promise.all(users.map(x => getDoc('tg', x))), pls = await Promise.all(users.map(x => getDoc('player', x)));
     const docs = [d ? { col: 'pkt', id, data: T, if_version: d.version } : { col: 'pkt', id, data: T, create: true }];
     users.forEach((who, k) => {
-      const g = tgOf(tgs[k]?.data); g.px = g.px || [];
+      // r36.14: buy-ins come from the account balance and cash-outs go back to it (seats bought with the old play credits pay nothing)
+      const g = tgOf(tgs[k]?.data), a = pls[k] ? structuredClone(pls[k].data) : null; g.px = g.px || []; g.acct = g.acct || [];
+      let touched = false;
       for (const c of (out.charge || []).filter(x => x.u === who)) {
         if (g.px.includes(c.tid)) continue;
-        if (g.demo < c.c) throw new Fail('Not enough play credits for this buy-in.', 400, { code: 'funds' });
-        g.demo -= c.c; g.px = [...g.px, c.tid].slice(-300); g.seats = { ...(g.seats || {}), [id]: c.tid };
+        if (!a) throw new Fail('Please sign in again.', 401, { code: 'auth' });
+        poolIn(g, c.c, take(a, c.c, 'Not enough balance for this buy-in.')); touched = true;
+        g.px = [...g.px, c.tid].slice(-300); g.acct = [...g.acct, c.tid].slice(-60); g.seats = { ...(g.seats || {}), [id]: c.tid };
       }
       for (const p of pay.filter(x => x.u === who)) {
         if (g.px.includes(p.tid)) continue;
-        g.demo += p.c; g.px = [...g.px, p.tid].slice(-300); const st = { ...(g.seats || {}) }; delete st[id]; g.seats = st;
+        const base = String(p.tid).replace(/:out$/, '');
+        if (a && g.acct.includes(base)) { poolPay(g, a, p.c); touched = true; }
+        g.px = [...g.px, p.tid].slice(-300); const st = { ...(g.seats || {}) }; delete st[id]; g.seats = st;
       }
       docs.push(tgs[k] ? { col: 'tg', id: who, data: g, if_version: tgs[k].version } : { col: 'tg', id: who, data: g, create: true });
+      if (touched) docs.push({ col: 'player', id: who, data: a, if_version: pls[k].version });
     });
     try { await call('put_many', { docs }); } catch (e) { if (e instanceof Conflict) continue; throw e; }
     // events once the write is in
     const ev = [];
-    for (const c of out.charge || []) ev.push({ kind: 'pk_in', username: c.u, amount: c.c / 100, meta: { table: id, tid: c.tid, cents: c.c, wallet: 'demo' } });
-    for (const p of pay) ev.push({ kind: 'pk_out', username: p.u, amount: p.c / 100, meta: { table: id, tid: p.tid, cents: p.c, why: p.why, wallet: 'demo' } });
-    if (handLog) for (let i = 0; i < SEATS; i++) if (handLog.who[i]) ev.push({ kind: 'table', username: handLog.who[i], game: 'poker', stake: handLog.contrib[i] / 100, win: handLog.won[i] / 100, meta: { round: handLog.id, table: id, seat: i, wallet: 'demo', cents: { stake: handLog.contrib[i], back: handLog.won[i] } } });
+    for (const c of out.charge || []) ev.push({ kind: 'pk_in', username: c.u, amount: c.c / 100, meta: { table: id, tid: c.tid, cents: c.c, wallet: 'account' } });
+    for (const p of pay) ev.push({ kind: 'pk_out', username: p.u, amount: p.c / 100, meta: { table: id, tid: p.tid, cents: p.c, why: p.why, wallet: 'account' } });
+    if (handLog) for (let i = 0; i < SEATS; i++) if (handLog.who[i]) ev.push({ kind: 'table', username: handLog.who[i], game: 'poker', stake: handLog.contrib[i] / 100, win: handLog.won[i] / 100, meta: { round: handLog.id, table: id, seat: i, wallet: 'account', cents: { stake: handLog.contrib[i], back: handLog.won[i] } } });
     if (ev.length) await events(ev);
     return { T, out };
   }

@@ -416,7 +416,6 @@ export async function mount(ctx) {
     if (S.rl) { last = S.rl; restOn(S.rl.n); showResult(S.rl, false); } else { setWheel(0, 0, R_TRACK); paintLast(); }
   }
   if (LV) { setWheel(0, 0, R_TRACK); paintBoard(); await livePoll(); return; }
-  ctx.onRefill = () => refresh();
   await refresh();
   onVisible(ctx, () => { if (!busy) tapi('state', {}).then(s => { S = s; ctx.setBal(s.demo); }).catch(() => {}); });
 }

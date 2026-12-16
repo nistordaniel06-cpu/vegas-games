@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import { chromium, devices } from 'playwright-core';
 import './age-patch.mjs';
 const [BASE = 'http://localhost:8765', OUT = '/tmp/m22'] = process.argv.slice(2);
+// r36.14: no table play credits any more — a low account balance is topped up by the test admin (cash adjustment)
+const topUp = async t => { const H = { 'content-type': 'application/json', origin: 'http://localhost:8766' }; const me = (await (await fetch(BASE + '/api/play', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify({ a: 'me' }) })).json()).account; globalThis.__adt ||= (await (await fetch(BASE + '/api/admin', { method: 'POST', headers: H, body: JSON.stringify({ a: 'login', username: 'e2eowner', password: 'Owner123x' }) })).json()).token; await fetch(BASE + '/api/admin', { method: 'POST', headers: { ...H, authorization: 'Bearer ' + globalThis.__adt }, body: JSON.stringify({ a: 'adjust', id: me.username, field: 'cash', delta: 2000, reason: 'test top-up' }) }); };
 fs.mkdirSync(OUT, { recursive: true });
 let pass = 0, fail = 0; const log = [];
 const ok = (c, m, d = '') => { c ? pass++ : fail++; const s = (c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' — ' + d); log.push(s); console.log(s); };
@@ -81,7 +83,7 @@ for (const [kind, w, h] of SIZES) {
   await fits(p, `${L} blackjack bet`); await shot(p, `bj1-bet-${kind}-${w}x${h}`);
   // a pair to split: dealt by the server until one comes (stand on the others)
   let r, tries = 0;
-  for (;;) { r = await T('bjDeal', { bet: 1000, k: 's' + tries++ }, tok); if (r.round.status === 'play' && r.round.options.includes('split') && r.round.hands[0].cards[0][0] !== 'A') break; while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: 'stand', seq: r.round.seq }, tok); if ((await T('state', {}, tok)).demo < 10000) await T('refill', {}, tok); }
+  for (;;) { r = await T('bjDeal', { bet: 1000, k: 's' + tries++ }, tok); if (r.round.status === 'play' && r.round.options.includes('split') && r.round.hands[0].cards[0][0] !== 'A') break; while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: 'stand', seq: r.round.seq }, tok); if ((await T('state', {}, tok)).demo < 10000) await topUp(tok); }
   await p.reload(); await p.waitForTimeout(1500);
   await fits(p, `${L} blackjack hand (pair)`); await shot(p, `bj2-pair-${kind}-${w}x${h}`);
   await p.click('[data-act="split"]'); await p.waitForTimeout(1400);

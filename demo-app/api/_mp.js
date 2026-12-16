@@ -9,6 +9,7 @@ import { Fail, now, randHex, rand, events, getDoc, settings } from './_core.js';
 import { call, Conflict } from './_db.js';
 import { decks, shuffle, bjValue, tenValue, isNatural, betInfo, rlSettle, RL, BJ, RED } from '../js/tables/core.js';
 import { rint, tgOf } from './_tables.js';
+import { take, poolIn, poolPay, balC } from './_twallet.js';
 import { recordTable } from './_tour.js';
 import { GAMES2 } from './_mp2.js';
 import { drawStrikes, rlSettleStrike, pairSide, p3Side, behindBack } from '../js/tables/core2.js';
@@ -100,7 +101,7 @@ function rlTick(T, at, o) {
         R.results[u] = { staked, back: r.back, lines: r.lines };
         if (r.back > 0) o.pay.push({ u, c: r.back, tid: `RP-${R.id}-${u}`, why: 'roulette' });
         o.hist.push({ u, row: { game: 'roulette', id: R.id, at, stake: staked, back: r.back, net: r.back - staked, detail: { n: R.n, live: T.id } } });
-        o.ev.push({ kind: 'table', username: u, game: 'roulette', stake: staked / 100, win: r.back / 100, meta: { round: R.id, table: T.id, n: R.n, wallet: 'demo', live: true } });
+        o.ev.push({ kind: 'table', username: u, game: 'roulette', stake: staked / 100, win: r.back / 100, meta: { round: R.id, table: T.id, n: R.n, wallet: 'account', live: true } });
       }
       T.hist = [R.n, ...(T.hist || [])].slice(0, 100); R.phase = 'result'; R.end = at + (T.cfg.resMs || RL_RESULT_MS); o.changed = true; break;
     } else if (R.phase === 'result' && at >= R.end) {
@@ -213,13 +214,13 @@ function bjSettle(T, at, o) {
     if (back > 0) o.pay.push({ u: seat.u, c: back, tid: `BP-${R.id}-${s}`, why: 'blackjack' });
     const sb = R.side?.[s] || {}, sr = R.sideRes?.[s] || {}, sStake = (sb.pair || 0) + (sb.p3 || 0), sBack = (sr.pair || 0) + (sr.p3 || 0);
     o.hist.push({ u: seat.u, row: { game: 'blackjack', id: R.id, at, stake: staked + sStake, back: back + sBack, net: back + sBack - staked - sStake, detail: { dealer: R.dealer, hands: hs.map(h => ({ cards: h.cards, bet: h.bet, result: h.res })), side: R.sideRes?.[s] || null, live: T.id } } });
-    o.ev.push({ kind: 'table', username: seat.u, game: 'blackjack', stake: (staked + sStake) / 100, win: (back + sBack) / 100, meta: { round: R.id, table: T.id, wallet: 'demo', live: true } });
+    o.ev.push({ kind: 'table', username: seat.u, game: 'blackjack', stake: (staked + sStake) / 100, win: (back + sBack) / 100, meta: { round: R.id, table: T.id, wallet: 'account', live: true } });
   }
   for (const [u, x] of Object.entries(R.behind || {})) {              // Bet Behind follows the seat's first hand at its original stake
     const h = R.hands[x.s]?.[0]; const back = h ? behindBack(x.c, h.res) : x.c; x.back = back; x.res = h?.res || 'push';
     if (back > 0) o.pay.push({ u, c: back, tid: `BHP-${R.id}-${u}`, why: 'blackjack' });
     o.hist.push({ u, row: { game: 'blackjack', id: R.id + '-BB', at, stake: x.c, back, net: back - x.c, detail: { dealer: R.dealer, behind: x.s + 1, hands: h ? [{ cards: h.cards, bet: x.c, result: x.res }] : [], live: T.id } } });
-    o.ev.push({ kind: 'table', username: u, game: 'blackjack', stake: x.c / 100, win: back / 100, meta: { round: R.id, table: T.id, wallet: 'demo', live: true, behind: true } });
+    o.ev.push({ kind: 'table', username: u, game: 'blackjack', stake: x.c / 100, win: back / 100, meta: { round: R.id, table: T.id, wallet: 'account', live: true, behind: true } });
   }
   T.res = [d > 21 ? 'B' : String(d), ...(T.res || [])].slice(0, 20);
   R.phase = 'result'; R.end = at + BJ_RESULT_MS; o.changed = true;
@@ -360,22 +361,26 @@ async function mutate(id, game, fn, opts = {}) {
     if (!changed) return { T, at };
     T.rev = (T.rev || 0) + 1;
     const users = [...new Set([...pay, ...charge, ...hist].map(x => x.u))];
-    const tgs = await Promise.all(users.map(x => getDoc('tg', x)));
+    const tgs = await Promise.all(users.map(x => getDoc('tg', x))), pls = await Promise.all(users.map(x => getDoc('player', x)));
     const docs = [d ? { col: 'mpt', id, data: T, if_version: d.version } : { col: 'mpt', id, data: T, create: true }];
     users.forEach((who, k) => {
-      const g = tgOf(tgs[k]?.data); g.px = g.px || [];
+      // r36.14: stakes come from the account balance, payouts go back to it (a player who only had old play-credit bets gets nothing)
+      const g = tgOf(tgs[k]?.data), a = pls[k] ? structuredClone(pls[k].data) : null; g.px = g.px || [];
+      let touched = false;
       for (const c of charge.filter(x => x.u === who)) {
         if (g.px.includes(c.tid)) continue;
-        if (g.demo < c.c) throw new Fail('Not enough play credits.', 400, { code: 'funds' });
-        g.demo -= c.c; g.px = [...g.px, c.tid].slice(-300);
+        if (!a) throw new Fail('Please sign in again.', 401, { code: 'auth' });
+        poolIn(g, c.c, take(a, c.c)); g.ipOn = true; touched = true;
+        g.px = [...g.px, c.tid].slice(-300);
       }
-      for (const p of pay.filter(x => x.u === who)) { if (g.px.includes(p.tid)) continue; g.demo += p.c; g.px = [...g.px, p.tid].slice(-300); }
+      for (const p of pay.filter(x => x.u === who)) { if (g.px.includes(p.tid)) continue; if (a && g.ipOn) { poolPay(g, a, p.c); touched = true; } g.px = [...g.px, p.tid].slice(-300); }
       for (const h of hist.filter(x => x.u === who)) if (!(g.hist || []).some(r => r.id === h.row.id)) pushHist(g, h.row);
       docs.push(tgs[k] ? { col: 'tg', id: who, data: g, if_version: tgs[k].version } : { col: 'tg', id: who, data: g, create: true });
+      if (touched) docs.push({ col: 'player', id: who, data: a, if_version: pls[k].version });
     });
     try { await call('put_many', { docs }); } catch (e) { if (e instanceof Conflict) continue; throw e; }
     const rows = [...ev];
-    for (const c of charge) rows.push({ kind: 'mp_in', username: c.u, amount: c.c / 100, meta: { table: id, tid: c.tid, cents: c.c, wallet: 'demo' } });
+    for (const c of charge) rows.push({ kind: 'mp_in', username: c.u, amount: c.c / 100, meta: { table: id, tid: c.tid, cents: c.c, wallet: 'account' } });
     if (rows.length) await events(rows);
     if (hist.length && !cfg.private) await import('./_promo.js').then(async PR => PR.recordEventTables(await settings(), hist.map(h => ({ u: h.u, net: h.row.net, stake: h.row.stake, back: h.row.back, game: h.row.game })), Object.fromEntries([...Object.entries(T.players || {}).map(([x, p]) => [x, p.name]), ...(T.seats || []).filter(Boolean).map(x => [x.u, x.name])]))).catch(() => {});
     if (hist.length && !cfg.private) await recordTable(hist.map(h => ({ u: h.u, net: h.row.net })), Object.fromEntries([...Object.entries(T.players || {}).map(([x, p]) => [x, p.name]), ...(T.seats || []).filter(Boolean).map(x => [x.u, x.name])]));
@@ -383,7 +388,7 @@ async function mutate(id, game, fn, opts = {}) {
   }
   throw new Fail('The table is busy, please try again.', 503);
 }
-const wallet = async u => { const g = tgOf((await getDoc('tg', u))?.data); return { demo: g.demo }; };
+const wallet = async u => ({ demo: balC((await getDoc('player', u))?.data || {}) });   // the account balance in cents
 const pack = async (u, r) => ({ table: viewOf(r.T, u, r.at), ...(await wallet(u)) });
 
 export async function lobby(u) {

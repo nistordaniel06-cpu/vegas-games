@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import { chromium, devices } from 'playwright-core';
 import './age-patch.mjs';
 const [BASE = 'http://localhost:8765', OUT = '/tmp/tables'] = process.argv.slice(2);
+// r36.14: no table play credits any more — a low account balance is topped up by the test admin (cash adjustment)
+const topUp = async t => { const H = { 'content-type': 'application/json', origin: 'http://localhost:8766' }; const me = (await (await fetch(BASE + '/api/play', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify({ a: 'me' }) })).json()).account; globalThis.__adt ||= (await (await fetch(BASE + '/api/admin', { method: 'POST', headers: H, body: JSON.stringify({ a: 'login', username: 'e2eowner', password: 'Owner123x' }) })).json()).token; await fetch(BASE + '/api/admin', { method: 'POST', headers: { ...H, authorization: 'Bearer ' + globalThis.__adt }, body: JSON.stringify({ a: 'adjust', id: me.username, field: 'cash', delta: 2000, reason: 'test top-up' }) }); };
 fs.mkdirSync(OUT, { recursive: true });
 const log = []; let pass = 0, fail = 0;
 const say = s => { log.push(s); console.log(s); };
@@ -32,14 +34,14 @@ say('=== BLACKJACK (Chrome, iPhone 13 profile, 390 px) ===');
   const p = await phone(tok);
   // natural at €10: deal until the server deals a natural, then show it
   let r, tries = 0, b0;
-  for (;;) { b0 = await bal(tok); r = await T('bjDeal', { bet: 1000, k: 'n' + tries++ }, tok); if (r.round.status === 'done' && r.round.hands[0].result === 'blackjack') break; while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: 'stand', seq: r.round.seq }, tok); if (await bal(tok) < 10000) await T('refill', {}, tok); }
+  for (;;) { b0 = await bal(tok); r = await T('bjDeal', { bet: 1000, k: 'n' + tries++ }, tok); if (r.round.status === 'done' && r.round.hands[0].result === 'blackjack') break; while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: 'stand', seq: r.round.seq }, tok); if (await bal(tok) < 10000) await topUp(tok); }
   await p.goto(BASE + '/#/table/blackjack'); await p.waitForTimeout(1800); await shot(p, 'bj1-natural');
   const shown = await p.textContent('[data-info]');
   say(`Natural: balance before ${E(b0)} · stake ${E(1000)} · returned ${E(r.round.back)} · balance after ${E(r.demo)} · screen: "${shown.trim()}"`);
   ok(r.round.back === 2500 && /\+\s?15/.test(shown.replace(/\s/g, ' ')), 'natural at 10 € shows +15 € (25 € returned)', shown);
   // split: deal until a pair, then split on screen
   tries = 0;
-  for (;;) { b0 = await bal(tok); r = await T('bjDeal', { bet: 1000, k: 's' + tries++ }, tok); if (r.round.status === 'play' && r.round.options.includes('split')) break; while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: 'stand', seq: r.round.seq }, tok); if (await bal(tok) < 10000) await T('refill', {}, tok); }
+  for (;;) { b0 = await bal(tok); r = await T('bjDeal', { bet: 1000, k: 's' + tries++ }, tok); if (r.round.status === 'play' && r.round.options.includes('split')) break; while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: 'stand', seq: r.round.seq }, tok); if (await bal(tok) < 10000) await topUp(tok); }
   await p.reload(); await p.waitForTimeout(1800); await shot(p, 'bj2-pair');
   await p.click('[data-act="split"]'); await p.waitForTimeout(1600); await shot(p, 'bj3-split-active');
   const aces = r.round.hands[0].cards[0][0] === 'A';   // split aces: one card each, the hand ends at once
@@ -77,7 +79,7 @@ say('\n=== ROULETTE (Chrome, iPhone 13 profile, 360 px and 390 px) ===');
 {
   const tok = await reg('url' + tag); await post('/api/play', { a: 'profile', lang: 'ro' }, tok);
   let r, b0, n = 0;
-  for (;;) { b0 = await bal(tok); r = await T('rlSpin', { bets: [{ k: 'red', c: 500 }, { k: 'n:17', c: 100 }], k: 'x' + n++ }, tok); if (r.round.n === 17) break; if (await bal(tok) < 10000) await T('refill', {}, tok); }
+  for (;;) { b0 = await bal(tok); r = await T('rlSpin', { bets: [{ k: 'red', c: 500 }, { k: 'n:17', c: 100 }], k: 'x' + n++ }, tok); if (r.round.n === 17) break; if (await bal(tok) < 10000) await topUp(tok); }
   say(`Example 17 (spin ${n}): balance before ${E(b0)} · stake red 5 € + 17 1 € = ${E(r.round.staked)} · ball 17 · returned ${E(r.round.back)} · net ${E(r.round.back - r.round.staked)} · balance after ${E(r.demo)}`);
   const p = await phone(tok, 390);
   await p.goto(BASE + '/#/table/roulette'); await p.waitForTimeout(1800); await shot(p, 'rl1-17-outside');
@@ -105,7 +107,7 @@ say('\n=== ROULETTE (Chrome, iPhone 13 profile, 360 px and 390 px) ===');
   await shot(p, 'rl4-after-live-spin');
   // zero
   let z = 0;
-  for (;;) { b0 = await bal(tok); r = await T('rlSpin', { bets: [{ k: 'red', c: 500 }, { k: 'even', c: 500 }, { k: 'd:1', c: 500 }, { k: 'n:0', c: 100 }], k: 'z' + z++ }, tok); if (r.round.n === 0) break; if (await bal(tok) < 10000) await T('refill', {}, tok); }
+  for (;;) { b0 = await bal(tok); r = await T('rlSpin', { bets: [{ k: 'red', c: 500 }, { k: 'even', c: 500 }, { k: 'd:1', c: 500 }, { k: 'n:0', c: 100 }], k: 'z' + z++ }, tok); if (r.round.n === 0) break; if (await bal(tok) < 10000) await topUp(tok); }
   say(`Zero (spin ${z}): balance before ${E(b0)} · stake red 5 € + even 5 € + 1st 12 5 € + 0 1 € = ${E(r.round.staked)} · ball 0 · returned ${E(r.round.back)} · net ${E(r.round.back - r.round.staked)} · balance after ${E(r.demo)}`);
   await p.reload(); await p.waitForTimeout(1800); await shot(p, 'rl5-zero');
   pk = await pocketNum(); ok(pk.n === 0, 'zero: ball drawn in the green pocket', JSON.stringify(pk));
@@ -133,6 +135,7 @@ say('\n=== POKER (three independent sessions: Chrome iPhone 13 profile at 390 px
   const names = ['Ana' + tag % 1000, 'Bogdan' + tag % 1000, 'Cris' + tag % 1000], tok = [], pages = [];
   for (let i = 0; i < 3; i++) { tok[i] = await reg(names[i]); await post('/api/play', { a: 'profile', avatar: [2, 3, 6][i], portrait: true, lang: 'ro' }, tok[i]); }
   const TBL = 'p1', buy = [2000, 10000, 10000];
+  let start = 0; for (let i = 0; i < 3; i++) start += await bal(tok[i]);   // r36.14: the account balances (signup Cash + Bonus)
   for (let i = 0; i < 3; i++) {
     const p = await phone(tok[i], i === 1 ? 360 : 390); pages.push(p);
     await p.goto(BASE + '/#/table/poker?t=' + TBL); await p.waitForTimeout(1500);
@@ -177,11 +180,11 @@ say('\n=== POKER (three independent sessions: Chrome iPhone 13 profile at 390 px
     const v = (await T('pkState', { table: TBL }, tok[i])).table, stack = v.me >= 0 ? v.seats[v.me].stack : 0, b = await bal(tok[i]);
     if (v.me >= 0) { await T('pkLeave', { table: TBL }, tok[i]); await T('pkLeave', { table: TBL }, tok[i]); }
     const a = await bal(tok[i]);
-    say(`  ${names[i]}: wallet before buy-in 1 000.00 € · buy-in ${E(buy[i])} · stack at the end ${E(stack)} · wallet after leaving ${E(a)} (net ${E(a - 100000)})`);
+    say(`  ${names[i]}: buy-in ${E(buy[i])} · stack at the end ${E(stack)} · wallet after leaving ${E(a)}`);
     ok(a === b + stack, `${names[i]}: stack returned once`);
   }
   let total = 0; for (let i = 0; i < 3; i++) total += await bal(tok[i]);
-  ok(total === 300000, 'chips conserved: the three wallets add up to 3 000 €', E(total));
+  ok(total === start, `chips conserved: the three accounts add up to the ${E(start)} they started with`, E(total));
   for (const p of pages) await p.context().close();
 }
 ok(!errs.length, 'no page errors', errs.join(' | '));

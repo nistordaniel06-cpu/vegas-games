@@ -53,6 +53,13 @@ const over = (a, b) => !(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a
 ok(Number.isInteger(hit) && rc && !over(rc, hb) && !over(rc, bBoard), 'result: winning number lit, the result card sits on top and covers no part of the table', JSON.stringify({ hit, rc }));
 ok(Math.abs(w3.width - bWheel.width) < 4, 'after the spin the wheel goes back on top');
 await D.screenshot({ path: OUT + '/desk-result.png' });
+// r36.14: one wallet — back in the lobby, the app header shows the same balance as the table (the account)
+const tbal = await D.evaluate(() => document.querySelector('[data-bal]').textContent);
+await D.click('[data-back]'); await D.waitForTimeout(1800);
+const hbal = await D.evaluate(() => document.querySelector('[data-topbal]')?.textContent);
+const num = x => Number(String(x).replace(/[^0-9.,]/g, '').replace(/,(?=\d{3})/g, '').replace(',', '.'));
+ok(hbal && num(hbal) === num(tbal), 'one wallet: the lobby header shows the same balance as the roulette table', `${tbal} / ${hbal}`);
+await D.goto(BASE + '/#/table/roulette'); await D.waitForSelector('.rl2 .rb'); await D.waitForTimeout(1000);
 // big screen
 await D.setViewportSize({ width: 1920, height: 1080 }); await D.waitForTimeout(500);
 const bb = await box('.rb'), bar = await box('.rl-bar'), race2 = await box('.rl-race');
