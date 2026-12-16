@@ -113,15 +113,16 @@ for (const [kind, w, h] of SIZES) {
   ok(await p.evaluate(() => { const w = document.querySelector('.rl-wbox'); return getComputedStyle(w).opacity > .9 && document.querySelector('.rl').classList.contains('spin'); }), `${L} roulette: the wheel came to the middle of the table for the spin`);
   await shot(p, `rl3-spin-${kind}-${w}x${h}`);
   await p.waitForTimeout(6800);
+  await p.waitForFunction(() => !document.querySelector('.rl-win.on'), null, { timeout: 5000 }).catch(() => {});   // r36.15: the WIN message goes away by itself
   await fits(p, `${L} roulette result`); await shot(p, `rl4-res-${kind}-${w}x${h}`);
   await p.click('[data-resc] .rl-num'); await p.waitForTimeout(200);
   ok(!(await p.locator('.rl-resc').isVisible()) && await p.locator('.rb .hit').count() >= 1, `${L} roulette: a tap puts the result card away, the winning number stays lit`);
   const pk = await p.evaluate(() => {
     const W = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
     const ang = el => { const m = /rotate\(([-\d.]+)\)/.exec(el.getAttribute('transform') || ''); return m ? +m[1] : 0; };
-    const rel = ((ang(document.querySelector('[data-ball]')) - ang(document.querySelector('[data-rot]'))) % 360 + 360) % 360;
+    const rel = (((+document.querySelector('[data-bx]').dataset.b) - ang(document.querySelector('[data-rot]'))) % 360 + 360) % 360;
     const idx = Math.round(rel / (360 / 37)) % 37;
-    return { n: W[idx], off: Math.abs(rel - idx * 360 / 37), y: +document.querySelector('[data-bc]').getAttribute('y'), shown: +document.querySelector('.rl-ball').textContent };
+    return { n: W[idx], off: Math.abs(rel - idx * 360 / 37), y: -(+document.querySelector('[data-bx]').dataset.r + 13), shown: +document.querySelector('.rl-ball').textContent };
   });
   const st = await T('state', { game: 'roulette' }, tok);
   ok(pk.n === st.rl.n && pk.shown === st.rl.n && pk.off < .01 && Math.abs(pk.y + 217 + 13) < .01, `${L} roulette: ball rests in pocket ${st.rl.n} = number shown = server`, JSON.stringify(pk));

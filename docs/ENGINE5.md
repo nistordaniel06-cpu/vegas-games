@@ -275,3 +275,15 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - Not changed: guest (signed-out) demo play, the client-side level bonus and daily-tournament credits, and the admin
   SQL reports, which still count slot spins only. Test: `tests/one-wallet.mjs`; tables-e2e / tables-ui / tables-mobile
   top up through the test admin instead of the old refill.
+
+## r36.15: roulette on iPhone, sound, WIN, clear all
+
+- iPhone Safari flattened the CSS 3D of r36.13 (wheel not tilted, turret flat). The wheel and turret are now drawn with
+  2D transforms only: the wheel plane is squashed (`--sy` = cos of the tilt), each turret layer turns with the wheel,
+  is squashed the same way and is lifted up the screen by its height; the ball is a round HTML image on the tilted
+  track. Checked in Playwright WebKit (the iPhone's engine) and Chrome: same tilt and lift (`tests/roulette-r36-15.mjs`).
+- Sound (synthesized, original): ball flick, rolling ball that slows and darkens, diamond bounces, fret rattle and the
+  final clack in the pocket; clay chip on felt; chips swept off. Win: the casino win samples.
+- WIN / BIG WIN (from 10× the stake) on the screen when a spin returns more than its stake; Canva burst
+  `assets/tables/rl-winburst.webp` (MAHd6h4PMHE).
+- Clear all bets: ✕ next to Undo, or a long press on Undo (solo and live).

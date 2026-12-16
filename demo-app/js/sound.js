@@ -194,6 +194,57 @@ export const sfx = {
     haptic('big');
   })
 };
+// ---- r36.15: roulette, made to sound like a real wheel (all synthesized here, original) ----
+// the ball is flicked onto the track, rolls with a hollow rumble that slows and darkens, hits the diamonds,
+// rattles across the pocket frets and settles with a final clack; chips are clay chips landing on felt
+let rollStop = null;
+Object.assign(sfx, {
+  rlLaunch: safe(() => {
+    noise({ dur: .05, vol: .22, type: 'bandpass', f: 4200, q: 3 });                  // the flick
+    noise({ when: .02, dur: .45, vol: .1, type: 'bandpass', f: 900, f2: 2600, q: .7 }); // the push of the wheel
+    osc(140, { type: 'sine', dur: .35, vol: .12, slide: .7 });
+  }),
+  // a rolling ball for `sec` seconds: band noise whose pitch and loudness fall as it slows, with a slow wobble
+  rlRoll: safe(sec => {
+    rollStop?.(); const c = ac(), t = c.currentTime;
+    const mk = (type, f0, f1, q, v0, v1) => {
+      const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+      s.buffer = noiseBuf; s.loop = true; fl.type = type; fl.Q.value = q;
+      fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + sec);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v0, t + .25); g.gain.exponentialRampToValueAtTime(v1, t + sec);
+      lfo.frequency.setValueAtTime(11, t); lfo.frequency.linearRampToValueAtTime(3.5, t + sec); lg.gain.value = v0 * .45;
+      lfo.connect(lg).connect(g.gain); s.connect(fl).connect(g).connect(bus); s.start(t); lfo.start(t); s.stop(t + sec + .3); lfo.stop(t + sec + .3);
+      return () => { try { g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(.0001, c.currentTime, .05); s.stop(c.currentTime + .3); lfo.stop(c.currentTime + .3); } catch {} };
+    };
+    const a = mk('bandpass', 3000, 1300, 2.2, .07, .03), b = mk('lowpass', 260, 140, .7, .09, .04);
+    rollStop = () => { a(); b(); rollStop = null; };
+  }),
+  rlRollStop: () => { try { rollStop?.(); } catch {} },
+  // the ball strikes a diamond or a pocket fret: a hard, bright tock (i = 0 loud … quieter after)
+  rlHit: safe((v = 1) => {
+    noise({ dur: .03, vol: .2 * v, type: 'bandpass', f: 3600 + Math.random() * 900, q: 7 });
+    osc(1900 + Math.random() * 400, { type: 'triangle', dur: .04, vol: .05 * v });
+    osc(420, { type: 'sine', dur: .06, vol: .05 * v, slide: .8 });
+  }),
+  // the last clatter in the pocket and the final clack
+  rlSettle: safe(() => {
+    [0, .07, .13, .18, .22, .25].forEach((w, i) => noise({ when: w, dur: .025, vol: .12 / (1 + i * .6), type: 'bandpass', f: 3000 - i * 150, q: 6 }));
+    noise({ when: .3, dur: .05, vol: .12, type: 'bandpass', f: 1800, q: 2 }); osc(260, { type: 'sine', when: .3, dur: .12, vol: .08, slide: .7 });
+  }),
+  // a clay chip landing on the felt (two quick contacts and a soft body)
+  chipPlace: safe(() => {
+    noise({ dur: .022, vol: .16, type: 'bandpass', f: 3400, q: 2.5 });
+    noise({ when: .028, dur: .018, vol: .08, type: 'bandpass', f: 2900, q: 2.5 });
+    osc(1150, { type: 'sine', dur: .05, vol: .04, slide: .85 });
+    haptic('light');
+  }),
+  // all chips swept off the table
+  chipSweep: safe(() => {
+    noise({ dur: .32, vol: .1, type: 'bandpass', f: 1400, f2: 4200, q: .8 });
+    [0, .05, .11, .16].forEach((w, i) => noise({ when: .08 + w, dur: .02, vol: .07, type: 'bandpass', f: 3200 + i * 120, q: 3 }));
+    haptic('light');
+  })
+});
 /** what is playing behind the game (read by tests and diagnostics) */
 /** the audio context itself, for tests only */
 export const _audioCtx = () => ctx;

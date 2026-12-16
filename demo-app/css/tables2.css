@@ -227,7 +227,7 @@
 .rl-wbox{position:absolute;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;opacity:0;transform:translateY(-46%) scale(.45);transition:opacity .55s ease,transform .65s cubic-bezier(.2,.8,.25,1)}
 .rl2.spin .rl-wbox{opacity:1;transform:none}
 .rl2.wout .rl-wbox{opacity:0;transform:translateY(-30%) scale(.55)}
-.rl-wbox .rl-wheel{width:min(94%,430px);aspect-ratio:1;border-radius:50%;transform:perspective(1000px) rotateX(48deg);box-shadow:0 16px 0 #4a2309,0 22px 0 #2a1204,0 40px 40px #000d;filter:none}
+.rl-wbox .rl-wheel{--sy:.67;--zs:.74;width:min(94%,430px);aspect-ratio:1;filter:none;position:relative}
 .rl-zoom{position:absolute;bottom:9%;display:none;gap:4px;padding:6px;border-radius:12px;background:linear-gradient(#e2b45a,#8a5a14);box-shadow:0 10px 26px #000d}
 .rl2.zoom .rl-zoom{display:flex;animation:zin .35s ease-out}
 @keyframes zin{from{transform:scale(.6);opacity:0}}
@@ -244,7 +244,7 @@
 .rl2 .rl-bar{flex:none;gap:5px;padding:6px 8px 8px}
 .rl2 .rl-bar .tg-chips{display:grid;grid-template-columns:repeat(6,1fr);justify-items:center;gap:2px}
 .rl2 .rl-bar .chipbtn .tchip{--s:clamp(40px,11.4vw,48px)}
-.rl2 .rl-row{grid-template-columns:auto minmax(0,1fr) minmax(118px,38%);gap:8px}
+.rl2 .rl-row{grid-template-columns:auto auto minmax(0,1fr) minmax(118px,36%);gap:8px}
 .rl2 .rl-thint{margin:0;font-size:10.5px;line-height:1.2;color:#e6d4aa;text-align:center}
 .rl2.race .rl-thint{visibility:hidden}
 .rl2.live .rl-resc{top:8px}
@@ -309,7 +309,7 @@
 .rl2.wide .rl-row .undo{width:52px;height:52px;border-radius:50%}
 /* the wheel lives on top of the table; for the spin it grows into the middle */
 .rl2.wide .rl-wbox{position:relative;inset:auto;grid-row:2/6;grid-column:1/-1;opacity:1;transform:none;place-items:start center;container-type:size;z-index:6;transition:none}
-.rl2.wide .rl-wbox .rl-wheel{width:calc(var(--wh) * 1.15);margin-top:calc(var(--wh) * -.08);transform:perspective(1000px) rotateX(42deg);translate:0 0;transition:width .65s cubic-bezier(.2,.8,.25,1),translate .65s cubic-bezier(.2,.8,.25,1);box-shadow:0 10px 0 #4a2309,0 14px 0 #2a1204,0 26px 30px #000c}
+.rl2.wide .rl-wbox .rl-wheel{--sy:.74;--zs:.67;width:calc(var(--wh) * 1.15);margin-top:calc(var(--wh) * -.08);translate:0 0;transition:width .65s cubic-bezier(.2,.8,.25,1),translate .65s cubic-bezier(.2,.8,.25,1)}
 .rl2.wide.spin .rl-wbox .rl-wheel{width:min(92cqh,62cqw);translate:0 calc(50cqh - min(92cqh,62cqw) / 2 + var(--wh) * .08)}
 .rl2.wide.wout .rl-wbox{opacity:1;transform:none}
 .rl2.wide .rl-zoom{bottom:4%;left:50%;translate:-50% 0}
@@ -326,12 +326,32 @@
 .rl2.wide.live .rl-lines{max-height:calc(var(--wh) - 110px)}
 .rl2.wide .rl-sum{grid-template-columns:1fr;gap:5px}
 .rl2.wide .rl-sum .tg-btn{min-height:38px}
-/* ===== r36.13: 3D turret (Canva art in height layers, lifted with translateZ in the tilted wheel) ===== */
-.rl-wbox .rl-wheel{transform-style:preserve-3d;container-type:inline-size}
-.rl-tur{position:absolute;left:23.6%;top:23.6%;width:52.8%;height:52.8%;transform-style:preserve-3d;pointer-events:none}
-.rl-tur i{position:absolute;inset:0;background:center/100% 100% no-repeat;transform:translateZ(calc(var(--z) * 100cqw / 720));filter:brightness(var(--b));backface-visibility:hidden}
+/* ===== r36.13 → r36.15: the tilted wheel and the turret in plain 2D transforms (same look on iPhone Safari and Android) ===== */
+.rl-wbox .rl-wheel{container-type:inline-size;--u:calc(100cqw / 720)}
+.rl-plane{position:absolute;inset:0;border-radius:50%;transform:scaleY(var(--sy));box-shadow:0 calc(22px / var(--sy)) 0 #4a2309,0 calc(30px / var(--sy)) 0 #2a1204,0 calc(46px / var(--sy)) 40px #000d}
+.rl2.wide .rl-plane{box-shadow:0 calc(13px / var(--sy)) 0 #4a2309,0 calc(18px / var(--sy)) 0 #2a1204,0 calc(30px / var(--sy)) 30px #000c}
+.rl-plane .rl-svg{display:block;width:100%;height:100%}
+.rl-tur{position:absolute;left:23.6%;top:23.6%;width:52.8%;height:52.8%;pointer-events:none;--rot:0deg}
+.rl-tur i{position:absolute;inset:0;background:center/100% 100% no-repeat;transform:translateY(calc(var(--z) * var(--zs) * var(--u) * -1)) scaleY(var(--sy)) rotate(var(--rot));filter:brightness(var(--b))}
 .rl-tur .t-shadow{background-image:url(/assets/tables/rl-tur-shadow.webp);opacity:.7;translate:1.5% 2.5%;filter:none}
 .rl-tur .t-arms{background-image:url(/assets/tables/rl-tur-arms.webp)}
 .rl-tur .t-knobs{background-image:url(/assets/tables/rl-tur-knobs.webp)}
 .rl-tur .t-ring{background-image:url(/assets/tables/rl-tur-ring.webp)}
 .rl-tur .t-dome{background-image:url(/assets/tables/rl-tur-dome.webp)}
+.rl-ballx{position:absolute;left:calc(50% - 13 * var(--u));top:calc(50% - 13 * var(--u));width:calc(26 * var(--u));height:calc(26 * var(--u));z-index:1;pointer-events:none;filter:drop-shadow(0 calc(3 * var(--u)) calc(3 * var(--u)) #000a)}
+.rl-ballx.front{z-index:3}.rl-tur{z-index:2}
+/* ===== r36.15: WIN on the screen, Clear-all button ===== */
+.rl-win{position:absolute;inset:0;z-index:9;display:grid;place-items:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+.rl-win.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s}
+.rl-win .rw-in{position:relative;display:grid;place-items:center;gap:2px;padding:30px 40px;transform:scale(.4);opacity:0}
+.rl-win.on .rw-in{animation:rwpop .55s cubic-bezier(.2,1.6,.4,1) forwards}
+.rl-win .rw-burst{position:absolute;left:50%;top:50%;width:200%;aspect-ratio:16/9;translate:-50% -50%;background:url(/assets/tables/rl-winburst.webp) center/contain no-repeat;mix-blend-mode:screen;opacity:.95;z-index:-1;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 40%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 40%,transparent 100%)}
+.rl-win.on .rw-burst{animation:rwspin 2.6s linear forwards}
+.rl-win .rw-t{font:900 clamp(56px,17vw,120px)/.9 Georgia,'Times New Roman',serif;letter-spacing:.04em;background:linear-gradient(180deg,#fff8d6 0%,#ffe08a 28%,#e0a52a 55%,#fff1b8 70%,#b97a12 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #5a3204;filter:drop-shadow(0 4px 0 #3a1f02) drop-shadow(0 0 22px #ffcc55cc)}
+.rl-win.big .rw-t{font-size:clamp(46px,14vw,104px)}
+.rl-win .rw-a{font:800 clamp(24px,7vw,40px)/1 Manrope,system-ui,sans-serif;color:#fff;text-shadow:0 2px 0 #000,0 0 14px #ffcf5a}
+@keyframes rwpop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes rwspin{from{transform:scale(.8) rotate(-4deg)}to{transform:scale(1.12) rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){.rl-win.on .rw-in{animation:none;transform:none;opacity:1}.rl-win.on .rw-burst{animation:none}}
+.rl-row .clr{flex:none}
+.rl-win{overflow:hidden}

@@ -34,14 +34,15 @@ function wheelSvg() {
     <g data-rot>${ring}${pockets}<g class="fr">${frets}</g>${nums}
       <circle r="${R_OUT}" fill="none" stroke="#d9a441" stroke-width="3"/><circle r="${R_POCKET}" fill="none" stroke="#d9a441" stroke-width="1.5"/>
       <image href="/assets/tables/rl-cone2.webp" x="-${R_IN}" y="-${R_IN}" width="${R_IN * 2}" height="${R_IN * 2}"/></g>
-    <g data-ball><image data-bc href="/assets/tables/rl-ball.png" x="${-BALL / 2}" y="${-R_TRACK - BALL / 2}" width="${BALL}" height="${BALL}"/></g>
   </svg>`;
 }
 
 
-// r36.13: the turret (the brass cross in the middle) stands up off the wheel in 3D. Canva art cut into rings by
-// height: shadow on the wood, then arms, knobs, collar and dome, each a stack of layers lifted with translateZ inside
-// the tilted wheel (CSS preserve-3d), so the browser draws it in perspective and it turns with the wheel.
+// r36.13: the turret (the brass cross in the middle) stands up off the wheel. Canva art cut into rings by height:
+// shadow on the wood, then arms, knobs, collar and dome, each a stack of layers.
+// r36.15: drawn with plain 2D transforms (iPhone Safari flattened the CSS 3D of r36.13): the wheel lies tilted by a
+// vertical squash (--sy = cos of the tilt), every layer turns with the wheel, is squashed the same way and is lifted
+// up the screen by its height (--z × sin of the tilt). The ball is a separate round image placed on the tilted track.
 const stack = (k, z0, z1, b0) => { const out = []; for (let z = z0; z <= z1 + .01; z += 1.5) out.push([k, +z.toFixed(1), +(b0 + (1 - b0) * (z - z0) / (z1 - z0)).toFixed(2)]); return out; };
 const TUR = [['shadow', 0, 1], ...stack('arms', 7, 13, .45), ...stack('knobs', 9, 18, .4), ...stack('ring', 5, 22, .35), ...stack('dome', 12, 31, .45)];
 const turret = () => `<div class="rl-tur" data-tur aria-hidden="true">${TUR.map(([k, z, b]) => `<i class="t-${k}" style="--z:${z};--b:${b}"></i>`).join('')}</div>`;
@@ -103,12 +104,13 @@ export async function mount(ctx) {
         <div class="rl-race" data-race hidden>${racetrack()}<p class="rl-hint">${tt('rt.hint')}</p></div>
       </div>
       <div class="rl-resc" data-resc role="status" aria-live="polite"></div>
-      <div class="rl-wbox" data-wbox aria-hidden="true"><div class="rl-wheel">${wheelSvg()}${turret()}</div><div class="rl-zoom" data-zoom></div></div>
+      <div class="rl-win" data-win aria-live="polite"></div><div class="rl-wbox" data-wbox aria-hidden="true"><div class="rl-wheel"><div class="rl-plane">${wheelSvg()}</div>${turret()}<img class="rl-ballx" data-bx src="/assets/tables/rl-ball.png" alt="" draggable="false"></div><div class="rl-zoom" data-zoom></div></div>
     </div>
     <div class="rl-bar">
       <div class="tg-chips" role="group" aria-label="Chip value">${RL.chips.map(c => `<button class="chipbtn" data-chip="${c}" aria-pressed="false" aria-label="${eur(c)}">${chipHtml(c)}</button>`).join('')}</div>
       <div class="rl-row">
         <button class="tg-btn ghost undo" data-undo aria-label="${tt('undo')}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+        <button class="tg-btn ghost undo clr" data-clear aria-label="${tt('rt.clear')}" title="${tt('rt.clear')}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button>
         <p class="rl-hint rl-thint">${tt('rt.thint')}</p>
         <button class="tg-btn gold spin" data-spin>${tt('spin')}</button></div></div>
   </div>`;
@@ -117,7 +119,8 @@ export async function mount(ctx) {
   // racetrack on the left, 0 on the left of three rows of numbers; phones keep the upright r36.11 table.
   const MQ = matchMedia('(min-width:900px) and (min-aspect-ratio:23/20) and (min-height:540px)');
   let W = MQ.matches; root.classList.toggle('wide', W);
-  const rot = q('[data-rot]'), tur = q('[data-tur]'), ballG = q('[data-ball]'), ballI = q('[data-bc]'), board = q('[data-board]');
+  const rot = q('[data-rot]'), tur = q('[data-tur]'), ballX = q('[data-bx]'), wheelEl = q('.rl-wheel'), board = q('[data-board]');
+  let SY = .67; const readSY = () => { SY = parseFloat(getComputedStyle(wheelEl).getPropertyValue('--sy')) || .67; };
   let S = null, view = 'table', chip = Number(localStorage.getItem('vg-rl-chip')) || 500, busy = false, raf = 0, last = null, hitN = null;
   if (!RL.chips.includes(chip)) chip = 500;
   let placed = [];                                     // chips in the order they were put down; g groups an announced bet (Undo takes it whole)
@@ -132,24 +135,33 @@ export async function mount(ctx) {
   const setPhase = p => { root.classList.toggle('spin', p === 'spin'); root.classList.toggle('res', p === 'res'); };
 
   // ---------- wheel ----------
-  const setWheel = (w, b, r) => { rot.setAttribute('transform', `rotate(${w.toFixed(3)})`); tur.style.transform = `rotate(${w.toFixed(3)}deg)`; ballG.setAttribute('transform', `rotate(${b.toFixed(3)})`); ballI.setAttribute('y', (-r - BALL / 2).toFixed(2)); };
+  const setWheel = (w, b, r) => {
+    rot.setAttribute('transform', `rotate(${w.toFixed(3)})`); tur.style.setProperty('--rot', w.toFixed(3) + 'deg');
+    const a = b * Math.PI / 180, x = r * Math.sin(a), y = -r * Math.cos(a) * SY;          // the ball on the tilted track, still round
+    ballX.style.transform = `translate(calc(${x.toFixed(2)} * var(--u)), calc(${y.toFixed(2)} * var(--u)))`; ballX.classList.toggle('front', y > 0); ballX.dataset.b = b.toFixed(3); ballX.dataset.r = r.toFixed(2);
+  };
   const restOn = n => setWheel(0, WHEEL.indexOf(n) * SEG, R_BALL_REST);      // ball resting in pocket n (wheel at 0)
   function spinTo(n, dur = 5200) {
     return new Promise(done => {
       const target = WHEEL.indexOf(n) * SEG;
       if (reduced()) { restOn(n); return done(); }
+      readSY();
       const T = Math.max(2000, Math.min(5200, dur)), wTurns = 360 * 2 + 90, wF = wTurns;                     // wheel turns clockwise
       const bF = wF + target, b0 = bF + 360 * 4;                               // the ball runs the other way and ends in pocket n
       const ease = t => 1 - Math.pow(1 - t, 3), easeB = t => 1 - Math.pow(1 - t, 2.4);
-      let t0 = 0, tick = 0, dropped = false;
+      let t0 = 0, tick = 0, dropped = false, hits = 0;
+      sfx.rlLaunch(); sfx.rlRoll(T * .68 / 1000);
       const frame = ts => {
         if (!ctx.alive) return;
         if (!t0) t0 = ts;
         const t = Math.min(1, (ts - t0) / T);
         const w = wTurns * ease(t), b = b0 + (bF - b0) * easeB(t);
         // the ball runs on the track, leaves it at ~68% and settles into the pocket with a small bounce
-        let r = R_TRACK; if (t > .68) { if (!dropped) { dropped = true; sfx.ballDrop(); } const u = Math.min(1, (t - .68) / .24); r = R_TRACK - (R_TRACK - R_BALL_REST) * u + (u < 1 ? Math.sin(u * Math.PI * 3) * 8 * (1 - u) : 0); }
-        if (t < 1) { setWheel(w, b, r); const k = Math.floor((b0 - b) / SEG); if (k !== tick && t > .3) { tick = k; sfx.wheel(); } raf = requestAnimationFrame(frame); }
+        let r = R_TRACK; if (t > .68) { if (!dropped) { dropped = true; sfx.rlRollStop(); sfx.rlHit(1); } const u = Math.min(1, (t - .68) / .24); r = R_TRACK - (R_TRACK - R_BALL_REST) * u + (u < 1 ? Math.sin(u * Math.PI * 3) * 8 * (1 - u) : 0);
+          // the bounces of the drop (each time the ball comes down), then the frets rattle as it slows in the pocket ring
+          const bounce = Math.floor(u * 3); if (u < 1 && bounce > hits) { hits = bounce; sfx.rlHit(.7 / bounce); }
+          if (u >= 1 && hits < 9) { hits = 9; sfx.rlSettle(); } }
+        if (t < 1) { setWheel(w, b, r); const k = Math.floor((b0 - b) / SEG); if (k !== tick && t > .78 && t < .9) { tick = k; sfx.rlHit(.18); } raf = requestAnimationFrame(frame); }
         else { setWheel(wF % 360, bF % 360, R_BALL_REST); done(); }        // exact last frame = the static resting frame
       };
       raf = requestAnimationFrame(frame);
@@ -166,6 +178,15 @@ export async function mount(ctx) {
   async function wheelIn() { root.classList.remove('zoom', 'wout'); setPhase('spin'); await wait(reduced() ? 0 : 650); }
   async function wheelOut(n) { zoom(n); await wait(reduced() ? 300 : 1300); root.classList.add('wout'); await wait(reduced() ? 0 : 450); root.classList.remove('zoom'); }
 
+  // r36.15: WIN on the screen when the spin returns more than the stake (BIG WIN from 10× the stake)
+  let winT = 0;
+  function winShow(amount, mult) {
+    const el = q('[data-win]'); clearTimeout(winT);
+    el.innerHTML = `<div class="rw-in"><i class="rw-burst"></i><b class="rw-t">${mult >= 10 ? 'BIG WIN' : 'WIN'}</b><span class="rw-a">+${eur(amount)}</span></div>`;
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); el.classList.toggle('big', mult >= 10);
+    el.onclick = () => { el.classList.remove('on'); };
+    winT = setTimeout(() => el.classList.remove('on'), reduced() ? 1600 : 2600);
+  }
   function showResult(r, fresh) {
     const net = r.back - r.staked, c = colorOf(r.n);
     const lines = r.lines.map(l => `<div class="${l.win ? 'w' : ''}"><span>${esc(betLabel(l.k))} · ${eur(l.c)}</span><b>${eur(l.back)}</b></div>`).join('');
@@ -175,7 +196,7 @@ export async function mount(ctx) {
     // a tap on the card (outside its button) puts it away; the winning number stays lit on the table
     q('[data-resc]').onclick = e => { if (!e.target.closest('button')) root.classList.remove('res'); };
     hitN = r.n; root.classList.toggle('resb', r.n <= 18); setPhase('res'); paintLast(); paintBoard();   // the card never hides the winning number
-    if (fresh) { if (r.back > 0) sfx.win(r.back >= r.staked * 5); else sfx.lose(); }
+    if (fresh) { if (r.back > 0) { sfx.win(r.back >= r.staked * 5, r.back / Math.max(1, r.staked)); if (r.back > r.staked) winShow(r.back, r.back / Math.max(1, r.staked)); } else sfx.lose(); }
   }
   function betLabel(k) {
     const i = betInfo(k); if (!i) return k;
@@ -220,7 +241,7 @@ export async function mount(ctx) {
     board.querySelectorAll('[data-n]').forEach(b => b.classList.toggle('hit', +b.dataset.n === hitN));
     board.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('hit', hitN != null && hitN > 0 && betInfo(b.dataset.k).nums.includes(hitN)));
     q('[data-total]').textContent = eur(sum());
-    q('[data-undo]').disabled = !placed.length || busy;
+    q('[data-undo]').disabled = q('[data-clear]').disabled = !placed.length || busy;
     q('[data-spin]').disabled = !placed.length || busy;
     if (LV) q('[data-spin]').disabled = true;
   }
@@ -230,7 +251,7 @@ export async function mount(ctx) {
   applyView();
   const hintW = () => { q('.rl-thint').textContent = tt(W ? 'rt.thintw' : 'rt.thint'); };
   hintW();
-  const onMQ = () => { W = MQ.matches; root.classList.toggle('wide', W); applyView(); hintW(); paintBoard(); if (LT) paintSeats(LT); };
+  const onMQ = () => { W = MQ.matches; requestAnimationFrame(readSY); root.classList.toggle('wide', W); applyView(); hintW(); paintBoard(); if (LT) paintSeats(LT); };
   MQ.addEventListener?.('change', onMQ); ctx.onDestroy.push(() => MQ.removeEventListener?.('change', onMQ));
   // r36.12 live: the other players' chips, a small chip in each player's colour around the bet's place (up to 3 per bet)
   const OFF = [[.55, -.5], [-.55, -.5], [.55, .5], [-.55, .5]];
@@ -290,7 +311,7 @@ export async function mount(ctx) {
     const g = uid(); keys.forEach(k => placed.push({ k, c: chip, g })); after();
     toast(tt('rt.placed', { name: label, u: keys.length, x: eur(chip * keys.length) }));
   }
-  const after = () => { keep(); sfx.coin(); hitN = null; setPhase(''); paintBoard(); if (LV) queueSend(); };
+  const after = () => { keep(); sfx.chipPlace(); hitN = null; setPhase(''); paintBoard(); if (LV) queueSend(); };
   // racetrack
   q('[data-race]').querySelectorAll('[data-nb]').forEach(c => c.onclick = () => { const n = +c.dataset.nb; putMany(neighbours(n).map(x => 'n:' + x), tt('rt.nb', { n })); });
   q('[data-race]').querySelectorAll('[data-ann]').forEach(c => c.onclick = () => { const a = ANNOUNCED[c.dataset.ann]; putMany(a.bets, a.name); });
@@ -303,8 +324,19 @@ export async function mount(ctx) {
   q('[data-undo]').onclick = () => {
     if (busy) return; if (LV && LT?.phase !== 'bet') return;
     const g = placed.at(-1)?.g; if (g) placed = placed.filter(b => b.g !== g); else placed.pop();
-    keep(); hitN = null; setPhase(''); paintBoard(); if (LV) queueSend();
+    keep(); sfx.click(); hitN = null; setPhase(''); paintBoard(); if (LV) queueSend();
   };
+  // r36.15: the whole bet off the table in one tap (the ✕ next to Undo, or a long press on Undo)
+  const clearAll = () => {
+    if (busy || !placed.length) return; if (LV && LT?.phase !== 'bet') return;
+    placed = []; keep(); sfx.chipSweep(); hitN = null; setPhase(''); paintBoard(); if (LV) queueSend();
+    toast(tt('rt.cleared'));
+  };
+  q('[data-clear]').onclick = clearAll;
+  { let lp = 0; const u = q('[data-undo]');
+    u.addEventListener('pointerdown', () => { clearTimeout(lp); lp = setTimeout(() => { lp = -1; clearAll(); }, 650); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => u.addEventListener(e, () => { if (lp !== -1) clearTimeout(lp); }));
+    u.addEventListener('click', e => { if (lp === -1) { lp = 0; e.stopImmediatePropagation(); } }, true); }
   q('[data-spin]').onclick = async () => {
     if (busy || !placed.length) return;
     const L = S?.settings?.roulette || RL;

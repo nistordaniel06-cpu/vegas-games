@@ -43,9 +43,10 @@ const w2 = await box('.rl-wheel'), H = 768;
 ok(w2.width > bWheel.width * 1.4 && Math.abs((w2.y + w2.height / 2) - (bBoard.y + bBoard.height / 2)) < H * .2, 'Spin: the wheel grows into the middle of the table', JSON.stringify([bWheel, w2]));
 await D.screenshot({ path: OUT + '/desk-spin.png' });
 // r36.13: the 3D turret: height layers inside the tilted wheel, turning with it
-const tz = await D.evaluate(() => { const t = document.querySelector('.rl-tur'), ls = [...t.querySelectorAll('i')]; return { n: ls.length, rot: t.style.transform, zmax: Math.max(...ls.map(l => +l.style.getPropertyValue('--z'))), p3d: getComputedStyle(document.querySelector('.rl-wheel')).transformStyle }; });
-await D.waitForTimeout(300); const rot2 = await D.evaluate(() => document.querySelector('.rl-tur').style.transform);
-ok(tz.n >= 20 && tz.zmax >= 30 && tz.p3d === 'preserve-3d' && tz.rot !== rot2, '3D turret: layered in height inside the tilted wheel and turning with it', JSON.stringify({ ...tz, rot2 }));
+// (r36.15: drawn with 2D transforms so iPhone Safari shows the same; see roulette-r36-15.mjs)
+const tz = await D.evaluate(() => { const t = document.querySelector('.rl-tur'), ls = [...t.querySelectorAll('i')]; return { n: ls.length, rot: t.style.getPropertyValue('--rot'), zmax: Math.max(...ls.map(l => +l.style.getPropertyValue('--z'))) }; });
+await D.waitForTimeout(300); const rot2 = await D.evaluate(() => document.querySelector('.rl-tur').style.getPropertyValue('--rot'));
+ok(tz.n >= 20 && tz.zmax >= 30 && tz.rot !== rot2, '3D turret: layered in height on the tilted wheel and turning with it', JSON.stringify({ ...tz, rot2 }));
 await D.waitForSelector('.rl2.res', { timeout: 15000 }); await D.waitForTimeout(900);
 const hit = await D.evaluate(() => +document.querySelector('.rb [data-n].hit')?.dataset.n);
 const hb = await box(`.rb [data-n="${hit}"]`), rc = await box('.rl-resc'), w3 = await box('.rl-wheel');

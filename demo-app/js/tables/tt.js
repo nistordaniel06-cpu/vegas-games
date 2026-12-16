@@ -39,7 +39,7 @@ const T = {
   'rt.hint': ['Tap a number for it and its 4 neighbours on the wheel, or a section for an announced bet. One chip per bet.', 'Atinge un număr pentru el și cei 4 vecini de pe roată, sau o secțiune pentru o miză anunțată. Câte un jeton pe fiecare pariu.'],
   'rt.nb': ['{n} and neighbours', '{n} și vecinii'], 'rt.placed': ['{name}: {u} chips · {x}', '{name}: {u} jetoane · {x}'],
   'rt.thint': ['Tap a number; tap its edge or corner for splits, streets and corners', 'Atinge un număr; atinge marginea sau colțul pentru split, stradă și colț'],
-  'rt.you': ['You', 'Tu'], 'rt.thintw': ['Click a number; click its edge or corner for splits, streets and corners', 'Apasă un număr; apasă marginea sau colțul pentru split, stradă și colț'],
+  'rt.you': ['You', 'Tu'], 'rt.clear': ['Clear all bets', 'Șterge toate pariurile'], 'rt.cleared': ['All bets cleared.', 'Toate pariurile au fost șterse.'], 'rt.thintw': ['Click a number; click its edge or corner for splits, streets and corners', 'Apasă un număr; apasă marginea sau colțul pentru split, stradă și colț'],
   'h.split': ['Tap two neighbouring numbers', 'Atinge două numere vecine'], 'h.corner': ['Tap two diagonal numbers', 'Atinge două numere pe diagonală'], 'h.street': ['Tap a number: its row of 3', 'Atinge un număr: rândul lui de 3'], 'h.line': ['Tap a number: its row and the next (6)', 'Atinge un număr: rândul lui și următorul (6)'], 'h.straight': ['Tap a number', 'Atinge un număr'],
   'won': ['Won {x}', 'Câștig {x}'], 'lost': ['No win', 'Fără câștig'], 'zero': ['Zero', 'Zero'], 'noBets': ['Place a chip first.', 'Pune întâi o fișă.'],
   // poker

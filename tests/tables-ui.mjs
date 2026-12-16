@@ -90,9 +90,9 @@ say('\n=== ROULETTE (Chrome, iPhone 13 profile, 360 px and 390 px) ===');
   const pocketNum = () => p.evaluate(() => {
     const W = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
     const ang = el => { const m = /rotate\(([-\d.]+)\)/.exec(el.getAttribute('transform') || ''); return m ? +m[1] : 0; };
-    const rel = ((ang(document.querySelector('[data-ball]')) - ang(document.querySelector('[data-rot]'))) % 360 + 360) % 360;
+    const rel = (((+document.querySelector('[data-bx]').dataset.b) - ang(document.querySelector('[data-rot]'))) % 360 + 360) % 360;
     const idx = Math.round(rel / (360 / 37)) % 37, off = Math.abs(rel - idx * 360 / 37);
-    return { n: W[idx], off, r: -(+document.querySelector('[data-bc]').getAttribute('y') + 13) };
+    return { n: W[idx], off, r: -(-(+document.querySelector('[data-bx]').dataset.r + 13) + 13) };
   });
   let pk = await pocketNum(); ok(pk.n === 17 && pk.off < 0.01 && Math.abs(pk.r - 217) < .01, 'drawn ball sits exactly in pocket 17', JSON.stringify(pk));
   // a live spin on screen: the animation ends in the pocket the server chose, and the history agrees
