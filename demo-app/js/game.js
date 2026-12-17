@@ -91,7 +91,7 @@ function mount(g, opts) {
   const symSrc = s => reg.symbolImages[s] || art(s);
 
   const root = document.createElement('section');
-  root.className = 'game theme-' + reg.themeId;
+  root.className = 'game theme-' + reg.themeId + (g.fx ? ' fx-' + g.fx : '');
   root.setAttribute('aria-label', g.title);
   root.style.cssText = `--cols:${COLS};--rows:${ROWS};--tbg:${reg.theme.bg};--treel:${reg.theme.reel};--tpat:${reg.theme.pattern};--tglow:${reg.theme.glow}`;
   if (reg.background) { root.style.setProperty('--tbgimg', `url(${reg.background})`); root.classList.add('hasbg'); }
@@ -175,7 +175,9 @@ function mount(g, opts) {
     q('[data-lines]').innerHTML = '';
     $$('.heldcell.vlabel', root).forEach(e => e.remove());
     $$('.sym', root).forEach(e => e.classList.remove('win', 'dim'));
-    $$('.reel', root).forEach(e => e.classList.remove('exp'));
+    $$('.reel', root).forEach(e => e.classList.remove('exp', 'fire'));
+    $$('.sym.burn', root).forEach(e => e.classList.remove('burn', 'lit'));
+    $$('.heldcell.fring', root).forEach(e => e.remove());
   }
   const cellEl = (r, row) => q(`[data-strip="${r}"]`).children[row + 1];
   function showWins(res) {
@@ -407,7 +409,28 @@ function mount(g, opts) {
     d.innerHTML = `<img src="${symSrc(grid[r]?.[row] || 'cherry')}" alt="">`;
     box.append(d); return d;
   });
-  async function expand(reelsList, sym = def.wild) {
+  // r36.17 Burning Hot Vegas: the Clover bursts into a ring of fire and the fire jumps to the other cells of its reel,
+  // one after the other, each turning into a Clover on a burning background (original Canva art and sounds)
+  async function fireExpand(reelsList, raw, sym) {
+    for (const r of reelsList) {
+      const col = raw?.[r] || [], start = Math.max(0, col.indexOf(sym)), order = [0, 1, 2].sort((a, b) => Math.abs(a - start) - Math.abs(b - start) || a - b);
+      const reel = q(`[data-strip="${r}"]`).parentElement; reel.classList.add('exp', 'fire');
+      sfx.fireIgnite();
+      for (let k = 0; k < order.length; k++) {
+        const row = order[k], c = cellEl(r, row);
+        const ring = overlay([[r, row]], 'fring')[0]; ring.innerHTML = '<i></i>';
+        if (k) sfx.fireRing(k);
+        await wait(reduced() ? 60 : 300); if (!alive) return;
+        c.dataset.s = sym; c.firstChild.src = symSrc(sym); c.classList.add('burn', 'lit');
+        await wait(reduced() ? 40 : 200); ring.remove();
+      }
+      [...reel.firstElementChild.children].forEach(c => { c.dataset.s = sym; c.firstChild.src = symSrc(sym); c.classList.add('burn'); });
+      sfx.fireBoom();
+      await wait(reduced() ? 80 : 320);
+    }
+  }
+  async function expand(reelsList, sym = def.wild, raw) {
+    if (g.fx === 'fire') return fireExpand(reelsList, raw, sym);
     for (const r of reelsList) {
       [...q(`[data-strip="${r}"]`).children].forEach(c => { c.dataset.s = sym; c.firstChild.src = symSrc(sym); });
       q(`[data-strip="${r}"]`).parentElement.classList.add('exp'); sfx.coin();
@@ -615,7 +638,7 @@ function mount(g, opts) {
       grid = stp.grid;
       if (!i && !stp.total) { const nm = nearMiss(g.id, stp.grid, stp.trigger); if (nm) { q('[data-msg]').textContent = nm; q('[data-msg]').dataset.near = '1'; } }
       const fresh = (stp.expanded || []).filter(r => !(stp.heldReels || []).includes(r));
-      if (fresh.length) { q('[data-msg]').textContent = 'WILD REEL!'; await expand(fresh); }
+      if (fresh.length) { q('[data-msg]').textContent = 'WILD REEL!'; await expand(fresh, def.wild, stp.raw || stp.grid); }
       const wheelAmt = stp.wheel?.amount || 0, lineTotal = Math.round((stp.total - wheelAmt) * 100) / 100;
       shownTotal = Math.round((shownTotal + lineTotal) * 100) / 100;
       if (lineTotal > 0) { sfx.win(lineTotal >= stake * 10, lineTotal / stake); showWins({ wins: stp.wins.filter(w => w.kind !== 'wheel') }); q('[data-win]').textContent = st.fmt(shownTotal); }

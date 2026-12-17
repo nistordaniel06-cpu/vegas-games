@@ -245,6 +245,30 @@ Object.assign(sfx, {
     haptic('light');
   })
 });
+// ---- r36.17: Burning Hot Vegas fire (synthesized here, original): the Clover catches fire with a deep whoomp and a
+// crackle, every cell it jumps to answers with a rising flare and a bright chime a step higher, and the burning reel
+// lands with a warm boom and a sizzle
+Object.assign(sfx, {
+  fireIgnite: safe(() => {
+    noise({ dur: .55, vol: .22, type: 'lowpass', f: 300, f2: 3200, q: .8 });              // the whoomp of the flame
+    osc(90, { type: 'sine', dur: .5, vol: .2, slide: 1.8 });
+    for (let i = 0; i < 9; i++) noise({ when: .08 + i * .045 + Math.random() * .03, dur: .015, vol: .06, type: 'bandpass', f: 2500 + Math.random() * 2500, q: 4 });   // crackle
+    bell(1318.5, .25, .07, .7);
+    haptic('medium');
+  }),
+  fireRing: safe((k = 1) => {
+    noise({ dur: .3, vol: .14, type: 'bandpass', f: 700, f2: 3600, q: 1.2 });             // the flare swirling round
+    const n = [659.25, 783.99, 987.77, 1174.66][Math.min(3, k)];
+    bell(n, .16, .09, .55); bell(n * 2, .18, .035, .35);
+    haptic('light');
+  }),
+  fireBoom: safe(() => {
+    osc(70, { type: 'sine', dur: .7, vol: .26, slide: .55 }); noise({ dur: .4, vol: .14, type: 'lowpass', f: 900, f2: 200, q: .7 });
+    for (let i = 0; i < 14; i++) noise({ when: .1 + i * .06 + Math.random() * .04, dur: .014, vol: .045 * (1 - i / 16), type: 'bandpass', f: 3000 + Math.random() * 3000, q: 5 });   // sizzle
+    [523.25, 659.25, 783.99].forEach((f, i) => bell(f, .05 + i * .05, .06, 1));
+    haptic('heavy');
+  })
+});
 /** what is playing behind the game (read by tests and diagnostics) */
 /** the audio context itself, for tests only */
 export const _audioCtx = () => ctx;

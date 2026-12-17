@@ -42,6 +42,15 @@ ok(view.imgs.length >= 15 && view.imgs.every(s => s.startsWith('burning-hot-vega
 await p.tap('[data-spin]'); let wildMsg = false;
 for (let i = 0; i < 40 && !wildMsg; i++) { await p.waitForTimeout(100); wildMsg = await p.evaluate(() => /WILD REEL/.test(document.querySelector('[data-msg]').textContent)); }
 ok(wildMsg, 'a filling Clover shows "WILD REEL!"');
+// r36.17: the Clover bursts into a ring of fire that jumps from cell to cell; the reel ends as Clovers on burning backgrounds
+let ring = 0; for (let i = 0; i < 30 && !ring; i++) { ring = await p.locator('.heldcell.fring').count(); if (!ring) await p.waitForTimeout(40); }
+await p.screenshot({ path: '/tmp/bhv-ring.png' });
+ok(ring >= 1 && await p.evaluate(() => getComputedStyle(document.querySelector('.heldcell.fring i')).backgroundImage.includes('fire-ring')), 'the Clover bursts into a ring of fire');
+await p.waitForFunction(() => document.querySelectorAll('.reel.fire .sym.burn').length >= 3 && !document.querySelector('.heldcell.fring'), null, { timeout: 5000 }).catch(() => {});
+const burn = await p.evaluate(() => { const r = document.querySelector('.reel.fire'), cells = [...r.querySelectorAll('.sym.burn')].slice(1, 4); return { n: cells.length, clover: cells.every(c => c.dataset.s === 'clover'), bg: cells.every(c => getComputedStyle(c).backgroundImage.includes('fire-cell')) }; });
+ok(burn.n === 3 && burn.clover && burn.bg, 'the whole reel turns into Clovers on burning backgrounds', JSON.stringify(burn));
+await p.waitForTimeout(700); await p.screenshot({ path: '/tmp/bhv-burn.png' });
+ok(await p.evaluate(() => [...document.querySelectorAll('.sym.win')].some(c => getComputedStyle(c).backgroundImage.includes('fire-cell'))), 'winning symbols burn too');
 await p.waitForTimeout(3500);
 ok(await p.evaluate(() => /€[1-9]/.test(document.querySelector('[data-win]').textContent)), 'the round win is shown');
 ok(!errs.length && !bad404.length, 'no page errors, no missing pictures', errs.concat(bad404).join(' | '));

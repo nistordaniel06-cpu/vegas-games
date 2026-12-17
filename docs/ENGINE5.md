@@ -300,3 +300,13 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   `?cat=` / `?col=` map to the new categories. Test: `tests/lobby-r36-16.mjs`; `tests/collections.mjs` updated.
 - Burning Hot Vegas: cherries pay from 3 in a row (the 2-cherry pay is gone). Return recalibrated with the payout scale
   (rtp.scale 1.0548): 16M rounds 95.58% ±0.23, hit rate 17.4% (was 27.8%).
+
+## r36.17: Burning Hot Vegas — the Clover bursts into fire
+
+- When a Clover fills its reel, it bursts into a spinning ring of fire that jumps to the other cells of the reel one by
+  one (nearest first); each cell turns into a Clover on a burning background. Winning symbols burn too (fire background
+  with flickering flames). Original Canva art: `assets/games/fx/fire-ring.webp` (MAHeBIR61bg, alpha from brightness)
+  and `fire-cell.webp` (MAHeBAfxubU). Game flag `fx: 'fire'` in data.js → class `fx-fire` on the game.
+- Sounds synthesized (original, in the same spirit as the reference video): ignition whoomp + crackle, a rising flare and
+  a chime a step higher for every cell, a warm boom + sizzle when the reel is full (`sfx.fireIgnite/fireRing/fireBoom`).
+- Test: `tests/burning-hot-vegas.mjs` (ring, burning reel, burning wins).
