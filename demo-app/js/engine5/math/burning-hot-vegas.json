@@ -130,7 +130,7 @@
     2,
     3
    ],
-   "mode": "always"
+   "mode": "ifWins"
   }
  },
  "scatters": [

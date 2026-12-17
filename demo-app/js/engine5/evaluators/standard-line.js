@@ -63,6 +63,19 @@ export class StandardLineEvaluator extends PaylineEvaluator {
     if (!reels.length) return { grid, expanded: [] };
     const g2 = grid.map((col, r) => reels.includes(r) ? col.map(() => this.def.wild.sym) : col);
     if (ex.mode === 'always') return { grid: g2, expanded: reels };
+    // r36.19 'ifWins' (Burning Hot Vegas): a Clover reel fills only when that reel is part of at least one winning line
+    // (repeated until stable, since dropping one reel can break a line through another). Pays the same as 'always'.
+    if (ex.mode === 'ifWins') {
+      let keep = reels;
+      for (let i = 0; i < 4; i++) {
+        const gk = grid.map((col, r) => keep.includes(r) ? col.map(() => this.def.wild.sym) : col);
+        const used = new Set(this.evaluateLines(gk, bet).flatMap(w => w.cells.map(c => c[0])));
+        const next = keep.filter(r => used.has(r));
+        if (next.length === keep.length) return keep.length ? { grid: gk, expanded: keep } : { grid, expanded: [] };
+        keep = next;
+      }
+      return keep.length ? { grid: grid.map((col, r) => keep.includes(r) ? col.map(() => this.def.wild.sym) : col), expanded: keep } : { grid, expanded: [] };
+    }
     const a = this.evaluateLines(grid, bet).reduce((t, w) => t + w.amount, 0), b = this.evaluateLines(g2, bet).reduce((t, w) => t + w.amount, 0);
     return b > a ? { grid: g2, expanded: reels } : { grid, expanded: [] };
   }
@@ -87,7 +100,7 @@ export class StandardLineEvaluator extends PaylineEvaluator {
   spin(rng, bet) {
     // r36.18: with mode 'always' (Burning Hot Vegas) every Clover fills its reel; the scatters are counted as they landed,
     // so a Star or a Dollar under a growing Clover still counts
-    const raw = this.draw(rng, 'base'), { grid, expanded } = this.expandWilds(raw, bet), r = this.evaluate(grid, bet, this.def.wild?.expand?.mode === 'always' ? { scatterGrid: raw } : {});
+    const raw = this.draw(rng, 'base'), { grid, expanded } = this.expandWilds(raw, bet), r = this.evaluate(grid, bet, ['always', 'ifWins'].includes(this.def.wild?.expand?.mode) ? { scatterGrid: raw } : {});
     return { type: 'spin', grid, ...(expanded.length ? { expanded, rawGrid: raw } : {}), wins: r.wins, total: r.total };
   }
 

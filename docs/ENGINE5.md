@@ -317,3 +317,10 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   fire burst of r36.17. Stars and Dollars are counted as they landed, so one under a growing Clover still counts.
 - Return unchanged: the expanded wild never lowers a line win, so the raw return stays 90.5% (16M rounds, 2 seeds) and
   the payout scale 1.0548 keeps ~95.5%. Clover reels now show in 17.3% of rounds (was 4.6%).
+
+## r36.19: Burning Hot Vegas — the Clover fills its reel only when it is in a winning line
+
+- Wild expand mode `ifWins`: a Clover reel fills only when that reel is part of at least one winning line on the filled
+  screen (checked until stable). A Clover that links nothing stays a single symbol. Pays exactly as `always` (a filled
+  reel that is in no winning line changes no win): raw return 90.5% on the same 16M rounds, scale 1.0548 → ~95.5%.
+  Filled Clover reels show in ~7% of rounds; ~10% of rounds have a single Clover that stays.
