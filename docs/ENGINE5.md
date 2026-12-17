@@ -310,3 +310,10 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - Sounds synthesized (original, in the same spirit as the reference video): ignition whoomp + crackle, a rising flare and
   a chime a step higher for every cell, a warm boom + sizzle when the reel is full (`sfx.fireIgnite/fireRing/fireBoom`).
 - Test: `tests/burning-hot-vegas.mjs` (ring, burning reel, burning wins).
+
+## r36.18: Burning Hot Vegas — every Clover fills its reel
+
+- The Clover now always grows to fill its reel (wild expand mode `always`, was `ifImproves`), win or not, with the
+  fire burst of r36.17. Stars and Dollars are counted as they landed, so one under a growing Clover still counts.
+- Return unchanged: the expanded wild never lowers a line win, so the raw return stays 90.5% (16M rounds, 2 seeds) and
+  the payout scale 1.0548 keeps ~95.5%. Clover reels now show in 17.3% of rounds (was 4.6%).

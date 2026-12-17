@@ -69,7 +69,7 @@ export class StandardLineEvaluator extends PaylineEvaluator {
 
   /** pay one grid: lines + scatter (+ the free-spin expanding symbol when ctx.special is set) */
   evaluate(grid, bet, ctx = {}) {
-    const wins = [...this.evaluateLines(grid, bet, ctx.special ? [ctx.special] : []), ...this.evaluateScatter(grid, bet)];
+    const wins = [...this.evaluateLines(grid, bet, ctx.special ? [ctx.special] : []), ...this.evaluateScatter(ctx.scatterGrid || grid, bet)];
     if (ctx.special) wins.push(...this.evaluateSpecial(grid, bet, ctx.special));
     return { wins, total: PaylineEvaluator.sum(wins) };
   }
@@ -85,7 +85,9 @@ export class StandardLineEvaluator extends PaylineEvaluator {
 
   /** one spin of the base game */
   spin(rng, bet) {
-    const raw = this.draw(rng, 'base'), { grid, expanded } = this.expandWilds(raw, bet), r = this.evaluate(grid, bet);
+    // r36.18: with mode 'always' (Burning Hot Vegas) every Clover fills its reel; the scatters are counted as they landed,
+    // so a Star or a Dollar under a growing Clover still counts
+    const raw = this.draw(rng, 'base'), { grid, expanded } = this.expandWilds(raw, bet), r = this.evaluate(grid, bet, this.def.wild?.expand?.mode === 'always' ? { scatterGrid: raw } : {});
     return { type: 'spin', grid, ...(expanded.length ? { expanded, rawGrid: raw } : {}), wins: r.wins, total: r.total };
   }
 

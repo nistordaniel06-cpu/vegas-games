@@ -15,19 +15,20 @@ ok(M.weights.base.every((w, r) => (r >= 1 && r <= 3) === !!w.clover), 'the Clove
 ok(M.weights.base.every((w, r) => [0, 2, 4].includes(r) === !!w.star), 'the Violet Star lands only on reels 1, 3 and 5');
 ok(M.weights.base.every(w => w.dollar > 0), 'the Dollar lands on every reel');
 let a = 77, b = 0x9e3779b9; const rand = () => { let t = a ^ (a << 11); a = b; b = (b ^ (b >>> 19)) ^ (t ^ (t >>> 8)); return (b >>> 0) / 4294967296; };
-const N = 600000; let paid = 0, hits = 0, exp = 0, both = 0, bad = 0, notBetter = 0, sc = { star: 0, dollar: 0 }, sample = null;
+const N = 600000; let paid = 0, hits = 0, exp = 0, notExp = 0, both = 0, bad = 0, notBetter = 0, sc = { star: 0, dollar: 0 }, sample = null;
 for (let i = 0; i < N; i++) {
   const r = playRound(id, 1, rand, { paid: true }), s = r.steps[0]; paid += r.total; if (r.total > 0) hits++;
   if (Math.abs(r.steps.reduce((t, x) => t + x.total, 0) - r.total) > 0.011) bad++;
   for (const w of s.wins) if (w.kind === 'scatter') sc[w.sym]++;
   if (s.wins.filter(w => w.kind === 'scatter').length === 2) both++;
+  if (!s.expanded && [1, 2, 3].some(rr => s.grid[rr].includes('clover'))) notExp++;
   if (s.expanded) { exp++; if (!s.expanded.every(rr => rr >= 1 && rr <= 3 && s.grid[rr].includes('clover'))) bad++; if (!sample) sample = r; }   // the step keeps the landed grid; the screen fills the listed reels
 }
 const rtp = paid / N;
 ok(Math.abs(rtp - 0.955) < 0.012, `return over ${N} rounds ${(rtp * 100).toFixed(2)}% (target 95.5%, admin-only)`);
 ok(hits / N > 0.15 && hits / N < 0.20, `about one round in six wins (${(hits / N * 100).toFixed(1)}%; r36.16: cherries pay from 3)`);
 { const pt = JSON.parse(fs.readFileSync(new URL("../demo-app/js/engine5/math/burning-hot-vegas.json", import.meta.url), "utf8")).paytable; ok(!pt.cherry["2"] && pt.cherry["3"] === 10, "cherries pay from 3 in a row (no pay for 2)"); }
-ok(exp > 0 && bad === 0, `a Clover fills its reel when that pays more (${(exp / N * 100).toFixed(1)}% of rounds), totals add up`);
+ok(exp > 0 && bad === 0 && notExp === 0, `r36.18: every Clover that lands fills its reel, win or not (${(exp / N * 100).toFixed(1)}% of rounds), totals add up`, `not filled: ${notExp}`);
 ok(sc.star > 0 && sc.dollar > 0 && both > 0, `both scatters pay, also together in one round (stars ${sc.star}, dollars ${sc.dollar}, together ${both})`);
 ok(/Violet Star/.test(def.feature) === false && def.symbols.star === 'Violet Star' && /15× your total stake/.test(def.feature), 'the rules name the Violet Star and the scatter pays');
 // screen
