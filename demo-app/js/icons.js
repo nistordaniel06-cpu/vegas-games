@@ -2,6 +2,7 @@
 const s = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
 export const I = {
   home: s('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>'),
+  cards: s('<rect x="3" y="5" width="11" height="15" rx="2" transform="rotate(-10 8 12)"/><rect x="9" y="4" width="11" height="15" rx="2"/><path d="M14.5 8.5c1.5 1.6 2.8 2.6 2.8 4 0 1-1.6 1.6-2.8.4-1.2 1.2-2.8.6-2.8-.4 0-1.4 1.3-2.4 2.8-4zM14.5 13v2.5"/>'),
   slots: s('<rect x="3" y="5" width="16" height="14" rx="2"/><path d="M7 9v6M11 9v6M15 9v6"/><path d="M19 9h2v5"/><circle cx="21" cy="15" r="1"/>'),
   trophy: s('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8 20h8M9 17h6"/>'),
   wheel: s('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M12 14v7M3 12h7M14 12h7M5.6 5.6l5 5M13.4 13.4l5 5M18.4 5.6l-5 5M10.6 13.4l-5 5"/>'),

@@ -12,6 +12,7 @@ const T = {
   // shell
   'nav.home': ['Home', 'Acasă', 'Start', 'Accueil', 'Home', 'Inicio'],
   'nav.slots': ['Slots', 'Sloturi', 'Slots', 'Machines', 'Slot', 'Tragaperras'],
+  'nav.casino': ['Casino', 'Cazino', 'Casino', 'Casino', 'Casinò', 'Casino'],
   'nav.jackpots': ['Jackpots', 'Jackpoturi', 'Jackpots', 'Jackpots', 'Jackpot', 'Botes'],
   'nav.wheel': ['Wheel', 'Roata', 'Rad', 'Roue', 'Ruota', 'Rueda'],
   'nav.wheelLong': ['Champion Wheel', 'Champion Wheel', 'Champion Wheel', 'Champion Wheel', 'Champion Wheel', 'Champion Wheel'],

@@ -83,7 +83,6 @@
  },
  "paytable": {
   "cherry": {
-   "2": 2,
    "3": 10,
    "4": 25,
    "5": 100
@@ -153,9 +152,8 @@
  "gamble": true,
  "rtp": {
   "target": 0.955,
-  "scale": 0.9824,
-  "measured": 0.9531,
-  "measuredAtScale": 0.9815,
-  "simRounds": 8000000
+  "scale": 1.0548,
+  "measured": 0.9558,
+  "simRounds": 16000000
  }
 }

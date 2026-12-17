@@ -1566,3 +1566,21 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px soli
 .spbadge img{width:42px;height:42px;object-fit:contain;border-radius:50%;background:radial-gradient(#3a2208,#0a0503);border:2px solid #e9b949;box-shadow:0 0 12px #ffb21a88,0 3px 8px #000c;padding:3px}
 .spbadge small{margin-top:-6px;padding:1px 5px;border-radius:6px;background:#7a1f00;border:1px solid #e9b949;font:800 8px/1.2 var(--fd);letter-spacing:.08em;color:#ffe08a}
 @media (prefers-reduced-motion:reduce){.br-stage,.br-cover{transition:none}.br-leaf.flip{animation-duration:1ms!important}.br-right.chosen .br-sym,.br-stage.closed .br-cover{animation:none}}
+/* r36.16: Slots page (one category row, sections, filters sheet) and the Casino page */
+.sl-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.sl-top .searchbox{margin:0}
+.sl-fbtn{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 16px;border-radius:999px;border:2px solid var(--rim,#b8862e);background:var(--pill-blk,#140f0c);color:#f6e7c4;font-weight:800}
+.sl-fbtn b{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:#c0222a;color:#fff;font-size:12px;display:grid;place-items:center;padding:0 5px}
+.sl-cats{margin-top:12px;gap:8px}
+.sl-cats .pill[aria-selected=true]{background:var(--gold);color:#0A0806;border-color:transparent}
+.sl-active{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.sl-active:empty{display:none}
+.sl-active .chip{font-size:13px}
+.sl-sec .sec-h h2{display:flex;align-items:center;gap:8px}.sl-sec .sec-h h2 .pill-ic{width:26px;height:26px}
+.sl-see{padding:6px 14px;font-weight:800;font-size:13px;background:var(--pill-blk,#140f0c);color:#f6e7c4;border:2px solid var(--rim,#b8862e);border-radius:999px}
+.sl-fs h3{margin:14px 0 8px;font-size:15px;color:#f6d77e}.sl-fs h3:first-child{margin-top:0}
+.sl-fr{display:flex;flex-wrap:wrap;gap:8px}
+.sl-fact{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:18px}
+.cs-live{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}
+.cs-lg{display:grid;justify-items:center;gap:4px;padding:14px 8px 12px;border-radius:16px;background:linear-gradient(180deg,#2a0d0f,#120606);border:1.5px solid #b8862e66;color:#fff;text-align:center}
+.cs-lg span{font-weight:800;font-size:14px}.cs-lg small{color:#ff6b6b;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.cs-lg small::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff3b3b;margin-right:5px;vertical-align:1px;box-shadow:0 0 6px #ff3b3b}

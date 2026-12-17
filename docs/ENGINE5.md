@@ -287,3 +287,16 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - WIN / BIG WIN (from 10× the stake) on the screen when a spin returns more than its stake; Canva burst
   `assets/tables/rl-winburst.webp` (MAHd6h4PMHE).
 - Clear all bets: ✕ next to Undo, or a long press on Undo (solo and live).
+
+## r36.16: Slots and Casino apart; Burning Hot Vegas cherries from 3
+
+- Bottom tabs: Home · Slots · Casino · Jackpots · Menu (the Champion Wheel stays on Home and in Menu; desktop side menu
+  lists Casino too). New Casino page `#/casino`: table games (roulette, blackjack, poker), live games (roulette,
+  blackjack, baccarat, Casino Hold'em, wheel → live lobby filtered with `?g=`), tournaments. Canva art: tab icon
+  `img/skin/nav-casino.webp` (MAHeBHPcC2Q), banner `assets/games/banners/banner-casino.webp` (MAHeBC5xsoI).
+- Slots page: one row of categories (`SLOTCATS` in collections.js: All, Popular, New, Classic Fruits, Jackpot, Bonus
+  Games, Bonus Buy, Hold & Spin, Tumbles & Ways, Favorites); "All" shows a section per category with See all, then
+  every slot; volatility, features, sort and studio moved into a Filters sheet (badge + removable chips). Old links
+  `?cat=` / `?col=` map to the new categories. Test: `tests/lobby-r36-16.mjs`; `tests/collections.mjs` updated.
+- Burning Hot Vegas: cherries pay from 3 in a row (the 2-cherry pay is gone). Return recalibrated with the payout scale
+  (rtp.scale 1.0548): 16M rounds 95.58% ±0.23, hit rate 17.4% (was 27.8%).

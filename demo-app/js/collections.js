@@ -30,3 +30,21 @@ export function applyFilters(list, f = {}, order = []) {
 const KEY = 'vg-lobby-filters';
 export const loadFilters = () => { try { const o = JSON.parse(sessionStorage.getItem(KEY) || '{}'); return { vol: o.vol || '', feat: Array.isArray(o.feat) ? o.feat : [], sort: o.sort || 'popular' }; } catch { return { vol: '', feat: [], sort: 'popular' }; } };
 export const saveFilters = f => { try { sessionStorage.setItem(KEY, JSON.stringify({ vol: f.vol || '', feat: f.feat || [], sort: f.sort || 'popular' })); } catch {} };
+
+// r36.16: the Slots page shows ONE row of categories and, on "All", a section per category (each with "See all");
+// volatility, features, sort and studios moved into the Filters sheet. Old links (?cat= / ?col=) still land on the
+// matching category.
+export const SLOTCATS = [
+  { id: 'all', name: 'All', ic: 'seven' },
+  { id: 'popular', name: 'Popular', ic: 'flame', top: true },
+  { id: 'new', name: 'New', ic: 'gift', pick: g => g.badge === 'NEW' },
+  { id: 'fruit', name: 'Classic Fruits', ic: 'cherry', pick: g => (g.tags || []).includes('classic') },
+  { id: 'jackpot', name: 'Jackpot', ic: 'trophy', pick: g => !!g.jackpot },
+  { id: 'bonus', name: 'Bonus Games', ic: 'book', pick: g => !!g.scatter || !!g.buyRound || (g.tags || []).includes('bonus') && !(g.tags || []).includes('classic') },
+  { id: 'buy', name: 'Bonus Buy', ic: 'coins', pick: g => !!(g.buy || g.buyRound) },
+  { id: 'hold', name: 'Hold & Spin', ic: 'bell', pick: g => (g.set || []).includes('bellcoin') },
+  { id: 'tumble', name: 'Tumbles & Ways', ic: 'diamond', pick: g => g.mode === 'grid' || g.mode === 'ways' },
+  { id: 'fav', name: 'Favorites', ic: 'heart' }
+];
+// old ids → new: categories of r31 and the shortcuts on the home page
+export const CAT_ALIAS = { classic: 'fruit', ways: 'tumble', grid: 'tumble', hot: 'popular', high: 'all' };

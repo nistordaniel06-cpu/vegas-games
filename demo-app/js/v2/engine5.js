@@ -155,7 +155,7 @@ export const ENGINE5 = [
       feature: 'When a crown lands and the expanded reel pays more, it grows to fill the whole reel.', ending: 'Every round is one spin.' }),
     play: playLines },
   { ...line('burning-hot-vegas', {
-      howWin: 'Fruits and sevens pay on 5 fixed lines, from the first reel to the right; cherries pay from 2. The green Clover is wild on reels 2, 3 and 4 and stands in for every symbol except the Stars and the Dollars.',
+      howWin: 'Fruits and sevens pay on 5 fixed lines, from the first reel to the right; every fruit, cherries too, pays from 3 in a row. The green Clover is wild on reels 2, 3 and 4 and stands in for every symbol except the Stars and the Dollars.',
       feature: 'When a Clover lands and filling its reel pays more, the Clover grows to fill the whole reel. Stars land on reels 1, 3 and 5: three Stars anywhere pay 15× your total stake. Dollars land on every reel: 3, 4 or 5 anywhere pay 3×, 15× or 75× your total stake. Scatter pays are added to the line wins.',
       ending: 'Every round is one spin. After a win you can gamble it on the colour of a card.' }),
     features: { gamble: true, jackpot: true }, names: { star: 'Violet Star', clover: 'Clover', dollar: 'Dollar' }, play: playLines },

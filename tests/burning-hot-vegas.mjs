@@ -1,6 +1,7 @@
 // r36.10 Burning Hot Vegas: 5×3, 5 lines, Clover wild on reels 2-4 that fills its reel when that pays more,
 // Violet Stars (reels 1, 3, 5) and Dollars (all reels) paid anywhere, gamble and the casino jackpot.
 // Rules level (seeded simulation) + Chrome emulation (Pixel 7) on the dev server. Sound not listened to.
+import fs from 'node:fs';
 import { chromium, devices } from 'playwright-core'; import './age-patch.mjs';
 const { RULES, playRound } = await import('../demo-app/js/v2/index.js');
 const { MATH } = await import('../demo-app/js/engine5/math/packed.js');
@@ -24,7 +25,8 @@ for (let i = 0; i < N; i++) {
 }
 const rtp = paid / N;
 ok(Math.abs(rtp - 0.955) < 0.012, `return over ${N} rounds ${(rtp * 100).toFixed(2)}% (target 95.5%, admin-only)`);
-ok(hits / N > 0.24 && hits / N < 0.32, `about one round in four wins (${(hits / N * 100).toFixed(1)}%)`);
+ok(hits / N > 0.15 && hits / N < 0.20, `about one round in six wins (${(hits / N * 100).toFixed(1)}%; r36.16: cherries pay from 3)`);
+{ const pt = JSON.parse(fs.readFileSync(new URL("../demo-app/js/engine5/math/burning-hot-vegas.json", import.meta.url), "utf8")).paytable; ok(!pt.cherry["2"] && pt.cherry["3"] === 10, "cherries pay from 3 in a row (no pay for 2)"); }
 ok(exp > 0 && bad === 0, `a Clover fills its reel when that pays more (${(exp / N * 100).toFixed(1)}% of rounds), totals add up`);
 ok(sc.star > 0 && sc.dollar > 0 && both > 0, `both scatters pay, also together in one round (stars ${sc.star}, dollars ${sc.dollar}, together ${both})`);
 ok(/Violet Star/.test(def.feature) === false && def.symbols.star === 'Violet Star' && /15× your total stake/.test(def.feature), 'the rules name the Violet Star and the scatter pays');

@@ -22,6 +22,7 @@ export async function mount(ctx) {
   ctx.rules = {};
   let D = null, tick = 0, pvGame = 'roulette', pvStakes = 'low', L = null;
   const F = Object.assign({ g: 'all', lim: 'all', sp: 'all', fav: false, mine: false }, load(FKEY, {}));
+  { const qg = ctx.q?.get?.('g'); if (qg && ['roulette', 'blackjack', 'baccarat', 'holdem', 'wheel'].includes(qg)) F.g = qg; }   // r36.16: links from the Casino page
   const favs = () => new Set(load(FAV, []));
   const mineKey = 'vg-pv', mine = () => { try { return JSON.parse(localStorage.getItem(mineKey) || '[]').filter(x => Date.now() - x.at < 12 * 36e5); } catch { return []; } };
   const remember = r => { try { localStorage.setItem(mineKey, JSON.stringify([{ id: r.id, game: r.game, name: r.name, at: Date.now() }, ...mine().filter(x => x.id !== r.id)].slice(0, 5))); } catch {} };

@@ -8,7 +8,7 @@ import * as st from './store.js';
 import { roundsBox } from './rounds.js';
 import { maybeWelcome } from './welcome.js';
 import { recommend, plays } from './reco.js';
-import { COLLECTIONS, VOLS, FEATS, SORTS, volLabel, collection, applyFilters, loadFilters, saveFilters } from './collections.js';
+import { COLLECTIONS, VOLS, FEATS, SORTS, SLOTCATS, CAT_ALIAS, volLabel, collection, applyFilters, loadFilters, saveFilters } from './collections.js';
 import { badgesHtml, onVisit } from './badges.js';
 import { levelCardHtml, wireLevelCard, frameFor } from './levels.js';
 import { gameOfDay } from './dailytour.js';
@@ -57,11 +57,12 @@ const busyBtn = async (btn, fn) => { btn.disabled = true; try { return await fn(
 
 // ---------------- shell ----------------
 const NAV = [
-  ['#/', 'nav.home', 'home'], ['#/slots', 'nav.slots', 'slots'], ['#/jackpots', 'nav.jackpots', 'trophy'], ['#/wheel', 'nav.wheelLong', 'wheel'],
+  ['#/', 'nav.home', 'home'], ['#/slots', 'nav.slots', 'slots'], ['#/casino', 'nav.casino', 'cards'], ['#/jackpots', 'nav.jackpots', 'trophy'], ['#/wheel', 'nav.wheelLong', 'wheel'],
   ['#/missions', 'nav.missions', 'medal'], ['#/vip', 'nav.vip', 'crown'], ['#/wallet', 'nav.wallet', 'wallet'], ['#/menu', 'nav.account', 'user']
 ];
-const TABIMG = { '#/': 'home', '#/slots': 'slots', '#/jackpots': 'jackpots', '#/wheel': 'wheel', '#/menu': 'menu' };
-const TABS = [['#/', 'nav.home', 'home'], ['#/slots', 'nav.slots', 'slots'], ['#/jackpots', 'nav.jackpots', 'trophy'], ['#/wheel', 'nav.wheel', 'wheel'], ['#/menu', 'nav.menu', 'menu']];
+const TABIMG = { '#/': 'home', '#/slots': 'slots', '#/casino': 'casino', '#/jackpots': 'jackpots', '#/menu': 'menu' };
+// r36.16: Casino (table games + live tables) has its own tab; the Champion Wheel stays on Home and in Menu
+const TABS = [['#/', 'nav.home', 'home'], ['#/slots', 'nav.slots', 'slots'], ['#/casino', 'nav.casino', 'cards'], ['#/jackpots', 'nav.jackpots', 'trophy'], ['#/menu', 'nav.menu', 'menu']];
 
 function routeBase() { const h = location.hash.split('?')[0] || '#/'; return '#/' + (h.slice(2).split('/')[0] || ''); }
 function shell() {
@@ -121,7 +122,7 @@ function render() {
   if (q.get?.('chat') === '1' || /[?&]chat=1/.test(location.hash)) setTimeout(openChat, 300);
   const need = () => { if (!st.me()) { go('#/auth?next=' + encodeURIComponent(location.hash)); return true; } };
   const pages = {
-    undefined: home, rounds, slots: () => slots(q), jackpots, wheel, missions, vip, tournaments: () => import('./tournaments.js').then(m => m.tournaments(view)), daily: () => import('./dailytour.js').then(m => m.dailyPage(view)), menu, notifications,
+    undefined: home, rounds, slots: () => slots(q), casino, jackpots, wheel, missions, vip, tournaments: () => import('./tournaments.js').then(m => m.tournaments(view)), daily: () => import('./dailytour.js').then(m => m.dailyPage(view)), menu, notifications,
     auth: () => auth(q), wallet: () => need() || wallet(),
     account: () => p1 === 'language' ? languagePage() : need() || ({ details, verification, security, history: historyPage, limits }[p1] || menu)(),
     page: () => info(p1),
@@ -219,7 +220,7 @@ function home() {
   ${newest.length ? `<section class="sec"><div class="sec-h"><h2>New <span class="goldtext">releases</span></h2><a href="#/slots?col=new">View all</a></div><div class="rail">${newest.map(g => tile(g)).join('')}</div></section>` : ''}
   ${colRows}
   ${appCard('home')}
-  <section class="sec tgsec"><div class="sec-h"><h2>${ttT('cat')}</h2></div>
+  <section class="sec tgsec"><div class="sec-h"><h2>${ttT('cat')}</h2><a href="#/casino">View all</a></div>
     <div class="tg-row">${['blackjack', 'roulette', 'poker'].map(id => { const k = { blackjack: 'bj', roulette: 'rl', poker: 'pk' }[id]; return `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"></span><span class="tg-nm">${esc(ttT(k))}</span></a>`; }).join('')}</div>
     <div class="tg-row tg-rrow">${['blackjack', 'roulette', 'poker'].map(id => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div>
     <a class="lv-banner lvb-daily" href="#/daily"><span class="lv-dot" aria-hidden="true"></span><span><b>Daily Tournament</b><small>Today: ${esc(gameOfDay().title)} · best win in a round</small></span><i aria-hidden="true">›</i></a>
@@ -278,52 +279,98 @@ function footer() {
 
 // ---------------- slots catalog ----------------
 function slots(q) {
-  let cat = q.get('cat') || 'all', studio = q.get('studio') || '', text = q.get('q') || '', col = q.get('col') || '';
-  const F = loadFilters();   // volatility, features and sort stay for the browser session (sessionStorage)
-  const quickName = QUICK.find(c => c.id === cat && !CATEGORIES.some(x => x.id === cat))?.name;
+  // r36.16: one row of categories; "All" shows a section per category (each with "See all"); the other filters sit in a sheet
+  const aliasCol = { new: 'new', hot: 'popular', fruit: 'fruit', buy: 'buy', hold: 'hold' };
+  let cat = q.get('cat') || aliasCol[q.get('col')] || 'all', text = q.get('q') || '', studio = q.get('studio') || '';
+  if (CAT_ALIAS[cat]) cat = CAT_ALIAS[cat];
+  const extra = ['crown', 'clover', 'diamond'].includes(cat) ? cat : '';      // home-page shortcuts: a symbol family
+  if (extra) cat = 'all';
+  const F = loadFilters(); if (q.get('cat') === 'high') F.vol = 'high';
+  const cats = SLOTCATS, catOf = id => cats.find(c => c.id === id) || cats[0];
+  const icon = c => c.id === 'fav' ? I.heart.replace('<svg', '<svg width="18" height="18"') : `<img class="uic pill-ic" src="/assets/ui/${c.ic}.webp" alt="" width="22" height="22" draggable="false">`;
   view.innerHTML = `<h1 class="page-title"><span class="goldtext">Slots</span></h1>
     <img class="hero-bn" src="/assets/games/banners/banner-slots.webp" alt="" width="800" height="450" draggable="false">
-    <div class="searchbox">${I.search}<label class="sr" for="sq">Search slots</label><input id="sq" type="search" placeholder="Search slots or studios" value="${esc(text)}" autocomplete="off"></div>
-    <div class="rail" style="margin-top:12px" role="group" aria-label="Categories">${CATEGORIES.map(c => `<button class="pill" data-cat="${c.id}">${c.id === 'fav' ? I.heart.replace('<svg', '<svg width="18" height="18"') : `<img class="uic pill-ic" src="/assets/ui/${CAT_IC[c.id] || 'seven'}.webp" alt="" width="22" height="22">`} ${c.name}</button>`).join('')}</div>
-    <div class="rail" style="margin-top:8px" role="group" aria-label="Collections"><button class="chip" data-col="">All collections</button>${COLLECTIONS.map(c => `<button class="chip" data-col="${c.id}">${esc(c.name)}</button>`).join('')}</div>
-    <div class="rail" style="margin-top:8px" role="group" aria-label="Volatility"><button class="chip" data-vol="">Any volatility</button>${VOLS.map(([id, n]) => `<button class="chip" data-vol="${id}">${n}</button>`).join('')}</div>
-    <div class="rail" style="margin-top:8px" role="group" aria-label="Features">${FEATS.map(([id, n]) => `<button class="chip" data-feat="${id}">${esc(n)}</button>`).join('')}</div>
-    <div class="rail" style="margin-top:8px" role="group" aria-label="Sort">${SORTS.map(([id, n]) => `<button class="chip" data-sort="${id}">${n}</button>`).join('')}</div>
-    <div class="rail" style="margin-top:8px" role="group" aria-label="Studios"><button class="chip" data-studio="">All studios</button>${STUDIOS.map(s => `<button class="chip" data-studio="${esc(s)}">${esc(s)}</button>`).join('')}</div>
-    <p class="muted" data-count style="margin:12px 2px 8px;font-size:14px"></p>
-    <div class="grid" data-grid></div>${footer()}`;
-  const paint = () => {
-    const fav = st.favs();
-    let list = games().filter(g => {
-      if (studio && g.studio !== studio) return false;
-      if (cat === 'all') return true;
-      if (cat === 'fav') return fav.includes(g.id);
-      if (cat === 'clover') return g.wild || g.icon === 'clover';
-      if (cat === 'crown' || cat === 'diamond') return g.icon === cat || g.set.includes(cat) && g.icon !== 'seven';
-      return g.tags.includes(cat);
-    });
-    list = applyFilters(list, { q: text, vol: F.vol, feat: F.feat, sort: F.sort, col }, TOP10);
-    $$('[data-cat]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cat === cat)));
-    $$('[data-studio]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.studio === studio)));
-    $$('[data-col]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.col === col)));
-    $$('[data-vol]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vol === F.vol)));
-    $$('[data-feat]').forEach(b => b.setAttribute('aria-pressed', String(F.feat.includes(b.dataset.feat))));
-    $$('[data-sort]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sort === F.sort)));
-    $('[data-count]').textContent = `${list.length} slot${list.length === 1 ? '' : 's'}`;
-    $('[data-grid]').innerHTML = list.length ? list.map(g => tile(g, { acts: true, vol: volLabel(g) })).join('')
-      : `<div class="empty" style="grid-column:1/-1">${cat === 'fav' ? 'No favorites yet. Tap the heart on any slot to save it here.' : 'No slots match your search or filters. Try removing one.'}</div>`;
+    <div class="sl-top"><div class="searchbox">${I.search}<label class="sr" for="sq">Search slots</label><input id="sq" type="search" placeholder="Search slots or studios" value="${esc(text)}" autocomplete="off"></div>
+      <button class="sl-fbtn" data-filters aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filters</span><b data-fn hidden></b></button></div>
+    <div class="rail sl-cats" role="tablist" aria-label="Categories">${cats.map(c => `<button class="pill" role="tab" data-cat="${c.id}">${icon(c)}${esc(c.name)}</button>`).join('')}</div>
+    <div class="sl-active" data-active></div>
+    <div data-body></div>${footer()}`;
+  const nActive = () => (F.vol ? 1 : 0) + F.feat.length + (studio ? 1 : 0) + (F.sort !== 'popular' ? 1 : 0) + (extra ? 1 : 0);
+  const base = () => games().filter(g => (!studio || g.studio === studio) && (!extra || (extra === 'clover' ? (g.wild || g.icon === 'clover') : (g.icon === extra || g.set.includes(extra) && g.icon !== 'seven'))));
+  const inCat = (list, c) => {
+    if (c.id === 'fav') { const fav = st.favs(); return list.filter(g => fav.includes(g.id)); }
+    if (c.top) return [...list].sort((a, b) => (TOP10.indexOf(a.id) + 1 || 99) - (TOP10.indexOf(b.id) + 1 || 99)).slice(0, 12);
+    return c.pick ? list.filter(c.pick) : list;
   };
-  const sync = () => { saveFilters(F); history.replaceState(null, '', '#/slots?' + new URLSearchParams(Object.entries({ cat, studio, q: text, col }).filter(([, v]) => v && v !== 'all'))); };
+  const grid = (list, empty) => list.length ? `<div class="grid">${list.map(g => tile(g, { acts: true, vol: volLabel(g) })).join('')}</div>` : `<div class="empty">${empty}</div>`;
+  const paint = () => {
+    $$('[data-cat]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.cat === cat)));
+    const n = nActive(); $('[data-fn]').hidden = !n; $('[data-fn]').textContent = n;
+    const chips = [extra && [`Symbol: ${extra[0].toUpperCase() + extra.slice(1)}`, 'extra'], F.vol && [`${VOLS.find(v => v[0] === F.vol)[1]} volatility`, 'vol'], ...F.feat.map(f => [FEATS.find(x => x[0] === f)?.[1], 'feat:' + f]), studio && [studio, 'studio'], F.sort !== 'popular' && [`Sort: ${SORTS.find(x => x[0] === F.sort)?.[1]}`, 'sort']].filter(Boolean);
+    $('[data-active]').innerHTML = chips.map(([l, k]) => `<button class="chip on" data-off="${esc(k)}" aria-label="Remove ${esc(l)}">${esc(l)} <span aria-hidden="true">✕</span></button>`).join('');
+    const list = applyFilters(base(), { q: text, vol: F.vol, feat: F.feat, sort: F.sort }, TOP10);
+    const body = $('[data-body]');
+    if (cat === 'all' && !text && !n) {
+      body.innerHTML = cats.filter(c => c.id !== 'all' && c.id !== 'fav').map(c => { const l = inCat(list, c); return l.length ? `<section class="sec sl-sec" data-sec="${c.id}"><div class="sec-h"><h2>${icon(c)}<span>${esc(c.name)}</span></h2><button class="sl-see" data-cat="${c.id}">See all${c.top ? '' : ` (${l.length})`}</button></div><div class="rail">${l.slice(0, 12).map(g => tile(g)).join('')}</div></section>` : ''; }).join('')
+        + `<section class="sec" data-sec="all"><div class="sec-h"><h2>All <span class="goldtext">slots</span></h2><span class="muted" style="font-size:14px">${list.length}</span></div>${grid(list, '')}</section>`;
+    } else {
+      const c = catOf(cat), l = cat === 'all' ? list : inCat(list, c);
+      body.innerHTML = `<p class="muted" data-count style="margin:12px 2px 8px;font-size:14px">${l.length} slot${l.length === 1 ? '' : 's'}${cat !== 'all' ? ` · ${esc(c.name)}` : ''}</p>`
+        + grid(l, cat === 'fav' ? 'No favorites yet. Tap the heart on any slot to save it here.' : 'No slots match your search or filters. Try removing one.');
+    }
+  };
+  const sync = () => { saveFilters(F); history.replaceState(null, '', '#/slots?' + new URLSearchParams(Object.entries({ cat: extra || cat, studio, q: text }).filter(([, v]) => v && v !== 'all'))); };
+  const filterSheet = () => modal('Filters', `<div class="sl-fs">
+      <h3>Volatility</h3><div class="sl-fr"><button class="chip" data-fvol="">Any</button>${VOLS.map(([id, nm]) => `<button class="chip" data-fvol="${id}">${nm}</button>`).join('')}</div>
+      <h3>Features</h3><div class="sl-fr">${FEATS.map(([id, nm]) => `<button class="chip" data-ffeat="${id}">${esc(nm)}</button>`).join('')}</div>
+      <h3>Sort by</h3><div class="sl-fr">${SORTS.map(([id, nm]) => `<button class="chip" data-fsort="${id}">${nm}</button>`).join('')}</div>
+      <h3>Studio</h3><div class="sl-fr"><button class="chip" data-fstudio="">All studios</button>${STUDIOS.map(s => `<button class="chip" data-fstudio="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+      <div class="sl-fact"><button class="btn btn-ghost" data-freset>Reset</button><button class="btn btn-gold" data-close data-fshow></button></div></div>`, b => {
+    const mark = () => {
+      b.querySelectorAll('[data-fvol]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.fvol === F.vol)));
+      b.querySelectorAll('[data-ffeat]').forEach(x => x.setAttribute('aria-pressed', String(F.feat.includes(x.dataset.ffeat))));
+      b.querySelectorAll('[data-fsort]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.fsort === F.sort)));
+      b.querySelectorAll('[data-fstudio]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.fstudio === studio)));
+      const all = applyFilters(base(), { q: text, vol: F.vol, feat: F.feat, sort: F.sort }, TOP10), nn = cat === 'all' ? all.length : inCat(all, catOf(cat)).length;
+      b.querySelector('[data-fshow]').textContent = `Show ${nn} slot${nn === 1 ? '' : 's'}`;
+    };
+    b.addEventListener('click', e => {
+      const v = e.target.closest('[data-fvol]'), f = e.target.closest('[data-ffeat]'), o = e.target.closest('[data-fsort]'), s = e.target.closest('[data-fstudio]');
+      if (v) F.vol = v.dataset.fvol; if (o) F.sort = o.dataset.fsort; if (s) studio = s.dataset.fstudio;
+      if (f) { const id = f.dataset.ffeat; F.feat = F.feat.includes(id) ? F.feat.filter(x => x !== id) : [...F.feat, id]; }
+      if (e.target.closest('[data-freset]')) { F.vol = ''; F.feat = []; F.sort = 'popular'; studio = ''; }
+      if (v || f || o || s || e.target.closest('[data-freset]')) { mark(); paint(); sync(); }
+    });
+    mark();
+  }, null, { vgp: true });
   $('#sq').addEventListener('input', e => { text = e.target.value.trim(); paint(); sync(); });
   onView('click', e => {
-    const c = e.target.closest('[data-cat]'); if (c) { cat = c.dataset.cat; paint(); sync(); }
-    const s = e.target.closest('[data-studio]'); if (s) { studio = s.dataset.studio; paint(); sync(); }
-    const k = e.target.closest('[data-col]'); if (k && k.matches('.chip')) { col = k.dataset.col; paint(); sync(); }
-    const v = e.target.closest('[data-vol]'); if (v && v.matches('.chip')) { F.vol = v.dataset.vol; paint(); sync(); }
-    const f = e.target.closest('[data-feat]'); if (f) { const id = f.dataset.feat; F.feat = F.feat.includes(id) ? F.feat.filter(x => x !== id) : [...F.feat, id]; paint(); sync(); }
-    const o = e.target.closest('[data-sort]'); if (o) { F.sort = o.dataset.sort; paint(); sync(); }
+    const c = e.target.closest('[data-cat]'); if (c) { cat = c.dataset.cat; paint(); sync(); if (c.matches('.sl-see')) window.scrollTo({ top: $('.sl-cats').offsetTop - 70, behavior: 'smooth' }); c.matches('.pill') && c.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }
+    if (e.target.closest('[data-filters]')) filterSheet();
+    const off = e.target.closest('[data-off]');
+    if (off) { const k = off.dataset.off; if (k === 'vol') F.vol = ''; else if (k === 'studio') studio = ''; else if (k === 'sort') F.sort = 'popular'; else if (k === 'extra') { history.replaceState(null, '', '#/slots'); return render(); } else if (k.startsWith('feat:')) F.feat = F.feat.filter(x => x !== k.slice(5)); paint(); sync(); }
   });
   paint();
+  $(`.sl-cats [data-cat="${cat}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+
+// ---------------- casino (r36.16): table games and live tables, apart from the slots ----------------
+function casino() {
+  const g3 = [['roulette', 'rl'], ['blackjack', 'bj'], ['poker', 'pk']];
+  const live = [['roulette', 'g.roulette', 'roulette'], ['blackjack', 'g.blackjack', 'cards'], ['baccarat', 'g.baccarat', 'cards'], ['holdem', 'g.holdem', 'chips'], ['wheel', 'g.wheel', 'wheel']];
+  view.innerHTML = `<h1 class="page-title"><span class="goldtext">Casino</span></h1>
+    <img class="hero-bn" src="/assets/games/banners/banner-casino.webp" alt="" width="800" height="450" draggable="false">
+    <div class="rail sl-cats" role="tablist" aria-label="Casino"><button class="pill" data-jump="cs-tables" aria-selected="true"><img class="uic pill-ic" src="/assets/ui/roulette.webp" alt="" width="22" height="22">${ttT('cat')}</button><button class="pill" data-jump="cs-live"><img class="uic pill-ic" src="/assets/ui/live.webp" alt="" width="22" height="22">${ttT('live')}</button><button class="pill" data-jump="cs-tours"><img class="uic pill-ic" src="/assets/ui/trophy.webp" alt="" width="22" height="22">Tournaments</button></div>
+    <section class="sec tgsec" id="cs-tables"><div class="sec-h"><h2>${ttT('cat')}</h2></div>
+      <div class="tg-row">${g3.map(([id, k]) => `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"></span><span class="tg-nm">${esc(ttT(k))}</span></a>`).join('')}</div>
+      <div class="tg-row tg-rrow">${g3.map(([id]) => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div></section>
+    <section class="sec" id="cs-live"><div class="sec-h"><h2>${ttT('live')}</h2><a href="#/table/live">See all</a></div>
+      <a class="lv-banner lvb-live" href="#/table/live"><span class="lv-dot" aria-hidden="true"></span><span><b>${ttT('live')}</b><small>${ttT('l.sub')}</small></span><i aria-hidden="true">›</i></a>
+      <div class="cs-live">${live.map(([g, k, ic]) => `<a class="cs-lg" href="#/table/live?g=${g}"><img src="/assets/ui/${ic}.webp" alt="" width="44" height="44" draggable="false"><span>${esc(ttT(k))}</span><small>Live</small></a>`).join('')}</div></section>
+    <section class="sec" id="cs-tours"><div class="sec-h"><h2>Tournaments</h2></div>
+      <a class="lv-banner lvb-tour" href="#/tournaments"><span class="lv-dot" aria-hidden="true"></span><span><b>Weekly Tournaments</b><small>Most chips won at the live tables · best slot win</small></span><i aria-hidden="true">›</i></a></section>
+    <p class="muted" style="text-align:center;font-size:13px;margin:10px 0">Table games play from your account balance, the same as the slots.</p>${footer()}`;
+  onView('click', e => { const j = e.target.closest('[data-jump]'); if (!j) return; $$('[data-jump]').forEach(x => x.setAttribute('aria-selected', String(x === j))); const el = document.getElementById(j.dataset.jump); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 80, behavior: 'smooth' }); });
 }
 
 // ---------------- jackpots ----------------
