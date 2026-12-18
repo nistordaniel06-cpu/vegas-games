@@ -336,3 +336,12 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - Measured offline (Chrome OfflineAudioContext) against the reference: spin period 0.32 s, spin energy mostly
   150–1000 Hz, fire burst and coin pour mostly under 400 Hz. Not verified by listening. Checks in
   `tests/burning-hot-vegas.mjs` (23).
+
+## r36.21: Burning Hot Vegas — sounds tuned to the owner's reference pack
+- The owner sent a pack cut from the original game's recording; it is NOT used (copyright). It served only as a
+  reference for tempo, key, timing and loudness. Everything stays synthesized in `BURNING_HOT` with our own notes.
+- Spin: F-major bell chords every 0.32 s with a soft tick between. Fire burst ~1.8 s: low roar, a rising run of our
+  own on F, deep hit. Wins: our own F-minor vamp, one step per 0.3 s (bass, off-beat stab, pad, kick, coin clinks),
+  ending on a bright F-major chord; normal / big / mega last ~1–3.6 / 4.8 / 6.6 s.
+- Measured against the reference round (spin 0 s, special 1.569 s, win 2.95 s): similar energy bands; not verified
+  by listening.
