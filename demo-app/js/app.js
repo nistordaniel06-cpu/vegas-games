@@ -8,7 +8,7 @@ import * as st from './store.js';
 import { roundsBox } from './rounds.js';
 import { maybeWelcome } from './welcome.js';
 import { recommend, plays } from './reco.js';
-import { COLLECTIONS, VOLS, FEATS, SORTS, SLOTCATS, CAT_ALIAS, volLabel, collection, applyFilters, loadFilters, saveFilters } from './collections.js';
+import { COLLECTIONS, VOLS, FEATS, SORTS, SLOTCATS, CAT_ALIAS, volLabel, collection, applyFilters, loadFilters, saveFilters, catList, topOrder } from './collections.js';
 import { badgesHtml, onVisit } from './badges.js';
 import { levelCardHtml, wireLevelCard, frameFor } from './levels.js';
 import { gameOfDay } from './dailytour.js';
@@ -192,13 +192,15 @@ function home() {
   const newest = list.filter(g => g.badge === 'NEW');
   const popular = list.filter(g => g.badge === 'HOT').concat(list.filter(g => !g.badge)).slice(0, 12);
   const jpTotal = () => Object.keys(JACKPOTS).map(k => `<span><i class="jn">${esc((st.conf().jackpots?.[k]?.name || JACKPOTS[k].name).toUpperCase())}</i> · ${SUIT.grand} <i class="jl">GRAND</i> <b class="num" data-pool="${k}.grand">${st.fmt(st.pools()[k]?.grand)}</b></span>`).join('');
-  const top = TOP10.map(byId).filter(g => g && g.enabled !== false);
+  const top = topOrder(st.conf().lobby, TOP10).map(byId).filter(g => g && g.enabled !== false).slice(0, 10);   // r36.27: the admin can set the Top 10
   let recent = []; try { recent = JSON.parse(localStorage.getItem('vg-recent') || '[]').map(byId).filter(g => g && g.enabled !== false).slice(0, 8); } catch {}
   const recentSec = recent.length ? `<section class="sec"><div class="sec-h"><h2>Continue <span class="goldtext">playing</span></h2></div><div class="rail">${recent.map(g => tile(g)).join('')}</div></section>` : '';
   const favGames = st.favs().map(byId).filter(g => g && g.enabled !== false).slice(0, 12);
   const favSec = favGames.length ? `<section class="sec" data-favsec><div class="sec-h"><h2>Your <span class="goldtext">favorites</span></h2><a href="#/slots?cat=fav">View all</a></div><div class="rail">${favGames.map(g => tile(g)).join('')}</div></section>` : '';
   const rec = recommend(list, plays());
-  const recSec = rec ? `<section class="sec" data-recsec><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${[rec.top, ...rec.similar].map((g, i) => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Based on the slot you play most: ${esc(rec.top.title)} and three like it.</p></section>` : '';
+  // r36.27: a player with no history yet sees the slots the admin picked (if any); after that it is personal as before
+  const recNew = rec ? [] : (st.conf().lobby?.recoNew || []).map(byId).filter(g => g && g.enabled !== false);
+  const recSec = rec ? `<section class="sec" data-recsec><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${[rec.top, ...rec.similar].map((g, i) => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Based on the slot you play most: ${esc(rec.top.title)} and three like it.</p></section>` : (recNew.length ? `<section class="sec" data-recsec data-recnew><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${recNew.map(g => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Our picks to start with. Play a few rounds and this row follows your taste.</p></section>` : '');
   const colRows = COLLECTIONS.filter(c => c.id !== 'new').map(c => { const l = collection(list, c.id); return l.length ? `<section class="sec" data-col="${c.id}"><div class="sec-h"><h2>${esc(c.name)} <span class="goldtext">slots</span></h2><a href="#/slots?col=${c.id}">View all</a></div><div class="rail">${l.map(g => tile(g)).join('')}</div></section>` : ''; }).join('');
   view.innerHTML = `
   <h1 class="sr-only">Vegas Games – online casino: slots, table games and jackpots</h1>
@@ -299,8 +301,7 @@ function slots(q) {
   const base = () => games().filter(g => (!studio || g.studio === studio) && (!extra || (extra === 'clover' ? (g.wild || g.icon === 'clover') : (g.icon === extra || g.set.includes(extra) && g.icon !== 'seven'))));
   const inCat = (list, c) => {
     if (c.id === 'fav') { const fav = st.favs(); return list.filter(g => fav.includes(g.id)); }
-    if (c.top) return [...list].sort((a, b) => (TOP10.indexOf(a.id) + 1 || 99) - (TOP10.indexOf(b.id) + 1 || 99)).slice(0, 12);
-    return c.pick ? list.filter(c.pick) : list;
+    return catList(list, c, st.conf().lobby, topOrder(st.conf().lobby, TOP10));   // r36.27: automatic rule + the admin's changes
   };
   const grid = (list, empty) => list.length ? `<div class="grid">${list.map(g => tile(g, { acts: true, vol: volLabel(g) })).join('')}</div>` : `<div class="empty">${empty}</div>`;
   const paint = () => {
@@ -308,7 +309,7 @@ function slots(q) {
     const n = nActive(); $('[data-fn]').hidden = !n; $('[data-fn]').textContent = n;
     const chips = [extra && [`Symbol: ${extra[0].toUpperCase() + extra.slice(1)}`, 'extra'], F.vol && [`${VOLS.find(v => v[0] === F.vol)[1]} volatility`, 'vol'], ...F.feat.map(f => [FEATS.find(x => x[0] === f)?.[1], 'feat:' + f]), studio && [studio, 'studio'], F.sort !== 'popular' && [`Sort: ${SORTS.find(x => x[0] === F.sort)?.[1]}`, 'sort']].filter(Boolean);
     $('[data-active]').innerHTML = chips.map(([l, k]) => `<button class="chip on" data-off="${esc(k)}" aria-label="Remove ${esc(l)}">${esc(l)} <span aria-hidden="true">✕</span></button>`).join('');
-    const list = applyFilters(base(), { q: text, vol: F.vol, feat: F.feat, sort: F.sort }, TOP10);
+    const list = applyFilters(base(), { q: text, vol: F.vol, feat: F.feat, sort: F.sort }, topOrder(st.conf().lobby, TOP10));
     const body = $('[data-body]');
     if (cat === 'all' && !text && !n) {
       body.innerHTML = cats.filter(c => c.id !== 'all' && c.id !== 'fav').map(c => { const l = inCat(list, c); return l.length ? `<section class="sec sl-sec" data-sec="${c.id}"><div class="sec-h"><h2>${icon(c)}<span>${esc(c.name)}</span></h2><button class="sl-see" data-cat="${c.id}">See all${c.top ? '' : ` (${l.length})`}</button></div><div class="rail">${l.slice(0, 12).map(g => tile(g)).join('')}</div></section>` : ''; }).join('')
@@ -331,7 +332,7 @@ function slots(q) {
       b.querySelectorAll('[data-ffeat]').forEach(x => x.setAttribute('aria-pressed', String(F.feat.includes(x.dataset.ffeat))));
       b.querySelectorAll('[data-fsort]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.fsort === F.sort)));
       b.querySelectorAll('[data-fstudio]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.fstudio === studio)));
-      const all = applyFilters(base(), { q: text, vol: F.vol, feat: F.feat, sort: F.sort }, TOP10), nn = cat === 'all' ? all.length : inCat(all, catOf(cat)).length;
+      const all = applyFilters(base(), { q: text, vol: F.vol, feat: F.feat, sort: F.sort }, topOrder(st.conf().lobby, TOP10)), nn = cat === 'all' ? all.length : inCat(all, catOf(cat)).length;
       b.querySelector('[data-fshow]').textContent = `Show ${nn} slot${nn === 1 ? '' : 's'}`;
     };
     b.addEventListener('click', e => {

@@ -17,6 +17,7 @@ const T = {
   'nav.daily': ['Daily report', 'Raport zilnic', 'Tagesbericht', 'Rapport quotidien', 'Report giornaliero', 'Informe diario'],
   'nav.reports': ['Reports', 'Rapoarte', 'Berichte', 'Rapports', 'Report', 'Informes'],
   'nav.games': ['Games', 'Jocuri', 'Spiele', 'Jeux', 'Giochi', 'Juegos'],
+  'nav.lobby': ['Lobby', 'Lobby', 'Lobby', 'Lobby', 'Lobby', 'Lobby'],
   'nav.tables': ['Table games', 'Jocuri de masă', 'Tischspiele', 'Jeux de table', 'Giochi da tavolo', 'Juegos de mesa'],
   'nav.promos': ['Promotions', 'Promoții', 'Aktionen', 'Promotions', 'Promozioni', 'Promociones'],
   'nav.wheel': ['Champion Wheel', 'Champion Wheel', 'Champion Wheel', 'Champion Wheel', 'Champion Wheel', 'Champion Wheel'],

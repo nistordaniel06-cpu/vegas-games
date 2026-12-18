@@ -48,3 +48,24 @@ export const SLOTCATS = [
 ];
 // old ids → new: categories of r31 and the shortcuts on the home page
 export const CAT_ALIAS = { classic: 'fruit', ways: 'tumble', grid: 'tumble', hot: 'popular', high: 'all' };
+
+// ---------- r36.27: lobby set by the admin (settings.lobby) on top of the automatic rules ----------
+// lobby = { top10: [ids], recoNew: [ids], cats: { catId: { add: [ids], remove: [ids] } } }; empty = the defaults as before.
+export const ADMIN_CATS = ['popular', 'new', 'fruit', 'jackpot', 'bonus', 'buy', 'hold', 'tumble'];
+/** the Top 10 order in force: the admin's list when set, else the built-in one */
+export const topOrder = (lobby, fallback) => Array.isArray(lobby?.top10) && lobby.top10.length ? lobby.top10 : fallback;
+/** games of a category: the automatic rule, plus the games the admin added, minus the ones the admin removed */
+export function catList(list, c, lobby, top) {
+  const o = lobby?.cats?.[c.id] || {}, add = o.add || [], rem = o.remove || [];
+  if (c.top) {
+    const rank = g => { const i = top.indexOf(g.id); return i >= 0 ? i : add.includes(g.id) ? top.length + add.indexOf(g.id) : 999; };
+    const sorted = list.filter(g => !rem.includes(g.id)).map((g, i) => ({ g, i })).sort((a, b) => rank(a.g) - rank(b.g) || a.i - b.i).map(x => x.g);
+    const last = sorted.reduce((m, g, i) => add.includes(g.id) ? i : m, -1);
+    return sorted.slice(0, Math.max(12, last + 1));
+  }
+  return list.filter(g => ((c.pick ? c.pick(g) : true) || add.includes(g.id)) && !rem.includes(g.id));
+}
+/** automatic membership (no admin changes) of one game in every admin category: for the admin panel */
+export function autoCats(games, g, top) {
+  return ADMIN_CATS.filter(id => { const c = SLOTCATS.find(x => x.id === id); return catList(games, c, null, top).some(x => x.id === g.id); });
+}

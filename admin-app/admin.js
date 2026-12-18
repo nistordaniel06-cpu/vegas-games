@@ -98,7 +98,7 @@ async function logout() {
 // ---------------- shell ----------------
 const NAV = [
   ['dashboard', 'Dashboard', '▦', 'support'], ['support', 'Support inbox', '💬', 'support'], ['alerts', 'Alerts', '⚠', 'support'], ['notifications', 'Notifications', '🔔', 'support'], ['players', 'Players', '👤', 'support'], ['p360', 'Player 360', '🔎', 'support'], ['cashier', 'Cashier', '🏦', 'support'], ['activity', 'Activity', '⚡', 'support'], ['reports', 'Reports', '📈', 'support'], ['daily', 'Daily report', '📅', 'admin'],
-  ['games', 'Games', '🎰', 'admin'], ['tables', 'Table games', '🃏', 'support'], ['promos', 'Promotions', '🎁', 'admin'], ['wheel', 'Champion Wheel', '🎡', 'admin'], ['events', 'Tournaments & drops', '🏆', 'admin'], ['missions', 'Missions', '🏅', 'admin'],
+  ['games', 'Games', '🎰', 'admin'], ['lobby', 'Lobby', '🏠', 'admin'], ['tables', 'Table games', '🃏', 'support'], ['promos', 'Promotions', '🎁', 'admin'], ['wheel', 'Champion Wheel', '🎡', 'admin'], ['events', 'Tournaments & drops', '🏆', 'admin'], ['missions', 'Missions', '🏅', 'admin'],
   ['jackpots', 'Jackpots', '♠', 'admin'], ['vip', 'VIP tiers', '👑', 'admin'], ['messages', 'Messages', '✉', 'support'], ['audit', 'Audit log', '🧾', 'admin'],
   ['admins', 'Admins', '🛡', 'owner'], ['settings', 'Settings', '⚙', 'support']
 ];
@@ -124,7 +124,7 @@ async function render() {
   if (me.mustChange) return changePwView();
   const [p0, p1, p2] = location.hash.slice(2).split('/');
   if (p0 === 'deposits') return location.replace('#/cashier' + (p1 ? '/dep/' + p1 : ''));   // older links
-  const pages = { events: eventsPage, dashboard, daily: dailyPage, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), p360: () => p360Page(p1 ? decodeURIComponent(p1) : null), cashier: () => p1 && p2 ? cashierItem(p1 === 'wd' ? 'wd' : 'dep', decodeURIComponent(p2)) : cashierPage(p1), activity, reports, games, tables: () => tablesPage(p1 || 'settings'), promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
+  const pages = { lobby: lobbyPage, events: eventsPage, dashboard, daily: dailyPage, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), p360: () => p360Page(p1 ? decodeURIComponent(p1) : null), cashier: () => p1 && p2 ? cashierItem(p1 === 'wd' ? 'wd' : 'dep', decodeURIComponent(p2)) : cashierPage(p1), activity, reports, games, tables: () => tablesPage(p1 || 'settings'), promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
   const page = pages[p0] ? p0 : 'dashboard';
   const need = NAV.find(n => n[0] === page)?.[3] || 'support';
   if (!can(need)) { location.hash = '#/dashboard'; return; }
@@ -132,7 +132,7 @@ async function render() {
   try { await pages[page](); } catch (e) { const c = $('#c'); if (c) c.innerHTML = `<div class="notice red">${esc(e.message)}</div>`; }
 }
 addEventListener('hashchange', render);
-async function loadSettings(force) { if (!cache.settings || force) { const j = await api('settings'); cache.settings = j.settings; cache.pools = j.pools; catalog = j.catalog; cache.stakes = j.stakes; } return cache.settings; }
+async function loadSettings(force) { if (!cache.settings || force) { const j = await api('settings'); cache.settings = j.settings; cache.pools = j.pools; catalog = j.catalog; cache.top10Default = j.top10Default; cache.adminCats = j.adminCats; cache.stakes = j.stakes; } return cache.settings; }
 const gameTitle = id => cache.settings?.games?.[id]?.title || catalog.find(g => g.id === id)?.title || id || '—';
 
 // ---------------- dashboard ----------------
@@ -436,6 +436,48 @@ async function saveGames(v, btn, confirmPayout = false) {
       if (ok) { btn.disabled = false; return saveGames(v, btn, true); }
     }
   });
+}
+// r36.27 Lobby: what players see on the home page and in the Slots categories. Empty = the automatic lobby as before.
+async function lobbyPage() {
+  const c = shell(navName('lobby'));
+  const s = await loadSettings(true), L = s.lobby || { top10: [], recoNew: [], cats: {} }, def = cache.top10Default || [], CATS = cache.adminCats || [];
+  const CAT_NAMES = { popular: 'Popular', new: 'New', fruit: 'Classic Fruits', jackpot: 'Jackpot', bonus: 'Bonus Games', buy: 'Bonus Buy', hold: 'Hold & Spin', tumble: 'Tumbles & Ways' };
+  const name = id => catalog.find(g => g.id === id)?.title || s.games[id]?.title || id;
+  const off = id => s.games[id]?.enabled === false;
+  const opts = cur => `<option value="">—</option>` + catalog.map(g => `<option value="${g.id}" ${g.id === cur ? 'selected' : ''}>${esc(s.games[g.id]?.title || g.title)}${off(g.id) ? ' (off)' : ''}</option>`).join('');
+  const top = L.top10?.length ? L.top10 : def;
+  const cats = JSON.parse(JSON.stringify(L.cats || {}));
+  let cat = CATS[0] || 'popular';
+  c.innerHTML = `<div class="notice" style="margin-bottom:12px">Arrange the lobby. Nothing here changes a game; slots switched off in Games stay hidden everywhere. Leave a list empty to keep the automatic lobby.</div>
+  <div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 6px">Top 10 Slots</h3><div class="muted" style="margin-bottom:8px">The row on the home page and the order of the Popular category. ${L.top10?.length ? 'Your own order is in use.' : 'The default order is in use.'}</div>
+    <div class="lb-top" style="display:grid;gap:6px">${Array.from({ length: 10 }, (_, i) => `<label class="row" style="gap:8px"><b style="width:28px">#${i + 1}</b><select class="inp" data-top="${i}" style="flex:1">${opts(top[i])}</select></label>`).join('')}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn btn-dark btn-sm" data-topdef>Use the default order</button></div></div>
+  <div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 6px">Recommended for you · new players</h3><div class="muted" style="margin-bottom:8px">Shown to players who have not played yet. After a few rounds the row follows what each player plays (as before). Leave empty to show nothing to new players.</div>
+    <div style="display:grid;gap:6px">${Array.from({ length: 4 }, (_, i) => `<label class="row" style="gap:8px"><b style="width:28px">${i + 1}</b><select class="inp" data-rec="${i}" style="flex:1">${opts(L.recoNew?.[i])}</select></label>`).join('')}</div></div>
+  <div class="card"><h3 style="margin:0 0 6px">Categories</h3><div class="muted" style="margin-bottom:8px">The categories fill themselves from each slot's features. Here you can add a slot to a category or take it out. "Auto" = placed by its features.</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px" data-cats>${CATS.map(id => `<button class="btn btn-dark btn-sm" data-cat="${id}">${CAT_NAMES[id] || id}</button>`).join('')}</div>
+    <div class="tblwrap"><table><thead><tr><th style="width:64px">In</th><th>Slot</th></tr></thead><tbody data-catrows></tbody></table></div></div>
+  <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn btn-dark" data-lreset>Reset the lobby</button><button class="btn btn-gold" data-lsave>Save lobby</button></div>`;
+  const state = id => { const o = cats[cat] || {}, auto = (catalog.find(g => g.id === id)?.autoCats || []).includes(cat); return { auto, on: (auto && !(o.remove || []).includes(id)) || (o.add || []).includes(id), added: (o.add || []).includes(id), removed: (o.remove || []).includes(id) }; };
+  const paintCats = () => {
+    $$('[data-cat]', c).forEach(b => { b.classList.toggle('btn-gold', b.dataset.cat === cat); b.classList.toggle('btn-dark', b.dataset.cat !== cat); });
+    $('[data-catrows]', c).innerHTML = catalog.map(g => { const x = state(g.id); return `<tr data-cid="${g.id}"><td><button class="switch" role="switch" data-cin aria-checked="${x.on}" aria-label="In ${esc(CAT_NAMES[cat] || cat)}"></button></td><td style="white-space:normal">${esc(s.games[g.id]?.title || g.title)}${off(g.id) ? ' <span class="muted">(off)</span>' : ''}<div class="muted" style="font-size:12px">${x.added ? 'Added by you' : x.removed ? 'Taken out by you' : x.auto ? 'Auto' : ''}</div></td></tr>`; }).join('');
+  };
+  $('[data-cats]', c).onclick = e => { const b = e.target.closest('[data-cat]'); if (b) { cat = b.dataset.cat; paintCats(); } };
+  $('[data-catrows]', c).onclick = e => {
+    const b = e.target.closest('[data-cin]'); if (!b) return; const id = b.closest('tr').dataset.cid, x = state(id), on = !x.on, o = cats[cat] ||= { add: [], remove: [] };
+    o.add = (o.add || []).filter(v => v !== id); o.remove = (o.remove || []).filter(v => v !== id);
+    if (on && !x.auto) o.add.push(id); if (!on && x.auto) o.remove.push(id);
+    paintCats();
+  };
+  $('[data-topdef]', c).onclick = () => { $$('[data-top]', c).forEach((sel, i) => { sel.value = def[i] || ''; }); toast('Default order set. Press Save lobby to apply.'); };
+  $('[data-lsave]', c).onclick = e => {
+    const pick = sel => [...new Set($$(sel, c).map(x => x.value).filter(Boolean))];
+    let top10 = pick('[data-top]'); if (top10.join() === def.slice(0, 10).join()) top10 = [];
+    save('lobby', { top10, recoNew: pick('[data-rec]'), cats }, e.currentTarget).then(() => lobbyPage());
+  };
+  $('[data-lreset]', c).onclick = async e => { if (await confirmBox('Reset the lobby', 'Go back to the automatic Top 10, no picks for new players and no category changes?', 'Reset')) busy(e.target, async () => { const j = await api('resetSection', { section: 'lobby' }); cache.settings = j.settings; toast('Lobby reset.'); lobbyPage(); }); };
+  paintCats();
 }
 async function promos() {
   const c = shell(navName('promos'));

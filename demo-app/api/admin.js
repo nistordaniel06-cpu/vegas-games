@@ -8,6 +8,8 @@ import {
 } from './_core.js';
 import { PREVIEW } from './_db.js';
 import { RULES, kOf, replayRound } from '../js/v2/index.js';
+import { ADMIN_CATS, autoCats, topOrder } from '../js/collections.js';
+import { TOP10 } from '../js/data.js';
 
 const ORIGINS = (process.env.ADMIN_ORIGINS || 'https://vegas-games-admin.vercel.app,https://vegasgames-admin.vercel.app,http://localhost:8766').split(',');
 // the preview casino (test data only) also accepts the admin panel's own preview deployments
@@ -287,10 +289,16 @@ A.settings = async req => {
   const st = await settings(true), pv = await payouts(), live = { ...st, payouts: pv };
   // the Games table shows the payout factor in force (cfg/payout), with its version
   const shown = { ...st, games: Object.fromEntries(Object.entries(st.games).map(([id, c]) => [id, { ...c, payout: gameFor(live, id)?.payout ?? c.payout, payoutRev: pv.games?.[id]?.rev || 0 }])) };
-  return { settings: shown, pools: await pools(), catalog: await DR().then(D => GAMES.map(g => ({ id: g.id, target: D.targetRtp(g.id, 100), title: g.title, studio: g.studio, mode: g.mode, lines: g.lines, vol: g.vol, buy: g.buy, jackpot: g.jackpot, icon: g.icon, colors: g.colors, mech: (RULES[g.id]?.fs || RULES[g.id]?.gfs) ? 'Free spins' : undefined }))), stakes: STAKES };
+  return { settings: shown, top10Default: TOP10, adminCats: ADMIN_CATS, pools: await pools(), catalog: await DR().then(D => GAMES.map(g => ({ autoCats: autoCats(GAMES, g, topOrder(st.lobby, TOP10)), id: g.id, target: D.targetRtp(g.id, 100), title: g.title, studio: g.studio, mode: g.mode, lines: g.lines, vol: g.vol, buy: g.buy, jackpot: g.jackpot, icon: g.icon, colors: g.colors, mech: (RULES[g.id]?.fs || RULES[g.id]?.gfs) ? 'Free spins' : undefined }))), stakes: STAKES };
 };
 function cleanSection(section, v, s) {
   switch (section) {
+    case 'lobby': {   // r36.27: only known slots, each at most once; a slot cannot be both added to and removed from a category
+      const ids = new Set(GAMES.map(g => g.id)), list = (a, max, what) => { const o = [...new Set((Array.isArray(a) ? a : []).filter(x => ids.has(x)))]; if (o.length > max) throw new Fail(`${what}: at most ${max} slots.`); return o; };
+      const cats = {};
+      for (const id of ADMIN_CATS) { const c = v?.cats?.[id]; if (!c) continue; const add = list(c.add, 60, id), remove = list(c.remove, 60, id).filter(x => !add.includes(x)); if (add.length || remove.length) cats[id] = { add, remove }; }
+      return { top10: list(v?.top10, 10, 'Top 10'), recoNew: list(v?.recoNew, 8, 'Recommended for new players'), cats };
+    }
     case 'games': {
       const out = {};
       for (const g of GAMES) {

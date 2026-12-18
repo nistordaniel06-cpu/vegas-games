@@ -408,3 +408,14 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - On short screens (iPhone 430×740) the game name overlapped the top of painted frames: `.g-logo` is now drawn above the
   frame with a soft dark backdrop behind the name (all framed games).
 - Test `tests/shining-vegas-10.mjs`: 19 checks (WebKit iPhone check for the name added).
+
+## r36.27 (update 1 of 10): Lobby from the admin panel
+- New admin page **Lobby** (admin role): Top 10 Slots order (10 picks, "Use the default order"), "Recommended for you"
+  for new players (up to 4 picks; players with history keep the personal row as before), and Categories (add a slot to
+  or take it out of Popular, New, Classic Fruits, Jackpot, Bonus Games, Bonus Buy, Hold & Spin, Tumbles & Ways; the
+  automatic rules stay, the admin only corrects them). Save / Reset the lobby. Hiding a slot = the existing On switch in
+  Games (owner's choice).
+- Stored in settings (`lobby: { top10, recoNew, cats: { id: { add, remove } } }`), validated on the server (known slots,
+  once each, known categories), sent to players in `pub`, audited like every settings section. Empty = the automatic
+  lobby exactly as before. Shared logic in `js/collections.js` (`topOrder`, `catList`, `autoCats`).
+- Test: `tests/lobby-admin-r36-27.mjs` (15 checks).

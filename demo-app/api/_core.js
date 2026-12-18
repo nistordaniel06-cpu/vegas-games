@@ -66,6 +66,7 @@ export function defaultSettings() {
     drops: { on: false, games: [], pool: 200, chance: 150, prizes: [0.5, 1, 2, 5, 10, 25], minStake: 0.2 },   // r36: daily surprise drops
     missions: MISSIONS.map(m => ({ ...m, enabled: true })),
     welcome: { signupOn: true, signupCash: 1000, signupBonus: 250, bonus: 2500, freeSpins: 400, fsStake: 0.2 },
+    lobby: { top10: [], recoNew: [], cats: {} },                // r36.27: Top 10, Recommended for new players, category changes (empty = defaults)
     jackpots: Object.fromEntries(Object.entries(JACKPOTS).map(([k, j]) => [k, { name: j.name, seed: { ...j.seed }, enabled: true }])),
     jackpotRate: 1,
     mechOff: {},
