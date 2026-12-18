@@ -353,3 +353,13 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - Fixes: `sfx.tick` is silent for themes with `ownWins`; a theme's spin loop stops as the first reel lands; spin
   bells ring 0.45 s; new theme flag `cutOnSpin` — AudioManager plays win/tick/coin events on their own gain bus and
   `cut()` fades them out (40 ms) when the next `spinStart` plays. Test check in `tests/burning-hot-vegas.mjs` (24).
+
+## r36.23: new casino lobby background (the default background of every game and table)
+- `js/engine5/audio/lobby.js` rewritten, still all synthesized (no samples, no copied music). Modeled on how real
+  casino floors sound (machine sounds traditionally in C major so they blend; constant chiming, coins, tables, crowd):
+  - lounge swing, our own 16-bar changes in C at 104 bpm: walking bass, ride cymbal and hi-hat, electric-piano
+    comping (Charleston rhythm), a vibraphone line every other bar;
+  - slot floor: a steady bed of soft C-major chimes from five places left to right, and every 2–5 s a nearer event
+    (win jingle, coins into a metal tray, reel spin, chips, roulette ball, idle tune); every 28–58 s a far jackpot
+    bell with coins and a crowd cheer; crowd murmur spread left and right; short hall echo.
+- Same API (`LOBBY_MUSIC`, `startAmbience`), same music bus / volume / ducking. `tests/lobby-sound.mjs` 5 checks.

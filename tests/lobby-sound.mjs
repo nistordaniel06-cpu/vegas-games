@@ -19,6 +19,10 @@ const r = await p.evaluate(async () => {
     const ctx = new OfflineAudioContext(2, RATE * 24, RATE), a = new AudioManager(id, { ctx, storage: null }); a.renderLobby(0.1, 6);
     out.games[id] = stat(await ctx.startRendering());
   }
+  // r36.23: a casino floor — the lounge swing (104 bpm, 16 bars) and machines placed left and right (the two channels differ)
+  { const { LOBBY_MUSIC } = await import('/js/engine5/audio/lobby.js'); out.music = [LOBBY_MUSIC.bpm, LOBBY_MUSIC.bars];
+    const ctx = new OfflineAudioContext(2, RATE * 20, RATE), a = new AudioManager('sweet-tumble', { ctx, storage: null }); a.renderLobby(0.1, 8);
+    const bf = await ctx.startRendering(), L = bf.getChannelData(0), Rr = bf.getChannelData(1); let dif = 0, all = 0; for (let i = 0; i < L.length; i++) { dif += (L[i] - Rr[i]) ** 2; all += (L[i] + Rr[i]) ** 2; } out.side = dif / all; }
   // live: start, run for a moment, stop
   const live = new AudioManager('sweet-tumble', { storage: null }); await live.unlock(); live.startMusic(); const t0 = live.ctx.currentTime;
   await new Promise(r => setTimeout(r, 1500)); out.liveAdvanced = live.ctx.currentTime > t0 + 0.5; out.liveOn = live.musicOn && !!live._amb;
@@ -27,6 +31,7 @@ const r = await p.evaluate(async () => {
 });
 await ok('lobby ambience is audible but quiet in every game (-48 .. -22 dBFS RMS) and never clips', () => { for (const [id, s] of Object.entries(r.games)) { const db = 20 * Math.log10(s.rms); assert.ok(db > -48 && db < -22, id + ' ' + db.toFixed(1) + ' dB'); assert.ok(s.pk < 0.9, id + ' peak ' + s.pk); } });
 await ok('every game plays the same lobby ambience as its background', () => { const v = Object.values(r.games).map(s => s.rms.toFixed(4)); assert.equal(new Set(v).size, 1, v.join()); });
+await ok('r36.23: lounge swing at 104 bpm over 16 bars, and the machines sound from left and right', () => { assert.deepEqual(r.music, [104, 16]); assert.ok(r.side > 0.01, 'stereo ' + r.side); });
 await ok('live: the room sound starts, the clock runs, and stopMusic ends it', () => { assert.ok(r.liveAdvanced && r.liveOn && r.liveStopped, JSON.stringify([r.liveAdvanced, r.liveOn, r.liveStopped])); });
 await ok('no page errors', () => assert.equal(errs.length, 0, errs[0]));
 await b.close(); srv.kill(); console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
