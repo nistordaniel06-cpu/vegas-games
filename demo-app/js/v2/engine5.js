@@ -160,6 +160,12 @@ export const ENGINE5 = [
       feature: 'When a Clover is part of at least one winning line, it grows to fill its whole reel. Stars land on reels 1, 3 and 5: three Stars anywhere pay 15× your total stake. Dollars land on every reel: 3, 4 or 5 anywhere pay 3×, 15× or 75× your total stake. Scatter pays are added to the line wins.',
       ending: 'Every round is one spin. After a win you can gamble it on the colour of a card.' }),
     features: { gamble: true, jackpot: true }, names: { star: 'Violet Star', clover: 'Clover', dollar: 'Dollar' }, play: playLines })),
+  // r36.25: Shining Vegas 10
+  { ...line('shining-vegas-10', {
+      howWin: 'Fruits, Bells and sevens pay on 10 fixed lines, from the first reel to the right; every fruit, cherries too, pays from 3 in a row. Your stake is shared equally by the 10 lines. The Crown is wild on reels 2, 3 and 4 and stands in for every symbol except the Stars and the Dollars.',
+      feature: 'When a Crown is part of at least one winning line, it grows to fill its whole reel. Stars land on reels 1, 3 and 5: three Stars anywhere pay 20× your total stake. Dollars land on every reel: 3, 4 or 5 anywhere pay 5×, 20× or 100× your total stake. Scatter pays are added to the line wins.',
+      ending: 'Every round is one spin. After a win you can gamble it on the colour of a card.' }),
+    features: { gamble: true, jackpot: true }, names: { star: 'Star', crown: 'Crown', dollar: 'Dollar' }, play: playLines },
   { ...line('crown-bell-link-40', {
       howWin: '40 paylines pay from the first reel to the right. The crown is wild.',
       feature: '5 or more Bell Coins anywhere start Hold & Spin: the coins lock with their prizes (cash, MINI, MINOR, MAJOR or GRAND, or a multiplier) and you get 3 respins. Each new coin resets the respins to 3.',

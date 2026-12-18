@@ -44,6 +44,10 @@ export const GAMES = [
   // owner (the id stays, so history and links keep working), plus the same game on 20, 40 and 100 lines (all 5×3, same art,
   // same total stake; the smallest stake is 1 cent per line). Names chosen by the owner; to verify legally before a commercial launch.
   G('burning-hot-vegas', 'Burning Vegas 5', 'Vegas Games Studio', { lines: 5, set: BV_SET, wild: true, expand: true, wildCount: 3, icon: 'seven', colors: ['#dc2626', '#3b0505'], jackpot: 'bells', badge: 'NEW', vol: 'low', tags: ['classic'], fx: 'fire' }),
+  // r36.25: Shining Vegas 10 — a classic crown fruit slot (10 lines, crown wild on reels 2-4 that fills its reel in a winning
+  // line, Stars and Dollars). Inspired by a classic format the owner showed; own name (chosen by the owner; to verify
+  // legally before a commercial launch), own paytable, own Canva art and synthesized sounds.
+  G('shining-vegas-10', 'Shining Vegas 10', 'Vegas Games Studio', { lines: 10, set: ['cherry', 'lemon', 'orange', 'plum', 'bell', 'grape', 'watermelon', 'seven'], wild: true, expand: true, wildCount: 3, icon: 'crown', colors: ['#f59e0b', '#4a0a05'], jackpot: 'cards', badge: 'NEW', vol: 'low', tags: ['classic'], fx: 'fire' }),
   ...[[20, 0.2], [40, 0.4], [100, 1]].map(([n, min]) => G(`burning-vegas-${n}`, `Burning Vegas ${n}`, 'Vegas Games Studio', { lines: n, set: BV_SET, wild: true, expand: true, wildCount: 3, icon: 'seven', colors: ['#dc2626', '#3b0505'], jackpot: 'bells', badge: 'NEW', vol: 'low', tags: ['classic'], fx: 'fire', art: 'burning-hot-vegas', minBet: min })),
   G('blazing-sevens', 'Blazing Sevens', 'Vegas Games Studio', { lines: 5, set: CLASSIC, wild: true, expand: true, wildCount: 2, icon: 'seven', colors: ['#15803d', '#052e12'], jackpot: 'clover', badge: 'HOT', tags: ['classic'] }),
   G('candy-cascade', 'Candy Cascade', 'Golden Arcade', { mode: 'ways', set: FULL, icon: 'diamond', colors: ['#db2777', '#3b0322'], jackpot: 'cards', scatter: 'dollar', freeSpins: true, buy: true, vol: 'high', badge: 'NEW', tags: ['buy', 'ways', 'high'] }),

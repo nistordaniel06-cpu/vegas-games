@@ -252,6 +252,20 @@
   "assets/slots/ruby-classic-15/symbols/plum.webp",
   "assets/slots/ruby-classic-15/symbols/seven.webp",
   "assets/slots/ruby-classic-15/symbols/star.webp",
+  "assets/slots/shining-vegas-10/background.webp",
+  "assets/slots/shining-vegas-10/cover.webp",
+  "assets/slots/shining-vegas-10/frame.webp",
+  "assets/slots/shining-vegas-10/symbols/bell.webp",
+  "assets/slots/shining-vegas-10/symbols/cherry.webp",
+  "assets/slots/shining-vegas-10/symbols/crown.webp",
+  "assets/slots/shining-vegas-10/symbols/dollar.webp",
+  "assets/slots/shining-vegas-10/symbols/grape.webp",
+  "assets/slots/shining-vegas-10/symbols/lemon.webp",
+  "assets/slots/shining-vegas-10/symbols/orange.webp",
+  "assets/slots/shining-vegas-10/symbols/plum.webp",
+  "assets/slots/shining-vegas-10/symbols/seven.webp",
+  "assets/slots/shining-vegas-10/symbols/star.webp",
+  "assets/slots/shining-vegas-10/symbols/watermelon.webp",
   "assets/slots/star-burst-20/cover.webp",
   "assets/slots/star-burst-20/symbols/bell.webp",
   "assets/slots/star-burst-20/symbols/cherry.webp",
@@ -477,6 +491,18 @@
    "ib": 0.1254,
    "il": 0.0833,
    "ir": 0.0822
+  },
+  "shining-vegas-10": {
+   "aspect": 1.5854,
+   "win": 1.6345,
+   "pl": 0.1192,
+   "pr": 0.1182,
+   "pt": 0.1244,
+   "pb": 0.136,
+   "it": 0.1244,
+   "ib": 0.136,
+   "il": 0.1192,
+   "ir": 0.1182
   }
  }
 }

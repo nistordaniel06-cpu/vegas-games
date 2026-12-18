@@ -128,6 +128,42 @@ export const BURNING_HOT = {
   music: { bpm: 100, bars: 1, bar() {} }
 };
 
+// r36.25 Shining Vegas 10: bright, ringing, golden. Styled on the tempo, register and feel of the reference video the
+// owner sent (a classic crown fruit slot): all synthesized here with our own notes in C, nothing sampled or copied.
+const SV_RING = [84, 88, 91, 96, 91, 88];                         // C6 E6 G6 C7 G6 E6: the ringing win counter
+const svRing = (S, t, span, vol = 1) => {
+  const n = Math.max(4, Math.round(span / 0.09));
+  for (let i = 0; i < n; i++) { const tt = t + i * 0.09, f = mtof(SV_RING[i % SV_RING.length]); S.bell(tt, { f, vol: 0.075 * vol, dur: 0.3, ratio: 3.5, index: 1.3 }); if (i % 3 === 0) S.bell(tt, { f: f / 2, vol: 0.04 * vol, dur: 0.4, ratio: 2, index: 0.8 }); }
+  return t + n * 0.09;
+};
+const svBrass = (S, t, notes, dur, vol) => notes.forEach(n => { S.tone(t, { f: mtof(n), dur, type: 'sawtooth', vol, lp: 2400, lpTo: 900, a: 0.02 }); S.tone(t, { f: mtof(n) * 1.003, dur, type: 'square', vol: vol * 0.4, lp: 1800, lpTo: 700, a: 0.02 }); });
+const svFanfare = (S, t, bars, vol = 1) => { const CH = [[60, 64, 67, 72], [65, 69, 72, 77], [67, 71, 74, 79], [72, 76, 79, 84]]; for (let i = 0; i < bars; i++) svBrass(S, t + i * 0.6, CH[i % 4], 0.5, 0.035 * vol); };
+const svFinale = (S, t, vol = 1) => { [72, 76, 79, 84].forEach((n, i) => S.bell(t + i * 0.012, { f: mtof(n), vol: 0.08 * vol, dur: 1.4, ratio: 3.01, index: 1.2 })); S.noise(t, { dur: 1.2, vol: 0.05 * vol, hp: 6000, a: 0.01 }); };
+export const SHINING = {
+  ownWins: true, cutOnSpin: true,
+  spinStart(S, t) { S.click(t, 0.25); S.bell(t + 0.01, { f: mtof(84), vol: 0.07, dur: 0.3, ratio: 3.5, index: 1 }); S.bell(t + 0.07, { f: mtof(88), vol: 0.06, dur: 0.3, ratio: 3.5, index: 1 }); },
+  // called every 80 ms while the reels spin (sound.js): a light reel tick, and a soft chime every 0.32 s
+  spinTick(S, t, n = 0) {
+    S.noise(t, { dur: 0.018, vol: 0.05, hp: 3500, lp: 9000 });
+    if (n % 4 === 0) { const up = Math.floor(n / 4) % 2; S.bell(t, { f: mtof(up ? 91 : 88), vol: 0.035, dur: 0.22, ratio: 3.5, index: 1 }); }
+  },
+  reelStop(S, t, i = 0) { S.tone(t, { f: 180 + i * 10, to: 100, dur: 0.12, type: 'triangle', vol: 0.3, a: 0.002 }); S.noise(t, { dur: 0.04, vol: 0.1, lp: 1500 }); S.bell(t + 0.01, { f: mtof([72, 74, 76, 79, 81][i % 5]), vol: 0.05, dur: 0.35, ratio: 3.5, index: 1 }); },
+  // the crown lights up: a fast golden glissando, a sparkle on each cell it fills, a royal chord when the reel is full
+  fxIgnite(S, t) { S.run(t, [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96], 0.03, (tt, n) => S.bell(tt, { f: mtof(n), vol: 0.06, dur: 0.5, ratio: 4, index: 0.8 })); S.noise(t, { dur: 0.5, vol: 0.06, hp: 5000, a: 0.15 }); S.tone(t, { f: 65, to: 98, dur: 0.5, vol: 0.18, a: 0.05 }); },
+  fxRing(S, t, k = 1) { const n = [88, 91, 96, 100][Math.min(3, k)]; S.bell(t, { f: mtof(n), vol: 0.09, dur: 0.5, ratio: 3.5, index: 1.2 }); S.bell(t + 0.04, { f: mtof(n + 12), vol: 0.035, dur: 0.35, ratio: 3.5, index: 1 }); },
+  fxBoom(S, t) { svBrass(S, t, [60, 64, 67, 72], 0.9, 0.045); S.kick(t, 0.35); svFinale(S, t + 0.05, 0.8); },
+  wildExpand(S, t) { SHINING.fxIgnite(S, t); SHINING.fxBoom(S, t + 0.9); },
+  win(S, t, m = 1) { const span = 0.6 + Math.min(2.4, m * 0.2), e = svRing(S, t, span, 1); svFinale(S, e, 0.7); },
+  bigWin(S, t) { svFanfare(S, t, 8, 1); const e = svRing(S, t, 4.8, 1.1); svFinale(S, e, 1); },
+  megaWin(S, t) { svFanfare(S, t, 11, 1.2); const e = svRing(S, t, 6.6, 1.2); svFinale(S, e, 1.2); S.boom(t, 0.25); S.crackle(t + 0.5, 10, 3, 0.1); },
+  coin(S, t) { S.bell(t, { f: mtof(96), vol: 0.07, dur: 0.3, ratio: 3.5, index: 1.2 }); },
+  tick(S, t, i = 0) { S.bell(t, { f: mtof(SV_RING[i % SV_RING.length]), vol: 0.05, dur: 0.2, ratio: 3.5, index: 1 }); },
+  scatter(S, t) { [84, 88, 91].forEach((n, i) => S.bell(t + i * 0.08, { f: mtof(n), vol: 0.09, dur: 0.9, ratio: 3.5, index: 1.2 })); },
+  gambleWin(S, t) { [79, 84, 88].forEach((n, i) => S.bell(t + i * 0.07, { f: mtof(n), vol: 0.09, dur: 0.6, ratio: 3.5, index: 1.2 })); },
+  gambleLose(S, t) { S.tone(t, { f: 330, to: 110, dur: 0.45, type: 'triangle', vol: 0.18 }); S.kick(t, 0.2); },
+  music: { bpm: 100, bars: 1, bar() {} }
+};
+
 // ---- regal-crown: royal court. Brass-like fanfares, timpani, chimes, major keys ----
 const brass = (S, t, midi, dur, vol = 0.14) => { S.tone(t, { f: mtof(midi), dur, type: 'sawtooth', vol, lp: 900, lpTo: 2600, a: 0.04 }); S.tone(t, { f: mtof(midi) * 1.004, dur, type: 'sawtooth', vol: vol * 0.6, lp: 900, lpTo: 2600, a: 0.04 }); };
 export const REGAL_CROWN = {
@@ -199,4 +235,4 @@ export const SWEET_TUMBLE = {
   } }
 };
 
-export const THEMES = { 'golden-book': GOLDEN_BOOK, 'blazing-fruits': BLAZING_FRUITS, 'burning-hot-vegas': BURNING_HOT, 'burning-vegas-20': BURNING_HOT, 'burning-vegas-40': BURNING_HOT, 'burning-vegas-100': BURNING_HOT, 'regal-crown': REGAL_CROWN, 'crown-bell-link-40': CROWN_BELL_LINK, 'sweet-tumble': SWEET_TUMBLE };
+export const THEMES = { 'golden-book': GOLDEN_BOOK, 'blazing-fruits': BLAZING_FRUITS, 'burning-hot-vegas': BURNING_HOT, 'burning-vegas-20': BURNING_HOT, 'burning-vegas-40': BURNING_HOT, 'burning-vegas-100': BURNING_HOT, 'shining-vegas-10': SHINING, 'regal-crown': REGAL_CROWN, 'crown-bell-link-40': CROWN_BELL_LINK, 'sweet-tumble': SWEET_TUMBLE };

@@ -380,3 +380,22 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   weight (27.37 on reels 2–4, Burning Vegas 5 keeps 25 with its scale 1.0548). Measured over 14M rounds each:
   20 lines 95.26%, 40 lines 95.73%, 100 lines 95.52% (±0.2). Hit rate 35% / 40% / 40%.
 - Test: `tests/burning-vegas-family.mjs` (29 checks).
+
+## r36.25: Shining Vegas 10 (new)
+- Classic crown fruit slot, inspired by a format the owner showed in a video (a 10-line crown slot). Own name chosen by the
+  owner (the original game's name is not used; still to verify legally before a commercial launch), own paytable, own art,
+  own sounds.
+- 5×3, 10 fixed lines. Cherry, Lemon, Orange, Plum (3/4/5 = 10/30/100× line bet), Bell (20/50/200), Grapes and
+  Watermelon (30/80/400), Red 7 (50/250/2000). Crown wild on reels 2–4 (not for Stars and Dollars), fills its reel only
+  when it is in a winning line. Star on reels 1, 3, 5: 3 = 20× total stake. Dollar on all reels: 3/4/5 = 5×/20×/100×.
+  Gamble, Crown Cards jackpot, no free spins.
+- Return 95.5% (owner's choice): pays unscaled, calibrated with the Crown weight (32.32 on reels 2–4); 16M rounds
+  95.54% ±0.19. Hit rate 23%, Crown fills a reel in 10% of rounds.
+- Art (Canva, original, `assets/slots/shining-vegas-10/`): 11 symbols (background removed with rembg + a black key),
+  crowned gold frame with flaming cells composed locally (`frames` in the slots manifest), background, cover with "10".
+  Uses the fire effect of Burning Vegas for wins and the filling Crown (`fx: 'fire'`).
+- Sound theme `SHINING` (themes.js): spin loop with a soft chime every 0.32 s, reel stops with a rising ping, a ringing
+  win counter in C (bells every 0.09 s), brass fanfare on big wins, and a golden glissando instead of the fire sound
+  (new optional theme hooks `fxIgnite`, `fxRing`, `fxBoom` used by `sfx.fireIgnite/fireRing/fireBoom`). Synthesized,
+  styled on the reference video's feel; nothing sampled. Not verified by listening.
+- Test: `tests/shining-vegas-10.mjs` (17 checks).
