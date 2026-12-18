@@ -137,6 +137,7 @@ export const sfx = {
   // each reel lands with a weighty thunk; later reels a touch higher
   stop: safe(() => {
     const k = stopIx++; clearTimeout(endT); endT = setTimeout(() => clearInterval(loopT), 480);
+    if (gm()?.theme?.spinTick) clearInterval(loopT);    // r36.22: a theme's spin loop ends as the first reel lands, never under the stops
     if (themed('reelStop', k)) { haptic('stop'); return; }
     osc(120 + k * 9, { type: 'sine', dur: .16, vol: .32, slide: .55, attack: .002 });
     noise({ dur: .05, vol: .16, type: 'lowpass', f: 1800 });
@@ -171,7 +172,8 @@ export const sfx = {
   gambleLose: safe(() => { if (!themed('gambleLose')) osc(220, { type: 'triangle', dur: .35, vol: .1, slide: .6 }); }),
   lose: safe(() => { osc(220, { type: 'triangle', dur: .35, vol: .1, slide: .6 }); }),
   coin: safe(() => { if (themed('coin')) return; bell(1975, 0, .08, .45); bell(2637, .05, .05, .35); }),
-  tick: safe(i => { if (performance.now() < sampleUntil) return; if (themed('tick', i)) return; bell(1568 + (i % 4) * 110, 0, .045, .18); }),
+  tick: safe(i => { if (performance.now() < sampleUntil || gm()?.theme?.ownWins) return;   // r36.22: a theme with its own win music has no count-up ticks on top
+    if (themed('tick', i)) return; bell(1568 + (i % 4) * 110, 0, .045, .18); }),
   wheel: safe(() => { if (themed('tick', 0)) return; osc(1400, { type: 'square', dur: .02, vol: .03 }); }),
   bonus: safe(() => {
     clearInterval(loopT);

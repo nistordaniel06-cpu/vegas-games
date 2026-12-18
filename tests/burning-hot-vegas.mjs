@@ -69,11 +69,17 @@ const snd = await p.evaluate(async () => {
   const m = env.reduce((x, y) => x + y) / env.length, e = env.map(v => v - m); let best = 0, lag = 0;
   for (let L = 8; L < 100; L++) { let c = 0; for (let i = 0; i + L < e.length; i++) c += e[i] * e[i + L]; if (c > best) { best = c; lag = L; } }
   const low = async ev => { const d = await render(a => a.play(ev, 20, 0.05), 3); const ctx = new OfflineAudioContext(1, d.length, R), src = ctx.createBufferSource(), b = ctx.createBuffer(1, d.length, R); b.copyToChannel(d, 0); src.buffer = b; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400; src.connect(f).connect(ctx.destination); src.start(); const lo = (await ctx.startRendering()).getChannelData(0); let a = 0, z = 0; for (let i = 0; i < d.length; i++) { a += d[i] ** 2; z += lo[i] ** 2; } return z / a; };
+  // r36.22: the win music is faded out when the next spin starts, so two rounds never play on top of each other
+  const cutRms = async withSpin => { const ctx = new OfflineAudioContext(1, R * 3, R), a = new AudioManager('burning-hot-vegas', { ctx, storage: null }); a.play('bigWin', 20, 0);
+    if (withSpin) ctx.suspend(1).then(() => { a.play('spinStart'); ctx.resume(); });
+    const d = (await ctx.startRendering()).getChannelData(0); let z = 0; for (let i = Math.round(R * 1.4); i < R * 3; i++) z += d[i] ** 2; return Math.sqrt(z / (R * 1.6)); };
+  const cutRatio = (await cutRms(true)) / (await cutRms(false));
   const t = THEMES['burning-hot-vegas'];
-  return { own: !!(t && t.ownWins && t.spinTick), period: lag * 110 / R, bigLow: await low('bigWin'), fireLow: await low('wildExpand') };
+  return { own: !!(t && t.ownWins && t.spinTick && t.cutOnSpin), cutRatio, period: lag * 110 / R, bigLow: await low('bigWin'), fireLow: await low('wildExpand') };
 });
 ok(snd.own, 'Burning Hot Vegas has its own sounds: a spin loop and its own wins');
 ok(Math.abs(snd.period - 0.32) < 0.03, 'the spin loop repeats every 0.32 s', snd.period);
+ok(snd.cutRatio < 0.25, 'a new spin fades out the win music still playing (no two rounds on top of each other)', snd.cutRatio);
 ok(snd.bigLow > 0.6 && snd.fireLow > 0.6, 'the big-win coin pour and the fire burst sit low (most energy under 400 Hz)', JSON.stringify(snd));
 await br.close();
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

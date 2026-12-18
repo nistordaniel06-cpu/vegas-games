@@ -11,6 +11,7 @@ import { themeFor } from './slot-themes.js';
 import { LOBBY_MUSIC, startAmbience } from './lobby.js';
 
 export const TIERS = { big: 10, mega: 50 };
+const WIN_EVENTS = new Set(['win', 'bigWin', 'megaWin', 'tick', 'coin']);
 export const winTier = m => m >= TIERS.mega ? 'megaWin' : m >= TIERS.big ? 'bigWin' : 'win';
 const KEY = 'vg5:audio';
 
@@ -55,7 +56,24 @@ export class AudioManager {
     this.log.push(name);
     if (!this.ctx || this.muted) return false;
     const fn = this.theme[name]; if (typeof fn !== 'function') return false;
-    fn(this.S, at ?? this.ctx.currentTime + 0.01, arg); return true;
+    let S = this.S;
+    // r36.22: a theme with long win music (cutOnSpin) plays each win on its own bus, faded out when the next spin
+    // starts, so a win never keeps playing under the next round
+    if (this.theme.cutOnSpin) {
+      if (name === 'spinStart') this.cut();
+      else if (WIN_EVENTS.has(name)) {
+        const g = this.ctx.createGain(); g.connect(this.master); S = new Synth(this.ctx, g); S._noise = this.S.noiseBuf(); S._r = this.S._r;
+        (this._cuts ||= []).push(g);
+      }
+    }
+    fn(S, at ?? this.ctx.currentTime + 0.01, arg); return true;
+  }
+  /** fade out the win music still playing (themes with cutOnSpin) */
+  cut() {
+    if (!this.ctx || !this._cuts?.length) return;
+    const t = this.ctx.currentTime, gs = this._cuts; this._cuts = [];
+    gs.forEach(g => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.setTargetAtTime(0, t, 0.04); });
+    setTimeout(() => gs.forEach(g => { try { g.disconnect(); } catch { /* already gone */ } }), 500);
   }
   onSpinStart() { return this.play('spinStart'); }
   onReelStop(i = 0) { return this.play('reelStop', i); }

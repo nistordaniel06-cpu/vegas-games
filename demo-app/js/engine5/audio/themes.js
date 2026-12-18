@@ -77,7 +77,7 @@ export const BLAZING_FRUITS = {
 // bright metallic clinks — longer and denser for bigger wins. No background music between spins, like a cabinet.
 // r36.21 Burning Hot Vegas: tuned against the reference pack the owner sent (tempo, key, timing, how low and how loud),
 // all synthesized here with our own notes: nothing is sampled from the original game.
-const fChord = (S, t, notes, vol) => notes.forEach((n, i) => S.bell(t + i * 0.004, { f: mtof(n), vol: vol * (i ? 0.75 : 1), dur: 0.9, ratio: 3.01, index: 1.6 }));
+const fChord = (S, t, notes, vol, dur = 0.9) => notes.forEach((n, i) => S.bell(t + i * 0.004, { f: mtof(n), vol: vol * (i ? 0.75 : 1), dur, ratio: 3.01, index: 1.6 }));
 // win music: our own F-minor vamp, one step every 0.3 s — bass on the beat, a two-note stab on the off-beat,
 // a kick under every beat and a few coin clinks; ends on a bright F-major chord
 const BASS = [41, 41, 48, 51, 41, 41, 44, 46, 41, 41, 48, 53, 46, 44, 43, 48];
@@ -87,11 +87,11 @@ const winMusic = (S, t, span, vol = 1) => {
   for (let k = 0; k < steps; k++) {
     const tt = t + k * 0.3, b = BASS[k % BASS.length], st = STAB[k % STAB.length], acc = k % 4 === 0 ? 1 : 0.8;
     S.kick(tt, 0.26 * vol * acc);
-    S.tone(tt, { f: mtof(b), dur: 0.3, type: 'sawtooth', vol: 0.3 * vol * acc, lp: 900, lpTo: 400, a: 0.005 });
+    S.tone(tt, { f: mtof(b), dur: 0.28, type: 'sawtooth', vol: 0.3 * vol * acc, lp: 900, lpTo: 400, a: 0.005 });
     S.tone(tt, { f: mtof(b + 12), dur: 0.22, type: 'triangle', vol: 0.2 * vol * acc, a: 0.005 });
     S.tone(tt, { f: mtof(b) / 2, dur: 0.27, type: 'sine', vol: 0.12 * vol * acc, a: 0.005 });
     st.forEach(n => S.tone(tt + 0.15, { f: mtof(n), dur: 0.14, type: 'square', vol: 0.12 * vol, lp: 1400, lpTo: 600, a: 0.006 }));
-    if (k % 4 === 0) [53, 56, 60].forEach(n => S.tone(tt, { f: mtof(n), dur: 1.2, type: 'sawtooth', vol: 0.06 * vol, lp: 800, lpTo: 500, a: 0.04 }));
+    if (k % 4 === 0) [53, 56, 60].forEach(n => S.tone(tt, { f: mtof(n), dur: 1.15, type: 'sawtooth', vol: 0.06 * vol, lp: 800, lpTo: 500, a: 0.04 }));
     if (k % 2 === 1) S.bell(tt + 0.07 + S._r() * 0.08, { f: 1700 + S._r() * 600, vol: 0.04 * vol, dur: 0.25, ratio: 2.76, index: 1.1 });
   }
   const te = t + steps * 0.3;
@@ -99,12 +99,12 @@ const winMusic = (S, t, span, vol = 1) => {
   S.tone(te, { f: mtof(29), dur: 1.1, type: 'sine', vol: 0.32 * vol, a: 0.01 }); S.kick(te, 0.5 * vol);
 };
 export const BURNING_HOT = {
-  ownWins: true,
-  spinStart(S, t) { S.click(t, 0.3); fChord(S, t + 0.02, [65, 69, 72], 0.16); },
+  ownWins: true, cutOnSpin: true,
+  spinStart(S, t) { S.click(t, 0.3); fChord(S, t + 0.02, [65, 69, 72], 0.16, 0.45); },
   // called every 80 ms while the reels spin (sound.js): a bell chord on F every 4 steps (0.32 s), a soft tick between
   spinTick(S, t, n = 0) {
     const k = n % 4, bar = Math.floor(n / 4) % 2;
-    if (k === 0) { fChord(S, t, bar ? [69, 72, 77] : [65, 69, 72], 0.24); S.tone(t, { f: mtof(bar ? 53 : 48), dur: 0.22, type: 'triangle', vol: 0.34, a: 0.003 }); }
+    if (k === 0) { fChord(S, t, bar ? [69, 72, 77] : [65, 69, 72], 0.24, 0.45); S.tone(t, { f: mtof(bar ? 53 : 48), dur: 0.22, type: 'triangle', vol: 0.34, a: 0.003 }); }
     if (k === 2) S.click(t, 0.12);
   },
   reelStop(S, t, i = 0) { S.tone(t, { f: 200 + i * 8, to: 110, dur: 0.16, type: 'triangle', vol: 0.34, a: 0.002 }); S.noise(t, { dur: 0.05, vol: 0.12, lp: 1200 }); S.kick(t, 0.18); },

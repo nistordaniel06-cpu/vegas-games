@@ -345,3 +345,11 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   ending on a bright F-major chord; normal / big / mega last ~1–3.6 / 4.8 / 6.6 s.
 - Measured against the reference round (spin 0 s, special 1.569 s, win 2.95 s): similar energy bands; not verified
   by listening.
+
+## r36.22: Burning Hot Vegas — no sounds on top of each other
+- Cause (event log of a real round in Chrome): on the big-win screen the count-up called `sfx.tick` every 90 ms and
+  the theme's `tick` (bass + kick) played over the win music; the spin loop kept going ~0.5 s under the reel stops
+  and the fire; a win's music kept playing under the next spin.
+- Fixes: `sfx.tick` is silent for themes with `ownWins`; a theme's spin loop stops as the first reel lands; spin
+  bells ring 0.45 s; new theme flag `cutOnSpin` — AudioManager plays win/tick/coin events on their own gain bus and
+  `cut()` fades them out (40 ms) when the next `spinStart` plays. Test check in `tests/burning-hot-vegas.mjs` (24).
