@@ -58,5 +58,22 @@ ok(await p.evaluate(() => /€[1-9]/.test(document.querySelector('[data-win]').t
 ok(!errs.length && !bad404.length, 'no page errors, no missing pictures', errs.concat(bad404).join(' | '));
 await p.goto(BASE + '/#/'); await p.waitForTimeout(2500);
 ok(await p.evaluate(() => [...document.querySelectorAll('img')].some(i => /burning-hot-vegas\/cover\.webp/.test(i.src) || /burning-hot-vegas/.test(i.closest('[data-g],[data-id],a')?.outerHTML || ''))), 'the lobby shows the new game');
+// r36.20 sound, rendered offline in Chrome and measured (not listened to): a spin loop that repeats every 0.32 s,
+// a fire burst and a coin pour that sit low, mostly under 400 Hz, like the game it is styled on
+const snd = await p.evaluate(async () => {
+  const { AudioManager } = await import('/js/engine5/audio/audio-manager.js');
+  const { THEMES } = await import('/js/engine5/audio/themes.js');
+  const R = 22050, render = async (fn, sec) => { const ctx = new OfflineAudioContext(1, R * sec, R), a = new AudioManager('burning-hot-vegas', { ctx, storage: null }); fn(a); return (await ctx.startRendering()).getChannelData(0); };
+  const spin = await render(a => { for (let n = 0; n < 24; n++) a.play('spinTick', n, 0.05 + n * 0.08); }, 2.2);
+  const env = []; for (let i = 0; i + 110 < spin.length; i += 110) { let s = 0; for (let j = 0; j < 110; j++) s += spin[i + j] ** 2; env.push(Math.sqrt(s / 110)); }
+  const m = env.reduce((x, y) => x + y) / env.length, e = env.map(v => v - m); let best = 0, lag = 0;
+  for (let L = 8; L < 100; L++) { let c = 0; for (let i = 0; i + L < e.length; i++) c += e[i] * e[i + L]; if (c > best) { best = c; lag = L; } }
+  const low = async ev => { const d = await render(a => a.play(ev, 20, 0.05), 3); const ctx = new OfflineAudioContext(1, d.length, R), src = ctx.createBufferSource(), b = ctx.createBuffer(1, d.length, R); b.copyToChannel(d, 0); src.buffer = b; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400; src.connect(f).connect(ctx.destination); src.start(); const lo = (await ctx.startRendering()).getChannelData(0); let a = 0, z = 0; for (let i = 0; i < d.length; i++) { a += d[i] ** 2; z += lo[i] ** 2; } return z / a; };
+  const t = THEMES['burning-hot-vegas'];
+  return { own: !!(t && t.ownWins && t.spinTick), period: lag * 110 / R, bigLow: await low('bigWin'), fireLow: await low('wildExpand') };
+});
+ok(snd.own, 'Burning Hot Vegas has its own sounds: a spin loop and its own wins');
+ok(Math.abs(snd.period - 0.32) < 0.03, 'the spin loop repeats every 0.32 s', snd.period);
+ok(snd.bigLow > 0.6 && snd.fireLow > 0.6, 'the big-win coin pour and the fire burst sit low (most energy under 400 Hz)', JSON.stringify(snd));
 await br.close();
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

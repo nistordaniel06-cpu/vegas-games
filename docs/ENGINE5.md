@@ -324,3 +324,15 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   screen (checked until stable). A Clover that links nothing stays a single symbol. Pays exactly as `always` (a filled
   reel that is in no winning line changes no win): raw return 90.5% on the same 16M rounds, scale 1.0548 → ~95.5%.
   Filled Clover reels show in ~7% of rounds; ~10% of rounds have a single Clover that stays.
+
+## r36.20: Burning Hot Vegas — its own sound set
+- New theme `BURNING_HOT` in `js/engine5/audio/themes.js` (all synthesized, original notes and timbres; styled on the
+  reference video the owner sent, nothing sampled or copied).
+- Spin: a short plucked loop of 4 steps every 80 ms (one bar = 0.32 s), played by `sfx.spin` through the theme's
+  `spinTick` until the reels land; reel stops are short low thunks; silence between spins.
+- Clover fire burst (`wildExpand`): low roar that opens up, then a deep hit.
+- Wins: a low "coin pour" (kick + warm low note every 0.3 s, soft clinks on top); bigger wins pour longer.
+  The theme sets `ownWins`, so `sfx.win` / `sfx.fanfare` skip the shared win samples for this game.
+- Measured offline (Chrome OfflineAudioContext) against the reference: spin period 0.32 s, spin energy mostly
+  150–1000 Hz, fire burst and coin pour mostly under 400 Hz. Not verified by listening. Checks in
+  `tests/burning-hot-vegas.mjs` (23).

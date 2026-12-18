@@ -71,6 +71,49 @@ export const BLAZING_FRUITS = {
   } }
 };
 
+// ---- burning-hot-vegas (r36.20): a classic land-based fruit machine, in the spirit of the owner's reference video
+// (original synthesis, no samples): a rolling wooden ostinato while the reels spin (one bar every 0.32 s: low pluck,
+// tick, two marimba dings), heavy clunks when the reels land, and wins as a pour of coins — low thumps every 0.3 s with
+// bright metallic clinks — longer and denser for bigger wins. No background music between spins, like a cabinet.
+const coinPour = (S, t, span, rate, beatVol = 0.3, clinkVol = 0.06) => {
+  // the body of the pour sits low, like the reference: a kick and a warm low 'dong' on every beat (0.3 s), two notes
+  // taking turns, with a few soft coin clinks on top
+  for (let k = 0; k * 0.3 < span; k++) {
+    const tt = t + k * 0.3, fade = 1 - 0.45 * k * 0.3 / span;
+    S.kick(tt, beatVol * fade); S.tone(tt, { f: k % 2 ? 174.6 : 196, to: k % 2 ? 165 : 185, dur: 0.26, type: 'triangle', vol: beatVol * 0.9 * fade, a: 0.004 });
+    S.tone(tt + 0.15, { f: k % 2 ? 349.2 : 392, dur: 0.12, type: 'triangle', vol: beatVol * 0.35 * fade, a: 0.004 });
+  }
+  const n = Math.round(span * rate);
+  for (let i = 0; i < n; i++) { const tt = t + (i / n) * span + S._r() * 0.05, f = 1500 + S._r() * 700; S.bell(tt, { f, vol: clinkVol * (0.6 + S._r() * 0.5), dur: 0.25, ratio: 2.76, index: 1.1 }); }
+};
+export const BURNING_HOT = {
+  ownWins: true,
+  spinStart(S, t) { S.click(t, 0.22); S.tone(t, { f: 220, to: 150, dur: 0.12, type: 'triangle', vol: 0.18, a: 0.002 }); },
+  // called every 80 ms while the reels spin (sound.js): 4 steps = 0.32 s, all in the 150-1000 Hz band of the reference
+  spinTick(S, t, n = 0) {
+    const k = n % 4, bar = Math.floor(n / 4) % 2;
+    if (k === 0) { S.pluck(t, { f: mtof(bar ? 52 : 55), vol: 0.34, dur: 0.22, lp: 1400 }); S.pluck(t, { f: mtof(bar ? 71 : 74), type: 'triangle', vol: 0.3, dur: 0.18, lp: 3000 }); }
+    if (k === 2) S.pluck(t, { f: mtof(bar ? 76 : 79), type: 'triangle', vol: 0.26, dur: 0.12, lp: 3200 });
+    if (k === 3) S.pluck(t, { f: mtof(bar ? 74 : 76), type: 'triangle', vol: 0.14, dur: 0.08, lp: 3200 });
+  },
+  reelStop(S, t, i = 0) { S.tone(t, { f: 210 + i * 8, to: 120, dur: 0.16, type: 'triangle', vol: 0.3, a: 0.002 }); S.noise(t, { dur: 0.05, vol: 0.1, lp: 1200 }); S.kick(t, 0.12); },
+  // the fire burst: a low roar that opens up, then a deep hit
+  wildExpand(S, t) {
+    S.noise(t, { dur: 0.8, vol: 0.55, lp: 600, lpTo: 2200, a: 0.12 });
+    S.tone(t, { f: 150, to: 260, dur: 0.75, type: 'sawtooth', vol: 0.26, lp: 700, a: 0.1 });
+    S.tone(t, { f: 55, to: 80, dur: 0.8, type: 'sine', vol: 0.45, a: 0.15 }); S.kick(t + 0.55, 0.6); S.tone(t + 0.55, { f: 180, to: 110, dur: 0.45, type: 'triangle', vol: 0.35 });
+  },
+  win(S, t, m = 1) { const span = 0.6 + Math.min(2.4, m * 0.18); coinPour(S, t, span, 6, 0.42, 0.05); },
+  bigWin(S, t) { coinPour(S, t, 3.6, 7, 0.5, 0.06); S.run(t, [67, 71, 74, 79], 0.15, (tt, n) => S.bell(tt, { f: mtof(n), vol: 0.06, dur: 0.8 })); },
+  megaWin(S, t) { coinPour(S, t, 5.4, 8, 0.55, 0.06); S.run(t, [67, 71, 74, 79, 83, 86], 0.16, (tt, n) => S.bell(tt, { f: mtof(n), vol: 0.07, dur: 1 })); S.boom(t, 0.3); },
+  coin(S, t) { S.bell(t, { f: 1900, vol: 0.07, dur: 0.25, ratio: 2.76, index: 1.1 }); S.kick(t, 0.1); },
+  tick(S, t, i = 0) { S.tone(t, { f: i % 2 ? 174.6 : 196, dur: 0.12, type: 'triangle', vol: 0.16 }); if (i % 2 === 0) S.kick(t, 0.14); },
+  scatter(S, t) { S.bell(t, { f: mtof(79), vol: 0.14, dur: 1 }); S.bell(t + 0.09, { f: mtof(86), vol: 0.09, dur: 0.9 }); },
+  gambleWin(S, t) { S.run(t, [67, 71, 74], 0.07, (tt, n) => S.pluck(tt, { f: mtof(n), vol: 0.2, dur: 0.3 })); S.kick(t, 0.2); },
+  gambleLose(S, t) { S.tone(t, { f: 220, to: 70, dur: 0.5, type: 'triangle', vol: 0.18 }); S.kick(t, 0.25); },
+  music: { bpm: 100, bars: 1, bar() {} }
+};
+
 // ---- regal-crown: royal court. Brass-like fanfares, timpani, chimes, major keys ----
 const brass = (S, t, midi, dur, vol = 0.14) => { S.tone(t, { f: mtof(midi), dur, type: 'sawtooth', vol, lp: 900, lpTo: 2600, a: 0.04 }); S.tone(t, { f: mtof(midi) * 1.004, dur, type: 'sawtooth', vol: vol * 0.6, lp: 900, lpTo: 2600, a: 0.04 }); };
 export const REGAL_CROWN = {
@@ -142,4 +185,4 @@ export const SWEET_TUMBLE = {
   } }
 };
 
-export const THEMES = { 'golden-book': GOLDEN_BOOK, 'blazing-fruits': BLAZING_FRUITS, 'burning-hot-vegas': BLAZING_FRUITS, 'regal-crown': REGAL_CROWN, 'crown-bell-link-40': CROWN_BELL_LINK, 'sweet-tumble': SWEET_TUMBLE };
+export const THEMES = { 'golden-book': GOLDEN_BOOK, 'blazing-fruits': BLAZING_FRUITS, 'burning-hot-vegas': BURNING_HOT, 'regal-crown': REGAL_CROWN, 'crown-bell-link-40': CROWN_BELL_LINK, 'sweet-tumble': SWEET_TUMBLE };

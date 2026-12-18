@@ -124,7 +124,11 @@ export const sfx = {
   // lever pull: a short whoosh plus a rising chord, then a soft reel rattle until the reels stop
   spin: safe(() => {
     stopIx = 0; clearInterval(loopT);
-    if (themed('spinStart')) return;
+    if (themed('spinStart')) {
+      // r36.20: a theme with its own spin loop (Burning Hot Vegas) plays it every 80 ms until the reels land
+      if (gm()?.theme?.spinTick) { let n = 0; loopT = setInterval(() => { if (!on() || n > 90) return clearInterval(loopT); themed('spinTick', n++); }, 80); }
+      return;
+    }
     noise({ dur: .32, vol: .18, f: 500, f2: 3500, q: .8 });
     osc(196, { type: 'triangle', dur: .18, vol: .08, slide: 1.5 });
     clearInterval(loopT); let n = 0;
@@ -144,9 +148,9 @@ export const sfx = {
   // mult = win as a multiple of the stake: from 20x the big-win fanfare plays instead (fanfare below)
   win: safe((big, mult = big ? 10 : 1) => {
     clearInterval(loopT);
-    if (mult >= 20 && gid) { haptic('big'); return; }          // the big-win fanfare plays its own sample
+    if (mult >= 20 && gid) { haptic('big'); return; }          // the big-win fanfare plays its own sample (or the theme's coin pour)
     const smp = mult < 1 ? 'win-small' : mult < 3 ? 'win-line' : mult < 10 ? 'win-classic' : 'win-big';
-    if (sample(smp, big ? 1 : .9)) { if (big) duck(2400); haptic(big ? 'big' : 'win'); return; }
+    if (!gm()?.theme?.ownWins && sample(smp, big ? 1 : .9)) { if (big) duck(2400); haptic(big ? 'big' : 'win'); return; }
     if (gid) { themed(big ? 'bigWin' : 'win', mult); if (big) duck(1800); haptic(big ? 'big' : 'win'); return; }
     const n = big ? [523, 659, 784, 1046, 1318, 1568] : [784, 988, 1175];
     n.forEach((f, i) => bell(f, i * (big ? .085 : .07), big ? .14 : .11, big ? 1.2 : .7));
@@ -186,7 +190,7 @@ export const sfx = {
   }),
   // big-win fanfare under the coin shower
   fanfare: safe(level => {
-    if (sample(level >= 3 ? 'win-epic' : level >= 2 ? 'win-mega' : 'win-big')) { duck(level >= 3 ? 5600 : level >= 2 ? 4200 : 3000); haptic('big'); return; }
+    if (!gm()?.theme?.ownWins && sample(level >= 3 ? 'win-epic' : level >= 2 ? 'win-mega' : 'win-big')) { duck(level >= 3 ? 5600 : level >= 2 ? 4200 : 3000); haptic('big'); return; }
     if (gid) { duck(level >= 2 ? 3200 : 2000); themed(level >= 2 ? 'megaWin' : 'bigWin', level >= 2 ? 50 : 20); if (level >= 3) setTimeout(() => themed('fireworks'), 900); haptic('big'); return; }
     const base = level >= 3 ? 1.26 : level >= 2 ? 1.12 : 1;
     [[523, 0], [659, .12], [784, .24], [1046, .4], [784, .62], [1046, .74], [1318, .9]].forEach(([f, t]) => { osc(f * base, { type: 'square', when: t, dur: .22, vol: .045 }); bell(f * base, t, .08, .8); });
