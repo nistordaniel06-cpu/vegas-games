@@ -64,8 +64,8 @@ await p.goto(URL0 + '/#/slots'); await p.waitForSelector('#sq'); await p.fill('#
 const tiles = await p.$$eval('.grid .tile', t => t.map(x => ({ text: x.textContent, img: x.querySelector('img')?.getAttribute('src') || '' })));
 ok(tiles.length === 1 && tiles[0].text.includes('Shining Vegas 10') && tiles[0].img.includes(`/${id}/cover.webp`), 'search "shining" finds it, with its own cover', JSON.stringify(tiles));
 await p.goto(URL0 + `/#/game/${id}?demo`); await p.waitForSelector('[data-spin]'); await p.waitForTimeout(1500);
-const v = await p.evaluate(() => ({ t: document.body.textContent, framed: !!document.querySelector('.machine.framed'), fire: !!document.querySelector('.fx-fire'), imgs: [...document.querySelectorAll('[data-reels] img')].map(i => i.getAttribute('src')), bg: document.querySelector('.machine.framed')?.getAttribute('style') || '' }));
-ok(/SHINING VEGAS 10|Shining Vegas 10/.test(v.t) && v.framed && v.bg.includes('shining-vegas-10/frame') && v.fire, 'the game opens with its title, its crowned frame and the flaming wins', JSON.stringify({ framed: v.framed, bg: v.bg.slice(0, 80), fire: v.fire }));
+const v = await p.evaluate(() => ({ t: document.body.textContent, framed: !!document.querySelector('.machine.framed'), fire: !!document.querySelector('.fx-crownfire'), imgs: [...document.querySelectorAll('[data-reels] img')].map(i => i.getAttribute('src')), bg: document.querySelector('.machine.framed')?.getAttribute('style') || '' }));
+ok(/SHINING VEGAS 10|Shining Vegas 10/.test(v.t) && v.framed && v.bg.includes('shining-vegas-10/frame') && v.fire, 'the game opens with its title, its frame and the crown fire (r36.26: calm cells, only the filling Crowns burn)', JSON.stringify({ framed: v.framed, bg: v.bg.slice(0, 80), fire: v.fire }));
 ok(v.imgs.length >= 15 && v.imgs.every(s => s.includes('shining-vegas-10/symbols/')), 'all 15 cells show the game\'s own symbols', v.imgs[0]);
 await p.screenshot({ path: '/tmp/out/sv10-idle.png' }).catch(() => {});
 let a2 = 21, b2 = 0x9e3779b9; const rand2 = () => { let t = a2 ^ (a2 << 11); a2 = b2; b2 = (b2 ^ (b2 >>> 19)) ^ (t ^ (t >>> 8)); return (b2 >>> 0) / 4294967296; };
@@ -77,6 +77,15 @@ await p2.goto(URL0 + `/#/game/${id}?demo`); await p2.waitForSelector('[data-spin
 await p2.tap('[data-spin]'); let lit = false, line = false;
 for (let i = 0; i < 80 && !(lit && line); i++) { await p2.waitForTimeout(100); const s = await p2.evaluate(() => ({ w: !!document.querySelector('.heldcell.fring, .sym.burn'), l: !!document.querySelector('[data-lines] polyline') })); lit ||= s.w; line ||= s.l; }
 ok(!!sample && lit && line, 'on screen: two Crowns fill their reels in flames and a payline is drawn', JSON.stringify({ sample: !!sample, lit, line }));
+const looks = await p2.evaluate(() => { const bg = e => getComputedStyle(e).backgroundImage; const burn = [...document.querySelectorAll('.sym.burn')], plain = [...document.querySelectorAll('.sym.win:not(.burn)')]; return { burn: burn.length, burnFire: burn.every(e => bg(e).includes('fire-cell')), crowns: burn.every(e => e.dataset.s === 'crown'), plainFire: plain.some(e => bg(e).includes('fire-cell')), plain: plain.length }; });
+ok(looks.burn >= 3 && looks.burnFire && looks.crowns && !looks.plainFire, 'only the Crowns that fill a reel are in flames; other winning symbols are not', JSON.stringify(looks));
+// the title stays clear of the frame on a short iPhone screen (WebKit)
+const { webkit } = await import('playwright-core'); const wk = await webkit.launch(); const wc = await wk.newContext({ ...devices['iPhone 13'], viewport: { width: 430, height: 740 } });
+await wc.addInitScript(() => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
+const wp = await wc.newPage(); await wp.goto(URL0 + `/#/game/${id}?demo`); await wp.waitForSelector('[data-spin]'); await wp.waitForTimeout(2000);
+const gap = await wp.evaluate(() => { const t = document.querySelector('.g-logo h1'), r = t.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * 0.7); return { text: t.textContent, onTop: !!hit && (hit === t || t.contains(hit) || hit.closest('.g-logo') !== null), backdrop: getComputedStyle(document.querySelector('.g-logo'), '::after').backgroundImage.includes('gradient') }; });
+await wp.screenshot({ path: '/tmp/out/sv10-iphone.png' }); await wk.close();
+ok(/Shining Vegas 10/i.test(gap.text) && gap.onTop && gap.backdrop, 'iPhone 430×740: the game name is drawn above the frame, on a dark backdrop', JSON.stringify(gap));
 await p2.waitForTimeout(3500); await p2.screenshot({ path: '/tmp/out/sv10-win.png' }).catch(() => {});
 ok(!errs.length && !bad404.length, 'no page errors, no missing pictures', errs.concat(bad404).join(' | '));
 await br.close(); srv?.kill();

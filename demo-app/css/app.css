@@ -1596,3 +1596,13 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px soli
 @keyframes firelit{0%{transform:scale(1.25);filter:brightness(2.2)}100%{transform:scale(1);filter:none}}
 @keyframes fireflick{from{transform:scaleY(.92);opacity:.7}to{transform:scaleY(1.08);opacity:.95}}
 @media (prefers-reduced-motion:reduce){.heldcell.fring i,.game.fx-fire .sym.burn.lit,.game.fx-fire .sym.win::after{animation:none}}
+/* r36.26: the game name stays readable above a painted frame on short screens (a soft dark backdrop, drawn over the frame) */
+.g-logo{position:relative;z-index:5}
+.game:has(.machine.framed) .g-logo::after{content:'';position:absolute;z-index:-1;left:50%;bottom:-4px;translate:-50% 0;width:calc(100% + 40px);height:calc(clamp(13px,3.6vw,20px) * 1.1 + 10px);border-radius:999px;background:radial-gradient(closest-side,#000000cc,#00000099 65%,#0000);pointer-events:none}
+/* r36.26 Shining Vegas 10 (fx crownfire): calm cells; only a Crown that fills its reel in a winning line burns */
+.game.fx-crownfire .sym.burn{background:url(/assets/games/fx/fire-cell.webp) center bottom/cover no-repeat;border-radius:6px;box-shadow:inset 0 0 0 2px #ffcf5a88,inset 0 -10px 18px #ff7a0066}
+.game.fx-crownfire .sym.burn img{filter:drop-shadow(0 2px 3px #000a)}
+.game.fx-crownfire .sym.burn.lit{animation:firelit .5s ease-out}
+.game.fx-crownfire .sym.burn::after{content:'';position:absolute;inset:auto 0 0 0;height:45%;background:url(/assets/games/fx/fire-cell.webp) center bottom/100% auto no-repeat;mix-blend-mode:screen;opacity:.85;pointer-events:none;animation:fireflick .35s ease-in-out infinite alternate;border-radius:0 0 6px 6px}
+.game.fx-crownfire .reel.fire{background:none;animation:none}
+@media (prefers-reduced-motion:reduce){.game.fx-crownfire .sym.burn.lit,.game.fx-crownfire .sym.burn::after{animation:none}}

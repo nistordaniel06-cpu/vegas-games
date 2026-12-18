@@ -431,7 +431,7 @@ function mount(g, opts) {
     }
   }
   async function expand(reelsList, sym = def.wild, raw) {
-    if (g.fx === 'fire') return fireExpand(reelsList, raw, sym);
+    if (g.fx === 'fire' || g.fx === 'crownfire') return fireExpand(reelsList, raw, sym);   // r36.26 crownfire: only the filling Crowns burn
     for (const r of reelsList) {
       [...q(`[data-strip="${r}"]`).children].forEach(c => { c.dataset.s = sym; c.firstChild.src = symSrc(sym); });
       q(`[data-strip="${r}"]`).parentElement.classList.add('exp'); sfx.coin();

@@ -399,3 +399,12 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   (new optional theme hooks `fxIgnite`, `fxRing`, `fxBoom` used by `sfx.fireIgnite/fireRing/fireBoom`). Synthesized,
   styled on the reference video's feel; nothing sampled. Not verified by listening.
 - Test: `tests/shining-vegas-10.mjs` (17 checks).
+
+## r36.26: Shining Vegas 10 — calm cells, only the Crowns burn
+- Owner's feedback: too much fire behind the symbols. The frame's cells are now dark red velvet with a soft warm glow
+  (drawn locally, no flames); the frame's top ornament band is thinner.
+- New fx `crownfire` (data.js): the fire ring and the burning background are used only on the cells of a Crown that fills
+  its reel in a winning line; other winning symbols get the normal highlight (CSS `.fx-crownfire .sym.burn`).
+- On short screens (iPhone 430×740) the game name overlapped the top of painted frames: `.g-logo` is now drawn above the
+  frame with a soft dark backdrop behind the name (all framed games).
+- Test `tests/shining-vegas-10.mjs`: 19 checks (WebKit iPhone check for the name added).
