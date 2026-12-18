@@ -6,7 +6,7 @@
 //   scatter                pays a multiple of the TOTAL bet for N symbols anywhere
 //   freeSpins              scatter count triggers spins; optional expanding special symbol chosen at the trigger
 import { PaylineEvaluator, round2 } from './base.js';
-import { LINES } from '../../v2/core.js';       // the 40 shared payline shapes for 5x3; the first N are used
+import { LINES } from '../../v2/core.js';       // the 100 shared payline shapes for 5x3; the first N are used
 
 export class StandardLineEvaluator extends PaylineEvaluator {
   constructor(def) {

@@ -59,7 +59,7 @@ export async function endAllSessions(kind, user) {
 // ---------- settings ----------
 export function defaultSettings() {
   return {
-    games: Object.fromEntries(GAMES.map((g, i) => [g.id, { enabled: true, badge: g.badge, order: i, minBet: STAKES[0], maxBet: 100, payout: 100, title: g.title }])),
+    games: Object.fromEntries(GAMES.map((g, i) => [g.id, { enabled: true, badge: g.badge, order: i, minBet: g.minBet ?? STAKES[0], maxBet: 100, payout: 100, title: g.title }])),
     promos: PROMOS.map(p => ({ ...p, enabled: true })),
     wheel: { cooldownHours: 24, extraAfter: 100, segments: WHEEL.map(w => ({ ...w })) },
     events: [],                                               // r36: event tournaments (admin), see _promo.js
@@ -76,6 +76,7 @@ export function defaultSettings() {
     announcement: ''
   };
 }
+const RENAMED = { 'burning-hot-vegas': 'Burning Hot Vegas' };   // id: previous default title
 let cache = { at: 0, s: null };
 export async function settings(fresh) {
   if (!fresh && cache.s && now() - cache.at < 15000) return cache.s;
@@ -85,6 +86,8 @@ export async function settings(fresh) {
   // missions added after the admin saved the settings: add the new defaults (the admin can still switch them off)
   if (d && Array.isArray(s.missions)) s.missions = [...s.missions, ...def.missions.filter(m => !s.missions.some(x => x.id === m.id))];
   for (const id of Object.keys(def.games)) s.games[id] = { ...def.games[id], ...s.games[id] };
+  // r36.24: a game renamed in the code: a saved title that is still the old default name shows the new name
+  for (const [id, old] of Object.entries(RENAMED)) if (s.games[id]?.title === old) s.games[id].title = def.games[id].title;
   cache = { at: now(), s };
   return s;
 }
@@ -104,7 +107,7 @@ export function gameFor(s, id) {
   const g = GAMES.find(x => x.id === id); if (!g) return null;
   const c = s.games[id] || {}, pv = s.payouts?.games?.[id];
   const pct = pv?.pct ?? c.payout ?? 100;
-  return { ...g, title: c.title || g.title, badge: c.badge ?? g.badge, enabled: c.enabled !== false, minBet: c.minBet ?? STAKES[0], maxBet: c.maxBet ?? 100, payout: pct, payoutRev: pv?.rev ?? 0, order: c.order ?? 0, baseScale: g.scale, scale: g.scale * pct / 100 };
+  return { ...g, title: c.title || g.title, badge: c.badge ?? g.badge, enabled: c.enabled !== false, minBet: c.minBet ?? g.minBet ?? STAKES[0], maxBet: c.maxBet ?? 100, payout: pct, payoutRev: pv?.rev ?? 0, order: c.order ?? 0, baseScale: g.scale, scale: g.scale * pct / 100 };
 }
 export async function payouts() { const d = await getDoc('cfg', 'payout'); return d ? d.data : { games: {} }; }
 // settings for opening a round: cached settings + the payout factors read now (no 15 s cache delay)

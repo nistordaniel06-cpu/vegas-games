@@ -2,7 +2,8 @@
 // Gamble x2, free spins, Buy Bonus, paytable. Real mode plays through the server; Demo mode plays locally.
 import { BUILD } from './build.js';
 import { GAMES, JACKPOTS, TIERS, STAKES, SYMBOL_NAMES } from './data.js';
-import { buildReels, spin as localSpin, LINES, PAYS, SCATTER_PAYS, FREE_SPINS, gambleDraw, rng } from './engine.js';
+import { buildReels, spin as localSpin, PAYS, SCATTER_PAYS, FREE_SPINS, gambleDraw, rng } from './engine.js';
+import { LINES } from './v2/core.js';   // r36.24: the 100 payline shapes (the first 40 are the same as before)
 import * as st from './store.js';
 import { sfx, useGameSound, syncMusic, applyMix } from './sound.js';
 import { styleRow, pickStyle } from './mixer.js';

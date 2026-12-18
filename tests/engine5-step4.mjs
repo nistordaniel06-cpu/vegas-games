@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { RNGService } from '../demo-app/js/engine5/index.js';
 import { playRound, RULES } from '../demo-app/js/v2/index.js';
-const N = Number(process.argv[2] || 200000), IDS = ['golden-book', 'blazing-fruits', 'regal-crown', 'crown-bell-link-40', 'sweet-tumble', 'burning-hot-vegas'];
+const N = Number(process.argv[2] || 200000), IDS = ['golden-book', 'blazing-fruits', 'regal-crown', 'crown-bell-link-40', 'sweet-tumble', 'burning-hot-vegas', 'burning-vegas-20', 'burning-vegas-40', 'burning-vegas-100'];
 let bad = 0;
 for (const id of IDS) for (const mode of id === 'sweet-tumble' ? ['normal', 'buy'] : ['normal']) {
   const buy = mode === 'buy', rng = RNGService.seeded('step4:' + id + mode), rand = () => rng.next();

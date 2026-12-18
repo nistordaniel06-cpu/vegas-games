@@ -363,3 +363,20 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
     (win jingle, coins into a metal tray, reel spin, chips, roulette ball, idle tune); every 28–58 s a far jackpot
     bell with coins and a crowd cheer; crowd murmur spread left and right; short hall echo.
 - Same API (`LOBBY_MUSIC`, `startAmbience`), same music bus / volume / ducking. `tests/lobby-sound.mjs` 5 checks.
+
+## r36.24: Burning Vegas 5, 20, 40 and 100
+- Burning Hot Vegas renamed **Burning Vegas 5** (owner's request). The id `burning-hot-vegas` stays, so history,
+  favourites and links keep working. `api/_core.js` RENAMED: a saved admin title that is still the old default
+  ("Burning Hot Vegas") shows the new name; no database change.
+- New: `burning-vegas-20`, `burning-vegas-40`, `burning-vegas-100`. Same game on 5×3 (owner's choice: all on 3 rows),
+  same symbols, paytable, Clover (fills its reel only in a winning line), Stars, Dollars, gamble, jackpot, sounds,
+  fire effect and frame (`art: 'burning-hot-vegas'` in data.js, read by registry.js); each has its own Canva cover
+  with its number (also a new cover for Burning Vegas 5).
+- Stake: the same total stake as before, shared by the lines (owner's choice). Smallest stake 1 cent per line:
+  €0.20 (20 lines), €0.40 (40), €1 (100) — `minBet` in data.js, default of the admin setting.
+- Paylines: `LINES` in `js/v2/core.js` now has 100 shapes for 5×3 (the first 40 unchanged; 41–100 the remaining
+  shapes with the fewest jumps, each with its mirror). game.js draws lines from this list.
+- Return 95.5%: pays are not scaled (rtp.scale 1), so a 1-cent line bet pays whole cents; calibrated with the Clover
+  weight (27.37 on reels 2–4, Burning Vegas 5 keeps 25 with its scale 1.0548). Measured over 14M rounds each:
+  20 lines 95.26%, 40 lines 95.73%, 100 lines 95.52% (±0.2). Hit rate 35% / 40% / 40%.
+- Test: `tests/burning-vegas-family.mjs` (29 checks).

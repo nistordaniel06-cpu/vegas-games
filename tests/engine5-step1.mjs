@@ -147,7 +147,7 @@ await ok('Math files: weights, paytables and scatter/wild ids all use declared s
     for (const x of d.scatters || []) assert.ok(sy.includes(x.sym), `${id}: scatter ${x.sym}`);   // r36.10: two scatters
     if (d.hold) assert.ok(sy.includes(d.hold.sym));
     if (d.bomb) assert.ok(sy.includes(d.bomb.sym));
-    assert.equal(d.rtp.target, id === 'burning-hot-vegas' ? 0.955 : 0.96);   // r36.10: the owner chose 95.5 % for the new slot
+    assert.equal(d.rtp.target, /^burning-/.test(id) ? 0.955 : 0.96);   // r36.24: the whole Burning Vegas family   // r36.10: the owner chose 95.5 % for the new slot
   }
 });
 await ok('RTP (indicative, 150k rounds): line games land within 5 points of 96% (sweet-tumble is calibrated in step 2)', () => {

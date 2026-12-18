@@ -32,13 +32,13 @@ await p.goto(BASE + '/#/slots'); await p.waitForSelector('.sl-cats'); await p.wa
 ok(await p.locator('.sl-cats').count() === 1 && await p.locator('[data-vol], [data-studio], [data-sort]').count() === 0, 'Slots: one row of categories, no volatility / sort / studio rows');
 const secs = await p.$$eval('[data-sec]', s => s.map(x => x.dataset.sec));
 ok(['popular', 'new', 'fruit', 'jackpot', 'bonus', 'buy', 'hold', 'tumble', 'all'].every(x => secs.includes(x)), 'All: a section per category (Popular, New, Classic Fruits, Jackpot, Bonus Games, Bonus Buy, Hold & Spin, Tumbles & Ways) + all slots', secs.join());
-const shown = await p.$$eval('[data-sec="all"] .tile', t => t.length), total = 30;
+const shown = await p.$$eval('[data-sec="all"] .tile', t => t.length), total = 33;   // r36.24: + Burning Vegas 20, 40, 100
 ok(shown === total, `All slots grid lists every slot (${shown})`);
 await p.screenshot({ path: OUT + '/slots-all.png' });
 await p.click('[data-sec="fruit"] .sl-see'); await p.waitForTimeout(400);
 const nf = await p.$$eval('.grid .tile', t => t.length);
 ok(await p.locator('.sl-cats [data-cat="fruit"][aria-selected="true"]').count() === 1 && nf >= 10 && (await p.textContent('[data-count]')).includes('Classic Fruits'), `See all: Classic Fruits grid (${nf} slots)`);
-ok(await p.locator('.grid .tile').evaluateAll(t => t.some(x => /burning|hot/i.test(x.textContent))), 'Burning Hot Vegas is among the classic fruits');
+ok(await p.locator('.grid .tile').evaluateAll(t => t.some(x => /burning|hot/i.test(x.textContent))), 'Burning Vegas is among the classic fruits');
 await p.screenshot({ path: OUT + '/slots-fruit.png' });
 // Filters sheet
 await p.click('[data-filters]'); await p.waitForSelector('.sl-fs');
@@ -57,7 +57,7 @@ ok(await p.locator('.sl-cats [data-cat="buy"][aria-selected="true"]').count() ==
 await p.goto(BASE + '/#/slots?cat=crown'); await p.waitForTimeout(500);
 ok((await p.textContent('.sl-active')).includes('Crown') && await p.$$eval('.grid .tile', t => t.length) > 0, 'home shortcut Crown → a removable symbol filter');
 await p.goto(BASE + '/#/slots'); await p.waitForSelector('#sq'); await p.fill('#sq', 'burning'); await p.waitForTimeout(400);
-ok(await p.$$eval('.grid .tile', t => t.length) === 1, 'search finds Burning Hot Vegas');
+ok(await p.$$eval('.grid .tile', t => t.length) === 4, 'search finds the 4 Burning Vegas games (5, 20, 40, 100)');
 ok(!errs.length, 'no page errors', errs.join(' | '));
 await br.close();
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -30,7 +30,8 @@ const BY_ID = {
   'big-catch-reels': 'reef', 'fruit-fiesta': 'reef', 'grape-escape': 'reef',
   'candy-cascade': 'candy', 'neon-sevens': 'neon', 'vegas-nights-40': 'neon', 'star-burst-20': 'neon',
   'lucky-clover-link': 'ember', 'clover-stacks': 'ember',
-  'golden-book': 'temple', 'blazing-fruits': 'ember', 'regal-crown': 'crimson', 'crown-bell-link-40': 'neon', 'sweet-tumble': 'candy', 'burning-hot-vegas': 'ember'
+  'golden-book': 'temple', 'blazing-fruits': 'ember', 'regal-crown': 'crimson', 'crown-bell-link-40': 'neon', 'sweet-tumble': 'candy', 'burning-hot-vegas': 'ember',
+  'burning-vegas-20': 'ember', 'burning-vegas-40': 'ember', 'burning-vegas-100': 'ember'
 };
 
 let available = new Set(), frames = {}, gamesManifest = null;
@@ -42,18 +43,19 @@ export async function loadManifest() {
 const has = p => available.has(p);
 
 export function entry(g) {
-  const base = `assets/slots/${g.id}/`, abs = p => p ? '/' + p : null;
+  // r36.24: g.art = another game's art folder (the Burning Vegas family shares one); the cover can still be the game's own
+  const art = g.art || g.id, base = `assets/slots/${art}/`, own = `assets/slots/${g.id}/`, abs = p => p ? '/' + p : null;
   const symbols = {};
   for (const s of [...g.set, 'clover', 'star', 'dollar']) { const p = `${base}symbols/${s}.webp`; if (has(p)) symbols[s] = p; }
   if (gamesManifest?.games[g.id]) for (const s of Object.keys(gamesManifest.games[g.id].symbols)) symbols[s] = '/' + resolveSymbol(gamesManifest, g.id, s).src.replace(/^\//, '');   // the five engine5 games: art from the games manifest
   return {
     theme: THEMES[BY_ID[g.id] || 'crimson'],
     themeId: BY_ID[g.id] || 'crimson',
-    coverImage: has(base + 'cover.webp') ? base + 'cover.webp' : null,
+    coverImage: has(own + 'cover.webp') ? own + 'cover.webp' : has(base + 'cover.webp') ? base + 'cover.webp' : null,
     reelBackground: has(base + 'reels.webp') ? '/' + base + 'reels.webp' : null,
     background: has(base + 'background.webp') ? '/' + base + 'background.webp' : (bgKey(g.id) ? `/assets/games/bg/theme-${bgKey(g.id)}.webp` : null),
     symbolImages: symbols,
-    frame: frames[g.id] && has(base + 'frame.webp') ? { img: '/' + base + 'frame.webp', ...frames[g.id] } : null
+    frame: frames[art] && has(base + 'frame.webp') ? { img: '/' + base + 'frame.webp', ...frames[art] } : null
   };
 }
 export const SLOTS_REGISTRY = new Proxy({}, { get: (_, id) => { const g = GAMES.find(x => x.id === id); return g ? entry(g) : undefined; } });

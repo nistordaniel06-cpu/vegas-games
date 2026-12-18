@@ -30,6 +30,7 @@ export const QUICK = [
 
 // scale: pay multiplier from scripts/calibrate.mjs (keeps every game at about the same return).
 // buyCost: Buy Bonus price as a multiple of the stake, from the same script.
+const BV_SET = ['cherry', 'lemon', 'orange', 'plum', 'grape', 'watermelon', 'seven'];   // r36.24: the Burning Vegas family
 const G = (id, title, studio, o) => ({
   id, title, studio, lines: 20, mode: 'lines', vol: 'med', set: CLASSIC, wild: false, expand: false, wildCount: 0,
   scatter: 'star', scatterCount: 2, freeSpins: false, buy: false, jackpot: 'bells', tags: ['classic'],
@@ -39,8 +40,11 @@ const G = (id, title, studio, o) => ({
 
 export const GAMES = [
   G('royal-crown-40', 'Royal Crown 40', 'Crown Reels', { lines: 40, set: FULL, icon: 'crown', colors: ['#c2410c', '#4a0d02'], jackpot: 'cards', scatter: 'dollar', scatterCount: 2, freeSpins: true, badge: 'HOT', tags: ['classic'] }),
-  // r36.10: classic 5-line fruit slot with an expanding clover wild and two scatters (name chosen by the owner; to verify legally before a commercial launch)
-  G('burning-hot-vegas', 'Burning Hot Vegas', 'Vegas Games Studio', { lines: 5, set: ['cherry', 'lemon', 'orange', 'plum', 'grape', 'watermelon', 'seven'], wild: true, expand: true, wildCount: 3, icon: 'seven', colors: ['#dc2626', '#3b0505'], jackpot: 'bells', badge: 'NEW', vol: 'low', tags: ['classic'], fx: 'fire' }),
+  // r36.10: classic 5-line fruit slot with an expanding clover wild and two scatters. r36.24: renamed Burning Vegas 5 by the
+  // owner (the id stays, so history and links keep working), plus the same game on 20, 40 and 100 lines (all 5×3, same art,
+  // same total stake; the smallest stake is 1 cent per line). Names chosen by the owner; to verify legally before a commercial launch.
+  G('burning-hot-vegas', 'Burning Vegas 5', 'Vegas Games Studio', { lines: 5, set: BV_SET, wild: true, expand: true, wildCount: 3, icon: 'seven', colors: ['#dc2626', '#3b0505'], jackpot: 'bells', badge: 'NEW', vol: 'low', tags: ['classic'], fx: 'fire' }),
+  ...[[20, 0.2], [40, 0.4], [100, 1]].map(([n, min]) => G(`burning-vegas-${n}`, `Burning Vegas ${n}`, 'Vegas Games Studio', { lines: n, set: BV_SET, wild: true, expand: true, wildCount: 3, icon: 'seven', colors: ['#dc2626', '#3b0505'], jackpot: 'bells', badge: 'NEW', vol: 'low', tags: ['classic'], fx: 'fire', art: 'burning-hot-vegas', minBet: min })),
   G('blazing-sevens', 'Blazing Sevens', 'Vegas Games Studio', { lines: 5, set: CLASSIC, wild: true, expand: true, wildCount: 2, icon: 'seven', colors: ['#15803d', '#052e12'], jackpot: 'clover', badge: 'HOT', tags: ['classic'] }),
   G('candy-cascade', 'Candy Cascade', 'Golden Arcade', { mode: 'ways', set: FULL, icon: 'diamond', colors: ['#db2777', '#3b0322'], jackpot: 'cards', scatter: 'dollar', freeSpins: true, buy: true, vol: 'high', badge: 'NEW', tags: ['buy', 'ways', 'high'] }),
   G('thunder-peak', 'Thunder Peak', 'Lucky Forge', { mode: 'ways', set: FULL, icon: 'crown', colors: ['#6d28d9', '#1e0a45'], jackpot: 'cards', scatter: 'dollar', freeSpins: true, buy: true, vol: 'high', badge: 'NEW', tags: ['buy', 'ways', 'high'] }),
