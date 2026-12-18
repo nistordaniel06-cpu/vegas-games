@@ -214,7 +214,7 @@ function mount(g, opts) {
     const name = title || ['', 'BIG WIN', 'MEGA WIN', 'EPIC WIN'][level];
     const th = (reg.background || '').match(/theme-(\w+)\.webp/)?.[1] || { crimson: 'velvet', ember: 'velvet', royal: 'palace', olympus: 'palace' }[reg.themeId] || reg.themeId || 'temple';
     const o = document.createElement('div'); o.className = `bigwin2 l${level}${still ? ' still' : ''}`; o.dataset.level = level; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', `${name} ${st.fmt(win)}`); o.dataset.th = th;
-    o.innerHTML = `<canvas></canvas><div class="bw-in"><div class="bw-rays"></div><b class="bw-t">${name}</b><span class="bw-n num" data-count>${st.fmt(0)}</span><small>TAP TO CONTINUE</small></div><button type="button" class="bw-skip" data-skip>Skip</button>`;
+    o.innerHTML = `<canvas></canvas><div class="bw-in"><div class="bw-rays"></div>${g.skin ? `<div class="bw-tw skin-${g.skin}"><img class="bw-plate" src="/assets/games/skins/plate-${g.skin}.webp" alt="" draggable="false"><b class="bw-t">${name}</b></div>` : `<b class="bw-t">${name}</b>`}<span class="bw-n num" data-count>${st.fmt(0)}</span><small>TAP TO CONTINUE</small><button type="button" class="btn btn-gold btn-sm bw-share" data-bwshare>Share my win</button></div><button type="button" class="bw-skip" data-skip>Skip</button>`;
     root.append(o);
     const cv = o.querySelector('canvas'), cx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
     const W = cv.width = root.clientWidth * dpr, H = cv.height = root.clientHeight * dpr;
@@ -228,6 +228,7 @@ function mount(g, opts) {
     let done = false, counted = false, t0 = performance.now(), lastTick = 0;
     return new Promise(resolve => {
       let end = () => { if (done) return; done = true; o.querySelector('[data-count]').textContent = st.fmt(win); o.classList.add('out'); setTimeout(() => { o.remove(); resolve(); }, 450); };
+      o.querySelector('[data-bwshare]').addEventListener('click', e => { e.stopPropagation(); shareWin(g, reg, win, name).catch(() => toast('Could not make the picture.', 'red')); });   // r36.30
       o.addEventListener('click', () => { if (performance.now() - t0 > 350) end(); });
       o.querySelector('[data-skip]').addEventListener('click', e => { e.stopPropagation(); end(); });   // Skip ends at once and shows the final amount
       const onEsc = e => { if (e.key === 'Escape') { e.preventDefault(); end(); } };
@@ -1084,7 +1085,7 @@ function mount(g, opts) {
     let seen = auto; try { seen = seen || sessionStorage.getItem('vg-ld-' + g.id) === '1'; } catch {}
     let ov = null;
     if (!seen) {
-      ov = document.createElement('div'); ov.className = 'gload';
+      ov = document.createElement('div'); ov.className = 'gload' + (g.skin ? ' skin' : ''); if (g.skin) ov.style.setProperty('--glart', `url(/assets/games/skins/load-${g.skin}.webp)`);   // r36.29: the game's own loading art
       ov.innerHTML = `<div class="gl-in"><span class="gl-glow" aria-hidden="true"></span><img class="gl-logo" src="img/logo-sm.webp" alt="Vegas Games" width="360" height="236"><b>${esc(g.title)}</b><div class="gl-bar"><i data-glp></i></div><small data-glt>LOADING 0%</small></div>`;
       root.append(ov);
     }
@@ -1162,4 +1163,23 @@ function frameVars(FR, COLS, ROWS) {
 // Switch with clear ON / OFF positions (used under the reels, in the stake drawer and in the settings)
 function sw2(attr, on, label) {
   return `<button type="button" class="sw2" role="switch" ${attr} aria-checked="${!!on}" aria-label="${label}"><span class="sw2-on" aria-hidden="true">ON</span><span class="sw2-off" aria-hidden="true">OFF</span><i aria-hidden="true"></i></button>`;
+}
+
+// r36.30 "Share my win": a square picture (Canva frame + the game's cover + the win) to send on WhatsApp or post on
+// Instagram; the phone's share sheet when it can share files, else a download. Made on the phone, nothing is uploaded.
+async function shareWin(g, reg, win, name) {
+  const load = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+  const S = 1080, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  x.drawImage(await load('/assets/games/skins/share-bg.webp'), 0, 0, S, S);
+  try { const cv = await load('/' + String(reg.coverImage || '').replace(/^\//, '')); const h = 440, w = h * cv.width / cv.height; x.save(); x.shadowColor = '#000a'; x.shadowBlur = 30; x.drawImage(cv, (S - w) / 2, 220, w, h); x.restore(); } catch {}
+  try { const lg = await load('/img/logo-sm.webp'); x.drawImage(lg, (S - 240) / 2, 30, 240, 240 * lg.height / lg.width); } catch {}
+  const grad = y => { const gr = x.createLinearGradient(0, y - 60, 0, y + 10); gr.addColorStop(0, '#fff7cf'); gr.addColorStop(.5, '#ffd34a'); gr.addColorStop(1, '#c98a18'); return gr; };
+  x.textAlign = 'center'; x.lineJoin = 'round';
+  const text = (t, y, size, fill) => { x.font = `900 ${size}px Oswald, Impact, 'Arial Black', sans-serif`; x.lineWidth = size / 7; x.strokeStyle = '#3a0a00'; x.strokeText(t, S / 2, y); x.fillStyle = fill || grad(y); x.fillText(t, S / 2, y); };
+  text(name, 790, 96); text(st.fmt(win), 900, 110); text(g.title.toUpperCase(), 975, 44, '#fff2cf');
+  x.font = '600 28px sans-serif'; x.fillStyle = '#f3e7c9'; x.fillText(location.host, S / 2, 1040);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)), file = new File([blob], `vegas-games-${g.id}-win.jpg`, { type: 'image/jpeg' });
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text: `${name} on ${g.title}!` }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  toast('Picture saved. Share it from your gallery.');
 }

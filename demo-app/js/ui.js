@@ -66,7 +66,7 @@ export function cover(g) {
 
 export function tile(g, opts = {}) {
   const fav = favs().includes(g.id);
-  return `<div class="tile">
+  return `<div class="tile${g.badge === 'NEW' ? ' t-new' : ''}${g.skin ? ' t-' + g.skin : ''}" data-tid="${g.id}">
     <a href="#/game/${g.id}">${cover(g)}</a>
     <button class="fav" data-fav="${g.id}" aria-pressed="${fav}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${I.heartFill}</button>
     <a class="tinfo" href="#/about/${g.id}" aria-label="About ${esc(g.title)}">i</a>

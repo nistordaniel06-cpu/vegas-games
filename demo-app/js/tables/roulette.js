@@ -14,7 +14,7 @@ import { rulesHtml, rulesLive } from './tt.js';
 import { WHEEL, colorOf, RL, betInfo, splitKey, cornerKey, PAYS, ANNOUNCED, neighbours } from './core.js';
 
 const SEG = 360 / 37;
-const AVP = ['emerald', 'silver', 'ruby', 'fedora', 'sapphire', 'velvet', 'rose', 'teal'];
+const AVP = ['emerald', 'silver', 'ruby', 'fedora', 'sapphire', 'velvet', 'rose', 'teal', 'fox', 'cat', 'lion', 'owl', 'panda', 'tiger', 'rabbit', 'wolf'];   // r36.34: + 8 Canva portraits
 const PCOL = ['#38bdf8', '#f472b6', '#a3e635', '#fb923c', '#c084fc', '#2dd4bf', '#facc15', '#f87171', '#60a5fa', '#e879f9'];   // one colour per player at a live table
 // geometry (SVG units, wheel artwork 720 × 720 centred on 0,0): the red band of the artwork holds the pockets
 const R_IN = 204, R_POCKET = 230, R_OUT = 264, R_BALL_REST = 217, R_TRACK = 300, BALL = 26;

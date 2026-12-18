@@ -1,6 +1,6 @@
 // Shared server logic for the player API (play.js) and the admin API (admin.js).
 import crypto from 'node:crypto';
-import { GAMES, JACKPOTS, TIERS, VIP, WHEEL, MISSIONS, PROMOS, STAKES } from '../js/data.js';
+import { GAMES, JACKPOTS, TIERS, VIP, WHEEL, MISSIONS, PROMOS, STAKES, DEFAULT_BANNERS, BANNER_ART, BANNER_LINKS } from '../js/data.js';
 import { call, getDoc, putDoc, update, delDoc } from './_db.js';
 
 export const round2 = v => Math.round((Number(v) || 0) * 100) / 100;
@@ -66,7 +66,10 @@ export function defaultSettings() {
     drops: { on: false, games: [], pool: 200, chance: 150, prizes: [0.5, 1, 2, 5, 10, 25], minStake: 0.2 },   // r36: daily surprise drops
     missions: MISSIONS.map(m => ({ ...m, enabled: true })),
     welcome: { signupOn: true, signupCash: 1000, signupBonus: 250, bonus: 2500, freeSpins: 400, fsStake: 0.2 },
-    lobby: { top10: [], recoNew: [], cats: {} },                // r36.27: Top 10, Recommended for new players, category changes (empty = defaults)
+    lobby: { top10: [], recoNew: [], cats: {} },
+    banners: DEFAULT_BANNERS.map(b => ({ ...b })),
+    ticker: { on: true, min: 10 },                             // r36.31: "recent wins" on the home page (masked names), smallest win shown in EUR
+    calendar: { on: false, days: [0, 0, 0, 0, 0, 0, 0] },      // r36.33: 7-day gift calendar, Bonus per day in EUR; off until the owner sets the amounts             // r36.28: home carousel banners (after or before the promotions)                // r36.27: Top 10, Recommended for new players, category changes (empty = defaults)
     jackpots: Object.fromEntries(Object.entries(JACKPOTS).map(([k, j]) => [k, { name: j.name, seed: { ...j.seed }, enabled: true }])),
     jackpotRate: 1,
     mechOff: {},
@@ -78,6 +81,10 @@ export function defaultSettings() {
   };
 }
 const RENAMED = { 'burning-hot-vegas': 'Burning Hot Vegas' };   // id: previous default title
+// r36.28: a banner link is a section of the casino, a game or a slots search; anything else is refused
+export const bannerLink = l => { l = String(l || ''); if (BANNER_LINKS.includes(l)) return l; const g = l.match(/^#\/game\/([\w-]+)$/); if (g && GAMES.some(x => x.id === g[1])) return l; const q = l.match(/^#\/slots\?q=([\w -]{1,30})$/); return q ? l : null; };
+/** banners players see now: switched on and inside their dates (YYYY-MM-DD, Europe/Bucharest day is close enough to UTC here) */
+export const liveBanners = (s, day = new Date().toISOString().slice(0, 10)) => (s.banners || []).filter(b => b.on && BANNER_ART[b.img] && bannerLink(b.link) && (!b.from || b.from <= day) && (!b.to || b.to >= day));
 let cache = { at: 0, s: null };
 export async function settings(fresh) {
   if (!fresh && cache.s && now() - cache.at < 15000) return cache.s;

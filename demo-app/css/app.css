@@ -1606,3 +1606,40 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px soli
 .game.fx-crownfire .sym.burn::after{content:'';position:absolute;inset:auto 0 0 0;height:45%;background:url(/assets/games/fx/fire-cell.webp) center bottom/100% auto no-repeat;mix-blend-mode:screen;opacity:.85;pointer-events:none;animation:fireflick .35s ease-in-out infinite alternate;border-radius:0 0 6px 6px}
 .game.fx-crownfire .reel.fire{background:none;animation:none}
 @media (prefers-reduced-motion:reduce){.game.fx-crownfire .sym.burn.lit,.game.fx-crownfire .sym.burn::after{animation:none}}
+
+/* r36.29: game skins — the big-win title sits on the game's own plate (Canva art), the loading screen shows the game's art */
+.bw-tw{position:relative;display:grid;place-items:center;padding:clamp(26px,8vw,44px) clamp(40px,12vw,70px);min-width:min(92vw,520px)}
+.bw-tw .bw-plate{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:-1;filter:drop-shadow(0 8px 18px #000a);pointer-events:none}
+.bw-tw .bw-t{font-size:clamp(34px,10vw,60px)}
+.bw-tw.skin-crown{padding-top:clamp(40px,12vw,62px)}
+.gload.skin{background:linear-gradient(180deg,#0000 0,#0000 40%,#000c 75%,#000e 100%),var(--glart) center/cover no-repeat,#0a0503}
+.gload.skin .gl-in{align-self:end;margin-bottom:12vh}
+
+/* r36.35: living covers in the lobby — a light sweep over NEW slots, small flames on the fire slots, a gold glint on the crown slot */
+.tile .cover{position:relative;overflow:hidden}
+.tile.t-new .cover::after{content:'';position:absolute;inset:-20% auto -20% -60%;width:45%;background:linear-gradient(100deg,#fff0 0,#fff5 45%,#fff0 90%);transform:skewX(-18deg);animation:cvshine 4.5s ease-in-out infinite;pointer-events:none;z-index:2}
+.tile.t-fire .cover::before{content:'';position:absolute;left:0;right:0;bottom:0;height:34%;background:url(/assets/games/fx/fire-cell.webp) center bottom/100% auto no-repeat;mix-blend-mode:screen;opacity:.7;animation:fireflick .5s ease-in-out infinite alternate;pointer-events:none;z-index:1}
+.tile.t-crown .cover::before{content:'';position:absolute;inset:0;background:radial-gradient(30% 20% at 50% 22%,#ffe58f66,#0000 70%);animation:cvglint 3s ease-in-out infinite;pointer-events:none;z-index:1}
+@keyframes cvshine{0%,55%{left:-60%}85%,100%{left:130%}}
+@keyframes cvglint{0%,100%{opacity:.25}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.tile.t-new .cover::after,.tile.t-fire .cover::before,.tile.t-crown .cover::before{animation:none}.tile.t-new .cover::after{display:none}}
+/* r36.31 recent wins */
+.wtick{margin:8px 0 0;border:1px solid #f5b82e55;border-radius:12px;background:#0008;overflow:hidden;white-space:nowrap;font-size:13px;color:#f3e7c9}
+.wtick-in{display:inline-flex;gap:28px;padding:7px 0;animation:wtick 40s linear infinite}
+.wtick-in a{color:inherit;text-decoration:none}.wtick-in b{color:#ffd34a}
+@keyframes wtick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.wtick-in{animation:none;flex-wrap:wrap;white-space:normal;padding:7px 10px}}
+/* r36.33 gift calendar */
+.gcal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.gcal .gd{display:grid;justify-items:center;gap:2px;padding:6px 2px;border-radius:12px;border:1px solid #f5b82e44;background:#1a0b06cc;font-size:11px;color:#f3e7c9}
+.gcal .gd img{width:100%;max-width:56px;aspect-ratio:1;object-fit:contain}
+.gcal .gd b{font-size:12px;color:#ffd34a}
+.gcal .gd.done{opacity:.55}.gcal .gd.today{border-color:#ffd34a;box-shadow:0 0 14px #ffd34a66}
+/* r36.32 my stats */
+.mst{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mst .k{padding:12px;border-radius:14px;border:1px solid #f5b82e44;background:#140a06cc}.mst .k b{display:block;font-size:20px;color:#ffd34a}.mst .k small{color:#cdbb98}
+/* r36.36 game card symbols */
+.gi-syms{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin:10px 0}
+.gi-syms figure{margin:0;display:grid;justify-items:center;gap:2px;font-size:11px;color:#cdbb98;text-align:center}.gi-syms img{width:56px;height:56px;object-fit:contain}.gi-syms b{color:#ffd34a;font-size:12px}
+
+.bigwin2 .bw-share{margin-top:6px;pointer-events:auto}

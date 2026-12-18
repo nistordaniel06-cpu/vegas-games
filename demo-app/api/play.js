@@ -5,7 +5,7 @@ import { RULES, playRound, kOf, resolveRound, publicRound } from '../js/v2/index
 import {
   cors, body, Fail, send, hashPw, randHex, rand, safeEq, checkPw, newSession, readSession, endSession,
   settings, playSettings, gameFor, pools, creditWin, eligible, poolUpdate, pid, total, debit, note, tierOf, publicAccount, topupUsed, applyPendingLimits, cbRoll, weekMon, timeUp, tlimit, setTlimit, pingPlay,
-  events, getDoc, putDoc, update, round2, now, DAY, STAKES, TIERS
+  events, getDoc, putDoc, update, round2, now, DAY, STAKES, TIERS, liveBanners
 } from './_core.js';
 import { CASHBACK, CASHBACK_CAP } from '../js/data.js';
 import { LANG_IDS } from '../js/i18n.js';
@@ -78,7 +78,7 @@ const A = {};
 A.pub = async () => {
   const s = await playSettings();
   const games = Object.fromEntries(Object.entries(s.games).map(([id, c]) => [id, { enabled: c.enabled, badge: c.badge, order: c.order, minBet: c.minBet, maxBet: c.maxBet, title: c.title, payout: gameFor(s, id)?.payout ?? c.payout ?? 100 }]));
-  return { games, lobby: s.lobby, promos: s.promos.filter(p => p.enabled), wheel: s.wheel, missions: s.missions.filter(m => m.enabled), welcome: s.welcome, sessionSummary: s.sessionSummary, vip: s.vip, jackpots: s.jackpots, maintenance: s.maintenance, announcement: s.announcement, maxTopup: s.maxTopup, pools: await pools() };
+  return { games, lobby: s.lobby, ticker: { on: s.ticker?.on !== false }, calendar: { on: !!s.calendar?.on && s.calendar.days.some(v => v > 0), days: s.calendar?.days || [] }, banners: liveBanners(s).map(({ id, first, img, title, strong, line, cta, link }) => ({ id, first, img, title, strong, line, cta, link })), promos: s.promos.filter(p => p.enabled), wheel: s.wheel, missions: s.missions.filter(m => m.enabled), welcome: s.welcome, sessionSummary: s.sessionSummary, vip: s.vip, jackpots: s.jackpots, maintenance: s.maintenance, announcement: s.announcement, maxTopup: s.maxTopup, pools: await pools() };
 };
 A.pools = async () => ({ pools: await pools() });
 
@@ -467,7 +467,7 @@ A.profile = async (req, b) => {
     if (b.email != null) { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(b.email).trim())) throw new Fail('Enter a valid email address.'); a.email = String(b.email).trim(); }
     if (b.display != null) a.display = String(b.display).trim().slice(0, 24) || a.username;
     if (b.dob != null) { if (b.dob && (now() - Date.parse(b.dob)) / (365.25 * DAY) < 18) throw new Fail('You must be 18 or older.'); a.dob = String(b.dob).slice(0, 10); }
-    if (b.avatar != null) a.avatar = Math.max(0, Math.min(7, Math.round(+b.avatar)));
+    if (b.avatar != null) a.avatar = Math.max(0, Math.min(15, Math.round(+b.avatar)));   // r36.34: 16 portraits
     if (b.portrait != null) a.portrait = !!b.portrait;
     if (b.fav) { const i = a.favorites.indexOf(b.fav); if (i >= 0) a.favorites.splice(i, 1); else a.favorites.unshift(String(b.fav)); }
     if (b.notesRead) a.notes.forEach(n => n.read = true);
@@ -491,6 +491,52 @@ A.pin = async (req, b) => {
   if (b.pin != null) { if (!/^\d{6}$/.test(String(b.pin))) throw new Fail('The PIN must be 6 digits.'); pin = await hashPw(String(b.pin), d.data.salt + 'pin'); }
   const r = await update('player', ses.u, a => { a.pin = pin; note(a, pin ? 'Two-step login PIN turned on.' : 'Two-step login PIN turned off.'); });
   return { account: publicAccount(r.data) };
+};
+
+// ---------- r36.31: recent wins on the home page (real rounds, names masked, cached 60 s) ----------
+const mask = u => { u = String(u || 'player'); return u.length <= 2 ? u[0] + '***' : u.slice(0, 2) + '***' + u.slice(-1); };
+let recentCache = { at: 0, rows: [] };
+A.recentWins = async () => {
+  const s = await settings(); if (s.ticker?.on === false) return { rows: [] };
+  const min = Math.max(1, Number(s.ticker?.min) || 10);
+  if (now() - recentCache.at < 60000 && recentCache.min === min) return { rows: recentCache.rows };
+  const ev = await (await import('./_db.js')).call('events', { kind: 'spin', limit: 400 });
+  const title = id => (gameFor(s, id) || {}).title || id;
+  const rows = ev.filter(e => Number(e.win) >= min && e.game && gameFor(s, e.game)?.enabled !== false).slice(0, 15).map(e => ({ name: mask(e.username), game: e.game, title: title(e.game), win: round2(Number(e.win)), at: e.at }));
+  recentCache = { at: now(), min, rows }; return { rows };
+};
+// ---------- r36.32: my stats (read-only, from the player's last 1,000 rounds) ----------
+A.myStats = async req => {
+  const ses = await me(req), db = await import('./_db.js');
+  const ev = await db.call('events', { username: ses.u, kind: 'spin', limit: 1000 });
+  const s = await settings(), title = id => (gameFor(s, id) || {}).title || id;
+  let staked = 0, won = 0, big = null, secs = 0; const per = {};
+  const asc = [...ev].reverse();
+  asc.forEach((e, i) => {
+    const st = Number(e.stake) || 0, w = Number(e.win) || 0; staked += st; won += w; if (e.game) per[e.game] = (per[e.game] || 0) + 1;
+    if (w > 0 && (!big || w > big.win)) big = { win: round2(w), game: e.game, title: title(e.game), at: e.at, x: st > 0 ? round2(w / st) : null };
+    if (i) { const gap = (Date.parse(e.at) - Date.parse(asc[i - 1].at)) / 1000; secs += gap > 0 && gap < 120 ? gap : 6; } else secs += 6;
+  });
+  const fav = Object.entries(per).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, n]) => ({ game: id, title: title(id), rounds: n }));
+  return { rounds: ev.length, capped: ev.length >= 1000, from: asc[0]?.at || null, staked: round2(staked), won: round2(won), biggest: big, favorites: fav, minutes: Math.round(secs / 60) };
+};
+// ---------- r36.33: 7-day gift calendar (Bonus; amounts set by the owner, off by default) ----------
+const roDay = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' });
+const calState = (a, today = roDay()) => { const c = a.cal || {}, yest = roDay(Date.parse(today + 'T12:00:00Z') - DAY); const claimed = c.last === today; const next = claimed ? c.day : c.last === yest ? (c.day % 7) + 1 : 1; return { day: next, claimed, last: c.last || null }; };
+A.calendar = async req => { const s = await settings(), on = !!s.calendar?.on && s.calendar.days.some(v => v > 0); let st = null; try { const ses = await me(req); st = calState((await getDoc('player', ses.u)).data); } catch {} return { on, days: s.calendar?.days || [], state: st }; };
+A.calClaim = async req => {
+  const ses = await me(req), s = await settings();
+  if (!s.calendar?.on || !s.calendar.days.some(v => v > 0)) throw new Fail('The gift calendar is closed right now.');
+  let out = null;
+  await update('player', ses.u, x => {
+    const c = calState(x); if (c.claimed) throw new Fail('Today\'s gift is already open. Come back tomorrow.', 409);
+    const amount = round2(Math.max(0, Number(s.calendar.days[c.day - 1]) || 0));
+    x.cal = { day: c.day, last: roDay() }; if (amount > 0) { x.bonus = round2((x.bonus || 0) + amount); note(x, `Gift calendar day ${c.day}: +€${amount.toFixed(2)} bonus.`); }
+    out = { day: c.day, amount };
+  });
+  if (out.amount > 0) await events([{ kind: 'bonus', username: ses.u, amount: out.amount, meta: { why: 'Gift calendar', day: out.day, wallet: 'bonus' } }]).catch(() => {});
+  const a = (await getDoc('player', ses.u)).data;
+  return { ...out, account: publicAccount(a), state: calState(a) };
 };
 
 A.history = async (req, b) => {

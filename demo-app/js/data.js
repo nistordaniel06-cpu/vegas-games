@@ -43,12 +43,12 @@ export const GAMES = [
   // r36.10: classic 5-line fruit slot with an expanding clover wild and two scatters. r36.24: renamed Burning Vegas 5 by the
   // owner (the id stays, so history and links keep working), plus the same game on 20, 40 and 100 lines (all 5×3, same art,
   // same total stake; the smallest stake is 1 cent per line). Names chosen by the owner; to verify legally before a commercial launch.
-  G('burning-hot-vegas', 'Burning Vegas 5', 'Vegas Games Studio', { lines: 5, set: BV_SET, wild: true, expand: true, wildCount: 3, icon: 'seven', colors: ['#dc2626', '#3b0505'], jackpot: 'bells', badge: 'NEW', vol: 'low', tags: ['classic'], fx: 'fire' }),
+  G('burning-hot-vegas', 'Burning Vegas 5', 'Vegas Games Studio', { lines: 5, set: BV_SET, wild: true, expand: true, wildCount: 3, icon: 'seven', colors: ['#dc2626', '#3b0505'], jackpot: 'bells', badge: 'NEW', vol: 'low', tags: ['classic'], fx: 'fire', skin: 'fire' }),
   // r36.25: Shining Vegas 10 — a classic crown fruit slot (10 lines, crown wild on reels 2-4 that fills its reel in a winning
   // line, Stars and Dollars). Inspired by a classic format the owner showed; own name (chosen by the owner; to verify
   // legally before a commercial launch), own paytable, own Canva art and synthesized sounds.
-  G('shining-vegas-10', 'Shining Vegas 10', 'Vegas Games Studio', { lines: 10, set: ['cherry', 'lemon', 'orange', 'plum', 'bell', 'grape', 'watermelon', 'seven'], wild: true, expand: true, wildCount: 3, icon: 'crown', colors: ['#f59e0b', '#4a0a05'], jackpot: 'cards', badge: 'NEW', vol: 'low', tags: ['classic'], fx: 'crownfire' }),
-  ...[[20, 0.2], [40, 0.4], [100, 1]].map(([n, min]) => G(`burning-vegas-${n}`, `Burning Vegas ${n}`, 'Vegas Games Studio', { lines: n, set: BV_SET, wild: true, expand: true, wildCount: 3, icon: 'seven', colors: ['#dc2626', '#3b0505'], jackpot: 'bells', badge: 'NEW', vol: 'low', tags: ['classic'], fx: 'fire', art: 'burning-hot-vegas', minBet: min })),
+  G('shining-vegas-10', 'Shining Vegas 10', 'Vegas Games Studio', { lines: 10, set: ['cherry', 'lemon', 'orange', 'plum', 'bell', 'grape', 'watermelon', 'seven'], wild: true, expand: true, wildCount: 3, icon: 'crown', colors: ['#f59e0b', '#4a0a05'], jackpot: 'cards', badge: 'NEW', vol: 'low', tags: ['classic'], fx: 'crownfire', skin: 'crown' }),
+  ...[[20, 0.2], [40, 0.4], [100, 1]].map(([n, min]) => G(`burning-vegas-${n}`, `Burning Vegas ${n}`, 'Vegas Games Studio', { lines: n, set: BV_SET, wild: true, expand: true, wildCount: 3, icon: 'seven', colors: ['#dc2626', '#3b0505'], jackpot: 'bells', badge: 'NEW', vol: 'low', tags: ['classic'], fx: 'fire', skin: 'fire', art: 'burning-hot-vegas', minBet: min })),
   G('blazing-sevens', 'Blazing Sevens', 'Vegas Games Studio', { lines: 5, set: CLASSIC, wild: true, expand: true, wildCount: 2, icon: 'seven', colors: ['#15803d', '#052e12'], jackpot: 'clover', badge: 'HOT', tags: ['classic'] }),
   G('candy-cascade', 'Candy Cascade', 'Golden Arcade', { mode: 'ways', set: FULL, icon: 'diamond', colors: ['#db2777', '#3b0322'], jackpot: 'cards', scatter: 'dollar', freeSpins: true, buy: true, vol: 'high', badge: 'NEW', tags: ['buy', 'ways', 'high'] }),
   G('thunder-peak', 'Thunder Peak', 'Lucky Forge', { mode: 'ways', set: FULL, icon: 'crown', colors: ['#6d28d9', '#1e0a45'], jackpot: 'cards', scatter: 'dollar', freeSpins: true, buy: true, vol: 'high', badge: 'NEW', tags: ['buy', 'ways', 'high'] }),
@@ -145,6 +145,17 @@ export const PROMOS = [
   { title: 'VEGAS', strong: 'JACKPOT DROPS', line: '€50,000 WEEKLY POOL', extra: '', extraSub: '', cta: 'PLAY JACKPOTS', action: 'jackpots', art: 'bell' }
 ];
 
+// r36.28: banners the admin can put in the home carousel (art from this gallery, original Canva art)
+export const BANNER_ART = {
+  burning: '/assets/games/banners/hero-burning.webp', shining: '/assets/games/banners/hero-shining.webp', newslots: '/assets/games/banners/hero-newslots.webp',
+  b777: '/assets/games/banners/banner-777.webp', jackpot: '/assets/games/banners/banner-jackpot.webp', crown: '/assets/games/banners/banner-crown-red.webp',
+  live: '/assets/games/banners/banner-live.webp', poker: '/assets/games/banners/banner-poker.webp', candy: '/assets/games/banners/banner-candy.webp', egypt: '/assets/games/banners/banner-egypt.webp'
+};
+export const BANNER_LINKS = ['#/slots', '#/casino', '#/jackpots', '#/promotions', '#/tournaments', '#/daily', '#/missions', '#/wheel', '#/table/live'];
+export const DEFAULT_BANNERS = [
+  { id: 'bv', on: true, first: false, img: 'burning', title: 'BURNING', strong: 'VEGAS', line: '5 · 20 · 40 · 100 LINES', cta: 'PLAY NOW', link: '#/slots?q=burning', from: '', to: '' },
+  { id: 'sv', on: true, first: false, img: 'shining', title: 'SHINING', strong: 'VEGAS 10', line: 'THE CROWN FILLS THE REEL', cta: 'PLAY NOW', link: '#/game/shining-vegas-10', from: '', to: '' }
+];
 export const SYMBOL_NAMES = {
   cherry: 'Cherry', lemon: 'Lemon', orange: 'Orange', plum: 'Plum', grapes: 'Grapes', melon: 'Watermelon',
   bell: 'Golden Bell', diamond: 'Diamond', crown: 'Crown', seven: 'Red 7', clover: 'Four-Leaf Clover (Wild)',

@@ -419,3 +419,27 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   once each, known categories), sent to players in `pub`, audited like every settings section. Empty = the automatic
   lobby exactly as before. Shared logic in `js/collections.js` (`topOrder`, `catList`, `autoCats`).
 - Test: `tests/lobby-admin-r36-27.mjs` (15 checks).
+
+## r36.28–r36.36 (package 2: updates 2–10)
+- **r36.28 Banners from the admin.** Lobby page → Banners: up to 8, each with picture (Canva art in
+  `assets/games/banners/hero-*.webp` + the existing banner art), title, gold word, line, button text, link (only links
+  inside the casino: a slot, a known page or a slot search), start/end dates, on/off, "before the promotions". Two
+  defaults: Burning Vegas family and Shining Vegas 10. Validated on the server, sent in `pub` only when on and in dates.
+- **r36.29 Game skins.** `g.skin` (fire, crown): the BIG/MEGA/EPIC title sits on its own Canva plate
+  (`assets/games/skins/plate-*.webp`) and the game opens on its own loading art (`load-*.webp`). Other slots unchanged.
+- **r36.30 Share my win.** Button on the big-win screen: a 1080×1080 JPEG made on the phone (Canva frame `share-bg.webp`
+  + cover + win + game name), share sheet where the browser can share files, otherwise a download. Nothing uploaded.
+- **r36.31 Recent wins on Home.** `recentWins`: last 400 spin events, wins ≥ admin minimum, enabled slots, 15 rows, names
+  masked (`an***a`), 60 s cache per minimum. Admin: on/off and minimum (section `ticker`, default on, €10).
+- **r36.32 My stats** (`#/stats`, menu link): rounds, time playing (gaps under 2 min), staked, won, biggest win, top 3
+  slots, from the player's last 1,000 Real-mode rounds. Read-only.
+- **r36.33 Daily gift calendar.** 7 days, one gift a day (Europe/Bucharest day), a missed day starts again at day 1,
+  paid as Bonus atomically with an audit event (`bonus`, why "Gift calendar"). **Off by default; amounts are the owner's
+  decision** (admin section `calendar`, confirmation before switching on with the 7-day maximum per player).
+- **r36.34 Avatars.** 8 new Canva portraits (fox, cat, lion, owl, panda, tiger, rabbit, wolf) → 16; ids 8–15 in app,
+  poker and roulette; server clamp 15. VIP frames already existed and are unchanged.
+- **r36.35 Living covers.** Light sweep on NEW tiles, flames on fire-skin tiles, gold glint on the crown tile; none with
+  reduced motion.
+- **r36.36 Game card.** `#/about/<id>` adds how it plays and the symbols with their top pay (from the server's rules);
+  press and hold a slot tile (550 ms) opens the card instead of the game.
+- Test: `tests/pack2-r36-28.mjs` (23 checks, Chrome Pixel 7 emulation on local servers).

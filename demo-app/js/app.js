@@ -3,7 +3,7 @@ const QICON = { all: 'slots', classic: 'fruits', crown: 'crown', clover: 'clover
 import { BUILD } from './build.js';
 import './diag.js';
 import './fxdiag.js';
-import { CATEGORIES, QUICK, STUDIOS, TOP10, JACKPOTS, TIERS, GAMES, CASHBACK, CASHBACK_CAP } from './data.js';
+import { CATEGORIES, QUICK, STUDIOS, TOP10, JACKPOTS, TIERS, GAMES, CASHBACK, CASHBACK_CAP, BANNER_ART } from './data.js';
 import * as st from './store.js';
 import { roundsBox } from './rounds.js';
 import { maybeWelcome } from './welcome.js';
@@ -33,7 +33,7 @@ import { t, LANGS, dateTime, moneyCents, toCents, lang } from './i18n.js';
 // no double-tap zoom on iOS Safari (it ignores user-scalable=no)
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 // hero banner photos (art keys from PROMOS)
-const PROMO_BG = { seven: '/img/promo/seven.webp', clover: '/img/promo/clover.webp', bell: '/img/promo/bell.webp' };
+const PROMO_BG = { seven: '/img/promo/seven.webp', clover: '/img/promo/clover.webp', bell: '/img/promo/bell.webp', ...Object.fromEntries(Object.entries(BANNER_ART).map(([k, v]) => ['bnr-' + k, v])) };
 
 const view = $('#view');
 const byId = id => GAMES.find(g => g.id === id);
@@ -41,7 +41,7 @@ const games = () => st.visibleGames();
 const AV = ['#8a0f14', '#7a4a00', '#0f5132', '#1e3a8a', '#5b21b6', '#7c2d12', '#155e75', '#86198f'];
 const initials = a => esc((a.display || a.username).slice(0, 2).toUpperCase());
 // Portraits keep the existing avatar ids 0–7 (same order as the old colours); `portrait` marks that the player chose one.
-const AVP = ['emerald', 'silver', 'ruby', 'fedora', 'sapphire', 'velvet', 'rose', 'teal'];
+const AVP = ['emerald', 'silver', 'ruby', 'fedora', 'sapphire', 'velvet', 'rose', 'teal', 'fox', 'cat', 'lion', 'owl', 'panda', 'tiger', 'rabbit', 'wolf'];   // r36.34: + 8 Canva portraits
 const hasPic = a => a && a.portrait && AVP[a.avatar] != null;
 const avatar = a => a ? (hasPic(a) ? `<span class="avatar pic" aria-hidden="true"><img src="/img/avatars/${AVP[a.avatar]}.webp" alt="" draggable="false"></span>` : `<span class="avatar" style="background:${AV[a.avatar % AV.length]}" aria-hidden="true">${initials(a)}</span>`) : `<span class="avatar" aria-hidden="true">${I.user}</span>`;
 // header version: the same circle with the gold frame on top
@@ -94,6 +94,12 @@ function shell() {
 document.addEventListener('submit', e => {
   if (e.target.matches('[data-topsearch]')) { e.preventDefault(); go('#/slots?q=' + encodeURIComponent(e.target.q.value.trim())); }
 });
+// r36.36: press and hold a slot in the lobby to open its card (symbols, features, stakes) instead of starting it
+{ let lpT = null, lpDone = false;
+  document.addEventListener('pointerdown', e => { const a = e.target.closest('.tile a[href^="#/game/"]'); if (!a || e.button > 0) return; lpDone = false; clearTimeout(lpT); lpT = setTimeout(() => { lpDone = true; go('#/about/' + a.getAttribute('href').slice(7)); }, 550); });
+  ['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach(t => document.addEventListener(t, () => clearTimeout(lpT), true));
+  document.addEventListener('click', e => { if (lpDone && e.target.closest('.tile a[href^="#/game/"]')) { e.preventDefault(); e.stopPropagation(); lpDone = false; } }, true);
+  document.addEventListener('contextmenu', e => { if (e.target.closest('.tile a[href^="#/game/"]')) e.preventDefault(); }); }
 document.addEventListener('click', async e => {
   const f = e.target.closest('[data-fav]');
   if (f) { e.preventDefault(); const on = st.toggleFav(f.dataset.fav); f.setAttribute('aria-pressed', on); f.setAttribute('aria-label', (on ? 'Remove from' : 'Add to') + ' favorites'); toast(on ? 'Added to favorites' : 'Removed from favorites'); return; }
@@ -122,7 +128,7 @@ function render() {
   if (q.get?.('chat') === '1' || /[?&]chat=1/.test(location.hash)) setTimeout(openChat, 300);
   const need = () => { if (!st.me()) { go('#/auth?next=' + encodeURIComponent(location.hash)); return true; } };
   const pages = {
-    undefined: home, rounds, slots: () => slots(q), casino, jackpots, wheel, missions, vip, tournaments: () => import('./tournaments.js').then(m => m.tournaments(view)), daily: () => import('./dailytour.js').then(m => m.dailyPage(view)), menu, notifications,
+    undefined: home, rounds, stats: () => need() || myStats(), slots: () => slots(q), casino, jackpots, wheel, missions, vip, tournaments: () => import('./tournaments.js').then(m => m.tournaments(view)), daily: () => import('./dailytour.js').then(m => m.dailyPage(view)), menu, notifications,
     auth: () => auth(q), wallet: () => need() || wallet(),
     account: () => p1 === 'language' ? languagePage() : need() || ({ details, verification, security, history: historyPage, limits }[p1] || menu)(),
     page: () => info(p1),
@@ -188,7 +194,8 @@ function placeLobbyBg() {
 // ---------------- home ----------------
 function home() {
   onVisit();
-  const list = games(), promos = st.conf().promos || [];
+  const list = games(), bnr = (st.conf().banners || []).map(b => ({ title: b.title, strong: b.strong, line: b.line, extra: '', extraSub: '', cta: b.cta, action: b.link, art: 'bnr-' + b.img, first: b.first }));
+  const promos = [...bnr.filter(b => b.first), ...(st.conf().promos || []), ...bnr.filter(b => !b.first)];   // r36.28: the admin's banners around the promotions
   const newest = list.filter(g => g.badge === 'NEW');
   const popular = list.filter(g => g.badge === 'HOT').concat(list.filter(g => !g.badge)).slice(0, 12);
   const jpTotal = () => Object.keys(JACKPOTS).map(k => `<span><i class="jn">${esc((st.conf().jackpots?.[k]?.name || JACKPOTS[k].name).toUpperCase())}</i> · ${SUIT.grand} <i class="jl">GRAND</i> <b class="num" data-pool="${k}.grand">${st.fmt(st.pools()[k]?.grand)}</b></span>`).join('');
@@ -213,8 +220,10 @@ function home() {
     <div class="hero-dots">${promos.map((_, i) => `<button data-dot="${i}" aria-label="Show promotion ${i + 1}"></button>`).join('')}</div>
   </section>
   <div class="jtick jt2" aria-label="Live jackpots"><div class="jtick-v"><div class="jtick-in">${jpTotal()}${jpTotal()}</div></div></div>
+  <div class="wtick" data-wtick aria-label="Recent wins" hidden></div>
   <form class="searchbox lobby-search" data-lsearch role="search">${I.search}<label class="sr" for="lsq">Search slots</label><input id="lsq" type="search" placeholder="Search slots or studios" autocomplete="off"></form>
   ${recentSec}${favSec}${recSec}
+  ${st.conf().calendar?.on ? `<section class="sec" data-gcal><div class="sec-h"><h2>Daily <span class="goldtext">gift</span></h2></div><div class="gcal" data-gdays>${(st.conf().calendar.days || []).map((v, i) => `<div class="gd" data-gd="${i + 1}"><span>Day ${i + 1}</span><img src="/assets/ui/gift/closed.webp" alt="" draggable="false"><b>${v > 0 ? st.fmt(v) : '—'}</b></div>`).join('')}</div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn btn-gold" data-gclaim>Open today's gift</button></div><p class="muted" data-gnote style="font-size:12px;text-align:center;margin:6px 0 0">Open a gift every day in a row; the streak starts again if you skip a day. Gifts are Bonus.</p></section>` : ''}
   <section class="sec"><div class="sec-h"><h2>Top 10 <span class="goldtext">Slots</span></h2><a href="#/slots">View all</a></div>
     <div class="rail top10">${top.map((g, i) => `<div class="item"><span class="rank" aria-hidden="true">${i + 1}</span>${tile(g)}</div>`).join('')}</div></section>
   <section class="sec"><nav class="quick qimg" aria-label="Shortcuts">${[...QUICK.map(c => [`#/slots?cat=${c.id}`, c.name, QICON[c.id]]), ['#/jackpots', 'Jackpots', 'jackpots'], ['#/missions', 'Missions', 'missions'], ['#/wheel', 'Wheel', 'wheel']].map(([h, n, ic]) => `<a href="${h}"><img src="/img/skin/cat-${ic}.webp" alt="" width="228" height="228" draggable="false"><span>${n}</span></a>`).join('')}</nav></section>
@@ -252,8 +261,26 @@ function home() {
     track.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1)); x0 = null; });
   } else $('.hero').remove();
   $$('[data-promo]').forEach(b => b.onclick = () => promo(b.dataset.promo, b));
+  // r36.31: recent real wins (names masked), r36.33: gift calendar
+  if (st.conf().ticker?.on !== false) st.api('recentWins').then(j => {
+    const el = $('[data-wtick]'); if (!el || !j.rows?.length) return;
+    const items = j.rows.map(r => `<a href="#/game/${esc(r.game)}"><b>${esc(r.name)}</b> won <b>${st.fmt(r.win)}</b> on ${esc(r.title)}</a>`).join('');
+    el.innerHTML = `<div class="wtick-in">${items}${items}</div>`; el.hidden = false;
+  }).catch(() => {});
+  const gc = $('[data-gcal]');
+  if (gc) {
+    const paint = s => { if (!s) return; $$('[data-gd]', gc).forEach(d => { const n = +d.dataset.gd, done = s.claimed ? n <= s.day : n < s.day; d.classList.toggle('done', done); d.classList.toggle('today', !s.claimed && n === s.day); d.querySelector('img').src = `/assets/ui/gift/${done ? 'open' : 'closed'}.webp`; }); const b = $('[data-gclaim]', gc); b.disabled = s.claimed; b.textContent = s.claimed ? 'Come back tomorrow' : `Open day ${s.day}`; };
+    if (st.me()) st.api('calendar').then(j => paint(j.state)).catch(() => {});
+    $('[data-gclaim]', gc).onclick = async e => {
+      if (!st.me()) return askLogin('Create a free account to open the daily gifts.', '#/');
+      e.currentTarget.disabled = true;
+      try { const r = await st.api('calClaim'); if (r.amount > 0) { confetti(); toast(`Day ${r.day}: ${st.fmt(r.amount)} added as Bonus.`); } paint(r.state); shell(); }
+      catch (err) { toast(err.message, 'red'); e.currentTarget.disabled = false; }
+    };
+  }
 }
 async function promo(action, btn) {
+  if (String(action).startsWith('#/')) return go(action);   // r36.28: a banner leads to a game or a section
   if (action !== 'welcome') return go({ missions: '#/missions', jackpots: '#/jackpots', wheel: '#/wheel' }[action] || '#/slots');
   if (!st.me()) return askLogin('Create a free account to claim the welcome package.', '#/');
   if (st.me().welcome) { toast('You already claimed the welcome package.'); return; }
@@ -558,6 +585,21 @@ function cashbackCard(a, tier) {
     ${open ? `<button class="btn btn-gold btn-block" data-cbk>Claim ${st.fmt(due)}</button>` : `<div class="muted" style="font-size:14px">${p?.claimed ? 'Last week\'s cashback is claimed.' : 'Nothing to claim right now. A new week starts on Monday.'}</div>`}</div>
   <div class="card" style="display:flex;align-items:center;gap:10px"><div class="grow" style="flex:1"><b>Tournament alerts</b><div class="muted" style="font-size:13px">A message when a prize is waiting and on the last day of the week. Needs notifications turned on.</div></div><button class="chip" data-tpush aria-pressed="${a.tourPush !== false}">${a.tourPush !== false ? 'On' : 'Off'}</button></div>`;
 }
+// r36.32: my stats — read-only, from the player's last 1,000 rounds in Real mode
+async function myStats() {
+  view.innerHTML = `<h1 class="page-title"><span class="goldtext">My stats</span></h1><p class="muted" data-mst-l>Loading…</p>`;
+  try {
+    const j = await st.api('myStats'), k = (v, l) => `<div class="k"><b>${v}</b><small>${l}</small></div>`;
+    if (!j.rounds) { view.innerHTML = `<h1 class="page-title"><span class="goldtext">My stats</span></h1><div class="empty">No rounds in Real mode yet. Your numbers will show here after you play.</div>${footer()}`; return; }
+    const h = Math.floor(j.minutes / 60), mins = j.minutes % 60;
+    view.innerHTML = `<h1 class="page-title"><span class="goldtext">My stats</span></h1>
+      <p class="muted" style="font-size:13px">${j.capped ? 'Your last 1,000 rounds' : 'All your rounds'} in Real mode${j.from ? ` since ${new Date(j.from).toLocaleDateString('en-GB')}` : ''}.</p>
+      <div class="mst">${k(j.rounds.toLocaleString('en-GB'), 'rounds played')}${k(h ? `${h} h ${mins} min` : `${mins} min`, 'time playing (about)')}${k(st.fmt(j.staked), 'staked')}${k(st.fmt(j.won), 'won')}
+      ${j.biggest ? k(st.fmt(j.biggest.win), `biggest win · ${esc(j.biggest.title)}${j.biggest.x ? ` · ${j.biggest.x}× stake` : ''}`) : ''}${k(j.favorites[0] ? esc(j.favorites[0].title) : '—', 'your most played slot')}</div>
+      ${j.favorites.length ? `<section class="sec"><div class="sec-h"><h2>Most <span class="goldtext">played</span></h2></div><div class="rail">${j.favorites.map(f => byId(f.game)).filter(Boolean).map(g => tile(g)).join('')}</div></section>` : ''}
+      <p class="muted" style="font-size:12px">Want to take a break or set limits? <a href="#/account/limits">Responsible gaming</a>.</p>${footer()}`;
+  } catch (e) { view.innerHTML = `<h1 class="page-title"><span class="goldtext">My stats</span></h1><div class="empty">${esc(e.message)}</div>`; }
+}
 function menu() {
   const a = st.me();
   const infoLinks = `<a href="#/account/language"><img class="btnic" src="/img/btn/language.webp" alt="">${t('menu.language')}<span class="muted mlang">${LANGS.find(l => l[0] === lang())[1]}</span><span class="chev">${I.chev}</span></a><a href="#/page/responsible">${I.hand}${t('menu.rg')}<span class="chev">${I.chev}</span></a><a href="#/page/terms">${I.info}Terms &amp; conditions<span class="chev">${I.chev}</span></a><a href="#/page/privacy">${I.shield}Privacy policy<span class="chev">${I.chev}</span></a><button data-chat>${I.support}Contact support<span class="chev">${I.chev}</span></button>`;
@@ -581,6 +623,7 @@ function menu() {
       <a href="#/wallet">${I.wallet}${t('nav.wallet')}<span class="chev">${I.chev}</span></a>
       <a href="#/slots?cat=fav">${I.heart}${t('menu.favorites')}<span class="chev">${I.chev}</span></a>
       <a href="#/rounds">${I.history}Last 20 rounds<span class="chev">${I.chev}</span></a>
+      <a href="#/stats">${I.history}My stats<span class="chev">${I.chev}</span></a>
       <a href="#/account/history">${I.history}${t('menu.history')}<span class="chev">${I.chev}</span></a>
       <a href="#/account/limits">${I.shield}${t('menu.rg')}<span class="chev">${I.chev}</span></a>
       <a href="#/account/details">${I.user}${t('menu.profile')}<span class="chev">${I.chev}</span></a>

@@ -67,6 +67,16 @@ export async function gameInfoPage(view, id) {
         ${g.jackpot ? '<li><b>Jackpots</b> Mini · Minor · Major · Grand</li>' : ''}<li data-today hidden></li></ul>
       <div class="gi-btns"><a class="btn btn-ghost" href="#/game/${g.id}?demo">Play demo</a><a class="btn btn-gold" href="#/game/${g.id}">Play for real</a></div>
       <p class="muted" style="font-size:12px">Demo uses practice credits in this browser; Real uses your account balance.</p></div></section>`;
+  // r36.36: how it plays and its symbols with their top pay, from the same rules the server uses
+  try {
+    const [{ RULES }, { entry }, { art }] = await Promise.all([import('./v2/index.js'), import('./registry.js'), import('./ui.js')]);
+    const def = RULES[g.id], img = entry(g).symbolImages || {}, src = id => img[id] ? '/' + String(img[id]).replace(/^\//, '') : art(id);
+    if (def && document.contains(view.querySelector('.gi-tx'))) {
+      const ents = (def.entries || []).filter(e => e.pays && Object.keys(e.pays).length).slice(0, 10);
+      const top = e => { const k = Math.max(...Object.keys(e.pays).map(Number)); return `${k}× = ${e.pays[k]}×`; };
+      view.querySelector('.gi-btns').insertAdjacentHTML('beforebegin', `${def.howWin ? `<p class="muted" style="font-size:13px;line-height:1.45">${esc(def.howWin)}</p>` : ''}${ents.length ? `<h3 style="margin:10px 0 0;font-size:15px">Symbols</h3><div class="gi-syms">${ents.map(e => `<figure><img src="${src(e.id)}" alt="" loading="lazy"><figcaption>${esc(e.name)}<br><b>${top(e)}</b></figcaption></figure>`).join('')}</div><p class="muted" style="font-size:11px">${def.lines ? 'Pays per line bet for the most in a row.' : 'Pays a multiple of your total stake.'} Full table in the game's rules.</p>` : ''}`);
+    }
+  } catch {}
   try { const P = await promos(); const n = P.popular?.today?.[g.id] || 0, li = view.querySelector('[data-today]'); if (li && n > 0) { li.hidden = false; li.innerHTML = `<b>Today</b> played by ${n} player${n === 1 ? '' : 's'}`; }
     const ev = (P.events || []).filter(e => e.status === 'live' && e.kind === 'slots' && e.games.includes(g.id)), dr = P.drops?.on && P.drops.games.includes(g.id);
     if (ev.length || dr) view.querySelector('.gi-facts').insertAdjacentHTML('beforeend', `<li><b>Promotions</b> ${[dr ? '<a href="#/promotions">Daily Drops</a>' : '', ...ev.map(e => `<a href="#/promotions">${esc(e.name)}</a>`)].filter(Boolean).join(' · ')}</li>`);

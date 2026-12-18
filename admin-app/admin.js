@@ -132,7 +132,7 @@ async function render() {
   try { await pages[page](); } catch (e) { const c = $('#c'); if (c) c.innerHTML = `<div class="notice red">${esc(e.message)}</div>`; }
 }
 addEventListener('hashchange', render);
-async function loadSettings(force) { if (!cache.settings || force) { const j = await api('settings'); cache.settings = j.settings; cache.pools = j.pools; catalog = j.catalog; cache.top10Default = j.top10Default; cache.adminCats = j.adminCats; cache.stakes = j.stakes; } return cache.settings; }
+async function loadSettings(force) { if (!cache.settings || force) { const j = await api('settings'); cache.settings = j.settings; cache.pools = j.pools; catalog = j.catalog; cache.top10Default = j.top10Default; cache.adminCats = j.adminCats; cache.bannerArt = j.bannerArt; cache.bannerLinks = j.bannerLinks; cache.stakes = j.stakes; } return cache.settings; }
 const gameTitle = id => cache.settings?.games?.[id]?.title || catalog.find(g => g.id === id)?.title || id || '—';
 
 // ---------------- dashboard ----------------
@@ -478,6 +478,51 @@ async function lobbyPage() {
   };
   $('[data-lreset]', c).onclick = async e => { if (await confirmBox('Reset the lobby', 'Go back to the automatic Top 10, no picks for new players and no category changes?', 'Reset')) busy(e.target, async () => { const j = await api('resetSection', { section: 'lobby' }); cache.settings = j.settings; toast('Lobby reset.'); lobbyPage(); }); };
   paintCats();
+  bannersCard(c, s);
+  // r36.31 recent wins ticker, r36.33 gift calendar
+  const tk = s.ticker || { on: true, min: 10 }, cal = s.calendar || { on: false, days: [0, 0, 0, 0, 0, 0, 0] };
+  const more = document.createElement('div'); more.innerHTML = `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px">Recent wins on the home page</h3><div class="muted" style="margin-bottom:8px">A moving line with real wins from the last rounds, names hidden (for example "an***a won €120 on Shining Vegas 10").</div>
+      <div class="row" style="gap:10px;flex-wrap:wrap"><button class="switch" role="switch" data-tkon aria-checked="${tk.on !== false}" aria-label="Show recent wins"></button><label class="row" style="gap:6px">Smallest win shown €<input class="inp" data-tkmin type="number" min="1" step="1" value="${tk.min ?? 10}" style="width:90px"></label><button class="btn btn-gold btn-sm" data-tksave style="margin-left:auto">Save</button></div></div>
+    <div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px">Daily gift calendar (7 days)</h3><div class="notice" style="margin-bottom:8px">This gives players real Bonus money: choose the amounts with care. A player opens one gift a day; skipping a day starts again at day 1. 0 = no gift that day.</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px">${cal.days.map((v, i) => `<label class="muted" style="font-size:12px">Day ${i + 1} €<input class="inp" data-cald="${i}" type="number" min="0" max="1000" step="0.5" value="${v}"></label>`).join('')}</div>
+      <div class="row" style="gap:10px;margin-top:8px"><button class="switch" role="switch" data-calon aria-checked="${!!cal.on}" aria-label="Calendar on"></button><span>${cal.on ? 'On' : 'Off'}</span><button class="btn btn-gold btn-sm" data-calsave style="margin-left:auto">Save calendar</button></div></div>`;
+  c.appendChild(more);
+  $$('[data-tkon],[data-calon]', more).forEach(b => b.onclick = () => b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')));
+  $('[data-tksave]', more).onclick = e => save('ticker', { on: $('[data-tkon]', more).getAttribute('aria-checked') === 'true', min: +$('[data-tkmin]', more).value }, e.currentTarget);
+  $('[data-calsave]', more).onclick = async e => {
+    const days = $$('[data-cald]', more).map(i => +i.value || 0), on = $('[data-calon]', more).getAttribute('aria-checked') === 'true', tot = days.reduce((a, b) => a + b, 0);
+    if (on && tot > 0 && !(await confirmBox('Gift calendar', `Players can get up to €${tot.toFixed(2)} Bonus each per 7 days. Switch the calendar on?`, 'Switch on'))) return;
+    save('calendar', { on, days }, e.currentTarget);
+  };
+}
+// r36.28 banners in the home carousel: picture from the gallery, texts, where it leads, dates, before or after the promotions
+function bannersCard(c, s) {
+  const art = cache.bannerArt || {}, links = cache.bannerLinks || [], list = JSON.parse(JSON.stringify(s.banners || []));
+  const LN = { '#/slots': 'Slots', '#/casino': 'Casino', '#/jackpots': 'Jackpots', '#/promotions': 'Promotions', '#/tournaments': 'Tournaments', '#/daily': 'Daily tournament', '#/missions': 'Missions', '#/wheel': 'Wheel', '#/table/live': 'Live tables' };
+  const targets = [...links.map(l => [l, LN[l] || l]), ...catalog.map(g => ['#/game/' + g.id, 'Game: ' + (s.games[g.id]?.title || g.title)])];
+  const card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '12px';
+  const row = (b, i) => `<div class="card" data-bi="${i}" style="margin:8px 0;padding:10px;background:#0006">
+    <div class="row" style="gap:8px;align-items:flex-start;flex-wrap:wrap"><img src="${esc(art[b.img] || '')}" alt="" style="width:150px;aspect-ratio:16/9;object-fit:cover;border-radius:8px">
+      <div style="flex:1;min-width:200px;display:grid;gap:6px">
+        <div class="row" style="gap:8px"><button class="switch" role="switch" data-bon aria-checked="${!!b.on}" aria-label="Show this banner"></button><span>${b.on ? 'Shown' : 'Hidden'}</span><label class="row" style="gap:6px;margin-left:auto"><input type="checkbox" data-bfirst ${b.first ? 'checked' : ''}> before the promotions</label></div>
+        <select class="inp" data-bimg>${Object.keys(art).map(k => `<option value="${k}" ${k === b.img ? 'selected' : ''}>Picture: ${k}</option>`).join('')}</select>
+        <div class="row" style="gap:6px"><input class="inp" data-btitle maxlength="24" placeholder="Title" value="${esc(b.title || '')}"><input class="inp" data-bstrong maxlength="24" placeholder="Big text" value="${esc(b.strong || '')}"></div>
+        <input class="inp" data-bline maxlength="40" placeholder="Small line" value="${esc(b.line || '')}">
+        <div class="row" style="gap:6px"><input class="inp" data-bcta maxlength="18" placeholder="Button" value="${esc(b.cta || '')}"><select class="inp" data-blink>${(targets.some(t => t[0] === b.link) ? targets : [[b.link, b.link], ...targets]).map(([v, n]) => `<option value="${esc(v)}" ${v === b.link ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+        <div class="row" style="gap:6px"><label class="muted" style="font-size:12px">From <input class="inp" type="date" data-bfrom value="${esc(b.from || '')}"></label><label class="muted" style="font-size:12px">To <input class="inp" type="date" data-bto value="${esc(b.to || '')}"></label><button class="btn btn-dark btn-sm" data-bdel style="margin-left:auto">Delete</button></div>
+      </div></div></div>`;
+  const read = () => $$('[data-bi]', card).map(r => ({ id: list[+r.dataset.bi]?.id, on: $('[data-bon]', r).getAttribute('aria-checked') === 'true', first: $('[data-bfirst]', r).checked, img: $('[data-bimg]', r).value, title: $('[data-btitle]', r).value, strong: $('[data-bstrong]', r).value, line: $('[data-bline]', r).value, cta: $('[data-bcta]', r).value, link: $('[data-blink]', r).value, from: $('[data-bfrom]', r).value, to: $('[data-bto]', r).value }));
+  const paint = () => {
+    card.innerHTML = `<h3 style="margin:0 0 6px">Banners on the home page</h3><div class="muted" style="margin-bottom:8px">Your own slides in the carousel at the top of the home page, with a picture from the gallery, short texts and a button that opens a game or a section. Empty dates = always. Up to 8.</div>
+      <div data-blist>${list.map(row).join('') || '<div class="muted">No banners.</div>'}</div>
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:8px"><button class="btn btn-dark" data-badd ${list.length >= 8 ? 'disabled' : ''}>Add banner</button><button class="btn btn-gold" data-bsave>Save banners</button></div>`;
+    $$('[data-bon]', card).forEach(b => b.onclick = () => { b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')); b.nextElementSibling.textContent = b.getAttribute('aria-checked') === 'true' ? 'Shown' : 'Hidden'; });
+    $$('[data-bimg]', card).forEach(sel => sel.onchange = () => { sel.closest('[data-bi]').querySelector('img').src = art[sel.value]; });
+    $$('[data-bdel]', card).forEach(b => b.onclick = () => { const keep = read(); keep.splice(+b.closest('[data-bi]').dataset.bi, 1); list.splice(0, list.length, ...keep); paint(); });
+    $('[data-badd]', card).onclick = () => { const keep = read(); list.splice(0, list.length, ...keep, { on: true, first: false, img: Object.keys(art)[0], title: 'NEW', strong: 'SLOTS', line: '', cta: 'PLAY NOW', link: '#/slots', from: '', to: '' }); paint(); };
+    $('[data-bsave]', card).onclick = e => save('banners', read(), e.currentTarget).then(() => { cache.settings && (s.banners = cache.settings.banners); });
+  };
+  paint(); c.appendChild(card);
 }
 async function promos() {
   const c = shell(navName('promos'));

@@ -10,7 +10,7 @@ import { tapi, uid, cardHtml, eur, sfx, toast, esc, tt, reduced, onVisible } fro
 import { confirmBox, go } from '../ui.js';
 import { handName } from './tt.js';
 
-const AVP = ['emerald', 'silver', 'ruby', 'fedora', 'sapphire', 'velvet', 'rose', 'teal'];
+const AVP = ['emerald', 'silver', 'ruby', 'fedora', 'sapphire', 'velvet', 'rose', 'teal', 'fox', 'cat', 'lion', 'owl', 'panda', 'tiger', 'rabbit', 'wolf'];   // r36.34: + 8 Canva portraits
 const AVC = ['#8a0f14', '#7a4a00', '#0f5132', '#1e3a8a', '#5b21b6', '#7c2d12', '#155e75', '#86198f'];
 const avatar = s => s.pic && AVP[s.av] ? `<img src="/img/avatars/${AVP[s.av]}.webp" alt="" draggable="false">` : `<span style="background:${AVC[(s.av || 0) % AVC.length]}">${esc((s.name || '?').slice(0, 2).toUpperCase())}</span>`;
 const CHIPS = '<img src="/assets/tables/pk-chips.png" alt="" draggable="false">';
