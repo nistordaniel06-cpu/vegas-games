@@ -117,6 +117,18 @@ function parse() {
   const [path, qs] = (location.hash.slice(1) || '/').split('?');
   return { parts: path.split('/').filter(Boolean), q: new URLSearchParams(qs || '') };
 }
+// r36.42: seasonal theme (Christmas / Easter) switched on from the admin: backdrop, a garland under the top bar, light
+// snow or petals (none with reduced motion) and a greeting slide first in the home carousel. Off = the casino as always.
+const SEASON = { christmas: { title: 'MERRY', strong: 'CHRISTMAS', line: 'The festive lobby is open. Good luck at the slots!', cta: 'PLAY NOW' }, easter: { title: 'HAPPY', strong: 'EASTER', line: 'Spring is here. Good luck at the slots!', cta: 'PLAY NOW' } };
+function applySeason(p0) {
+  const app = document.querySelector('.app'); if (!app) return;
+  const s = SEASON[st.conf().season] && p0 !== 'game' && p0 !== 'table' ? st.conf().season : '';   // nothing over a game or a table
+  ['christmas', 'easter'].forEach(k => app.classList.toggle('season-' + k, s === k));
+  let g = document.querySelector('.season-fx');
+  if (!s) { g?.remove(); return; }
+  if (!g) { g = document.createElement('div'); g.className = 'season-fx'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<div class="season-fall"></div>'; app.appendChild(g); }
+  g.dataset.season = s;
+}
 function render() {
   cleanup.forEach(f => f()); cleanup = [];
   const { parts, q } = parse(), [p0, p1] = parts;
@@ -125,6 +137,7 @@ function render() {
   shell();
   document.querySelector('.app > .main')?.classList.toggle('lobbybg', !p0);   // patterned background on the lobby only
   document.querySelector('.app')?.classList.add('hall');   // casino-hall backdrop on every page (slots, jackpots, wheel, menu, sign-in, the rest)
+  applySeason(p0);
   if (q.get?.('chat') === '1' || /[?&]chat=1/.test(location.hash)) setTimeout(openChat, 300);
   const need = () => { if (!st.me()) { go('#/auth?next=' + encodeURIComponent(location.hash)); return true; } };
   const pages = {
@@ -195,7 +208,8 @@ function placeLobbyBg() {
 function home() {
   onVisit();
   const list = games(), bnr = (st.conf().banners || []).map(b => ({ title: b.title, strong: b.strong, line: b.line, extra: '', extraSub: '', cta: b.cta, action: b.link, art: 'bnr-' + b.img, first: b.first, bid: b.id }));
-  const promos = [...bnr.filter(b => b.first), ...(st.conf().promos || []), ...bnr.filter(b => !b.first)];   // r36.28: the admin's banners around the promotions
+  const sea = SEASON[st.conf().season] ? [{ ...SEASON[st.conf().season], extra: '', extraSub: '', action: '#/slots', art: 'bnr-' + st.conf().season, bid: 'season-' + st.conf().season }] : [];
+  const promos = [...sea, ...bnr.filter(b => b.first), ...(st.conf().promos || []), ...bnr.filter(b => !b.first)];   // r36.28: the admin's banners around the promotions
   const newest = list.filter(g => g.badge === 'NEW');
   const popular = list.filter(g => g.badge === 'HOT').concat(list.filter(g => !g.badge)).slice(0, 12);
   const jpTotal = () => Object.keys(JACKPOTS).map(k => `<span><i class="jn">${esc((st.conf().jackpots?.[k]?.name || JACKPOTS[k].name).toUpperCase())}</i> · ${SUIT.grand} <i class="jl">GRAND</i> <b class="num" data-pool="${k}.grand">${st.fmt(st.pools()[k]?.grand)}</b></span>`).join('');

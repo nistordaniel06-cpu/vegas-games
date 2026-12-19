@@ -151,6 +151,8 @@ export const BANNER_ART = {
   b777: '/assets/games/banners/banner-777.webp', jackpot: '/assets/games/banners/banner-jackpot.webp', crown: '/assets/games/banners/banner-crown-red.webp',
   live: '/assets/games/banners/banner-live.webp', poker: '/assets/games/banners/banner-poker.webp', candy: '/assets/games/banners/banner-candy.webp', egypt: '/assets/games/banners/banner-egypt.webp'
 };
+// r36.42 seasonal art (Canva) — also usable in admin banners
+Object.assign(BANNER_ART, { christmas: '/assets/seasons/christmas/hero.webp', easter: '/assets/seasons/easter/hero.webp' });
 export const BANNER_LINKS = ['#/slots', '#/casino', '#/jackpots', '#/promotions', '#/tournaments', '#/daily', '#/missions', '#/wheel', '#/table/live'];
 export const DEFAULT_BANNERS = [
   { id: 'bv', on: true, first: false, img: 'burning', title: 'BURNING', strong: 'VEGAS', line: '5 · 20 · 40 · 100 LINES', cta: 'PLAY NOW', link: '#/slots?q=burning', from: '', to: '' },

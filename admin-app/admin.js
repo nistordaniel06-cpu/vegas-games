@@ -502,7 +502,13 @@ async function lobbyPage() {
   const dz = (s.dtour?.prizes || [0, 0, 0]);
   more.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:12px" data-dtcard><h3 style="margin:0 0 6px">Daily Tournament prizes</h3><div class="notice" style="margin-bottom:8px">The board shows real players only. Places 1-3 collect these amounts as Bonus the next day. This is real Bonus money: choose with care. 0 = no prize.</div>
       <div class="row" style="gap:8px;flex-wrap:wrap">${['1st', '2nd', '3rd'].map((l, i) => `<label class="muted" style="font-size:12px">${l} €<input class="inp" data-dtp="${i}" type="number" min="0" max="10000" step="0.5" value="${dz[i]}" style="width:100px"></label>`).join('')}<button class="btn btn-gold btn-sm" data-dtsave style="margin-left:auto">Save prizes</button></div></div>`);
+  // r36.42 seasonal theme
+  const sea = s.season || 'none', CAS = CASINO.replace(/\/$/, '');
+  more.insertAdjacentHTML('afterbegin', `<div class="card" style="margin-top:12px" data-seacard><h3 style="margin:0 0 6px">Seasonal theme</h3><div class="muted" style="margin-bottom:8px">Switch the whole casino into a Christmas or Easter look: backdrop, a garland under the top bar, light snow or petals and a greeting first in the home carousel. Games and tables stay as they are. Off = the casino as always.</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[['none', 'Off', ''], ['christmas', 'Christmas', '/assets/seasons/christmas/hero.webp'], ['easter', 'Easter', '/assets/seasons/easter/hero.webp']].map(([k, l, img]) => `<label class="card" style="padding:8px;cursor:pointer;margin:0;${k === sea ? 'border-color:#d9a441' : ''}"><input type="radio" name="season" value="${k}" ${k === sea ? 'checked' : ''}> <b>${l}</b>${img ? `<img src="${CAS}${img}" alt="" style="width:100%;border-radius:8px;margin-top:6px;aspect-ratio:16/9;object-fit:cover">` : '<div class="muted" style="font-size:12px;margin-top:6px">No theme</div>'}</label>`).join('')}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn btn-gold btn-sm" data-seasave>Save theme</button></div></div>`);
   c.appendChild(more);
+  $('[data-seasave]', more).onclick = e => save('season', ($('input[name=season]:checked', more) || {}).value || 'none', e.currentTarget);
   $('[data-dtsave]', more).onclick = async e => {
     const prizes = $$('[data-dtp]', more).map(i => +i.value || 0), tot = prizes.reduce((a, b) => a + b, 0);
     if (tot > 0 && !(await confirmBox('Daily Tournament prizes', `Up to €${tot.toFixed(2)} Bonus can be paid every day (places 1-3). Save these prizes?`, 'Save'))) return;

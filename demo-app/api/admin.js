@@ -316,6 +316,7 @@ A.settings = async req => {
 };
 function cleanSection(section, v, s) {
   switch (section) {
+    case 'season': return ['christmas', 'easter'].includes(v) ? v : 'none';   // r36.42
     case 'ticker': return { on: !!v?.on, min: round2(num(v?.min ?? 10, 1, 100000, 'Smallest win shown')) };   // r36.31
     case 'dtour': {   // r36.38: Daily Tournament prizes, Bonus EUR for places 1-3
       return { prizes: Array.from({ length: 3 }, (_, i) => round2(num(v?.prizes?.[i] ?? 0, 0, 10000, `Prize ${i + 1}`))) };

@@ -464,3 +464,12 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   Bonus given that day by reason (sign-up, gift calendar, tournaments, drops...).
 - Live tables were checked: no fictional seats (only real players at roulette, blackjack and poker); nothing to change.
 - Test: `tests/pack3-r36-37.mjs` (23 checks). `tests/dailytour.mjs` (fictional board) removed.
+
+## r36.42 Seasonal themes (Christmas, Easter)
+- Admin → Lobby → Seasonal theme: Off (default) / Christmas / Easter (settings `season`, unknown values stored as Off,
+  sent in `pub`). On: Canva backdrops `assets/seasons/<k>/hall-m.webp` (720×1280) and `hall-d.webp` (1600×900) replace
+  the casino-hall backdrop, a Canva garland (`garland.webp`, transparent) hangs under the top bar (`.top::after`, the page
+  gets room for it), light snow (Christmas) or petals (Easter) fall (none with reduced motion), and a greeting slide
+  ("MERRY CHRISTMAS" / "HAPPY EASTER", `hero.webp`) comes first in the home carousel. The art is also available for
+  admin banners (`BANNER_ART.christmas` / `.easter`). Nothing is shown over a game or a table. Off = the casino as always.
+- Test: `tests/season-r36-42.mjs` (17 checks).

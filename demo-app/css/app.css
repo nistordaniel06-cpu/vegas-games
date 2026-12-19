@@ -1649,3 +1649,21 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px soli
 .vr-list li span{flex:0 0 20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800}
 .vr-list li.ok span{background:#1f9d55;color:#fff}.vr-list li.bad span{background:#c0262d;color:#fff}.vr-list li.info span{background:#ffffff22;color:#f3e7c9}
 .vr-code{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid #d9a44166;border-radius:12px;background:#d9a44112;margin:6px 0}.vr-code b{color:#ffd34a;letter-spacing:1px}
+
+/* r36.42 seasonal themes (owner switches them on in the admin; nothing changes when off) */
+.app.hall.season-christmas::before{background:radial-gradient(ellipse 75% 55% at 50% 52%,#090705b8,#09070500),linear-gradient(180deg,#090705a0 0%,#09070566 28%,#090705a6 62%,#090705e0 100%),#090705 url(/assets/seasons/christmas/hall-m.webp) center top/cover no-repeat}
+.app.hall.season-easter::before{background:radial-gradient(ellipse 75% 55% at 50% 52%,#090705b8,#09070500),linear-gradient(180deg,#090705a0 0%,#09070566 28%,#090705a6 62%,#090705e0 100%),#090705 url(/assets/seasons/easter/hall-m.webp) center top/cover no-repeat}
+@media (min-width:900px){
+  .app.hall.season-christmas::before{background:radial-gradient(ellipse 60% 55% at 50% 52%,#090705c0,#09070500),linear-gradient(180deg,#090705a0 0%,#09070570 40%,#090705c8 100%),#090705 url(/assets/seasons/christmas/hall-d.webp) center top/cover no-repeat}
+  .app.hall.season-easter::before{background:radial-gradient(ellipse 60% 55% at 50% 52%,#090705c0,#09070500),linear-gradient(180deg,#090705a0 0%,#09070570 40%,#090705c8 100%),#090705 url(/assets/seasons/easter/hall-d.webp) center top/cover no-repeat}}
+.season-fx{position:fixed;inset:0;pointer-events:none;z-index:29}
+.app.season-christmas .top::after,.app.season-easter .top::after{content:'';position:absolute;left:0;right:0;top:calc(100% - 6px);height:clamp(48px,14vw,92px);background:center top/auto 100% repeat-x;filter:drop-shadow(0 3px 4px #000a);pointer-events:none}
+.app.season-christmas .top::after{background-image:url(/assets/seasons/christmas/garland.webp)}
+.app.season-easter .top::after{background-image:url(/assets/seasons/easter/garland.webp)}
+.season-fall{position:absolute;inset:0;opacity:.55}
+.season-fx[data-season=christmas] .season-fall{background-image:radial-gradient(2px 2px at 20px 30px,#fff,#0000),radial-gradient(3px 3px at 120px 80px,#fffd,#0000),radial-gradient(2px 2px at 200px 160px,#fff,#0000),radial-gradient(2.5px 2.5px at 300px 40px,#fffc,#0000),radial-gradient(2px 2px at 60px 220px,#fff,#0000),radial-gradient(3px 3px at 260px 260px,#fffb,#0000);background-size:340px 300px;animation:snowfall 14s linear infinite}
+.season-fx[data-season=easter] .season-fall{opacity:.4;background-image:radial-gradient(3px 2px at 30px 40px,#ffc6dd,#0000),radial-gradient(3px 2px at 180px 120px,#fff2b0,#0000),radial-gradient(2.5px 2px at 280px 220px,#ffd6e8,#0000),radial-gradient(3px 2px at 90px 260px,#e8ffd0,#0000);background-size:340px 300px;animation:snowfall 22s linear infinite}
+@keyframes snowfall{from{background-position:0 0}to{background-position:60px 300px}}
+@media (prefers-reduced-motion:reduce){.season-fall{animation:none;display:none}}
+.app.season-christmas .main > .view,.app.season-easter .main > .view{padding-top:calc(clamp(48px,14vw,92px) - 8px)}   /* room for the garland, so no title sits under it */
+
