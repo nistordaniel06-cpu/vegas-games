@@ -1667,3 +1667,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px soli
 @media (prefers-reduced-motion:reduce){.season-fall{animation:none;display:none}}
 .app.season-christmas .main > .view,.app.season-easter .main > .view{padding-top:calc(clamp(48px,14vw,92px) - 8px)}   /* room for the garland, so no title sits under it */
 
+/* r36.44 Help & FAQ, self-check */
+.faq details{border-top:1px solid #ffffff12;padding:10px 0}.faq details:first-of-type{border-top:0}
+.faq summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:10px}.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';color:var(--gold-1);font-weight:800}.faq details[open] summary::after{content:'−'}
+.stq .chip{display:inline-flex;align-items:center;gap:6px;cursor:pointer}.stq .chip input{accent-color:#d9a441}

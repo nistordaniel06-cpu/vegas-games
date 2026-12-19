@@ -132,7 +132,7 @@ async function render() {
   try { await pages[page](); } catch (e) { const c = $('#c'); if (c) c.innerHTML = `<div class="notice red">${esc(e.message)}</div>`; }
 }
 addEventListener('hashchange', render);
-async function loadSettings(force) { if (!cache.settings || force) { const j = await api('settings'); cache.settings = j.settings; cache.pools = j.pools; catalog = j.catalog; cache.top10Default = j.top10Default; cache.adminCats = j.adminCats; cache.bannerArt = j.bannerArt; cache.bannerLinks = j.bannerLinks; cache.stakes = j.stakes; } return cache.settings; }
+async function loadSettings(force) { if (!cache.settings || force) { const j = await api('settings'); cache.settings = j.settings; cache.pools = j.pools; cache.promoUses = j.promoUses || {}; catalog = j.catalog; cache.top10Default = j.top10Default; cache.adminCats = j.adminCats; cache.bannerArt = j.bannerArt; cache.bannerLinks = j.bannerLinks; cache.stakes = j.stakes; } return cache.settings; }
 const gameTitle = id => cache.settings?.games?.[id]?.title || catalog.find(g => g.id === id)?.title || id || '—';
 
 // ---------------- dashboard ----------------
@@ -585,6 +585,38 @@ async function promos() {
   $('[data-ssum]').onclick = e => e.currentTarget.setAttribute('aria-checked', String(e.currentTarget.getAttribute('aria-checked') !== 'true'));
   $('[data-sss]').onclick = e => save('sessionSummary', { on: $('[data-ssum]').getAttribute('aria-checked') === 'true', hours: $('[data-ssh]').value }, e.target);
   $('[data-sa]').onclick = async e => { await save('announcement', $('[data-ann]').value, e.target); await save('maxTopup', +$('[data-mx]').value, null); };
+  // r36.46 promo codes and invite a friend (Bonus; amounts set by the owner)
+  const pc = s.promoCodes || [], uses = cache.promoUses || {}, R = s.refer || { on: false, inviter: 0, friend: 0, rounds: 50, max: 10 };
+  const box = document.createElement('div');
+  const row = c => `<div class="card" data-pc style="margin:8px 0;padding:10px"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
+      <button class="switch" role="switch" data-pon aria-checked="${!!c.on}" aria-label="Code on"></button>
+      <label class="muted" style="font-size:12px">Code<input class="inp" data-p="code" value="${esc(c.code || '')}" style="width:130px;text-transform:uppercase" maxlength="20"></label>
+      <label class="muted" style="font-size:12px">Bonus €<input class="inp" data-p="amount" type="number" min="0" max="1000" step="0.5" value="${c.amount || 0}" style="width:90px"></label>
+      <label class="muted" style="font-size:12px">Free spins<input class="inp" data-p="spins" type="number" min="0" max="500" value="${c.spins || 0}" style="width:80px"></label>
+      <label class="muted" style="font-size:12px">Max uses (0 = no cap)<input class="inp" data-p="uses" type="number" min="0" value="${c.uses || 0}" style="width:100px"></label>
+      <label class="muted" style="font-size:12px">From<input class="inp" data-p="from" type="date" value="${c.from || ''}"></label>
+      <label class="muted" style="font-size:12px">To<input class="inp" data-p="to" type="date" value="${c.to || ''}"></label>
+      <span class="muted" style="font-size:12px">Used: ${int(uses[c.code] || 0)}</span><button class="btn btn-dark btn-sm" data-pdel>Delete</button></div></div>`;
+  box.innerHTML = `<div class="card" style="margin-top:12px" data-pccard><h3 style="margin:0 0 6px">Promo codes</h3><div class="notice" style="margin-bottom:8px">A player types the code once in Wallet → Promo code and gets the Bonus and/or free spins. This is real Bonus money: choose the amounts and the number of uses with care.</div>
+      <div data-pcl>${pc.map(row).join('')}</div><div class="row" style="gap:8px;margin-top:8px"><button class="btn btn-dark btn-sm" data-padd>+ Add code</button><button class="btn btn-gold btn-sm" data-psave style="margin-left:auto">Save codes</button></div></div>
+    <div class="card" style="margin-top:12px" data-refcard><h3 style="margin:0 0 6px">Invite a friend</h3><div class="notice" style="margin-bottom:8px">Each player gets a personal invite link. When the friend has played the set number of paid rounds, both get Bonus. Off until you switch it on.</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><button class="switch" role="switch" data-ron aria-checked="${!!R.on}" aria-label="Invite a friend on"></button>
+      <label class="muted" style="font-size:12px">Inviter gets €<input class="inp" data-r="inviter" type="number" min="0" max="1000" step="0.5" value="${R.inviter}" style="width:90px"></label>
+      <label class="muted" style="font-size:12px">Friend gets €<input class="inp" data-r="friend" type="number" min="0" max="1000" step="0.5" value="${R.friend}" style="width:90px"></label>
+      <label class="muted" style="font-size:12px">After paid rounds<input class="inp" data-r="rounds" type="number" min="1" value="${R.rounds}" style="width:90px"></label>
+      <label class="muted" style="font-size:12px">Max friends a month<input class="inp" data-r="max" type="number" min="1" value="${R.max}" style="width:90px"></label>
+      <button class="btn btn-gold btn-sm" data-rsave style="margin-left:auto">Save</button></div></div>`;
+  c.appendChild(box);
+  const sw = el => el.onclick = () => el.setAttribute('aria-checked', String(el.getAttribute('aria-checked') !== 'true'));
+  const wire = () => { $$('[data-pon]', box).forEach(sw); $$('[data-pdel]', box).forEach(b => b.onclick = () => b.closest('[data-pc]').remove()); };
+  wire(); sw($('[data-ron]', box));
+  $('[data-padd]', box).onclick = () => { $('[data-pcl]', box).insertAdjacentHTML('beforeend', row({ code: '', on: false, amount: 0, spins: 0, uses: 100 })); wire(); };
+  $('[data-psave]', box).onclick = e => save('promoCodes', $$('[data-pc]', box).map(el => ({ ...Object.fromEntries($$('[data-p]', el).map(i => [i.dataset.p, i.type === 'number' ? +i.value : i.value])), on: $('[data-pon]', el).getAttribute('aria-checked') === 'true' })), e.currentTarget);
+  $('[data-rsave]', box).onclick = async e => {
+    const v = { ...Object.fromEntries($$('[data-r]', box).map(i => [i.dataset.r, +i.value || 0])), on: $('[data-ron]', box).getAttribute('aria-checked') === 'true' };
+    if (v.on && (v.inviter > 0 || v.friend > 0) && !(await confirmBox('Invite a friend', `Each invited friend can cost up to €${(v.inviter + v.friend).toFixed(2)} Bonus (inviter + friend). Switch it on?`, 'Switch on'))) return;
+    save('refer', v, e.currentTarget);
+  };
 }
 async function wheel() {
   const c = shell(navName('wheel'));

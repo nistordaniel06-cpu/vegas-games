@@ -144,7 +144,8 @@ function render() {
     undefined: home, rounds, stats: () => need() || myStats(), slots: () => slots(q), casino, jackpots, wheel, missions, vip, tournaments: () => import('./tournaments.js').then(m => m.tournaments(view)), daily: () => import('./dailytour.js').then(m => m.dailyPage(view)), menu, notifications,
     auth: () => auth(q), wallet: () => need() || wallet(),
     account: () => p1 === 'language' ? languagePage() : need() || ({ details, verification, security, history: historyPage, limits }[p1] || menu)(),
-    page: () => info(p1),
+    page: () => p1 === 'faq' ? faqPage() : p1 === 'selftest' ? selfTest() : info(p1),
+    invite: () => need() || invitePage(),
     promotions: () => import('./promos.js').then(m => m.promotionsPage(view)), about: () => import('./promos.js').then(m => m.gameInfoPage(view, p1))
   };
   if ((p0 === 'table' || p0 === 'game') && !navigator.onLine) {   // playing needs the server: say so, stay on the lobby
@@ -330,7 +331,7 @@ function bigWins() {
 }
 function footer() {
   return `<footer class="foot"><img src="img/logo-sm.webp" alt="Vegas Games">
-    <nav aria-label="Footer"><a href="#/page/about">About</a><a href="#/page/terms">Terms</a><a href="#/page/privacy">Privacy</a><a href="#/page/responsible">Responsible Gaming</a><a href="#/account/limits">Limits</a><button data-chat style="color:var(--silver)">Support</button></nav>
+    <nav aria-label="Footer"><a href="#/page/about">About</a><a href="#/page/terms">Terms</a><a href="#/page/privacy">Privacy</a><a href="#/page/faq">Help &amp; FAQ</a><a href="#/page/responsible">Responsible Gaming</a><a href="#/account/limits">Limits</a><button data-chat style="color:var(--silver)">Support</button></nav>
     <div><span class="age" aria-label="18 plus">18+</span></div>
     <p class="build">Build ${BUILD}</p>
     <p>Vegas Games is play-money entertainment. All balances are in EUR for play only: they can't be bought, sold or paid out. Game titles and studios are fictional.</p>
@@ -569,6 +570,7 @@ function vip() {
 function auth(q) {
   if (st.me()) return goReplace(q.get('next') || '#/menu');   // replace: Back must not land here and bounce forward
   let tab = q.get('tab') === 'register' ? 'register' : 'login', needPin = false;
+  if (/^[A-Za-z0-9_]{3,20}$/.test(q.get('ref') || '')) { sessionStorage.setItem('vg-ref', q.get('ref')); tab = 'register'; }   // r36.46 invite link
   const next = q.get('next') || '#/';
   const eye = id => `<button type="button" data-eye="${id}" aria-label="Show password">${I.eye}</button>`;
   const paint = () => {
@@ -599,7 +601,7 @@ function auth(q) {
       e.preventDefault();
       const f = e.target, btn = f.querySelector('[type=submit]'); btn.disabled = true; $('[data-err]').textContent = '';
       try {
-        if (tab === 'register') { await st.register({ email: f.email.value, username: f.username.value, password: f.password.value, confirm: f.confirm.value, adult: f.adult.checked }); toast('Account created. Welcome to Vegas Games!'); confetti(); }
+        if (tab === 'register') { await st.register({ email: f.email.value, username: f.username.value, password: f.password.value, confirm: f.confirm.value, adult: f.adult.checked, ref: sessionStorage.getItem('vg-ref') || undefined }); toast('Account created. Welcome to Vegas Games!'); confetti(); }
         else { await st.login({ username: f.username.value, password: f.password.value, pin: f.pin?.value }); toast('Welcome back!'); }
         goReplace(next);
       } catch (err) {
@@ -639,7 +641,7 @@ async function myStats() {
 }
 function menu() {
   const a = st.me();
-  const infoLinks = `<a href="#/account/language"><img class="btnic" src="/img/btn/language.webp" alt="">${t('menu.language')}<span class="muted mlang">${LANGS.find(l => l[0] === lang())[1]}</span><span class="chev">${I.chev}</span></a><a href="#/page/responsible">${I.hand}${t('menu.rg')}<span class="chev">${I.chev}</span></a><a href="#/page/terms">${I.info}Terms &amp; conditions<span class="chev">${I.chev}</span></a><a href="#/page/privacy">${I.shield}Privacy policy<span class="chev">${I.chev}</span></a><button data-chat>${I.support}Contact support<span class="chev">${I.chev}</span></button>`;
+  const infoLinks = `<a href="#/account/language"><img class="btnic" src="/img/btn/language.webp" alt="">${t('menu.language')}<span class="muted mlang">${LANGS.find(l => l[0] === lang())[1]}</span><span class="chev">${I.chev}</span></a><a href="#/page/faq">${I.info}Help &amp; FAQ<span class="chev">${I.chev}</span></a><a href="#/page/responsible">${I.hand}${t('menu.rg')}<span class="chev">${I.chev}</span></a><a href="#/page/terms">${I.info}Terms &amp; conditions<span class="chev">${I.chev}</span></a><a href="#/page/privacy">${I.shield}Privacy policy<span class="chev">${I.chev}</span></a><button data-chat>${I.support}Contact support<span class="chev">${I.chev}</span></button>`;
   if (!a) {
     view.innerHTML = `<div class="narrow"><div class="card" style="text-align:center"><img src="img/logo-sm.webp" alt="" class="m-logo"><h1 style="font-size:24px;margin-top:8px">Join Vegas Games</h1>
       <p class="muted">Register free and get EUR to play, daily wheel spins and missions.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><a class="btn btn-ghost" href="#/auth">Sign In</a><a class="btn btn-red" href="#/auth?tab=register">Create Account</a></div></div>
@@ -660,7 +662,7 @@ function menu() {
       <a href="#/wallet">${I.wallet}${t('nav.wallet')}<span class="chev">${I.chev}</span></a>
       <a href="#/slots?cat=fav">${I.heart}${t('menu.favorites')}<span class="chev">${I.chev}</span></a>
       <a href="#/rounds">${I.history}Last 20 rounds<span class="chev">${I.chev}</span></a>
-      <a href="#/stats">${I.history}My stats<span class="chev">${I.chev}</span></a>
+      <a href="#/stats">${I.history}My stats<span class="chev">${I.chev}</span></a>${st.conf().refer?.on ? `<a href="#/invite">${I.support}Invite a friend<span class="chev">${I.chev}</span></a>` : ''}
       <a href="#/account/history">${I.history}${t('menu.history')}<span class="chev">${I.chev}</span></a>
       <a href="#/account/limits">${I.shield}${t('menu.rg')}<span class="chev">${I.chev}</span></a>
       <a href="#/account/details">${I.user}${t('menu.profile')}<span class="chev">${I.chev}</span></a>
@@ -712,7 +714,14 @@ function wallet() {
     <div class="seg ctabs" role="tablist" aria-label="${t('c.title')}">${[['deposit', 'c.tabDeposit'], ['withdraw', 'c.tabWithdraw'], ['mine', 'c.tabMine']].map(([k, l]) => `<button role="tab" data-ctab="${k}" aria-selected="${k === tab}">${t(l)}</button>`).join('')}</div>
     <div class="card" data-cpanel><div class="empty">…</div></div>
     <div class="card"><div class="sec-h" style="margin:0"><h2 style="font-size:20px">${t('w.recent')}</h2><a href="#/account/history">${t('w.all')}</a></div><div data-pend></div><div data-tx><div class="empty">…</div></div></div>
+    <form class="card" data-promo-code><h2 style="font-size:20px">Promo code</h2><p class="muted" style="font-size:14px;margin-top:4px">Got a code from Vegas Games? Type it here. Each code works once per account.</p>
+      <div class="row" style="gap:8px;border:0"><input class="inp" name="code" maxlength="20" autocomplete="off" placeholder="CODE" style="text-transform:uppercase;flex:1"><button class="btn btn-gold">Apply</button></div></form>
     <p class="notice" data-wnotice hidden></p></div>`;
+  $('[data-promo-code]').onsubmit = async e => {   // r36.46
+    e.preventDefault(); const f = e.target, btn = f.querySelector('button'); btn.disabled = true;
+    try { const r = await st.api('promoRedeem', { code: f.code.value }); f.reset(); confetti(); toast(`Code ${r.code}: ${[r.amount > 0 ? '+' + st.fmt(r.amount) + ' Bonus' : '', r.spins > 0 ? r.spins + ' free spins' : ''].filter(Boolean).join(' and ')}.`); shell(); $('[data-balcard]') && ($('[data-balcard]').innerHTML = balCard(st.me())); }
+    catch (err) { toast(err.message, 'red'); } finally { btn.disabled = false; }
+  };
   $$('[data-ctab]').forEach(b => b.onclick = () => { tab = b.dataset.ctab; sessionStorage.setItem(DEP_TAB, tab); $$('[data-ctab]').forEach(x => x.setAttribute('aria-selected', String(x === b))); paintCashier(); });
   st.api('history', { kind: 'tx' }).then(j => { const el = $('[data-tx]'); if (el) el.innerHTML = txTable(j.rows.slice(0, 8)); }).catch(() => { const el = $('[data-tx]'); if (el) el.innerHTML = `<div class="empty">${t('d.offline')}</div>`; });
   loadDeposits(true);
@@ -919,6 +928,17 @@ function verification() {
     <p class="muted">Never send identity documents to anyone claiming to be Vegas Games support.</p></div>
     <div class="card"><div class="row"><span>Email</span><span class="muted">Saved</span></div><div class="row"><span>Age confirmation (18+)</span><span style="color:var(--ok)">Confirmed at sign-up</span></div><div class="row" style="border:0"><span>Identity documents</span><span class="muted">Not required</span></div></div></div>`;
 }
+// r36.45: the player's signed-in devices, with sign out one / all others
+async function devices() {
+  const box = $('[data-devl]'); if (!box) return;
+  try {
+    const { rows } = await st.api('sessions'); if (!box.isConnected) return;
+    box.innerHTML = `${rows.map(r => `<div class="row" data-dev style="align-items:center;gap:8px"><span style="flex:1"><b>${esc(r.dev)}</b>${r.current ? ' <span class="badge" style="background:#1f9d55;color:#fff;border-radius:8px;padding:1px 6px;font-size:11px">This device</span>' : ''}<br><span class="muted" style="font-size:12px">${r.at ? 'Signed in ' + when(r.at) : 'Signed in earlier'} · until ${when(r.exp)}</span></span>${r.current ? '' : `<button class="btn btn-dark btn-sm" data-devend="${esc(r.id)}">Sign out</button>`}</div>`).join('')}
+      ${rows.filter(r => !r.current).length ? '<button class="btn btn-red btn-block" style="margin-top:10px" data-devall>Sign out all other devices</button>' : '<p class="muted" style="font-size:13px">Only this device is signed in.</p>'}`;
+    $$('[data-devend]', box).forEach(b => b.onclick = async () => { try { await st.api('sessionEnd', { id: b.dataset.devend }); toast('Device signed out.'); devices(); } catch (e) { toast(e.message, 'red'); } });
+    $('[data-devall]', box)?.addEventListener('click', async () => { if (!(await confirmBox('Sign out other devices', 'Sign out every other browser where your account is signed in? This device stays signed in.', 'Sign out'))) return; try { const r = await st.api('sessionEnd', { others: true }); toast(`${r.ended} device${r.ended === 1 ? '' : 's'} signed out.`); devices(); } catch (e) { toast(e.message, 'red'); } });
+  } catch (e) { box.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+}
 function security() {
   const a = st.me();
   view.innerHTML = `<div class="narrow">${backHead('Security')}
@@ -928,7 +948,9 @@ function security() {
       <div class="err" role="alert" data-err1></div><button class="btn btn-gold btn-block">Update password</button></form>
     <div class="card"><div class="row" style="border:0"><div><h2 style="font-size:20px">2-step login PIN</h2><p class="muted" style="margin:4px 0 0;font-size:14px">Ask for a 6-digit PIN after your password when you sign in.</p></div>
       <button class="switch" role="switch" data-pin aria-checked="${!!a.pin}" aria-label="2-step login PIN"></button></div><div data-pinbox></div></div>
-    <div class="card"><h2 style="font-size:20px">This device</h2><div class="row" style="border:0"><span>Signed in on this browser</span><button class="btn btn-dark btn-sm" data-logout>Log out</button></div></div></div>`;
+    <div class="card"><h2 style="font-size:20px">This device</h2><div class="row" style="border:0"><span>Signed in on this browser</span><button class="btn btn-dark btn-sm" data-logout>Log out</button></div></div>
+    <div class="card" data-devs><h2 style="font-size:20px">Signed-in devices</h2><p class="muted" style="font-size:14px;margin-top:4px">Every browser where your account is signed in. If you don't recognise one, sign it out and change your password.</p><div data-devl><p class="muted">Loading…</p></div></div></div>`;
+  devices();   // r36.45
   const checks = () => { const c = st.pwChecks($('#np').value), row = (ok, t) => `<span class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${t}</span>`; $('[data-checks]').innerHTML = row(c.len, '8+ characters') + row(c.mix, 'Letters and numbers') + row(c.up, '1 uppercase letter'); };
   checks(); $('#np').oninput = checks;
   $('[data-pw]').onsubmit = async e => { e.preventDefault(); try { await st.api('password', { current: $('#cp').value, next: $('#np').value }); toast('Password updated.'); e.target.reset(); checks(); $('[data-err1]').textContent = ''; } catch (err) { $('[data-err1]').textContent = err.message; } };
@@ -997,6 +1019,24 @@ function historyPage() {
   $$('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; paint(); });
   paint();
 }
+// r36.43: loss and wager limits (daily / weekly / monthly). Lower = at once, higher or off = after 24 hours.
+async function rgLimits() {
+  const box = $('[data-rglim]'); if (!box) return;
+  let j; try { j = await st.api('rgUsage'); } catch (e) { box.innerHTML = `<div class="card"><p class="muted">${esc(e.message)}</p></div>`; return; }
+  if (!box.isConnected) return;
+  const P = ['daily', 'weekly', 'monthly'], cap = k => k[0].toUpperCase() + k.slice(1);
+  const form = (kind, title, help, L, usedOf) => `<form class="card" data-rgf="${kind}"><h2 style="font-size:20px">${title}</h2><p class="muted" style="margin-top:4px;font-size:14px">${help}</p>
+    ${P.map(k => `<label class="lbl" for="${kind}-${k}">${cap(k)} ${kind} limit (€)</label><input class="inp" id="${kind}-${k}" name="${k}" inputmode="numeric" value="${L[k] || 0}">
+      <p class="muted" style="font-size:12px;margin:4px 0 0">${usedOf(k)}${L.pending && k in L.pending ? ` · changes to ${L.pending[k] ? st.fmt0(L.pending[k]) : 'no limit'} on ${when(L.pending.at)}` : ''}</p>`).join('')}
+    <button class="btn btn-gold btn-block" style="margin-top:14px">Save ${kind} limits</button></form>`;
+  box.innerHTML = form('loss', 'Loss limits', 'The most you can lose (staked minus won) in a day, week or month. A stake that could pass it is refused. 0 = no limit.', j.loss, k => `Lost so far: ${st.fmt(j.used[k].lost)}`)
+    + form('wager', 'Wager limits', 'The most you can stake in a day, week or month, on slots and tables. 0 = no limit.', j.wager, k => `Staked so far: ${st.fmt(j.used[k].staked)}`);
+  $$('[data-rgf]', box).forEach(f => f.onsubmit = async e => {
+    e.preventDefault(); const kind = f.dataset.rgf;
+    try { await st.api('limits', { kind, daily: f.daily.value, weekly: f.weekly.value, monthly: f.monthly.value }); const L = st.me()[kind === 'loss' ? 'llim' : 'wlim']; toast(L?.pending ? 'Saved. Higher limits apply in 24 hours.' : 'Limits saved.'); rgLimits(); }
+    catch (err) { toast(err.message, 'red'); }
+  });
+}
 function limits() {
   const a = st.me(), p = a.limits.pending;
   view.innerHTML = `<div class="narrow">${backHead('Responsible play')}
@@ -1004,6 +1044,8 @@ function limits() {
       ${['daily', 'weekly', 'monthly'].map(k => `<label class="lbl" for="l-${k}">${k[0].toUpperCase() + k.slice(1)} limit (€)</label><input class="inp" id="l-${k}" name="${k}" inputmode="numeric" value="${a.limits[k]}">
         <p class="muted" style="font-size:12px;margin:4px 0 0">Used: ${st.fmt(st.topupUsed(a, k))}${p && k in p ? ` · changes to ${st.fmt0(p[k])} on ${when(p.at)}` : ''}</p>`).join('')}
       <button class="btn btn-gold btn-block" style="margin-top:14px">Save limits</button></form>
+    <div data-rglim><div class="card"><p class="muted">Loading loss and wager limits…</p></div></div>
+    <div class="card" data-selftest><h2 style="font-size:20px">Check your play</h2><p class="muted" style="margin-top:4px;font-size:14px">Nine short questions about the last 12 months. Your answers stay on this device.</p><a class="btn btn-dark btn-block" href="#/page/selftest">Take the self-check</a></div>
     <div class="card"><h2 style="font-size:20px">Reality check</h2><p class="muted" style="margin-top:4px;font-size:14px">Get a reminder of how long you've been playing.</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${[[0, 'Off'], [15, '15 min'], [30, '30 min'], [60, '60 min']].map(([v, l]) => `<button class="chip" data-rem="${v}" aria-pressed="${a.reminder === v}">${l}</button>`).join('')}</div></div>
     <div class="card"><h2 style="font-size:20px">Daily time limit</h2><p class="muted" style="margin-top:4px;font-size:14px">Stop playing for the day after this much time. A lower limit applies at once, a higher one from tomorrow. Played today: ${playedMin()} min.</p>
@@ -1013,6 +1055,7 @@ function limits() {
     <div class="card" style="border-color:var(--red-1)"><h2 style="font-size:20px">Self-exclusion</h2><p class="muted" style="margin-top:4px;font-size:14px">Lock your account for 6 months or longer. You will be logged out and can't sign in until it ends. This can't be undone early.</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${[[182, '6 months'], [365, '1 year']].map(([d, l]) => `<button class="btn btn-red btn-sm" data-excl="${d}">${l}</button>`).join('')}</div></div>
     <p class="notice">If gaming stops being fun, talk to someone you trust, or visit <a href="https://www.begambleaware.org" target="_blank" rel="noopener" style="color:var(--gold-1)">BeGambleAware</a> or <a href="https://www.gamblingtherapy.org" target="_blank" rel="noopener" style="color:var(--gold-1)">Gambling Therapy</a> for free, confidential help.</p></div>`;
+  rgLimits();   // r36.43
   $('[data-lim]').onsubmit = async e => { e.preventDefault(); const f = e.target; try { await st.api('limits', { daily: f.daily.value, weekly: f.weekly.value, monthly: f.monthly.value }); toast(st.me().limits.pending ? 'Saved. Higher limits apply in 24 hours.' : 'Limits saved.'); render(); } catch (err) { toast(err.message, 'red'); } };
   $$('[data-rem]').forEach(b => b.onclick = async () => { try { await st.api('rg', { reminder: +b.dataset.rem }); resetReminder(); toast(+b.dataset.rem ? `Reminder every ${b.dataset.rem} minutes.` : 'Reminder off.'); render(); } catch (err) { toast(err.message, 'red'); } });
   $$('[data-tl]').forEach(b => b.onclick = () => { setTimeLimit(+b.dataset.tl); toast(+b.dataset.tl ? `Daily limit: ${b.textContent}.` : 'Daily limit off.'); limits(); });
@@ -1036,6 +1079,70 @@ const PAGES = {
 function info(id) {
   const [t, html] = PAGES[id] || PAGES.about;
   view.innerHTML = `<div class="narrow">${backHead(t, st.me() ? '#/menu' : '#/')}<div class="card" style="line-height:1.6">${html}</div>${footer()}</div>`;
+}
+
+// ---------- r36.44 Help & FAQ ----------
+const FAQ = [
+  ['Account', [
+    ['How do I create an account?', 'Tap Join, choose a username and password, confirm you are 18 or older and accept the terms. You can play right away.'],
+    ['I forgot my password.', 'Contact support from the menu (Contact support). After we check it is your account, we reset the password and you set a new one in My Account → Security.'],
+    ['How do I keep my account safe?', 'Use a password you don\'t use anywhere else, turn on the login PIN in My Account → Security, and check Signed-in devices there: you can sign out any browser you don\'t recognise.'],
+    ['Can I have more than one account?', 'No. One account per person. Extra accounts can be closed and their bonuses removed.']]],
+  ['Balance and Bonus', [
+    ['What is the difference between Cash and Bonus?', 'Your balance has two parts. Stakes use Cash first, then Bonus. Wallet shows both parts and what each one can be used for.'],
+    ['How do I use a promo code?', 'Open Wallet, type the code under Promo code and tap Apply. Each code works once per account, while it is active and has uses left.'],
+    ['How does Invite a friend work?', 'When it is switched on, Menu → Invite a friend gives you a personal link. When your friend has played the paid rounds shown there, you both get the Bonus shown there.'],
+    ['Where do I see what happened to my balance?', 'My Account → Game history lists every round and every transaction. You can download it as a CSV file.']]],
+  ['Games', [
+    ['Are the results fair?', 'Every result is decided by the server with a cryptographic random number generator, never by your device. In Game history, tap Verify on any round to get a receipt code you can send to support.'],
+    ['What is Practice (Demo) mode?', 'Practice rounds use free practice credits on your device only. They don\'t change your balance and don\'t count for tournaments.'],
+    ['How do jackpots work?', 'A small part of every paid stake grows the jackpot meters. A jackpot can drop at random on any paid spin. The Jackpots page lists the last winners.'],
+    ['How do tournaments work?', 'The Daily Tournament has one slot a day: your best win in one paid round, as a multiple of your stake, places you on the board. Weekly tournaments are on the Tournaments page. Only real players are on the boards.'],
+    ['What if my connection drops during a round?', 'The round is finished on the server. Open the game again: an open bonus continues where it stopped, and Game history shows the result.']]],
+  ['Responsible play', [
+    ['How do I set limits?', 'My Account → Responsible play: top-up, loss and wager limits (daily, weekly, monthly), a daily time limit and reality-check reminders. Lower limits apply at once, higher ones after 24 hours.'],
+    ['How do I take a break or self-exclude?', 'My Account → Responsible play: a break of 24 hours, 7 or 30 days, or self-exclusion for 6 months or longer. A break or exclusion can\'t be ended early.'],
+    ['Where can I check my play?', 'Responsible play → Check your play: nine short questions. Your answers stay on your device.']]],
+  ['Support', [
+    ['How do I contact support?', 'Tap the chat button or Menu → Contact support. The assistant answers first; a person from our team takes over when needed.']]]
+];
+function faqPage() {
+  view.innerHTML = `<div class="narrow">${backHead('Help & FAQ', st.me() ? '#/menu' : '#/')}
+    <form class="searchbox" data-faqs role="search" style="margin-bottom:10px">${I.search}<input type="search" placeholder="Search the help" data-faqq autocomplete="off" aria-label="Search the help"></form>
+    ${FAQ.map(([sec, qs]) => `<section class="card faq" data-faqsec><h2 style="font-size:18px;margin:0 0 6px">${esc(sec)}</h2>${qs.map(([q, a]) => `<details data-faq><summary>${esc(q)}</summary><p class="muted" style="line-height:1.55;margin:6px 0 4px">${esc(a)}</p></details>`).join('')}</section>`).join('')}
+    <div class="card" style="text-align:center"><p class="muted">Didn't find your answer?</p><button class="btn btn-gold" data-chat>Contact support</button></div>${footer()}</div>`;
+  $('[data-faqs]').onsubmit = e => e.preventDefault();
+  $('[data-faqq]').oninput = e => { const q = e.target.value.trim().toLowerCase(); $$('[data-faq]').forEach(d => { const hit = !q || d.textContent.toLowerCase().includes(q); d.hidden = !hit; if (q && hit) d.open = true; }); $$('[data-faqsec]').forEach(s => s.hidden = !$$('[data-faq]', s).some(d => !d.hidden)); };
+}
+// ---------- r36.44 self-check: nine questions about the last 12 months (answers stay on this device) ----------
+const SELF_Q = ['Have you staked more than you could really afford to lose?', 'Have you needed bigger stakes to get the same excitement?', 'Have you come back another day to try to win back money you lost?', 'Have you borrowed money or sold something to get money to play?', 'Have you felt you might have a problem with gambling?', 'Has gambling caused you health problems, including stress or anxiety?', 'Have people criticised your gambling or told you that you had a problem, whatever you thought?', 'Has your gambling caused money problems for you or your household?', 'Have you felt guilty about the way you gamble or what happens when you gamble?'];
+function selfTest() {
+  const opts = ['Never', 'Sometimes', 'Most of the time', 'Almost always'];
+  view.innerHTML = `<div class="narrow">${backHead('Check your play', st.me() ? '#/account/limits' : '#/page/responsible')}
+    <div class="card"><p class="muted" style="margin-top:0">Think about the last 12 months. This is a self-check, not a diagnosis. Nothing is sent anywhere.</p>
+    <form data-st>${SELF_Q.map((q, i) => `<fieldset class="stq" style="border:0;padding:0;margin:0 0 12px"><legend style="font-weight:700;margin-bottom:6px">${i + 1}. ${esc(q)}</legend><div style="display:flex;gap:6px;flex-wrap:wrap">${opts.map((o, v) => `<label class="chip"><input type="radio" name="q${i}" value="${v}" required> ${o}</label>`).join('')}</div></fieldset>`).join('')}
+    <button class="btn btn-gold btn-block">See my result</button></form><div data-str></div></div>${footer()}</div>`;
+  $('[data-st]').onsubmit = e => {
+    e.preventDefault(); const f = new FormData(e.target); let sc = 0; for (let i = 0; i < SELF_Q.length; i++) sc += +(f.get('q' + i) || 0);
+    const [lvl, txt] = sc === 0 ? ['Low risk', 'Your answers show no signs of a problem. Keep playing for fun and keep your limits.'] : sc <= 2 ? ['Some risk', 'A few answers suggest your play could start to cause problems. Setting loss and wager limits now is a good idea.'] : sc <= 7 ? ['Moderate risk', 'Your answers suggest gambling is causing some problems. Set limits now and consider a break. Talking to someone you trust or a free helpline can help.'] : ['High risk', 'Your answers suggest gambling is causing you serious problems. Please take a break or self-exclude now and reach out for free, confidential help.'];
+    $('[data-str]').innerHTML = `<div class="card" style="border-color:${sc > 7 ? 'var(--red-1)' : '#d9a441'};margin-top:12px" data-stres><h2 style="font-size:20px;margin:0">${lvl}</h2><p class="muted">Score ${sc} of ${SELF_Q.length * 3}. ${txt}</p>
+      <div style="display:grid;gap:8px">${st.me() ? '<a class="btn btn-gold" href="#/account/limits">Set limits or take a break</a>' : ''}<a class="btn btn-dark" href="https://www.begambleaware.org" target="_blank" rel="noopener">BeGambleAware (free help)</a><a class="btn btn-dark" href="https://www.gamblingtherapy.org" target="_blank" rel="noopener">Gambling Therapy (free, many languages)</a></div></div>`;
+    $('[data-stres]').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+}
+// ---------- r36.46 invite a friend ----------
+async function invitePage() {
+  view.innerHTML = `<div class="narrow">${backHead('Invite a friend', '#/menu')}<div class="card" data-inv><p class="muted">Loading…</p></div>${footer()}</div>`;
+  try {
+    const r = await st.api('referInfo'), box = $('[data-inv]'); if (!box) return;
+    if (!r.on) { box.innerHTML = '<p class="muted">Invite a friend is not running right now. Check back later.</p>'; return; }
+    const link = `${location.origin}/#/auth?tab=register&ref=${encodeURIComponent(r.code)}`;
+    box.innerHTML = `<h2 style="font-size:20px;margin-top:0">Play together, get Bonus</h2><p class="muted">Send your link to a friend aged 18 or older. When your friend has played ${r.rounds} paid rounds, ${r.inviter > 0 ? `you get <b>${st.fmt(r.inviter)}</b> Bonus` : ''}${r.inviter > 0 && r.friend > 0 ? ' and ' : ''}${r.friend > 0 ? `your friend gets <b>${st.fmt(r.friend)}</b> Bonus` : ''}. Up to ${r.max} friends a month.</p>
+      <input class="inp" readonly value="${esc(link)}" data-invl aria-label="Your invite link"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn btn-gold" data-invc>Copy link</button><button class="btn btn-dark" data-invs>Share</button></div>
+      <div class="mst" style="margin-top:12px"><div class="k"><b>${r.joined}</b><small>friends who started playing</small></div><div class="k"><b>${st.fmt(r.earned)}</b><small>Bonus you received</small></div></div>`;
+    $('[data-invc]').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link copied.'); } catch { $('[data-invl]').select(); } };
+    $('[data-invs]').onclick = async () => { if (navigator.share) { try { await navigator.share({ title: 'Vegas Games', text: 'Join me at Vegas Games', url: link }); } catch {} } else { try { await navigator.clipboard.writeText(link); toast('Link copied.'); } catch {} } };
+  } catch (e) { $('[data-inv]').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
 }
 
 // ---------------- support chat ----------------

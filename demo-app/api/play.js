@@ -5,7 +5,7 @@ import { RULES, playRound, kOf, resolveRound, publicRound } from '../js/v2/index
 import {
   cors, body, Fail, send, hashPw, randHex, rand, safeEq, checkPw, newSession, readSession, endSession,
   settings, playSettings, gameFor, pools, creditWin, eligible, poolUpdate, pid, total, debit, note, tierOf, publicAccount, topupUsed, applyPendingLimits, cbRoll, weekMon, timeUp, tlimit, setTlimit, pingPlay,
-  events, getDoc, putDoc, update, round2, now, DAY, STAKES, TIERS, liveBanners
+  events, getDoc, putDoc, update, round2, now, DAY, STAKES, TIERS, liveBanners, devLabel, listSessions, rgCheck, rgTrack, rgUse, setRgLimits, applyPendingRg, RG_P
 } from './_core.js';
 import { CASHBACK, CASHBACK_CAP } from '../js/data.js';
 import { LANG_IDS } from '../js/i18n.js';
@@ -78,7 +78,7 @@ const A = {};
 A.pub = async () => {
   const s = await playSettings();
   const games = Object.fromEntries(Object.entries(s.games).map(([id, c]) => [id, { enabled: c.enabled, badge: c.badge, order: c.order, minBet: c.minBet, maxBet: c.maxBet, title: c.title, payout: gameFor(s, id)?.payout ?? c.payout ?? 100 }]));
-  return { games, lobby: s.lobby, season: ['christmas', 'easter'].includes(s.season) ? s.season : 'none', ticker: { on: s.ticker?.on !== false }, calendar: { on: !!s.calendar?.on && s.calendar.days.some(v => v > 0), days: s.calendar?.days || [] }, banners: liveBanners(s).map(({ id, first, img, title, strong, line, cta, link }) => ({ id, first, img, title, strong, line, cta, link })), promos: s.promos.filter(p => p.enabled), wheel: s.wheel, missions: s.missions.filter(m => m.enabled), welcome: s.welcome, sessionSummary: s.sessionSummary, vip: s.vip, jackpots: s.jackpots, maintenance: s.maintenance, announcement: s.announcement, maxTopup: s.maxTopup, pools: await pools() };
+  return { games, lobby: s.lobby, season: ['christmas', 'easter'].includes(s.season) ? s.season : 'none', refer: { on: !!s.refer?.on && (s.refer.inviter > 0 || s.refer.friend > 0) }, ticker: { on: s.ticker?.on !== false }, calendar: { on: !!s.calendar?.on && s.calendar.days.some(v => v > 0), days: s.calendar?.days || [] }, banners: liveBanners(s).map(({ id, first, img, title, strong, line, cta, link }) => ({ id, first, img, title, strong, line, cta, link })), promos: s.promos.filter(p => p.enabled), wheel: s.wheel, missions: s.missions.filter(m => m.enabled), welcome: s.welcome, sessionSummary: s.sessionSummary, vip: s.vip, jackpots: s.jackpots, maintenance: s.maintenance, announcement: s.announcement, maxTopup: s.maxTopup, pools: await pools() };
 };
 A.pools = async () => ({ pools: await pools() });
 
@@ -95,12 +95,13 @@ A.register = async (req, b) => {
   const dupe = await import('./_db.js').then(m => m.call('list', { col: 'player', q: email, limit: 20 }));
   if (dupe.rows.some(r => String(r.data.email).toLowerCase() === email.toLowerCase())) throw new Fail('An account with this email already exists.');
   const a = newAccount(s, { username, email });
+  if (b.ref) { const rid = pid(String(b.ref).slice(0, 20)); if (rid && rid !== id && (await getDoc('player', rid))) { a.refBy = rid; a.refN = 0; } }   // r36.46 invited by a friend
   a.salt = randHex(16); a.pass = await hashPw(b.password, a.salt);
   try { await putDoc('player', id, a, { create: true }); } catch { throw new Fail('This username is taken.'); }
   { const g = gift(s); await events([{ kind: 'register', username: id }, ...(g.cash + g.bonus > 0 ? [{ kind: 'bonus', username: id, amount: g.cash + g.bonus, meta: { why: 'Sign-up' } }] : [])]); }
   // admin notice from an existing event source: a new registration
   await import('./_support.js').then(S => S.adminNotify('admin', { title: 'New player', body: `${username} created an account`, url: `#/players/${encodeURIComponent(id)}`, ref: 'reg-' + id })).catch(() => {});
-  return { token: await newSession('player', id, 24 * 30), account: publicAccount(a) };
+  return { token: await newSession('player', id, 24 * 30, { dev: devLabel(req) }), account: publicAccount(a) };
 };
 
 A.login = async (req, b) => {
@@ -114,7 +115,7 @@ A.login = async (req, b) => {
     if (!safeEq(await hashPw(String(b.pin), a.salt + 'pin'), a.pin)) throw new Fail('Wrong PIN.', 400, { needPin: true });
   }
   await update('player', id, x => { x.lastSeen = now(); });
-  return { token: await newSession('player', id, 24 * 30), account: publicAccount(a) };
+  return { token: await newSession('player', id, 24 * 30, { dev: devLabel(req) }), account: publicAccount(a) };
 };
 
 A.logout = async req => { const ses = await readSession(req, 'player'); if (ses) await endSession(ses.id); return { ok: true }; };
@@ -131,7 +132,7 @@ A.spin = async (req, b) => {
   const ses = await me(req), s = await playSettings(), g = gameFor(s, b.game);
   if (!g || !g.enabled) throw new Fail('This slot is not available right now.');
   const reels = reelsOf(g), def = RULES[g.id], nonce = /^[\w-]{8,64}$/.test(b.nonce || '') ? b.nonce : null;
-  let res, info, ev = [], round = null;
+  let res, info, ev = [], round = null, refPay = null;
   const r = await update('player', ses.u, a => {
     // the same request again (retry after a lost answer): return the stored round, no new stake
     const seen = nonce && (a.rounds || []).find(x => x.nonce === nonce);
@@ -157,6 +158,7 @@ A.spin = async (req, b) => {
         if (s.mechOff?.[g.id]) throw new Fail('Ante Bet is not available on this slot right now.');
         ante = true; cost = round2(def.ante.cost * stake);
       }
+      rgCheck(a, cost ?? stake);   // r36.43 loss / wager limits
       const d = debit(a, cost ?? stake); if (!d) throw new Fail('Not enough balance. Deposit EUR in your wallet.', 402);
       share = d.share;
     }
@@ -174,6 +176,7 @@ A.spin = async (req, b) => {
     } else res = engineSpin(gk, reels, stake, { rand, mult });   // original rules (and unfinished legacy free spins)
     const win = res.total;
     creditWin(a, win, share);
+    rgTrack(a, kind === 'paid' ? (cost ?? stake) : 0, win);
     let jp = null;
     if (kind === 'paid' && s.jackpots[g.jackpot]?.enabled !== false && rand() < (0.0006 + Math.min(stake, 100) * 0.0002) * (s.jackpotRate ?? 1)) {
       let x = rand() * 100; jp = TIERS.find(t => (x -= { grand: 1, major: 6, minor: 23, mini: 70 }[t]) < 0) || 'mini';
@@ -187,6 +190,14 @@ A.spin = async (req, b) => {
     if (a.feature && a.feature.left <= 0) { featureEnd = a.feature.win; a.feature = null; }
     a.pendingWin = win > 0 && kind !== 'feature' && !res.freeSpins && (!def || def.features.gamble) ? { amount: win, game: g.id, rid: nonce || ('r' + now().toString(36) + Math.random().toString(36).slice(2, 8)), share } : null;
     const done = trackSpin(s, a, g, cost ?? stake, win, kind !== 'paid');
+    // r36.46 invite a friend: after the friend's paid rounds both get Bonus (amounts set by the owner, off by default)
+    if (kind === 'paid' && a.refBy && !a.refDone) {
+      a.refN = (a.refN || 0) + 1; const R = s.refer || {};
+      if (R.on && a.refN >= (R.rounds || 50) && (R.inviter > 0 || R.friend > 0)) {
+        a.refDone = now(); if (R.friend > 0) { a.bonus = round2((a.bonus || 0) + R.friend); note(a, `Invite a friend: +€${R.friend.toFixed(2)} bonus.`); ev.push({ kind: 'bonus', username: ses.u, amount: R.friend, meta: { why: 'Invite a friend', role: 'friend', wallet: 'bonus' } }); }
+        refPay = R.inviter > 0 ? { u: a.refBy, amount: R.inviter, max: R.max || 10 } : null;
+      }
+    }
     if (kind === 'paid') { const dk = PR.dayKey(); if (a.wheelX?.day !== dk) a.wheelX = { day: dk, n: 0, used: false }; a.wheelX.n++; }   // r36: paid spins today, for the extra wheel spin
     const meta = { ...(kind === 'paid' ? {} : { free: kind }), ...(nonce ? { nonce } : {}), pf: gk.payout, prv: gk.payoutRev };   // payout factor and its version used by this round
     if (round) Object.assign(meta, { rv: round.v, ...(round.done === false ? { pending: true } : {}), ...(round.choice != null ? { pair: round.choice } : {}), steps: round.steps.map(x => ({ type: x.type, grid: x.grid, stops: x.stops, wins: x.wins.map(w => ({ kind: w.kind, line: w.line, sym: w.sym, entry: w.entry, count: w.count, amount: w.amount })), total: x.total })) });
@@ -205,7 +216,7 @@ A.spin = async (req, b) => {
       if (info.jp) { jackpot = { tier: info.jp, amount: q[info.jp] }; q[info.jp] = s.jackpots[g.jackpot].seed[info.jp]; }
     }).catch(() => null);
     if (jackpot) {
-      const r2 = await update('player', ses.u, x => { creditWin(x, jackpot.amount, info.share); note(x, `You won the ${jackpot.tier.toUpperCase()} jackpot: €${jackpot.amount.toFixed(2)}!`); const rr = nonce && (x.rounds || []).find(y => y.nonce === nonce); if (rr) rr.res.jackpot = jackpot; });
+      const r2 = await update('player', ses.u, x => { creditWin(x, jackpot.amount, info.share); rgTrack(x, 0, jackpot.amount); note(x, `You won the ${jackpot.tier.toUpperCase()} jackpot: €${jackpot.amount.toFixed(2)}!`); const rr = nonce && (x.rounds || []).find(y => y.nonce === nonce); if (rr) rr.res.jackpot = jackpot; });
       Object.assign(a, r2.data);
       ev.push({ kind: 'jackpot', username: ses.u, game: g.id, amount: jackpot.amount, meta: { tier: jackpot.tier, group: g.jackpot } });
     }
@@ -218,6 +229,11 @@ A.spin = async (req, b) => {
     await PR.recordEventSlot(s, ses.u, a.display, g.id, info.stake, info.win).catch(() => {});
     drop = await PR.tryDrop(s, ses.u, a.display, g.id, info.stake, payBonus).catch(() => null);
     if (drop) Object.assign(a, (await getDoc('player', ses.u)).data);
+  }
+  if (refPay) {   // the inviter's Bonus, at most `max` friends a month
+    const mk = new Date(now()).toISOString().slice(0, 7); let paid = false;
+    await update('player', refPay.u, x => { const c = x.refPaid?.m === mk ? x.refPaid : { m: mk, n: 0 }; if (c.n >= refPay.max) return { abort: true }; c.n++; x.refPaid = c; x.bonus = round2((x.bonus || 0) + refPay.amount); note(x, `Your friend ${a.display || ses.u} started playing: +€${refPay.amount.toFixed(2)} bonus.`); paid = true; }).catch(() => {});
+    if (paid) ev.push({ kind: 'bonus', username: refPay.u, amount: refPay.amount, meta: { why: 'Invite a friend', role: 'inviter', friend: ses.u, wallet: 'bonus' } });
   }
   await events(ev);
   // admin notice from an existing event source: a jackpot drop
@@ -286,7 +302,7 @@ A.choose = async (req, b) => {
     let next;
     try { next = resolveRound(g.id, p.round, b.choice, { k: p.k, rand }); } catch (e) { throw new Fail(e.message); }
     if (next.done) {
-      creditWin(a, next.total, p.share || 0);
+      creditWin(a, next.total, p.share || 0); rgTrack(a, 0, next.total);
       delete a.pending[g.id];
       a.pendingWin = next.total > 0 && RULES[g.id].features.gamble ? { amount: next.total, game: g.id, rid: p.nonce, share: p.share || 0 } : null;   // Gamble x2 after a bonus round too
       const rr = (a.rounds || []).find(x => x.nonce === p.nonce); if (rr) Object.assign(rr.res, { round: next, total: next.total });
@@ -316,7 +332,9 @@ A.buy = async (req, b) => {
     playable(a, s);
     if (a.gamble || a.pendingWin) settleGamble(a);
     if (a.feature) throw new Fail('Free spins are already running.');
+    rgCheck(a, cost);   // r36.43
     if (!debit(a, cost)) throw new Fail('Not enough balance.', 402);
+    rgTrack(a, cost, 0);
     a.feature = { game: g.id, bet, left: FREE_SPINS.count, total: FREE_SPINS.count, done: 0, win: 0, pf: g.payout, prv: g.payoutRev };
     a.vip = round2(a.vip + cost);
   });
@@ -333,6 +351,10 @@ A.credits = async req => {
 
 A.limits = async (req, b) => {
   const ses = await me(req);
+  if (b.kind === 'loss' || b.kind === 'wager') {   // r36.43
+    const r = await update('player', ses.u, a => { applyPendingRg(a); const L = setRgLimits(a, b.kind === 'loss' ? 'llim' : 'wlim', b); note(a, L.pending ? `${b.kind === 'loss' ? 'Loss' : 'Wager'} limits saved. Higher limits take effect in 24 hours.` : `Your ${b.kind} limits were updated.`); });
+    return { account: publicAccount(r.data) };
+  }
   const r = await update('player', ses.u, a => {
     const pending = {};
     for (const p of ['daily', 'weekly', 'monthly']) {
@@ -539,6 +561,50 @@ A.calClaim = async req => {
   return { ...out, account: publicAccount(a), state: calState(a) };
 };
 
+// ---------- r36.45: signed-in devices ----------
+A.sessions = async req => {
+  const ses = await me(req), list = await listSessions('player', ses.u);
+  return { rows: list.sort((a, b) => (b.at || 0) - (a.at || 0)).map(x => ({ id: x.id, dev: x.dev || 'Earlier sign-in', at: x.at || null, exp: x.exp, current: x.id === ses.id })) };
+};
+A.sessionEnd = async (req, b) => {
+  const ses = await me(req), list = await listSessions('player', ses.u), id = String(b.id || '');
+  if (b.others) { let n = 0; for (const x of list) if (x.id !== ses.id) { await endSession(x.id); n++; } return { ended: n }; }
+  if (!list.some(x => x.id === id)) throw new Fail('This device is not signed in.', 404);
+  await endSession(id); return { ended: 1, self: id === ses.id };
+};
+// ---------- r36.46: promo codes and invite a friend ----------
+A.promoRedeem = async (req, b) => {
+  const ses = await me(req), s = await settings(), code = String(b.code || '').trim().toUpperCase();
+  const c = (s.promoCodes || []).find(x => x.code === code), day = new Date(now()).toISOString().slice(0, 10);
+  if (!c || !c.on || (c.from && day < c.from) || (c.to && day > c.to) || !(c.amount > 0 || c.spins > 0)) throw new Fail('This code is not valid.', 404);
+  const db = await import('./_db.js'); let out = null;
+  await db.updateMany([['cfg', 'pcuses'], ['player', ses.u]], datas => {
+    if (!datas[0]) datas[0] = {}; const [u, a] = datas;
+    if (!a) throw new Fail('Account not found.', 404);
+    if ((a.codes || []).includes(code)) throw new Fail('You already used this code.', 409);
+    const used = u[code] || 0; if (c.uses > 0 && used >= c.uses) throw new Fail('This code has been used up.', 409);
+    a.codes = [...(a.codes || []), code].slice(-200);
+    if (c.amount > 0) a.bonus = round2((a.bonus || 0) + c.amount);
+    if (c.spins > 0) { a.freeSpins = (a.freeSpins || 0) + c.spins; a.fsStake = a.fsStake || s.welcome?.fsStake || 0.2; }
+    note(a, `Promo code ${code}: ${[c.amount > 0 ? `+€${c.amount.toFixed(2)} bonus` : '', c.spins > 0 ? `${c.spins} free spins` : ''].filter(Boolean).join(' and ')}.`);
+    u[code] = used + 1;
+    out = { code, amount: c.amount || 0, spins: c.spins || 0 };
+  });
+  if (!out) throw new Fail('Please try again.');
+  await events([{ kind: 'bonus', username: ses.u, amount: out.amount, meta: { why: 'Promo code', code, spins: out.spins, wallet: 'bonus' } }]).catch(() => {});
+  return { ...out, account: publicAccount((await getDoc('player', ses.u)).data) };
+};
+A.referInfo = async req => {
+  const ses = await me(req), s = await settings(), R = s.refer || {}, db = await import('./_db.js');
+  const ev = await db.call('events', { username: ses.u, kind: 'bonus', limit: 200 }).catch(() => []);
+  const got = ev.filter(e => e.meta?.why === 'Invite a friend' && e.meta?.role === 'inviter');
+  return { on: !!R.on && (R.inviter > 0 || R.friend > 0), code: ses.u, inviter: R.inviter || 0, friend: R.friend || 0, rounds: R.rounds || 50, max: R.max || 10, joined: got.length, earned: round2(got.reduce((t, e) => t + (+e.amount || 0), 0)) };
+};
+// ---------- r36.43: what the player used of the loss / wager limits in the current periods ----------
+A.rgUsage = async req => {
+  const ses = await me(req); const a = (await getDoc('player', ses.u)).data; applyPendingRg(a); const u = rgUse(a);
+  return { used: Object.fromEntries(RG_P.map(p => [p, { staked: u[p].s, lost: Math.max(0, round2(u[p].s - u[p].w)) }])), loss: a.llim || { daily: 0, weekly: 0, monthly: 0, pending: null }, wager: a.wlim || { daily: 0, weekly: 0, monthly: 0, pending: null } };
+};
 // ---------- r36.37: big wins on Home, from real rounds only (≥ 20× the stake, or ≥ €100), names masked ----------
 let bigCache = { at: 0, rows: [] };
 A.bigWins = async () => {

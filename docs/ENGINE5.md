@@ -473,3 +473,24 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   ("MERRY CHRISTMAS" / "HAPPY EASTER", `hero.webp`) comes first in the home carousel. The art is also available for
   admin banners (`BANNER_ART.christmas` / `.easter`). Nothing is shown over a game or a table. Off = the casino as always.
 - Test: `tests/season-r36-42.mjs` (17 checks).
+
+## r36.43–r36.46 (package 4)
+- **r36.43 Loss and wager limits** (Responsible play page): daily / weekly / monthly, set by the player; lower at once,
+  higher or off after 24 hours (`llim`, `wlim`, pending like the top-up limits). Usage per UTC period in `a.rgu`
+  (staked, won). `rgCheck` refuses a stake before it is taken when it would pass the wager limit or could pass the loss
+  limit (lost so far + the stake); `rgTrack` counts stakes and wins. Hooked in slot spins, Buy Bonus, bonus settlement,
+  jackpot drops, and in `_twallet.take/give`, so table bets and poker buy-ins / cash-outs count too. `rgUsage` shows it.
+- **r36.44 Self-check** (`#/page/selftest`): nine questions about the last 12 months, 0-3 each, bands 0 / 1-2 / 3-7 / 8+,
+  answers stay on the device, help links. **Help & FAQ** (`#/page/faq`): questions by topic with search; linked from
+  the menu and the footer.
+- **r36.45 Signed-in devices** (Security page): sessions now keep a short device label (`Chrome on Android`, no full
+  user-agent) and the sign-in time; list via `sessions` (`list` op with `eq: {kind, u}`), sign out one or all others
+  (`sessionEnd`).
+- **r36.46 Promo codes** (admin Promotions → Promo codes: code, Bonus €, free spins, max uses, dates, on/off; uses in
+  `cfg/pcuses`, redeemed atomically with the player via `updateMany`, once per account) and **Invite a friend** (admin
+  Promotions → Invite a friend: Bonus for inviter and friend, paid rounds before the bonus, max friends a month; off by
+  default). Link `#/auth?tab=register&ref=<username>`; the friend's account keeps `refBy`; after N paid rounds both get
+  Bonus once (events `bonus` "Invite a friend"). Menu → Invite a friend when it is on.
+- Not done on purpose: PayPal / more payment links in the cashier (real-money deposits need an ONJN licence and the
+  payment provider's approval for gambling).
+- Test: `tests/pack4-r36-43.mjs` (27 checks).

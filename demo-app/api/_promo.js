@@ -125,7 +125,7 @@ export async function dropsState(s) {
 // ---------------- most played (cached 5 min) ----------------
 let pop = { at: 0, v: null };
 export async function popular() {
-  if (pop.v && now() - pop.at < (pop.v.week.length ? 300000 : 60000)) return pop.v;   // r36.39: an empty week is checked again after a minute
+  if (pop.v && now() - pop.at < (pop.v.week.length >= 4 ? 300000 : 60000)) return pop.v;   // r36.39: an empty week is checked again after a minute
   try {
     const [wk, td] = await Promise.all([call('report', { from: new Date(now() - 7 * DAY).toISOString() }), call('report', { from: new Date(new Date(now()).setUTCHours(0, 0, 0, 0)).toISOString() })]);
     const today = Object.fromEntries((td.games || []).map(g => [g.game, g.players || 0]));

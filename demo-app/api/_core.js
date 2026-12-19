@@ -34,9 +34,9 @@ export const pwChecks = p => ({ len: p.length >= 8, num: /\d/.test(p), up: /[A-Z
 export function checkPw(p, label = 'Password') { const c = pwChecks(String(p || '')); if (!c.len || !c.num || !c.up) throw new Fail(`${label} needs 8+ characters, 1 number and 1 uppercase letter.`); }
 
 // ---------- sessions ----------
-export async function newSession(kind, user, hours) {
+export async function newSession(kind, user, hours, meta = null) {
   const token = randHex(32);
-  await putDoc('sess', sha(token), { kind, u: user, exp: now() + hours * 36e5 }, { create: true });
+  await putDoc('sess', sha(token), { kind, u: user, exp: now() + hours * 36e5, ...(meta ? { dev: meta.dev, at: now() } : {}) }, { create: true });
   if (Math.random() < .05) call('expire_sessions').catch(() => {});
   return token;
 }
@@ -48,6 +48,18 @@ export async function readSession(req, kind) {
   return { id: sha(m[1]), ...d.data };
 }
 export const endSession = id => delDoc('sess', id);
+// r36.45: a short device label for the player's "Signed-in devices" list (no full user-agent is kept)
+export function devLabel(req) {
+  const u = String(req.headers['user-agent'] || '');
+  const os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac OS X/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Device';
+  const br = /SamsungBrowser/.test(u) ? 'Samsung Internet' : /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser';
+  return `${br} on ${os}`;
+}
+export async function listSessions(kind, user) {
+  const out = [];
+  for (let off = 0; ; off += 500) { const page = await call('list', { col: 'sess', q: '', eq: { kind, u: user }, limit: 500, offset: off }); for (const r of page.rows) if (r.data.kind === kind && r.data.u === user && r.data.exp > now()) out.push({ id: r.id, ...r.data }); if (page.rows.length < 500) break; }
+  return out;
+}
 export async function endAllSessions(kind, user) {
   for (let off = 0; ; off += 500) {
     const page = await call('list', { col: 'sess', q: '', limit: 500, offset: off });
@@ -71,7 +83,9 @@ export function defaultSettings() {
     ticker: { on: true, min: 10 },                             // r36.31: "recent wins" on the home page (masked names), smallest win shown in EUR
     calendar: { on: false, days: [0, 0, 0, 0, 0, 0, 0] },
     dtour: { prizes: [0, 0, 0] },
-    season: 'none',   // r36.42: seasonal lobby theme switched on by the owner: 'none' | 'christmas' | 'easter'   // r36.38: Daily Tournament prizes (Bonus, EUR) for places 1-3; 0 = no prize, set by the owner      // r36.33: 7-day gift calendar, Bonus per day in EUR; off until the owner sets the amounts             // r36.28: home carousel banners (after or before the promotions)                // r36.27: Top 10, Recommended for new players, category changes (empty = defaults)
+    season: 'none',
+    refer: { on: false, inviter: 0, friend: 0, rounds: 50, max: 10 },   // r36.46 invite a friend: Bonus EUR for both after the friend's paid rounds; off until the owner sets it
+    promoCodes: [],   // r36.46 promo codes: [{ code, on, amount (Bonus €), spins, uses (0 = no cap), from, to }]   // r36.42: seasonal lobby theme switched on by the owner: 'none' | 'christmas' | 'easter'   // r36.38: Daily Tournament prizes (Bonus, EUR) for places 1-3; 0 = no prize, set by the owner      // r36.33: 7-day gift calendar, Bonus per day in EUR; off until the owner sets the amounts             // r36.28: home carousel banners (after or before the promotions)                // r36.27: Top 10, Recommended for new players, category changes (empty = defaults)
     jackpots: Object.fromEntries(Object.entries(JACKPOTS).map(([k, j]) => [k, { name: j.name, seed: { ...j.seed }, enabled: true }])),
     jackpotRate: 1,
     mechOff: {},
@@ -184,6 +198,35 @@ export function publicAccount(a) {
 export function topupUsed(a, period) {
   const span = { daily: DAY, weekly: 7 * DAY, monthly: 30 * DAY }[period];
   return round2((a.credits || []).filter(c => now() - c.at < span).reduce((s, c) => s + c.amount, 0));
+}
+// ---------- r36.43: loss and wager limits (daily / weekly / monthly, set by the player) ----------
+// Wager = everything staked (slots, buy bonus, table bets and buy-ins); loss = staked minus won in the same period.
+// A round is refused before the stake is taken when it could pass a limit. Lower limits apply at once, higher
+// limits (or removing one) after 24 hours, the same rule as the top-up limits. UTC periods (week from Monday).
+export const RG_P = ['daily', 'weekly', 'monthly'];
+const rgKey = (p, t) => p === 'daily' ? dayKey(t) : p === 'weekly' ? weekMon(t) : new Date(t).toISOString().slice(0, 7);
+export function rgUse(a, t = now()) { a.rgu ||= {}; for (const p of RG_P) { const k = rgKey(p, t); if (a.rgu[p]?.k !== k) a.rgu[p] = { k, s: 0, w: 0 }; } return a.rgu; }
+export function applyPendingRg(a) {
+  for (const f of ['llim', 'wlim']) { const L = a[f], q = L?.pending; if (q && now() >= q.at) { for (const k of RG_P) if (k in q) L[k] = q[k]; L.pending = null; } }
+}
+export function rgCheck(a, stake) {
+  if (!(stake > 0)) return; applyPendingRg(a); const u = rgUse(a);
+  for (const p of RG_P) {
+    const wl = a.wlim?.[p] || 0, ll = a.llim?.[p] || 0, x = u[p];
+    if (wl && x.s + stake > wl + 1e-9) throw new Fail(`This stake would pass your ${p} wager limit (€${wl}). Used: €${round2(x.s).toFixed(2)}.`, 403, { code: 'wagerlimit' });
+    if (ll && round2(x.s - x.w) + stake > ll + 1e-9) throw new Fail(`This stake could pass your ${p} loss limit (€${ll}). Lost so far: €${Math.max(0, round2(x.s - x.w)).toFixed(2)}.`, 403, { code: 'losslimit' });
+  }
+}
+export function rgTrack(a, stake, win) { if (!(stake > 0) && !(win > 0)) return; const u = rgUse(a); for (const p of RG_P) { u[p].s = round2(u[p].s + (stake || 0)); u[p].w = round2(u[p].w + (win || 0)); } }
+export function setRgLimits(a, field, b) {
+  const L = a[field] ||= { daily: 0, weekly: 0, monthly: 0, pending: null }, pending = {};
+  for (const p of RG_P) {
+    if (!(p in b)) continue;
+    const v = Math.max(0, Math.round(Number(b[p]) || 0)), cur = L[p] || 0, lower = v !== 0 && (cur === 0 || v < cur);
+    if (lower || v === cur) L[p] = v; else pending[p] = v;
+  }
+  L.pending = Object.keys(pending).length ? { at: now() + DAY, ...pending } : null;
+  return L;
 }
 export function applyPendingLimits(a) {
   const p = a.limits?.pending;

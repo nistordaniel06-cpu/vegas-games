@@ -312,10 +312,24 @@ A.settings = async req => {
   const st = await settings(true), pv = await payouts(), live = { ...st, payouts: pv };
   // the Games table shows the payout factor in force (cfg/payout), with its version
   const shown = { ...st, games: Object.fromEntries(Object.entries(st.games).map(([id, c]) => [id, { ...c, payout: gameFor(live, id)?.payout ?? c.payout, payoutRev: pv.games?.[id]?.rev || 0 }])) };
-  return { settings: shown, top10Default: TOP10, adminCats: ADMIN_CATS, bannerArt: BANNER_ART, bannerLinks: BANNER_LINKS, pools: await pools(), catalog: await DR().then(D => GAMES.map(g => ({ autoCats: autoCats(GAMES, g, topOrder(st.lobby, TOP10)), id: g.id, target: D.targetRtp(g.id, 100), title: g.title, studio: g.studio, mode: g.mode, lines: g.lines, vol: g.vol, buy: g.buy, jackpot: g.jackpot, icon: g.icon, colors: g.colors, mech: (RULES[g.id]?.fs || RULES[g.id]?.gfs) ? 'Free spins' : undefined }))), stakes: STAKES };
+  return { settings: shown, promoUses: (await getDoc('cfg', 'pcuses'))?.data || {}, top10Default: TOP10, adminCats: ADMIN_CATS, bannerArt: BANNER_ART, bannerLinks: BANNER_LINKS, pools: await pools(), catalog: await DR().then(D => GAMES.map(g => ({ autoCats: autoCats(GAMES, g, topOrder(st.lobby, TOP10)), id: g.id, target: D.targetRtp(g.id, 100), title: g.title, studio: g.studio, mode: g.mode, lines: g.lines, vol: g.vol, buy: g.buy, jackpot: g.jackpot, icon: g.icon, colors: g.colors, mech: (RULES[g.id]?.fs || RULES[g.id]?.gfs) ? 'Free spins' : undefined }))), stakes: STAKES };
 };
 function cleanSection(section, v, s) {
   switch (section) {
+    case 'refer': {   // r36.46 invite a friend (Bonus EUR; off until the owner sets the amounts)
+      return { on: !!v?.on, inviter: round2(num(v?.inviter ?? 0, 0, 1000, 'Bonus for the inviter')), friend: round2(num(v?.friend ?? 0, 0, 1000, 'Bonus for the friend')), rounds: Math.round(num(v?.rounds ?? 50, 1, 10000, 'Paid rounds before the bonus')), max: Math.round(num(v?.max ?? 10, 1, 1000, 'Friends per month')) };
+    }
+    case 'promoCodes': {   // r36.46
+      if (!Array.isArray(v) || v.length > 50) throw new Fail('Up to 50 promo codes.');
+      const seen = new Set();
+      return v.map((c, i) => {
+        const code = String(c?.code || '').trim().toUpperCase();
+        if (!/^[A-Z0-9]{3,20}$/.test(code)) throw new Fail(`Code ${i + 1}: 3-20 letters or digits.`);
+        if (seen.has(code)) throw new Fail(`Code ${code} is listed twice.`); seen.add(code);
+        const d = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')) ? String(x) : '';
+        return { code, on: !!c.on, amount: round2(num(c.amount ?? 0, 0, 1000, `${code}: bonus`)), spins: Math.round(num(c.spins ?? 0, 0, 500, `${code}: free spins`)), uses: Math.round(num(c.uses ?? 0, 0, 1000000, `${code}: uses`)), from: d(c.from), to: d(c.to) };
+      });
+    }
     case 'season': return ['christmas', 'easter'].includes(v) ? v : 'none';   // r36.42
     case 'ticker': return { on: !!v?.on, min: round2(num(v?.min ?? 10, 1, 100000, 'Smallest win shown')) };   // r36.31
     case 'dtour': {   // r36.38: Daily Tournament prizes, Bonus EUR for places 1-3
