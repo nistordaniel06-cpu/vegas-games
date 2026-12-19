@@ -443,3 +443,24 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - **r36.36 Game card.** `#/about/<id>` adds how it plays and the symbols with their top pay (from the server's rules);
   press and hold a slot tile (550 ms) opens the card instead of the game.
 - Test: `tests/pack2-r36-28.mjs` (23 checks, Chrome Pixel 7 emulation on local servers).
+
+## r36.37–r36.41 (package 3: nothing simulated)
+- **r36.37 Big wins from real rounds.** The Home list "Big wins" (was a random "Simulated feed" with invented names) now
+  comes from `bigWins`: the last 1,000 paid rounds, wins of €100+ or 20× the stake+, plus jackpot drops; names masked,
+  60 s cache. Nothing yet → "No big wins yet". The invented name list is removed.
+- **r36.38 Daily Tournament on the server.** Same slot rotation as before (`dailyGameId` = app `gameOfDay`). The board
+  (best single paid win ÷ stake on the slot of the day, stake ≥ €0.20) is stored per day in the weekly `tour` doc
+  (`dslots`), real players only; the 20 fictional players and the on-device board are removed, practice rounds don't
+  count. Prizes for places 1-3 are Bonus set by the owner (admin Lobby → Daily Tournament prizes, default 0 = none),
+  collected the next day once (`dtourClaim`, `dpaid`, audit event `bonus` "Daily Tournament").
+- **r36.39 Last jackpot winners** on #/jackpots (real `jackpot` events, masked). **Popular slots** on Home in the order of
+  real rounds played this week (existing `popular()` report; slots nobody played keep the old order), with the number of
+  players today.
+- **r36.40 Verify a round.** Game history → Verify: the server reads the round back from its log (only the player's own),
+  checks that each step's wins add up and that the wins add up to the payout (a multiplier/settlement difference is
+  explained, not failed) and returns a receipt code = HMAC of id, player, game, stake, win, time with a key derived from
+  the server secret (`api/_receipt.js`). Admin → Daily report → Check a round receipt (MATCH / NO MATCH).
+- **r36.41 Daily report** gets banner taps (`bclick`, counted per visitor per 30 s, kept 40 days in `cfg/bclicks`) and
+  Bonus given that day by reason (sign-up, gift calendar, tournaments, drops...).
+- Live tables were checked: no fictional seats (only real players at roulette, blackjack and poker); nothing to change.
+- Test: `tests/pack3-r36-37.mjs` (23 checks). `tests/dailytour.mjs` (fictional board) removed.

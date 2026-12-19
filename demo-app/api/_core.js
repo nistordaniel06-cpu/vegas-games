@@ -69,7 +69,8 @@ export function defaultSettings() {
     lobby: { top10: [], recoNew: [], cats: {} },
     banners: DEFAULT_BANNERS.map(b => ({ ...b })),
     ticker: { on: true, min: 10 },                             // r36.31: "recent wins" on the home page (masked names), smallest win shown in EUR
-    calendar: { on: false, days: [0, 0, 0, 0, 0, 0, 0] },      // r36.33: 7-day gift calendar, Bonus per day in EUR; off until the owner sets the amounts             // r36.28: home carousel banners (after or before the promotions)                // r36.27: Top 10, Recommended for new players, category changes (empty = defaults)
+    calendar: { on: false, days: [0, 0, 0, 0, 0, 0, 0] },
+    dtour: { prizes: [0, 0, 0] },   // r36.38: Daily Tournament prizes (Bonus, EUR) for places 1-3; 0 = no prize, set by the owner      // r36.33: 7-day gift calendar, Bonus per day in EUR; off until the owner sets the amounts             // r36.28: home carousel banners (after or before the promotions)                // r36.27: Top 10, Recommended for new players, category changes (empty = defaults)
     jackpots: Object.fromEntries(Object.entries(JACKPOTS).map(([k, j]) => [k, { name: j.name, seed: { ...j.seed }, enabled: true }])),
     jackpotRate: 1,
     mechOff: {},

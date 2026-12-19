@@ -211,7 +211,7 @@ A.spin = async (req, b) => {
     }
     void pr;
   }
-  if (info.kind === 'paid') await import('./_tour.js').then(m => m.recordSlot(ses.u, a.display, info.stake, info.win)).catch(() => {});
+  if (info.kind === 'paid') await import('./_tour.js').then(m => m.recordSlot(ses.u, a.display, info.stake, info.win, now(), g.id)).catch(() => {});
   // r36: event tournaments and the daily surprise drops (paid spins only)
   let drop = null;
   if (info.kind === 'paid') {
@@ -537,6 +537,50 @@ A.calClaim = async req => {
   if (out.amount > 0) await events([{ kind: 'bonus', username: ses.u, amount: out.amount, meta: { why: 'Gift calendar', day: out.day, wallet: 'bonus' } }]).catch(() => {});
   const a = (await getDoc('player', ses.u)).data;
   return { ...out, account: publicAccount(a), state: calState(a) };
+};
+
+// ---------- r36.37: big wins on Home, from real rounds only (≥ 20× the stake, or ≥ €100), names masked ----------
+let bigCache = { at: 0, rows: [] };
+A.bigWins = async () => {
+  if (now() - bigCache.at < 60000) return { rows: bigCache.rows };
+  const s = await settings(), db = await import('./_db.js'), title = id => (gameFor(s, id) || {}).title || id;
+  const [sp, jp] = await Promise.all([db.call('events', { kind: 'spin', limit: 1000 }), db.call('events', { kind: 'jackpot', limit: 20 })]);
+  const big = e => { const w = Number(e.win) || 0, st = Number(e.stake) || 0; return w > 0 && (w >= 100 || (st > 0 && w / st >= 20)); };
+  const rows = [...sp.filter(e => e.game && big(e)).map(e => ({ name: mask(e.username), game: e.game, title: title(e.game), win: round2(+e.win), x: +e.stake > 0 ? Math.round(e.win / e.stake) : null, at: e.at })),
+    ...jp.map(e => ({ name: mask(e.username), game: e.game, title: title(e.game), win: round2(+e.amount), jackpot: e.meta?.tier || 'jackpot', at: e.at }))]
+    .filter(r => gameFor(s, r.game)?.enabled !== false).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 12);
+  bigCache = { at: now(), rows }; return { rows };
+};
+// ---------- r36.39: the last jackpot winners (real drops, names masked) ----------
+A.jpWinners = async () => {
+  const s = await settings(), title = id => (gameFor(s, id) || {}).title || id;
+  const ev = await (await import('./_db.js')).call('events', { kind: 'jackpot', limit: 10 });
+  return { rows: ev.map(e => ({ name: mask(e.username), game: e.game, title: title(e.game), tier: e.meta?.tier || '', amount: round2(+e.amount), at: e.at })) };
+};
+// ---------- r36.38: Daily Tournament (server, real players) ----------
+A.dtour = async req => { const u = await meOpt(req), s = await settings(); return (await import('./_tour.js')).dailyState(u, s.dtour?.prizes || [0, 0, 0]); };
+A.dtourClaim = async req => {
+  const ses = await me(req), s = await settings(), T = await import('./_tour.js');
+  const r = await T.dailyClaim(ses.u, s.dtour?.prizes || [0, 0, 0]);
+  await payBonus(ses.u, r.amount, `Daily Tournament ${r.day}, place ${r.rank}`);
+  await events([{ kind: 'bonus', username: ses.u, amount: r.amount, meta: { why: 'Daily Tournament', day: r.day, rank: r.rank, wallet: 'bonus' } }]).catch(() => {});
+  return { ...r, account: publicAccount((await getDoc('player', ses.u)).data) };
+};
+// ---------- r36.40: verify a round — the server reads it back from its own log, checks the sums and signs a receipt ----------
+A.verifyRound = async (req, b) => {
+  const ses = await me(req), id = Math.floor(Number(b.id)); if (!(id > 0)) throw new Fail('Choose a round from your history.');
+  const [e] = await (await import('./_db.js')).call('events', { username: ses.u, kind: 'spin', before: id + 1, limit: 1 });
+  if (!e || Number(e.id) !== id) throw new Fail('This round is not in your history.', 404);
+  const R = await import('./_receipt.js'); return R.check(e, (gameFor(await settings(), e.game) || {}).title || e.game);
+};
+// ---------- r36.41: banner taps for the admin's daily report (counts only, no player data) ----------
+const bSeen = new Map();
+A.bclick = async (req, b) => {
+  const id = String(b.id || '').slice(0, 40); if (!/^[\w-]+$/.test(id)) return { ok: false };
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0] + '|' + id, t = bSeen.get(ip); if (t && now() - t < 30000) return { ok: true }; bSeen.set(ip, now()); if (bSeen.size > 5000) bSeen.clear();
+  const dk = new Date(now()).toISOString().slice(0, 10);
+  await update('cfg', 'bclicks', d => { const x = (d[dk] ||= {}); x[id] = (x[id] || 0) + 1; for (const k of Object.keys(d)) if (k < new Date(now() - 40 * DAY).toISOString().slice(0, 10)) delete d[k]; }, { create: () => ({}) }).catch(() => {});
+  return { ok: true };
 };
 
 A.history = async (req, b) => {

@@ -359,12 +359,24 @@ async function dailyPage() {
     ${r.alerts.length ? `<div class="notice" style="margin:12px 0;border-color:#b81d24"><b>${r.alerts.length} game${r.alerts.length > 1 ? 's' : ''} outside the expected return (7 days)</b><br>${r.alerts.map(a => `${esc(a.title)}: ${pct(a.rtp)} measured, design ${pct(a.target)} (${int(a.spins)} rounds)`).join('<br>')}</div>` : `<div class="notice" style="margin:12px 0">No game is outside its expected return over the last 7 days.</div>`}
     <div class="card"><h2>Games on ${esc(r.day)}</h2>${r.games.length ? `<div class="tblwrap"><table><thead><tr><th>Game</th><th class="r">Rounds</th><th class="r">Players</th><th class="r">Staked</th><th class="r">Won</th><th class="r">Return</th><th class="r">Design</th><th class="r">7 days</th><th>Status</th></tr></thead><tbody>${r.games.map(g => `<tr class="${g.week.status === 'high' || g.week.status === 'low' ? 'bad' : ''}"><td><b>${esc(g.title)}</b></td><td class="r num">${int(g.spins)}</td><td class="r num">${int(g.players)}</td><td class="r num">${eur(g.stake)}</td><td class="r num">${eur(g.win)}</td><td class="r num">${pct(g.rtp)}</td><td class="r num">${pct(g.target)}</td><td class="r num">${pct(g.week.rtp)}<br><span class="muted">${int(g.week.spins)} rounds</span></td><td>${RTP_BADGE[g.week.status]}</td></tr>`).join('')}</tbody></table></div>` : '<div class="muted">No rounds were played this day.</div>'}
       <p class="muted" style="font-size:13px">Return = won ÷ staked. A game is flagged only when its 7-day return is further from the design target than ordinary luck allows (at least ${r.minSpins} rounds). Amounts in EUR.</p></div>
+    <div class="card" data-dr-eng><h2>Banners and Bonus on ${esc(r.day)}</h2>
+      <h3 style="margin:6px 0">Banner taps</h3>${(r.banners || []).length ? `<div class="tblwrap"><table><thead><tr><th>Banner</th><th>On</th><th class="r">Taps</th></tr></thead><tbody>${r.banners.map(b => `<tr><td>${esc(b.title || b.id)}</td><td>${b.on ? 'Yes' : 'No'}</td><td class="r num">${int(b.taps)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No banners.</p>'}
+      <h3 style="margin:12px 0 6px">Bonus given</h3>${(r.bonus || []).length ? `<div class="tblwrap"><table><thead><tr><th>Reason</th><th class="r">Times</th><th class="r">Players</th><th class="r">Amount</th></tr></thead><tbody>${r.bonus.map(b => `<tr><td>${esc(b.why)}</td><td class="r num">${int(b.times)}</td><td class="r num">${int(b.players)}</td><td class="r num">${eur(b.amount)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No Bonus given that day.</p>'}</div>
     <div class="card"><h2>Last 7 days</h2><div class="tblwrap"><table><thead><tr><th>Day</th><th class="r">Rounds</th><th class="r">Players</th><th class="r">Staked</th><th class="r">Won</th><th class="r">Return</th></tr></thead><tbody>${r.days.map(d => `<tr><td>${d.day}</td><td class="r num">${int(d.rounds)}</td><td class="r num">${int(d.players)}</td><td class="r num">${eur(d.stake)}</td><td class="r num">${eur(d.win)}</td><td class="r num">${pct(d.rtp)}</td></tr>`).join('')}</tbody></table></div></div>`;
   };
   $('[data-dr-run]').onclick = e => busy(e.target, run);
   $('[data-dr-csv]').onclick = () => { if (last) csvDownload(`vegas-games-daily-${last.day}.csv`, last.games.map(g => ({ day: last.day, game: g.game, rounds: g.spins, players: g.players, staked_eur: g.stake, won_eur: g.win, return: g.rtp, design_return: g.target, week_rounds: g.week.spins, week_return: g.week.rtp, status: g.week.status }))); };
   $('[data-dr-alerts]').onclick = e => busy(e.target, async () => { const j = await api('dailyAlerts', { day }); toast(j.found ? `${j.raised} new alert(s) sent to the Alerts inbox (${j.found} found).` : 'Nothing to report: every game is inside its band.'); });
   await run();
+  // r36.40: check a round receipt a player sent (round number + code)
+  const rc = document.createElement('div'); rc.className = 'card'; rc.style.marginTop = '12px';
+  rc.innerHTML = `<h2>Check a round receipt</h2><p class="muted" style="font-size:13px">Players can open Verify on any round in their history and send you the round number and the receipt code.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><input class="inp" data-rc-id inputmode="numeric" placeholder="Round number" style="width:150px"><input class="inp" data-rc-code placeholder="XXXX-XXXX-XXXX-XXXX" style="width:220px"><button class="btn btn-gold btn-sm" data-rc-go>Check</button></div><div data-rc-out style="margin-top:8px"></div>`;
+  c.appendChild(rc);
+  $('[data-rc-go]', rc).onclick = e => busy(e.target, async () => {
+    const j = await api('checkReceipt', { id: $('[data-rc-id]', rc).value.replace(/\D/g, ''), code: $('[data-rc-code]', rc).value }), o = $('[data-rc-out]', rc);
+    o.innerHTML = !j.found ? '<span class="badge b-bad">NOT FOUND</span> No round with this number.' : `${j.match ? '<span class="badge b-gold">MATCH</span> The code is correct: this round is unchanged in the log.' : '<span class="badge b-bad">NO MATCH</span> The code does not belong to this round.'}<div class="muted" style="margin-top:6px">#${j.round.id} · ${esc(j.round.username)} · ${esc(j.round.game)} · ${when(j.round.at)} · stake ${eur(j.round.stake)} · win ${eur(j.round.win)}</div>`;
+  });
 }
 
 // ---------------- settings sections ----------------
@@ -486,7 +498,16 @@ async function lobbyPage() {
     <div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px">Daily gift calendar (7 days)</h3><div class="notice" style="margin-bottom:8px">This gives players real Bonus money: choose the amounts with care. A player opens one gift a day; skipping a day starts again at day 1. 0 = no gift that day.</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px">${cal.days.map((v, i) => `<label class="muted" style="font-size:12px">Day ${i + 1} €<input class="inp" data-cald="${i}" type="number" min="0" max="1000" step="0.5" value="${v}"></label>`).join('')}</div>
       <div class="row" style="gap:10px;margin-top:8px"><button class="switch" role="switch" data-calon aria-checked="${!!cal.on}" aria-label="Calendar on"></button><span>${cal.on ? 'On' : 'Off'}</span><button class="btn btn-gold btn-sm" data-calsave style="margin-left:auto">Save calendar</button></div></div>`;
+  // r36.38 Daily Tournament prizes (real players; Bonus for places 1-3, 0 = no prize)
+  const dz = (s.dtour?.prizes || [0, 0, 0]);
+  more.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:12px" data-dtcard><h3 style="margin:0 0 6px">Daily Tournament prizes</h3><div class="notice" style="margin-bottom:8px">The board shows real players only. Places 1-3 collect these amounts as Bonus the next day. This is real Bonus money: choose with care. 0 = no prize.</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">${['1st', '2nd', '3rd'].map((l, i) => `<label class="muted" style="font-size:12px">${l} €<input class="inp" data-dtp="${i}" type="number" min="0" max="10000" step="0.5" value="${dz[i]}" style="width:100px"></label>`).join('')}<button class="btn btn-gold btn-sm" data-dtsave style="margin-left:auto">Save prizes</button></div></div>`);
   c.appendChild(more);
+  $('[data-dtsave]', more).onclick = async e => {
+    const prizes = $$('[data-dtp]', more).map(i => +i.value || 0), tot = prizes.reduce((a, b) => a + b, 0);
+    if (tot > 0 && !(await confirmBox('Daily Tournament prizes', `Up to €${tot.toFixed(2)} Bonus can be paid every day (places 1-3). Save these prizes?`, 'Save'))) return;
+    save('dtour', { prizes }, e.currentTarget);
+  };
   $$('[data-tkon],[data-calon]', more).forEach(b => b.onclick = () => b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')));
   $('[data-tksave]', more).onclick = e => save('ticker', { on: $('[data-tkon]', more).getAttribute('aria-checked') === 'true', min: +$('[data-tkmin]', more).value }, e.currentTarget);
   $('[data-calsave]', more).onclick = async e => {

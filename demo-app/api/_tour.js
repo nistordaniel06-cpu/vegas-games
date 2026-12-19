@@ -7,6 +7,7 @@ import { Fail, now, getDoc } from './_core.js';
 import { update, getDoc as _g } from './_db.js';
 import { withTg } from './_tables.js';
 import { give } from './_twallet.js';
+import { GAMES } from '../js/data.js';
 
 export const PRIZES = [5000, 2500, 1000];                 // Play credits (cents) for places 1, 2, 3 of each board
 export const MIN_STAKE = 0.2, TOP = 20;
@@ -21,10 +22,40 @@ export const weekEnd = (t = now()) => { const d = Math.floor(t / DAY) * DAY, dow
 const blank = () => ({ slots: {}, tables: {}, days: {}, paid: {} });
 export const dayKey = (t = now()) => new Date(t).toISOString().slice(0, 10);         // UTC day, same clock as the weekly boards
 const nm = (name, u) => String(name || u).slice(0, 16);
-export async function recordSlot(u, name, stake, win, at = now()) {
+export async function recordSlot(u, name, stake, win, at = now(), game = null) {
   if (!(stake >= MIN_STAKE) || !(win > 0)) return;
-  const m = Math.round(win / stake * 100) / 100;
-  await update('tour', weekKey(at), d => { const c = d.slots[u]; if (!c || m > c.m) d.slots[u] = { m, name: nm(name, u), win: Math.round(win * 100) / 100, stake, at }; }, { create: blank }).catch(() => {});
+  const m = Math.round(win / stake * 100) / 100, dk = dayKey(at), daily = game && game === dailyGameId(dk);
+  await update('tour', weekKey(at), d => {
+    const c = d.slots[u]; if (!c || m > c.m) d.slots[u] = { m, name: nm(name, u), win: Math.round(win * 100) / 100, stake, at };
+    if (daily) { const dd = ((d.dslots ||= {})[dk] ||= {}), e = dd[u]; if (!e || m > e.m) dd[u] = { m, name: nm(name, u), win: Math.round(win * 100) / 100, stake, at }; }   // r36.38 daily tournament
+  }, { create: blank }).catch(() => {});
+}
+// ---------- r36.38: the Daily Tournament on the server (real players only) ----------
+// One slot a day (UTC), the same rotation through the lobby the app always showed. Score = best single paid win on that
+// slot as a multiple of the stake (stake at least €0.20). Prizes for places 1-3 are Bonus set by the owner (0 = no prize).
+const dayNo = d => Math.floor(Date.parse(d + 'T00:00:00Z') / DAY);
+export const dailyGameId = (d = dayKey()) => { const n = GAMES.length; return GAMES[((dayNo(d) % n) + n) % n].id; };
+const dayAt = d => Date.parse(d + 'T12:00:00Z');
+async function dayBoard(d) { const doc = (await _g('tour', weekKey(dayAt(d))))?.data; return { list: board(doc?.dslots?.[d] || {}, 'm'), paid: doc?.dpaid?.[d] || {} }; }
+export async function dailyState(u, prizes = [0, 0, 0]) {
+  const today = dayKey(), yest = dayKey(now() - DAY), [t, y] = await Promise.all([dayBoard(today), dayBoard(yest)]);
+  const i = u ? t.list.findIndex(r => r.u === u) : -1, j = u ? y.list.findIndex(r => r.u === u) : -1;
+  const prize = j >= 0 && j < 3 ? Math.max(0, Number(prizes[j]) || 0) : 0;
+  return { day: today, game: dailyGameId(today), endsAt: Math.floor(now() / DAY) * DAY + DAY, minStake: MIN_STAKE, prizes, count: t.list.length,
+    top: t.list.slice(0, TOP).map((r, k) => pubRow(r, k, u, 'm')), me: i >= 0 ? { rank: i + 1, m: t.list[i].m } : null,
+    prev: j >= 0 ? { day: yest, game: dailyGameId(yest), rank: j + 1, m: y.list[j].m, prize, claimed: !!y.paid[u] } : null };
+}
+/** yesterday's podium prize, once; returns the amount (the caller pays it as Bonus) */
+export async function dailyClaim(u, prizes) {
+  const yest = dayKey(now() - DAY); let amount = 0, rank = 0;
+  const r = await update('tour', weekKey(dayAt(yest)), d => {
+    const pd = ((d.dpaid ||= {})[yest] ||= {}); if (pd[u]) return { abort: true };
+    const k = board(d.dslots?.[yest] || {}, 'm').findIndex(x => x.u === u); if (k < 0 || k > 2) return { abort: true };
+    amount = Math.round(Math.max(0, Number(prizes[k]) || 0) * 100) / 100; rank = k + 1; if (!amount) return { abort: true };
+    pd[u] = { at: now(), amount, rank };
+  });
+  if (!amount || r.abort || r.missing) throw new Fail('There is no prize to collect.', 409);
+  return { amount, rank, day: yest };
 }
 export async function recordTable(rows, names = {}, at = now()) {
   const net = {}; for (const r of rows) net[r.u] = (net[r.u] || 0) + r.net;

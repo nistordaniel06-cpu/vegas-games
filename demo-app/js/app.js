@@ -194,7 +194,7 @@ function placeLobbyBg() {
 // ---------------- home ----------------
 function home() {
   onVisit();
-  const list = games(), bnr = (st.conf().banners || []).map(b => ({ title: b.title, strong: b.strong, line: b.line, extra: '', extraSub: '', cta: b.cta, action: b.link, art: 'bnr-' + b.img, first: b.first }));
+  const list = games(), bnr = (st.conf().banners || []).map(b => ({ title: b.title, strong: b.strong, line: b.line, extra: '', extraSub: '', cta: b.cta, action: b.link, art: 'bnr-' + b.img, first: b.first, bid: b.id }));
   const promos = [...bnr.filter(b => b.first), ...(st.conf().promos || []), ...bnr.filter(b => !b.first)];   // r36.28: the admin's banners around the promotions
   const newest = list.filter(g => g.badge === 'NEW');
   const popular = list.filter(g => g.badge === 'HOT').concat(list.filter(g => !g.badge)).slice(0, 12);
@@ -215,7 +215,7 @@ function home() {
     <div class="hero-track" data-track>${promos.map((p, i) => `<div class="slide ${PROMO_BG[p.art] ? 'photo' : ''}" ${PROMO_BG[p.art] ? (i === 0 ? `style="--pbg:url(${PROMO_BG[p.art]})"` : `data-pbg="${PROMO_BG[p.art]}"`) : ''} role="group" aria-roledescription="slide" aria-label="${i + 1} of ${promos.length}">
       <div><div class="t"><span class="goldtext">${esc(p.title)}</span><br><b class="goldtext">${esc(p.strong)}</b></div>
       <div class="s">${esc(p.line)}</div>${p.extra ? `<div class="x goldtext" style="margin-top:8px">${esc(p.extra)}</div><div class="s" style="margin-top:2px">${esc(p.extraSub)}</div>` : ''}
-      <button class="btn btn-gold" data-promo="${esc(p.action)}">${esc(p.cta)}</button></div>
+      <button class="btn btn-gold" data-promo="${esc(p.action)}"${p.bid ? ` data-bid="${esc(p.bid)}"` : ''}>${esc(p.cta)}</button></div>
       ${PROMO_BG[p.art] ? '' : `<img class="art" src="${art(p.art)}" alt="">`}</div>`).join('')}</div>
     <div class="hero-dots">${promos.map((_, i) => `<button data-dot="${i}" aria-label="Show promotion ${i + 1}"></button>`).join('')}</div>
   </section>
@@ -237,11 +237,11 @@ function home() {
     <a class="lv-banner lvb-daily" href="#/daily"><span class="lv-dot" aria-hidden="true"></span><span><b>Daily Tournament</b><small>Today: ${esc(gameOfDay().title)} · best win in a round</small></span><i aria-hidden="true">›</i></a>
     <a class="lv-banner lvb-tour" href="#/tournaments"><span class="lv-dot" aria-hidden="true"></span><span><b>Weekly Tournaments</b><small>Best slot win and most chips won at the live tables</small></span><i aria-hidden="true">›</i></a>
     <a class="lv-banner lvb-live" href="#/table/live"><span class="lv-dot" aria-hidden="true"></span><span><b>${ttT('live')}</b><small>${ttT('l.sub')}</small></span><i aria-hidden="true">›</i></a></section>
-  <section class="sec"><div class="sec-h"><h2>Popular slots</h2><a href="#/slots">View all</a></div><div class="grid">${popular.map(g => tile(g)).join('')}</div></section>
+  <section class="sec"><div class="sec-h"><h2>Popular slots</h2><a href="#/slots">View all</a></div><p class="muted" data-popnote style="font-size:12px;margin:-4px 0 8px" hidden></p><div class="grid" data-popgrid>${popular.map(g => tile(g)).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Studios</h2></div><div class="studios">${STUDIOS.map(s => `<a href="#/slots?studio=${encodeURIComponent(s)}">${s}</a>`).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Jackpot slots</h2><a href="#/jackpots">Jackpots</a></div><div class="rail">${list.filter(g => g.jackpot === 'cards').map(g => tile(g)).join('')}</div></section>
-  <section class="sec"><div class="sec-h"><h2>Big wins</h2><span class="muted" style="font-size:12px">Simulated feed</span></div>
-    <div class="wins" aria-label="Simulated big wins feed"><ul>${winsFeed()}</ul></div></section>
+  <section class="sec" data-bigsec><div class="sec-h"><h2>Big wins</h2><span class="muted" style="font-size:12px">Real rounds</span></div>
+    <div class="wins" aria-label="Big wins from real rounds" data-bigwins><div class="empty" style="padding:18px">Loading…</div></div></section>
   ${footer()}`;
   placeLobbyBg();
   import('./promos.js').then(m => { m.fillLobby(view); m.suggest($('[data-lsearch]'), games); }).catch(() => {});
@@ -260,7 +260,8 @@ function home() {
     track.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
     track.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1)); x0 = null; });
   } else $('.hero').remove();
-  $$('[data-promo]').forEach(b => b.onclick = () => promo(b.dataset.promo, b));
+  $$('[data-promo]').forEach(b => b.onclick = () => { if (b.dataset.bid) st.api('bclick', { id: b.dataset.bid }).catch(() => {}); promo(b.dataset.promo, b); });   // r36.41: banner taps counted for the admin
+  bigWins(); popularReal();
   // r36.31: recent real wins (names masked), r36.33: gift calendar
   if (st.conf().ticker?.on !== false) st.api('recentWins').then(j => {
     const el = $('[data-wtick]'); if (!el || !j.rows?.length) return;
@@ -291,11 +292,27 @@ async function promo(action, btn) {
     modal('Welcome to Vegas Games!', `<p style="text-align:center;font:800 34px/1.1 var(--fd)" class="goldtext">${st.fmt0(w.bonus)} + ${w.freeSpins} FREE SPINS</p><p class="muted" style="text-align:center">Free spins are used first, at ${st.fmt(w.fsStake)} each, on any slot.</p><a class="btn btn-gold btn-block" href="#/slots" data-close>Play now</a>`);
   } catch (e) { toast(e.message, 'red'); }
 }
-const NAMES = ['Lucky***7', 'Mar***a', 'Dan***x', 'Vik***r', 'Ale***9', 'Sun***y', 'Rex***1', 'Ion***a', 'Kai***o', 'Bea***t', 'Gol***d', 'Max***2'];
-function winsFeed() {
-  const r = n => Math.floor(Math.random() * n), list = games();
-  const items = Array.from({ length: 12 }, () => { const g = list[r(list.length)], v = [180, 420, 960, 1500, 2350, 5200][r(6)] + r(99) + r(100) / 100; return `<li><img src="${art(g.icon)}" alt=""><span><b class="num">${st.fmt(v)}</b> · ${esc(NAMES[r(NAMES.length)])}<br><span class="muted">${esc(g.title)}</span></span></li>`; });
-  return items.join('') + items.join('');
+// r36.39: "Popular slots" in the order of real rounds played this week (the slots nobody played yet keep the old order)
+function popularReal() {
+  import('./promos.js').then(m => m.promos()).then(P => {
+    const grid = $('[data-popgrid]'), week = (P.popular?.week || []).map(byId).filter(g => g && g.enabled !== false), today = P.popular?.today || {};
+    if (!grid || week.length < 4) return;
+    const rest = games().filter(g => g.badge === 'HOT').concat(games().filter(g => !g.badge)).filter(g => !week.includes(g));
+    grid.innerHTML = [...week, ...rest].slice(0, 12).map(g => tile(g)).join('');
+    const n = $('[data-popnote]'), tot = Object.values(today).reduce((a, b) => a + b, 0); if (n) { n.hidden = false; n.textContent = `By real rounds played this week${tot ? ` · ${tot} player${tot > 1 ? 's' : ''} today` : ''}.`; }
+  }).catch(() => {});
+}
+// r36.37: big wins from real rounds only (the server picks wins of 20× the stake or €100 and more, and jackpots)
+function bigWins() {
+  const box = $('[data-bigwins]'); if (!box) return;
+  st.api('bigWins').then(j => {
+    if (!box.isConnected) return;
+    const ago = t => { const m = Math.max(1, Math.round((Date.now() - Date.parse(t)) / 6e4)); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+    const li = r => { const g = byId(r.game); return `<li><a href="#/game/${esc(r.game)}" style="display:contents;color:inherit;text-decoration:none"><img src="${g ? art(g.icon) : art('seven')}" alt=""><span><b class="num">${st.fmt(r.win)}</b> · ${esc(r.name)}${r.jackpot ? ` · <span class="goldtext">${esc(String(r.jackpot).toUpperCase())} JACKPOT</span>` : r.x ? ` · ${r.x}×` : ''}<br><span class="muted">${esc(r.title)} · ${ago(r.at)}</span></span></a></li>`; };
+    if (!j.rows?.length) { box.style.height = 'auto'; box.innerHTML = '<div class="empty" style="padding:18px">No big wins yet. Wins of 20× the stake or €100 and more show here.</div>'; return; }
+    const items = j.rows.map(li).join('');
+    if (j.rows.length < 5) { box.style.height = 'auto'; box.innerHTML = `<ul style="animation:none">${items}</ul>`; } else box.innerHTML = `<ul>${items}${items}</ul>`;
+  }).catch(() => { if (box.isConnected) { box.style.height = 'auto'; box.innerHTML = '<div class="empty" style="padding:18px">Big wins could not be loaded.</div>'; } });
 }
 function footer() {
   return `<footer class="foot"><img src="img/logo-sm.webp" alt="Vegas Games">
@@ -413,7 +430,13 @@ function jackpots() {
     <div class="rail">${games().filter(g => g.jackpot === k).map(g => tile(g)).join('')}</div></section>`).join('')}</div>
   <section class="sec card"><h2 style="font-size:20px">How jackpots work</h2><ul class="muted" style="padding-left:18px">
     <li>Each group has four meters: ♠ GRAND, ♦ MAJOR, ♥ MINOR and ♣ MINI.</li><li>A small part of every Real-mode stake is added to the group's meters.</li>
-    <li>When a jackpot drops, the meter goes back to its starting value.</li><li>Only paid spins in Real mode can win jackpots.</li></ul></section>${footer()}`;
+    <li>When a jackpot drops, the meter goes back to its starting value.</li><li>Only paid spins in Real mode can win jackpots.</li></ul></section>
+  <section class="sec card" data-jpw><h2 style="font-size:20px">Last jackpot <span class="goldtext">winners</span></h2><div class="muted" data-jpwl>Loading…</div></section>${footer()}`;
+  st.api('jpWinners').then(j => {   // r36.39: real drops only, names hidden
+    const el = $('[data-jpwl]'); if (!el) return;
+    el.outerHTML = j.rows?.length ? `<table class="tbl" data-jpwt><thead><tr><th>When</th><th>Player</th><th>Jackpot</th><th class="r">Won</th></tr></thead><tbody>${j.rows.map(r => `<tr><td>${when(r.at)}</td><td>${esc(r.name)}</td><td><b>${esc(String(r.tier).toUpperCase())}</b><br><a href="#/game/${esc(r.game)}" class="muted">${esc(r.title)}</a></td><td class="r num">${st.fmt(r.amount)}</td></tr>`).join('')}</tbody></table>`
+      : '<p class="muted" data-jpwt>No jackpot has dropped yet. The first winner will show here.</p>';
+  }).catch(() => { const el = $('[data-jpwl]'); if (el) el.textContent = 'The winners list could not be loaded.'; });
 }
 
 // ---------------- champion wheel ----------------
@@ -911,6 +934,21 @@ async function replayModal(ev) {
   const body = (ev.meta.steps || []).map((x, i) => `<li><b>${label[x.type] || esc(x.type)}</b>${x.grid && def ? miniGrid(def, x.grid, [], [], src) : ''}${x.wins?.length ? '<ul>' + x.wins.map(w => `<li>${wl(w)}</li>`).join('') + '</ul>' : '<span class="muted"> no win</span>'}</li>`).join('');
   modal(`${esc(byId(ev.game)?.title || ev.game)} · round`, `<div class="sheet2"><p class="muted">${when(ev.at)} · stake ${st.fmt(ev.stake)} · win ${st.fmt(ev.win)}${ev.meta.rv ? ' · rules version ' + ev.meta.rv : ''}${ev.meta.pair != null ? ` · reels ${ev.meta.pair + 1}–${ev.meta.pair + 2} linked` : ''}</p><ol class="ex">${body}</ol>${ev.meta.pending ? '<p class="muted">This round opened a bonus; its award is paid and listed when the bonus is finished.</p>' : ''}</div>`);
 }
+// r36.40: the server reads the round back from its log, checks the sums and signs a receipt the player can send to support
+async function verifyModal(ev) {
+  modal('Verify round', '<div data-vr><p class="muted">Checking with the server…</p></div>', async el => {
+    const box = el.querySelector('[data-vr]');
+    try {
+      const r = await st.api('verifyRound', { id: ev.id });
+      const text = `Vegas Games round #${r.id}\n${r.title}\n${new Date(r.at).toISOString().replace('T', ' ').slice(0, 19)} UTC\nStake €${r.stake.toFixed(2)} · Win €${r.win.toFixed(2)}\nReceipt ${r.receipt}`;
+      box.innerHTML = `<p style="margin:0 0 8px"><b>${esc(r.title)}</b> · round #${r.id}</p><ul class="vr-list" data-vrl>${r.checks.map(c => `<li class="${c.info ? 'info' : c.ok ? 'ok' : 'bad'}"><span aria-hidden="true">${c.info ? 'ℹ' : c.ok ? '✓' : '✗'}</span>${esc(c.text)}</li>`).join('')}</ul>
+        <div class="vr-code"><small>Receipt code</small><b class="num" data-vrc>${esc(r.receipt)}</b></div>
+        <p class="muted" style="font-size:12px">The server signs this round with a private key. If you ever have a question about it, send the round number and this code to support: they can confirm that the round in the server's log is exactly this one.</p>
+        <button class="btn btn-gold btn-block" data-vrcopy>Copy receipt</button>`;
+      box.querySelector('[data-vrcopy]').onclick = async () => { try { await navigator.clipboard.writeText(text); toast('Receipt copied.'); } catch { toast('Could not copy. Write down the round number and the code.', 'red'); } };
+    } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  });
+}
 function rounds() {
   const mode = st.me() ? 'real' : 'demo'; let m = mode;
   view.innerHTML = `<div class="narrow" style="max-width:760px">${backHead('Last 20 rounds')}${st.me() ? '<div class="tabsbar" role="tablist"><button role="tab" data-rm="real">Real</button><button role="tab" data-rm="demo">Practice</button></div>' : ''}<div class="card" data-rbox></div></div>`;
@@ -936,9 +974,10 @@ function historyPage() {
     try {
       const { rows } = await st.api('history', { kind: tab });
       if (!box.isConnected) return;
-      box.innerHTML = tab === 'tx' ? txTable(rows) : rows.length ? `<table class="tbl"><thead><tr><th>When</th><th>Slot</th><th class="r">Stake</th><th class="r">Win</th></tr></thead><tbody>${rows.map((s, i) => `<tr><td>${when(s.at)}</td><td>${esc(byId(s.game)?.title || s.game)}${s.meta?.free ? `<br><span class="muted" style="font-size:12px">Free spin</span>` : ''}${s.meta?.settles ? `<br><span class="muted" style="font-size:12px">Bonus settled</span>` : s.meta?.pending ? `<br><span class="muted" style="font-size:12px">Bonus opened (paid when finished)</span>` : ''}${s.meta?.steps?.length ? `<br><button class="linkbtn" data-replay="${i}">View round</button>` : ''}</td><td class="r num">${st.fmt(s.stake)}</td><td class="r num" style="color:${s.win > 0 ? 'var(--ok)' : 'inherit'}">${st.fmt(s.win)}</td></tr>`).join('')}</tbody></table>
+      box.innerHTML = tab === 'tx' ? txTable(rows) : rows.length ? `<table class="tbl"><thead><tr><th>When</th><th>Slot</th><th class="r">Stake</th><th class="r">Win</th></tr></thead><tbody>${rows.map((s, i) => `<tr><td>${when(s.at)}</td><td>${esc(byId(s.game)?.title || s.game)}${s.meta?.free ? `<br><span class="muted" style="font-size:12px">Free spin</span>` : ''}${s.meta?.settles ? `<br><span class="muted" style="font-size:12px">Bonus settled</span>` : s.meta?.pending ? `<br><span class="muted" style="font-size:12px">Bonus opened (paid when finished)</span>` : ''}<br>${s.meta?.steps?.length ? `<button class="linkbtn" data-replay="${i}">View round</button> · ` : ''}<button class="linkbtn" data-verify="${i}">Verify</button></td><td class="r num">${st.fmt(s.stake)}</td><td class="r num" style="color:${s.win > 0 ? 'var(--ok)' : 'inherit'}">${st.fmt(s.win)}</td></tr>`).join('')}</tbody></table>
         <p class="muted" style="font-size:13px">Your last ${rows.length} rounds in Real mode.</p>` : '<div class="empty">No Real-mode rounds yet.</div>';
       box.querySelectorAll('[data-replay]').forEach(b => b.onclick = () => replayModal(rows[+b.dataset.replay]));
+      box.querySelectorAll('[data-verify]').forEach(b => b.onclick = () => verifyModal(rows[+b.dataset.verify]));
     } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   };
   $$('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; paint(); });

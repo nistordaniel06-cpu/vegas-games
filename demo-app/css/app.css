@@ -1643,3 +1643,9 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px soli
 .gi-syms figure{margin:0;display:grid;justify-items:center;gap:2px;font-size:11px;color:#cdbb98;text-align:center}.gi-syms img{width:56px;height:56px;object-fit:contain}.gi-syms b{color:#ffd34a;font-size:12px}
 
 .bigwin2 .bw-share{margin-top:6px;pointer-events:auto}
+
+/* r36.40 verify round */
+.vr-list{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}.vr-list li{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.35}
+.vr-list li span{flex:0 0 20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800}
+.vr-list li.ok span{background:#1f9d55;color:#fff}.vr-list li.bad span{background:#c0262d;color:#fff}.vr-list li.info span{background:#ffffff22;color:#f3e7c9}
+.vr-code{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid #d9a44166;border-radius:12px;background:#d9a44112;margin:6px 0}.vr-code b{color:#ffd34a;letter-spacing:1px}

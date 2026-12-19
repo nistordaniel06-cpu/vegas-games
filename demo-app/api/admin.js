@@ -95,7 +95,30 @@ A.mechReport = async (req, b) => {
   }).sort((a, b) => a.title.localeCompare(b.title));
   return { rows, minSpins: D.MIN_SPINS, from: from.toISOString().slice(0, 10), to: new Date(+to - 864e5).toISOString().slice(0, 10) };
 };
-A.dailyReport = async (req, b) => { const adm = await who(req); need(adm, 'admin'); return (await dailyData(b)).rep; };
+A.dailyReport = async (req, b) => {
+  const adm = await who(req); need(adm, 'admin'); const rep = (await dailyData(b)).rep;
+  // r36.41: banner taps and Bonus given that day, by reason (gift calendar, tournaments, drops, ...)
+  try {
+    const s = await settings(), bc = (await getDoc('cfg', 'bclicks'))?.data?.[rep.day] || {};
+    rep.banners = (s.banners || []).map(x => ({ id: x.id, title: [x.title, x.strong].filter(Boolean).join(' '), on: !!x.on, taps: bc[x.id] || 0 }));
+    const from = Date.parse(rep.day + 'T00:00:00Z'), to = from + 864e5; let before = null; const by = {};
+    for (let i = 0; i < 5; i++) {
+      const ev = await call('events', { kinds: ['bonus'], limit: 1000, ...(before ? { before } : {}) }); if (!ev.length) break;
+      for (const e of ev) { const t = Date.parse(e.at); if (t >= from && t < to) { const k = e.meta?.why || 'Other'; (by[k] ||= { why: k, players: new Set(), amount: 0, n: 0 }); by[k].players.add(e.username); by[k].amount += Number(e.amount) || 0; by[k].n++; } }
+      const last = ev[ev.length - 1]; if (Date.parse(last.at) < from) break; before = ev.reduce((m, e) => Math.min(m, Number(e.id)), Infinity);
+    }
+    rep.bonus = Object.values(by).map(x => ({ why: x.why, times: x.n, players: x.players.size, amount: round2(x.amount) })).sort((a, b) => b.amount - a.amount);
+  } catch { rep.banners = rep.banners || []; rep.bonus = rep.bonus || []; }
+  return rep;
+};
+// r36.40: support checks a round receipt the player sends (round number + code)
+A.checkReceipt = async (req, b) => {
+  const adm = await who(req); need(adm, 'support'); const id = Math.floor(Number(b.id));
+  const [e] = id > 0 ? await call('events', { kind: 'spin', before: id + 1, limit: 1 }) : [];
+  if (!e || Number(e.id) !== id) return { found: false };
+  const R = await import('./_receipt.js'), want = String(b.code || '').toUpperCase().replace(/[^0-9A-F]/g, ''), real = R.code(e);
+  return { found: true, match: !!want && want === real.replace(/-/g, ''), round: { id: e.id, username: e.username, game: e.game, stake: e.stake, win: e.win, at: e.at } };
+};
 A.dailyAlerts = async (req, b) => {
   const adm = await who(req); need(adm, 'admin'); const { D, rep } = await dailyData(b), S = await SUP(); let raised = 0;
   for (const a of rep.alerts) {
@@ -294,6 +317,9 @@ A.settings = async req => {
 function cleanSection(section, v, s) {
   switch (section) {
     case 'ticker': return { on: !!v?.on, min: round2(num(v?.min ?? 10, 1, 100000, 'Smallest win shown')) };   // r36.31
+    case 'dtour': {   // r36.38: Daily Tournament prizes, Bonus EUR for places 1-3
+      return { prizes: Array.from({ length: 3 }, (_, i) => round2(num(v?.prizes?.[i] ?? 0, 0, 10000, `Prize ${i + 1}`))) };
+    }
     case 'calendar': {   // r36.33: Bonus per day, 0 = nothing that day; the owner switches it on
       const days = Array.from({ length: 7 }, (_, i) => round2(num(v?.days?.[i] ?? 0, 0, 1000, `Day ${i + 1}`)));
       return { on: !!v?.on, days };

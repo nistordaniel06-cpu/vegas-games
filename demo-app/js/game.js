@@ -17,7 +17,6 @@ import { countPlay } from './reco.js';
 import { onRound } from './badges.js';
 import { addWager } from './levels.js';
 import { bigWinTier, isBigWin } from './bigwin.js';
-import { onRound as dailyRound } from './dailytour.js';
 import { COUNTS, WINS, DROPS, cfgOf, stopReason, bonusStarted } from './autoplay.js';
 import { noteRound, startGameTally, endGameTally, setBusyProbe, setReminder, reminderMin } from './rg.js';
 import { sizeSeg, setUiSize } from './uisize.js';
@@ -753,7 +752,6 @@ function mount(g, opts) {
     if (mode === 'demo') logRound(g.id, stake, res.total, kind === 'feature');
     if (kind !== 'feature') countPlay(g.id);
     if (kind !== 'feature') onRound(stake, res.total);
-    if (mode === 'demo' && kind === 'paid') dailyRound(g.id, stake, res.total);
     noteRound(charged, res.total);
     setBal(mode === 'demo' ? S.guest.demo : st.total(acct()) - (res.jackpot?.amount || 0) - (res.drop?.amount || 0));
     if (res.total > 0) { if (isBigWin(res.total, stake) && alive) await celebrate(res.total, stake); }
