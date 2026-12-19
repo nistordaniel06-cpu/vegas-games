@@ -26,7 +26,7 @@ const sev = v => v.filter(x => x.impact === 'serious' || x.impact === 'critical'
 T('stake steps up and down the ladder and stops at both ends', !!A && A.stepStake([0.2, 0.4, 1, 2], 0.4, 1) === 1 && A.stepStake([0.2, 0.4, 1, 2], 0.4, -1) === 0.2 && A.stepStake([0.2, 0.4, 1, 2], 0.2, -1) === 0.2 && A.stepStake([0.2, 0.4, 1, 2], 2, 1) === 2);
 // 2) pinch-zoom is allowed (WCAG 1.4.4)
 const html = fs.readFileSync(root + 'demo-app/index.html', 'utf8'); const vp = html.match(/name="viewport" content="([^"]*)"/)[1];
-T('the viewport allows zooming (no user-scalable=no, no maximum-scale)', !/user-scalable\s*=\s*no|maximum-scale/i.test(vp), vp);
+T('r36.48 owner\'s choice: the page does not zoom (user-scalable=no, maximum-scale=1)', /user-scalable\s*=\s*no/i.test(vp) && /maximum-scale=1/.test(vp), vp);
 // 3) keyboard in a game (desktop)
 let c = await mk('desktop'); let p = await open(c, '/game/golden-book?demo');
 const live = () => p.locator('[data-live]').innerText(), stake = () => p.evaluate(() => localStorage.getItem('vg-bet'));
@@ -60,19 +60,8 @@ await c.close(); c = await mk('desktop'); p = await open(c, '/');
 let bf = await focusRun(p, 30); T('lobby: every control reached by Tab shows a focus ring', bf.length === 0, bf.slice(0, 5).join(' ; '));
 p = await open(c, '/game/golden-book?demo'); bf = await focusRun(p, 18); T('game: every control reached by Tab shows a focus ring', bf.length === 0, bf.slice(0, 5).join(' ; '));
 await c.close();
-// 6) high contrast: setting, persistence, effect
-c = await mk('mobile'); p = await open(c, '/menu');
-await p.click('[data-contrast="high"]'); await p.waitForTimeout(300);
-const hc1 = await p.evaluate(KEY => ({ cls: document.documentElement.classList.contains('hc'), saved: JSON.parse(localStorage.getItem(KEY)).settings.contrast }), KEY);
-T('High contrast switches on from the menu and is saved', hc1.cls && hc1.saved === 'high', JSON.stringify(hc1));
-await p.reload(); await p.waitForTimeout(1500);
-T('it is still on after a reload', await p.evaluate(() => document.documentElement.classList.contains('hc')));
-const lum = c => { const [r, g, b] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
-const cr = await p.evaluate(() => { const m = document.querySelector('.muted'), card = document.querySelector('.card'); return m && card ? [getComputedStyle(m).color, getComputedStyle(card).backgroundColor] : null; });
-const ratio = cr && (Math.max(lum(cr[0]), lum(cr[1])) + .05) / (Math.min(lum(cr[0]), lum(cr[1])) + .05);
-T('in high contrast the secondary text on a card is at least 7:1', ratio >= 7, ratio && ratio.toFixed(1));
-const sk = (await audit(p)); T('audit with high contrast on (menu): no serious/critical issues', sev(sk).length === 0, JSON.stringify(sev(sk)));
-const hs = await open(c, '/vip'); T('audit with high contrast on (VIP): no serious/critical issues', sev(await audit(hs)).length === 0);
+// 6) high contrast: removed in r36.48 at the owner's request (everyone sees the normal look); the menu has no Accessibility card
+c = await mk('mobile'); p = await open(c, '/menu'); T('menu: no Accessibility card and no contrast switch', !(await p.$('[data-a11y],[data-contrast]')));
 await c.close();
 // 7) automated audit across the app, mobile and desktop, normal contrast
 for (const dev of ['mobile', 'desktop']) {

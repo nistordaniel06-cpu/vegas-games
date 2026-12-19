@@ -504,3 +504,17 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - The recent-wins bar was a stacked list on phones with Reduce Motion on (iPhone setting); now it is the same one-line
   bar on every phone: moving, or with Reduce Motion still and swipeable, each win once.
 - Test: `tests/home-sections-r36-47.mjs` (10 checks, Chrome Pixel 7 and WebKit iPhone 15, with and without Reduce Motion).
+
+## r36.48 No zoom, Accessibility card removed, install the app, phone layout fixes
+- Owner's choice: the page does not zoom (viewport `maximum-scale=1, user-scalable=no`; iOS pinch stopped through the
+  gesture events; double-tap zoom off by `touch-action: manipulation`), casino and admin.
+- The Accessibility card (High contrast + keyboard list) is gone from the menu and the Contrast row from the game
+  settings; everyone is on the normal look (`contrast()` always 'normal'). `tests/hc-layout.mjs` removed, `a11y8` updated.
+- New app icon from Canva (`img/icon-192/512.png`, maskable, `apple-touch-icon.png`), image cache v10 in the worker.
+  Home: an install bar at the top (× hides it 7 days) and a section at the bottom "Vegas Games app · Available on Android
+  and iPhone" (Canva art `img/app-promo.webp`) with Install on Android / Install on iPhone (browser prompt where there
+  is one, otherwise the steps for that phone). Both can be switched off in Admin → Lobby → Home page sections.
+- Fixes from an audit of 34 pages on 320 / 360 / 393-412 px phones: Wallet amounts on one line, money in tables on one
+  line, app-card and mission buttons no longer push the page wider on small phones, the seasonal garland slims down
+  once the page scrolls, signed-in devices list this device first.
+- Test: `tests/app-r36-48.mjs` (11 checks).

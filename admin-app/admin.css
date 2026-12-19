@@ -212,3 +212,5 @@ label.lbl{display:block;font-weight:700;font-size:13px;margin:10px 0 4px;color:v
 .grid2>*,.grid3>*,.content,.main{min-width:0}
 .grid2 .card td{overflow-wrap:anywhere}
 .chips{display:flex;flex-wrap:wrap;gap:6px 14px;max-height:180px;overflow:auto;padding:6px;border:1px solid #ffffff1a;border-radius:10px}
+
+html{touch-action:manipulation}   /* r36.48: no double-tap zoom */

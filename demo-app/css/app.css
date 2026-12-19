@@ -1673,3 +1673,31 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px soli
 .faq summary::after{content:'+';color:var(--gold-1);font-weight:800}.faq details[open] summary::after{content:'−'}
 .stq .chip{display:inline-flex;align-items:center;gap:6px;cursor:pointer}.stq .chip input{accent-color:#d9a441}
 .hs-off{display:none!important}
+
+html{touch-action:manipulation}   /* r36.48: no double-tap zoom */
+/* r36.48 layout fixes found on phones (320-430 px wide) */
+.cbal b{overflow-wrap:normal;white-space:nowrap;font-size:clamp(13px,4.1vw,17px)}   /* €2,860.00 stays on one line */
+td.num,.tbl td.r{white-space:nowrap}
+.dash-h .avatar{font-size:20px;letter-spacing:-.02em;overflow:hidden}
+.appcard-b{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.mbot>*:first-child{min-width:0}.pips{flex-wrap:wrap}
+@media (max-width:380px){.pips span{width:24px;height:24px;font-size:11px}.mbot .btn{padding-inline:14px}}
+.poster-lines.long{font-size:clamp(7px,4.3cqi,12px)}
+/* the seasonal garland gets slim once the page scrolls, so it doesn't sit over titles and buttons */
+.app.season-christmas .top::after,.app.season-easter .top::after{transition:height .2s ease}
+.app.scrolled.season-christmas .top::after,.app.scrolled.season-easter .top::after{height:clamp(22px,6vw,34px)}
+
+/* r36.48 install bar (top of Home) and the app section (bottom of Home) */
+.instbar{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:8px 10px;border-radius:14px;border:1.5px solid #f5b82e66;background:linear-gradient(100deg,#3a0507,#1a0b06 60%);box-shadow:0 4px 14px #0008}
+.instbar img{width:44px;height:44px;border-radius:11px;flex:none;box-shadow:0 0 0 1px #f5b82e55}
+.instbar-t{flex:1;min-width:0;display:grid;line-height:1.2}.instbar-t b{font:800 clamp(13px,3.9vw,15px)/1.15 var(--fd);color:#ffe6a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.instbar-t small{font-size:12px;color:var(--silver);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.instbar .btn{flex:none;min-height:38px;padding-inline:16px}
+.instbar-x{flex:none;width:32px;height:32px;border:0;background:none;color:var(--muted);font-size:20px;line-height:1}
+.appsec-in{position:relative;overflow:hidden;border-radius:18px;border:1.5px solid #f5b82e66;padding:18px 16px;text-align:center;background:linear-gradient(180deg,#0a080699,#0a0806ee 66%),var(--apbg) center top/cover no-repeat,#1a0b06;box-shadow:0 0 24px #f5b82e1f}
+.appsec-ic{width:64px;height:64px;border-radius:16px;box-shadow:0 0 0 1.5px #f5b82e88,0 6px 18px #000a;margin:4px auto 8px;display:block}
+.appsec h2{font:800 26px/1.1 var(--fd);margin:0}
+.appsec-l{font:700 17px/1.3 var(--fd);color:#ffe6a8;margin:6px 0 4px;letter-spacing:.02em}.appsec-l b{color:#fff}
+.appsec-s{font-size:13px;color:var(--silver);margin:0 auto 12px;max-width:420px;line-height:1.45}
+.appsec-b{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;max-width:440px;margin:0 auto}
+.appsec-b .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;white-space:nowrap}
+.appsec-ok{color:#7ee2a0;font-weight:700;margin:0}

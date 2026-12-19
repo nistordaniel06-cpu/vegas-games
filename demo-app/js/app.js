@@ -1,4 +1,9 @@
 // Vegas Games demo: hash router and every page except the slot view (game.js).
+// r36.48: no pinch or double-tap zoom (owner's choice). Android follows the viewport tag; iOS Safari ignores
+// user-scalable=no, so its pinch gesture is stopped here and double-tap zoom by touch-action in the CSS.
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+
 const QICON = { all: 'slots', classic: 'fruits', crown: 'crown', clover: 'clover', diamond: 'diamond' };
 import { BUILD } from './build.js';
 import './diag.js';
@@ -202,6 +207,7 @@ function placeLobbyBg() {
 }
 
 // support button steps aside while the player scrolls down (it used to cover Play buttons and labels)
+addEventListener('scroll', () => document.querySelector('.app')?.classList.toggle('scrolled', scrollY > 8), { passive: true });   // r36.48 slim garland when scrolled
 { let y = scrollY, tmr; addEventListener('scroll', () => { const f = document.querySelector('.fab'); if (!f) return; const d = scrollY - y; y = scrollY;
     if (scrollY < 80 || d < -6) f.classList.remove('fab-away'); else if (d > 6) f.classList.add('fab-away');
     clearTimeout(tmr); }, { passive: true }); }
@@ -226,6 +232,7 @@ function home() {
   const colRows = COLLECTIONS.filter(c => c.id !== 'new').map(c => { const l = collection(list, c.id); return l.length ? `<section class="sec" data-col="${c.id}" data-hs="collections"><div class="sec-h"><h2>${esc(c.name)} <span class="goldtext">slots</span></h2><a href="#/slots?col=${c.id}">View all</a></div><div class="rail">${l.map(g => tile(g)).join('')}</div></section>` : ''; }).join('');
   view.innerHTML = `
   <h1 class="sr-only">Vegas Games – online casino: slots, table games and jackpots</h1>
+  ${installBar()}
   <section class="hero" data-hs="hero" aria-roledescription="carousel" aria-label="Promotions">
     <div class="hero-track" data-track>${promos.map((p, i) => `<div class="slide ${PROMO_BG[p.art] ? 'photo' : ''}" ${PROMO_BG[p.art] ? (i === 0 ? `style="--pbg:url(${PROMO_BG[p.art]})"` : `data-pbg="${PROMO_BG[p.art]}"`) : ''} role="group" aria-roledescription="slide" aria-label="${i + 1} of ${promos.length}">
       <div><div class="t"><span class="goldtext">${esc(p.title)}</span><br><b class="goldtext">${esc(p.strong)}</b></div>
@@ -257,6 +264,7 @@ function home() {
   <section class="sec" data-hs="jpslots"><div class="sec-h"><h2>Jackpot slots</h2><a href="#/jackpots">Jackpots</a></div><div class="rail">${list.filter(g => g.jackpot === 'cards').map(g => tile(g)).join('')}</div></section>
   <section class="sec" data-bigsec data-hs="bigwins"><div class="sec-h"><h2>Big wins</h2><span class="muted" style="font-size:12px">Real rounds</span></div>
     <div class="wins" aria-label="Big wins from real rounds" data-bigwins><div class="empty" style="padding:18px">Loading…</div></div></section>
+  ${appInfo()}
   ${footer()}`;
   placeLobbyBg();
   import('./promos.js').then(m => { m.fillLobby(view); m.suggest($('[data-lsearch]'), games); }).catch(() => {});
@@ -277,6 +285,8 @@ function home() {
   } else $('.hero').remove();
   $$('[data-promo]').forEach(b => b.onclick = () => { if (b.dataset.bid) st.api('bclick', { id: b.dataset.bid }).catch(() => {}); promo(b.dataset.promo, b); });   // r36.41: banner taps counted for the admin
   homeHide();   // r36.47: sections the owner switched off in the admin
+  $$('[data-inst]').forEach(b => b.onclick = () => import('./pwa.js').then(m => m.install(b.dataset.inst || undefined)));   // r36.48
+  $('[data-instx]')?.addEventListener('click', () => { localStorage.setItem('vg-instbar', String(Date.now())); $('[data-instbar]')?.remove(); });
   bigWins(); popularReal();
   // r36.31: recent real wins (names masked), r36.33: gift calendar
   if (st.conf().ticker?.on !== false) st.api('recentWins').then(j => {
@@ -317,6 +327,21 @@ function popularReal() {
     grid.innerHTML = [...week, ...rest].slice(0, 12).map(g => tile(g)).join('');
     const n = $('[data-popnote]'), tot = Object.values(today).reduce((a, b) => a + b, 0); if (n) { n.hidden = false; n.textContent = `By real rounds played this week${tot ? ` · ${tot} player${tot > 1 ? 's' : ''} today` : ''}.`; }
   }).catch(() => {});
+}
+// r36.48: install the app — a slim bar at the top of Home (hidden for 7 days after ×) and a section at the bottom
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function installBar() {
+  if (standalone() || Date.now() - (+localStorage.getItem('vg-instbar') || 0) < 7 * 864e5) return '';
+  return `<div class="instbar" data-instbar data-hs="installbar"><img src="/img/app-icon-96.webp" alt="" width="44" height="44"><div class="instbar-t"><b>Get the Vegas Games app</b><small>Full screen, faster, wheel reminders</small></div><button type="button" class="btn btn-gold btn-sm" data-inst>Install</button><button type="button" class="instbar-x" data-instx aria-label="Hide for now">×</button></div>`;
+}
+function appInfo() {
+  const ph = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  return `<section class="sec appsec" data-hs="appinfo"><div class="appsec-in" style="--apbg:url(/img/app-promo.webp)">
+    <img class="appsec-ic" src="/img/app-icon-96.webp" alt="" width="64" height="64">
+    <h2><span class="goldtext">Vegas Games</span> app</h2><p class="appsec-l">Available on <b>Android</b> and <b>iPhone</b></p>
+    <p class="appsec-s">Install it from this page in a few seconds: full screen, faster, with a reminder when your free wheel spin is ready.</p>
+    ${standalone() ? '<p class="appsec-ok">✓ You are using the app</p>' : `<div class="appsec-b"><button type="button" class="btn btn-gold" data-inst="android">${ph}<span>Install on Android</span></button><button type="button" class="btn btn-dark" data-inst="ios">${ph}<span>Install on iPhone</span></button></div>`}
+  </div></section>`;
 }
 // r36.47: Home sections switched off in Admin → Lobby → Home page sections
 function homeHide() { const h = st.conf().home?.hidden || []; $$('[data-hs]').forEach(e => e.classList.toggle('hs-off', h.includes(e.dataset.hs))); }

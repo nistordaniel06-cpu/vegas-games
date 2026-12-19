@@ -963,7 +963,7 @@ function mount(g, opts) {
       ${row(PANEL_ICON.speed, 'Spin speed', seg('data-s-speed', set.speed || 1, [[1, 'Normal'], [2, 'Fast'], [3, 'Turbo']].map(([v, l]) => [v, l]), 'Spin speed').replaceAll('data-s-speed="', 'data-s-speed="'), true)}
       ${row(PANEL_ICON.motion, 'Motion', seg('data-s-motion', st.motionPref(), [['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']], 'Motion'), true)}
       ${row(PANEL_ICON.motion, 'Display size', sizeSeg('data-uisize'), true)}
-      ${row(PANEL_ICON.motion, 'Contrast', contrastSeg('data-contrast'), true)}
+
       ${row(PANEL_ICON.stake, 'Use free spins first', sw2('data-s-free', set.useFree, 'Use free spins first'))}
       ${row(PANEL_ICON.stake, 'Reality check', seg('data-s-rem', reminderMin(), [[0, 'Off'], [30, '30 min'], [60, '60 min']], 'Reality check reminder'), true)}
       ${row(PANEL_ICON.stake, 'Last 20 rounds', '<span class="fsdiv" aria-hidden="true"></span><button type="button" class="vbtn" data-s-rounds>Show</button>')}

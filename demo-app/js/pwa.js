@@ -29,8 +29,15 @@ function warmOffline() {
   if (document.readyState === 'complete') setTimeout(idle, 4000); else addEventListener('load', () => setTimeout(idle, 4000), { once: true });
 }
 export const canInstall = () => !isStandalone() && (!!deferred || isIOS());
-export async function install() {
-  if (deferred) { deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; document.dispatchEvent(new Event('vg-app')); return; }
+export const canInstallAny = () => !isStandalone();   // r36.48: every browser can at least add it to the home screen
+export async function install(platform) {   // r36.48: platform 'ios' | 'android' from the Home buttons, else this device
+  const ios = platform ? platform === 'ios' : isIOS();
+  if (ios && platform === 'ios' && !isIOS()) { modal('Install on iPhone', `<ol class="steps"><li>Open this page in <b>Safari</b> on the iPhone.</li><li>Tap <b>Share</b> (the square with the arrow), then <b>Add to Home Screen</b> and <b>Add</b>.</li><li>Open Vegas Games from the home screen: it runs full screen, like an app.</li></ol>`); return; }
+  if (!ios && !deferred) {   // r36.48: Android/desktop browsers that give no install prompt: how to add it by hand
+    modal('Install Vegas Games', `<ol class="steps"><li>Open the browser menu (<b>⋮</b> at the top right in Chrome, <b>≡</b> in Samsung Internet).</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>, then <b>Install</b>.</li><li>Open Vegas Games from your home screen: it runs full screen, like an app.</li></ol>`);
+    return;
+  }
+  if (deferred && !ios) { deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; document.dispatchEvent(new Event('vg-app')); return; }
   modal('Install Vegas Games', `<ol class="steps"><li>Tap <b>Share</b> in Safari (the square with the arrow).</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Vegas Games from your home screen and turn on notifications there.</li></ol><p class="muted" style="font-size:13px">On iPhone, notifications work in the installed app (iOS 16.4 or newer).</p>`, null, null, { center: true });
 }
 // 'on' | 'off' | 'blocked' | 'install-first' | 'unsupported'

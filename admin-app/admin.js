@@ -1,6 +1,11 @@
 // Vegas Games admin panel. Talks to the casino's admin API; the session token lives in sessionStorage.
 // the new panel (vegasgames-admin) talks to the new site (vegasgames); the old panel keeps the old one
 import { t, setLang, lang, LANGS, pickLang, money, dateTime, num } from './i18n.js';
+// r36.48: no pinch or double-tap zoom (owner's choice). Android follows the viewport tag; iOS Safari ignores
+// user-scalable=no, so its pinch gesture is stopped here and double-tap zoom by touch-action in the CSS.
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), NEW = location.hostname === 'vegasgames-admin.vercel.app';
 // a preview of this panel (branch URL) talks to the preview of the casino on the same branch (test data only)
 const PV = /^vegas-games-admin-git-([a-z0-9-]+)-4-men\.vercel\.app$/.exec(location.hostname);

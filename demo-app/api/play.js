@@ -564,7 +564,7 @@ A.calClaim = async req => {
 // ---------- r36.45: signed-in devices ----------
 A.sessions = async req => {
   const ses = await me(req), list = await listSessions('player', ses.u);
-  return { rows: list.sort((a, b) => (b.at || 0) - (a.at || 0)).map(x => ({ id: x.id, dev: x.dev || 'Earlier sign-in', at: x.at || null, exp: x.exp, current: x.id === ses.id })) };
+  return { rows: list.sort((a, b) => (b.id === ses.id) - (a.id === ses.id) || (b.at || 0) - (a.at || 0)).map(x => ({ id: x.id, dev: x.dev || 'Earlier sign-in', at: x.at || null, exp: x.exp, current: x.id === ses.id })) };
 };
 A.sessionEnd = async (req, b) => {
   const ses = await me(req), list = await listSessions('player', ses.u), id = String(b.id || '');
