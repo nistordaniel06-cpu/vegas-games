@@ -77,6 +77,8 @@ const T = {
   'wh.slot': ['Lucky Slot', 'Slotul norocos'], 'wh.slothit': ['{k} pays ×{m} this round!', '{k} plătește ×{m} în această rundă!'], 'wh.slotmiss': ['No luck in the slot this round', 'Slotul nu s-a aliniat în această rundă'],
   'wh.stop': ['Stopped on {k}', 'S-a oprit pe {k}'], 'wh.tap': ['Tap where you think the wheel stops', 'Atinge unde crezi că se oprește roata'],
   'ba.tap': ['Who gets closer to 9? Tap Player, Banker or Tie', 'Cine ajunge mai aproape de 9? Atinge Jucător, Bancher sau Egal'], 'ba.dealing': ['Dealing…', 'Se împart cărțile…'],
+  'lb.tap': ['Lightning: wins with a Lightning Card are multiplied. 20% fee per bet', 'Lightning: câștigurile cu o carte Lightning se înmulțesc. Taxă 20% la fiecare pariu'], 'lb.bet': ['Bet {a} + 20% fee {f}', 'Pariu {a} + taxă 20% {f}'],
+  'lb.cards': ['Lightning Cards', 'Cărți Lightning'], 'lb.wait': ['struck when bets close', 'apar când se închid pariurile'], 'lc.lt': ['Lightning', 'Lightning'],
   'ch.s1': ['Ante', 'Ante'], 'ch.s2': ['Call or Fold', 'Call sau Pas'], 'ch.s3': ['Showdown', 'Rezultat'], 'ch.tap': ['Beat the dealer with the best 5-card hand. Place an Ante', 'Bate dealerul cu cea mai bună mână de 5 cărți. Pune un Ante'],
   'ch.tip': ['Most players call with this hand', 'Majoritatea jucătorilor dau Call cu mâna asta'], 'ch.tipf': ['Weak hand: many players fold here', 'Mână slabă: mulți jucători dau Pas aici'], 'ch.pays': ['Ante pays', 'Ante plătește'],
   'x.bet': ['Bet', 'Pariu'], 'x.won': ['You won {x}', 'Ai câștigat {x}'], 'x.lost': ['No win this round', 'Fără câștig în această rundă'], 'x.nobet': ['You did not bet this round', 'Nu ai pariat în această rundă']
@@ -160,6 +162,12 @@ export function rulesLive(kind, s = {}) {
       <li>Naturals (8 or 9) end the hand. The Player draws on 0–5. The Banker draws by the standard table: on 0–2 always; 3 unless the Player's third card is 8; 4 on 2–7; 5 on 4–7; 6 on 6–7; with no Player third card the Banker draws on 0–5.</li>
       <li>Player pays 1:1. Banker pays 0.95:1 (5% commission)${s.nc ? `; on this No Commission table Banker pays 1:1, except a Banker win with 6 which pays 1:2` : ''}. Tie pays 8:1 (Player and Banker bets are returned). Pairs pay 11:1.</li>
       <li>Side bets (Tie, pairs) together are at most 5× your main bet.</li>${lim}</ul>`,
+    lightning: `<h3>Lightning Baccarat</h3><ul><li>Same cards and drawing rules as Baccarat (8 decks). Bet on Player, Banker or Tie; there are no pair bets on this table.</li>
+      <li><b>Lightning fee</b>: every bet costs 20% more (a €10 bet costs €12). The fee is not returned.</li>
+      <li>When bets close, 1 to 5 <b>Lightning Cards</b> (an exact rank and suit, e.g. 7♥) are struck, each with a multiplier: 2×, 3×, 4×, 5× or 8×.</li>
+      <li>Player pays 1:1 and Banker 0.95:1; if the winning hand holds Lightning Cards, the win is multiplied by all their multipliers (multiplied together, up to 512×).</li>
+      <li>Tie pays 5:1, multiplied by the Lightning Cards in both hands (up to 512×); on a Tie, Player and Banker bets are returned (the fee is not).</li>
+      <li>The Tie bet is at most 5× your main bet.</li>${lim}</ul>`,
     holdem: `<h3>Casino Hold'em</h3><ul><li>You play against the dealer, not against the other players; everyone at the table shares the same cards. One deck, shuffled every round.</li>
       <li>Place an Ante (and the optional AA Bonus). You get two cards and see the flop. Then Call (2× the Ante) or Fold (you lose the Ante). No decision in time = Fold.</li>
       <li>The dealer qualifies with a pair of 4s or better. If not, the Ante pays by the table below and the Call is returned. If the dealer qualifies and you win, the Ante pays by the table and the Call 1:1; a tie returns both.</li>

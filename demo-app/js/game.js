@@ -703,6 +703,7 @@ function mount(g, opts) {
         setBal(before - charged);
       } else {
         const nonce = (crypto.randomUUID?.() || String(Math.random()).slice(2) + Date.now()).replace(/[^\w-]/g, '');
+        const tq = performance.now();
         try { res = await st.api('spin', { game: g.id, bet, useFree: set.useFree, nonce, ...(o.buy ? { buy: true } : {}), ...(anteOn && def?.ante && !o.buy ? { ante: true } : {}), ...(def?.choices ? { pair: pairOf() } : {}) }, { timeout: 20000 }); }
         catch (e) {
           if (e.status) throw e;
@@ -712,6 +713,7 @@ function mount(g, opts) {
           res = found;
         }
         if (!alive) return;                     // left the game: nothing to show
+        window.__reelLog.push({ t: Math.round(performance.now()), type: 'net', ms: Math.round(performance.now() - tq) });   // r36.57: how long the server took
         stake = res.round?.stake ?? res.stake; kind = res.kind; charged = kind === 'paid' ? res.stake : 0;
         setBal(st.total(res.account) - res.total - (res.jackpot?.amount || 0) - (res.drop?.amount || 0));
       }
@@ -839,7 +841,7 @@ function mount(g, opts) {
       if (hk !== histKey) { histKey = hk; G('[data-ghist]').innerHTML = hist.slice(0, 6).map(c => `<span class="hc ${c.color}">${SUIT_CH[c.suit]}</span>`).join(''); }
       if (card) {                                  // one turn per pick; the result is written once the card faces up
         gface.innerHTML = cardFace(card); void gcard.offsetWidth; gcard.classList.add('flip');
-        clearTimeout(revealT); revealT = setTimeout(() => o.isConnected && paintTexts(phase, card), 460); return;
+        clearTimeout(revealT); revealT = setTimeout(() => o.isConnected && paintTexts(phase, card), 280); return;   // r36.57: faster turn (was 460 ms)
       }
       if (phase === 'pick' && !waiting) turnDown();
       paintTexts(phase, card);
@@ -889,7 +891,7 @@ function mount(g, opts) {
       if (!won) amount = 0;
       if (won) {
         sfx.gambleWin(); paint('won', card);
-        setTimeout(() => { waiting = false; if (left <= 0) finish(amount); else paint('pick'); }, 1800);   // the won result stays readable ~1.3 s after the card faces up
+        setTimeout(() => { waiting = false; if (left <= 0) finish(amount); else paint('pick'); }, 950);   // r36.57: faster (was 1.8 s); the won result stays readable ~0.65 s after the card faces up
       } else { sfx.gambleLose(); paint('lost', { ...card, pick: p.dataset.pick, lost }); setBal(balance()); }
     });
     paint('pick');

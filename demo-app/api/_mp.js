@@ -30,7 +30,8 @@ export const LIVE = {
   ],
   baccarat: [
     { id: 'ba1', game: 'baccarat', name: 'Vegas Baccarat', min: 100, max: 100000, betSec: 15 },
-    { id: 'ba2', game: 'baccarat', name: 'Baccarat No Commission', min: 100, max: 100000, betSec: 15, nc: true }
+    { id: 'ba2', game: 'baccarat', name: 'Baccarat No Commission', min: 100, max: 100000, betSec: 15, nc: true },
+    { id: 'ba3', game: 'baccarat', name: 'Lightning Baccarat', min: 100, max: 50000, betSec: 15, lightning: true }   // r36.57
   ],
   holdem: [{ id: 'ch1', game: 'holdem', name: "Casino Hold'em", min: 100, max: 25000, betSec: 15 }],
   wheel: [{ id: 'wh1', game: 'wheel', name: 'Vegas Wheel Live', min: 100, max: 50000, betSec: 15 }]
@@ -399,7 +400,7 @@ export async function lobby(u) {
     const R = T?.round, open = !R || at >= R.end, phase = !R ? 'bet' : open ? (R.phase === 'result' ? 'bet' : R.phase) : R.phase;
     const last = !T ? [] : GAMES2[c.game] ? GAMES2[c.game].lobby(T, at).last : c.game === 'roulette' ? (T.hist || []).slice(0, 12) : (T.res || []).slice(0, 12);
     return { id: c.id, on: c.on, game: c.game, route: ROUTE[c.game], name: c.name, min: c.min, max: c.game === 'roulette' ? c.maxTotal : c.max, seats: c.seats || null, players,
-      speed: c.speed || 'normal', strike: !!c.strike, nc: !!c.nc, last, phase, left: R && !open ? R.end - at : null,
+      speed: c.speed || 'normal', strike: !!c.strike, nc: !!c.nc, lt: !!c.lightning, last, phase, left: R && !open ? R.end - at : null,
       mine: !!T && (c.game === 'blackjack' ? T.seats.some(s => s?.u === u) : !!T.players?.[u]) };
   }));
   return { tables: rows };

@@ -129,8 +129,10 @@ A.me = async req => {
   return { account: publicAccount(r.data) };
 };
 
+let warmAt = 0;   // r36.57: 0 = first request of this server instance (cold start), for the slow-spin log
 A.spin = async (req, b) => {
-  const ses = await me(req), s = await playSettings(), g = gameFor(s, b.game);
+  const T0 = Date.now(), cold = !warmAt; warmAt = T0; const tm = {};
+  const [ses, s] = await Promise.all([me(req), playSettings()]), g = gameFor(s, b.game); tm.auth = Date.now() - T0;
   if (!g || !g.enabled) throw new Fail('This slot is not available right now.');
   const reels = reelsOf(g), def = RULES[g.id], nonce = /^[\w-]{8,64}$/.test(b.nonce || '') ? b.nonce : null;
   let res, info, ev = [], round = null, refPay = null;
@@ -207,36 +209,39 @@ A.spin = async (req, b) => {
     if (nonce) a.rounds = [{ nonce, res: { game: g.id, v2: !!round, round, grid: res.grid, wins: res.wins, scatter: res.scatter, expanded: res.expanded, total: res.total, freeSpins: res.freeSpins, stake, kind, featureEnd, jackpot: null, missionsDone: done } }, ...(a.rounds || [])].slice(0, 8);
   });
   if (r.replay) { const cur = await getDoc('player', ses.u); return { ...r.replay, replayed: true, account: publicAccount(cur.data) }; }
-  const a = r.data;
-  // jackpot meters: contribution, and the drop if one hit
-  let jackpot = null;
+  const a = r.data; tm.round = Date.now() - T0;
+  // r36.57: after the round is stored, the jackpot meters, the weekly tournament, event tournaments and the daily drop
+  // do not depend on each other, so they run at the same time (they used to run one after the other and each one
+  // is a storage round trip or two: the reels kept spinning while the player waited for all of them)
+  let jackpot = null, drop = null;
   if (info.kind === 'paid') {
-    const pr = await poolUpdate(p => {
-      const q = p[g.jackpot]; if (!q) return;
-      q.grand = round2(q.grand + info.stake * .004); q.major = round2(q.major + info.stake * .003); q.minor = round2(q.minor + info.stake * .002); q.mini = round2(q.mini + info.stake * .001);
-      if (info.jp) { jackpot = { tier: info.jp, amount: q[info.jp] }; q[info.jp] = s.jackpots[g.jackpot].seed[info.jp]; }
-    }).catch(() => null);
-    if (jackpot) {
-      const r2 = await update('player', ses.u, x => { creditWin(x, jackpot.amount, info.share); rgTrack(x, 0, jackpot.amount); note(x, `You won the ${jackpot.tier.toUpperCase()} jackpot: €${jackpot.amount.toFixed(2)}!`); const rr = nonce && (x.rounds || []).find(y => y.nonce === nonce); if (rr) rr.res.jackpot = jackpot; });
-      Object.assign(a, r2.data);
-      ev.push({ kind: 'jackpot', username: ses.u, game: g.id, amount: jackpot.amount, meta: { tier: jackpot.tier, group: g.jackpot } });
-    }
-    void pr;
+    await Promise.all([
+      // jackpot meters: contribution, and the drop if one hit
+      poolUpdate(p => {
+        const q = p[g.jackpot]; if (!q) return;
+        q.grand = round2(q.grand + info.stake * .004); q.major = round2(q.major + info.stake * .003); q.minor = round2(q.minor + info.stake * .002); q.mini = round2(q.mini + info.stake * .001);
+        if (info.jp) { jackpot = { tier: info.jp, amount: q[info.jp] }; q[info.jp] = s.jackpots[g.jackpot].seed[info.jp]; }
+      }).catch(() => null).then(async () => {
+        if (!jackpot) return;
+        await update('player', ses.u, x => { creditWin(x, jackpot.amount, info.share); rgTrack(x, 0, jackpot.amount); note(x, `You won the ${jackpot.tier.toUpperCase()} jackpot: €${jackpot.amount.toFixed(2)}!`); const rr = nonce && (x.rounds || []).find(y => y.nonce === nonce); if (rr) rr.res.jackpot = jackpot; });
+        ev.push({ kind: 'jackpot', username: ses.u, game: g.id, amount: jackpot.amount, meta: { tier: jackpot.tier, group: g.jackpot } });
+      }),
+      import('./_tour.js').then(m => m.recordSlot(ses.u, a.display, info.stake, info.win, now(), g.id)).catch(() => {}),
+      // r36: event tournaments and the daily surprise drops (paid spins only)
+      PR.recordEventSlot(s, ses.u, a.display, g.id, info.stake, info.win).catch(() => {}),
+      PR.tryDrop(s, ses.u, a.display, g.id, info.stake, payBonus).catch(() => null).then(d => { drop = d; })
+    ]);
+    if (jackpot || drop) Object.assign(a, (await getDoc('player', ses.u)).data);   // the account with the jackpot / drop paid in
   }
-  if (info.kind === 'paid') await import('./_tour.js').then(m => m.recordSlot(ses.u, a.display, info.stake, info.win, now(), g.id)).catch(() => {});
-  // r36: event tournaments and the daily surprise drops (paid spins only)
-  let drop = null;
-  if (info.kind === 'paid') {
-    await PR.recordEventSlot(s, ses.u, a.display, g.id, info.stake, info.win).catch(() => {});
-    drop = await PR.tryDrop(s, ses.u, a.display, g.id, info.stake, payBonus).catch(() => null);
-    if (drop) Object.assign(a, (await getDoc('player', ses.u)).data);
-  }
+  tm.side = Date.now() - T0;
   if (refPay) {   // the inviter's Bonus, at most `max` friends a month
     const mk = new Date(now()).toISOString().slice(0, 7); let paid = false;
     await update('player', refPay.u, x => { const c = x.refPaid?.m === mk ? x.refPaid : { m: mk, n: 0 }; if (c.n >= refPay.max) return { abort: true }; c.n++; x.refPaid = c; x.bonus = round2((x.bonus || 0) + refPay.amount); note(x, `Your friend ${a.display || ses.u} started playing: +€${refPay.amount.toFixed(2)} bonus.`); paid = true; }).catch(() => {});
     if (paid) ev.push({ kind: 'bonus', username: refPay.u, amount: refPay.amount, meta: { why: 'Invite a friend', role: 'inviter', friend: ses.u, wallet: 'bonus' } });
   }
   await events(ev);
+  tm.total = Date.now() - T0;
+  if (tm.total > 1200) console.warn('spin-slow', JSON.stringify({ game: g.id, cold, ...tm }));   // r36.57: shows up in the Vercel runtime logs
   // admin notice from an existing event source: a jackpot drop
   if (jackpot) await import('./_support.js').then(S => S.adminNotify('admin', { title: 'Jackpot won', body: `${ses.u} won the ${jackpot.tier.toUpperCase()} jackpot (€${jackpot.amount.toFixed(2)})`, url: `#/players/${encodeURIComponent(ses.u)}`, ref: 'jp-' + Date.now() })).catch(() => {});
   return { game: g.id, v2: !!round, round, grid: res.grid, wins: res.wins, scatter: res.scatter, expanded: res.expanded, total: res.total, freeSpins: res.freeSpins,

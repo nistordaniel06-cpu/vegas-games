@@ -1,2 +1,2 @@
 // Build identifier shown in the Menu, in Game settings and in the diagnostic overlay.
-export const BUILD = 'r36.57-2026-12-19';
+export const BUILD = 'r36.58-2026-12-20';

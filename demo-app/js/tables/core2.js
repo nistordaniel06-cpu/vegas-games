@@ -80,6 +80,25 @@ export function bacBack(k, c, g, nc) {
   return 0;
 }
 export const BAC_KEYS = ['player', 'banker', 'tie', 'ppair', 'bpair'];
+// r36.57 Lightning Baccarat (the well-known "lightning cards" mechanic, own numbers): a 20% fee on every bet; when
+// bets close, 1–5 Lightning Cards (exact rank and suit) are struck with 2×, 3×, 4×, 5× or 8×. A winning Player or
+// Banker hand that holds Lightning Cards pays its odds times all their multipliers (multiplied together, at most
+// 512×); a Tie pays 5:1 times the multipliers of the Lightning Cards in both hands. No pair bets on this table.
+// Return per € charged (bet + fee), 4M simulated rounds: Player ≈97.9%, Banker ≈96.9%, Tie ≈93–94% (admin/docs only).
+export const LB = { fee: 0.2, tie: 5, cap: 512, count: [[1, 12], [2, 28], [3, 30], [4, 18], [5, 12]], mult: [[2, 30], [3, 25], [4, 20], [5, 15], [8, 10]], keys: ['player', 'banker', 'tie'] };
+export function drawLightning(rand) {
+  const n = pickW(LB.count, rand()), out = [], seen = new Set();
+  while (out.length < n) { const c = 'A23456789TJQK'[Math.floor(rand() * 13)] + 'shdc'[Math.floor(rand() * 4)]; if (seen.has(c)) continue; seen.add(c); out.push({ c, m: pickW(LB.mult, rand()) }); }
+  return out;
+}
+export const lbCost = c => Math.round(c * (1 + LB.fee));          // what a bet costs with the fee (whole euros in → whole cents out)
+const lbMult = (cs, lt) => cs.reduce((a, c) => a * (lt.find(x => x.c === c)?.m || 1), 1);
+export function lbBack(k, c, g, lt) {
+  if (k === 'player') return g.win === 'player' ? Math.floor(c + c * Math.min(lbMult(g.P, lt), LB.cap)) : g.win === 'tie' ? c : 0;
+  if (k === 'banker') return g.win === 'banker' ? Math.floor(c + c * 0.95 * Math.min(lbMult(g.B, lt), LB.cap)) : g.win === 'tie' ? c : 0;
+  if (k === 'tie') return g.win === 'tie' ? Math.floor(c + c * LB.tie * Math.min(lbMult(g.P, lt) * lbMult(g.B, lt), LB.cap)) : 0;
+  return 0;
+}
 
 // ---------------- Casino Hold'em (players against the dealer, one deck) ----------------
 // Ante; after the flop Call (2× ante) or Fold. Dealer qualifies with a pair of 4s or better.

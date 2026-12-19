@@ -614,3 +614,18 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   Canva felt, steps 1 Ante → 2 Call or Fold → 3 Showdown, your / the dealer's hand named, a tip at the decision
   (the published `chAdvice`), the Ante pay table. Reactions button moved up beside the players.
 - Mine Field: the casino logo as a faint mark (30%) at the top of the field, over the far rows; no clicks.
+
+## r36.58 — Lightning Baccarat (owner approved the fee); slot spins wait less; faster gamble
+- **Lightning Baccarat** (table `ba3`, €1–€500): 20% fee on every bet (charged with the bet, part of the round cost);
+  when bets close 1–5 Lightning Cards (exact rank + suit) with 2×/3×/4×/5×/8× (`LB`, `drawLightning`). Player 1:1 and
+  Banker 0.95:1 times the multipliers of the Lightning Cards in the winning hand (product, max 512×); Tie 5:1 times
+  both hands; no pair bets; Tie ≤ 5× main bet. Simulated return per € charged (bet + fee): Player ≈97.9%,
+  Banker ≈96.9%, Tie ≈93–94% (admin/docs only). Test: `tests/lightning-r36-57.mjs` (15).
+- **Slow spins** (Burning Vegas 5 report: some spins 3–4 s): the reels wait for the server, and after storing the
+  round the server did jackpot meters, weekly tournament, event tournaments and the daily drop one after the other.
+  Now they run at the same time, the weekly tournament writes only a new best, session + settings load together,
+  and spins over 1.2 s are logged (`spin-slow` with the time of each step and `cold` = first request of a server
+  instance) to see the real cause in the Vercel runtime logs. When the answer comes late the reels stop with short
+  gaps (70 ms) instead of the full staggered stop. The app logs each spin's server time (`__reelLog`, type `net`).
+- **Gamble (x2)**: the card turns in 0.27 s (was 0.45 s), the result shows after 0.28 s, the next pick after 0.95 s
+  (was 1.8 s).

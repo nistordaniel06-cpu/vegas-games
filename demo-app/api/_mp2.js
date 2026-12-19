@@ -5,7 +5,7 @@
 import { Fail, rand } from './_core.js';
 import { rint } from './_tables.js';
 import { decks, shuffle, bjValue, tenValue, isNatural } from '../js/tables/core.js';
-import { BAC, bacPlay, bacBack, BAC_KEYS, chSettle, WH_WHEEL, WH_KEYS, WH_CHEST, drawBonusMult, drawTop, whBack, pairSide, p3Side, bjuHand, bjuTotal } from '../js/tables/core2.js';
+import { BAC, bacPlay, bacBack, BAC_KEYS, LB, drawLightning, lbCost, lbBack, chSettle, WH_WHEEL, WH_KEYS, WH_CHEST, drawBonusMult, drawTop, whBack, pairSide, p3Side, bjuHand, bjuTotal } from '../js/tables/core2.js';
 
 export const AWAY_MS = 30000;
 const hid = () => Math.random().toString(36).slice(2, 6).toUpperCase() + rint(1e4).toString(36).toUpperCase();
@@ -19,19 +19,20 @@ const playersOf = (T, u, at, stakeOf) => Object.entries(T.players || {}).filter(
   .map(([x, p]) => ({ name: p.name, av: p.av, bet: stakeOf(x), me: x === u }));
 const sum = o => Object.values(o || {}).reduce((t, c) => t + (Number(c) || 0), 0);
 // bets of one player: { key: cents } → validated copy; total in [min, max]; the difference is charged or paid back
-function placeBets(T, at, u, prof, b, keys, check) {
+// costOf(bets) = what the bets cost (r36.57: Lightning Baccarat adds its fee); limits apply to the bets themselves
+function placeBets(T, at, u, prof, b, keys, check, costOf = sum) {
   const R = T.round;
   if (R.phase !== 'bet' || at >= R.end - 400) throw new Fail('Bets are closed for this round.', 409, { code: 'closed_bets' });
   const nb = {};
   for (const k of keys) { const c = Math.round(Number(b?.bets?.[k] || 0)); if (!Number.isFinite(c) || c < 0 || c % 100) throw new Fail('Stakes are whole euros.', 400, { code: 'bad_stake' }); if (c) nb[k] = c; }
-  const total = sum(nb), old = sum(R.bets[u]);
+  const total = sum(nb), old = costOf(R.bets[u] || {}), cost = costOf(nb);
   if (total && total < T.cfg.min) throw new Fail(`Minimum bet €${T.cfg.min / 100}.`, 400, { code: 'limits' });
   if (total > T.cfg.max) throw new Fail(`Maximum bet €${T.cfg.max / 100} per round.`, 400, { code: 'limits' });
   check?.(nb);
   seen(T, u, prof, at);
-  if (total === old && JSON.stringify(nb) === JSON.stringify(R.bets[u] || {})) return { changed: true };
+  if (cost === old && JSON.stringify(nb) === JSON.stringify(R.bets[u] || {})) return { changed: true };
   if (total) { R.bets[u] = nb; if (!old && Object.keys(R.bets).length === 1) R.end = Math.max(R.end, at + 8000); } else delete R.bets[u];
-  const rid = String(b.rid || hid()).replace(/[^a-z0-9-]/gi, '').slice(0, 24), d = total - old, out = { changed: true };
+  const rid = String(b.rid || hid()).replace(/[^a-z0-9-]/gi, '').slice(0, 24), d = cost - old, out = { changed: true };
   if (d > 0) out.charge = [{ u, c: d, tid: 'XB-' + rid }]; else if (d < 0) out.pay = [{ u, c: -d, tid: 'XR-' + rid, why: 'unbet' }];
   return out;
 }
@@ -55,16 +56,18 @@ const baccarat = {
       if (R.phase === 'bet' && at >= R.end) {
         if (idleWait(T, R, at, o)) break;
         const draw = shoeDraw(T, BAC.decks, BAC.reshuffleAt); R.g = bacPlay(draw);
+        if (T.cfg.lightning) R.lt = drawLightning(rand);   // r36.57: the Lightning Cards of this round
         R.phase = 'deal'; R.end = at + BAC_DEAL_MS; o.changed = true; break;
       } else if (R.phase === 'deal' && at >= R.end) {
         R.endAt = at;
         for (const [u, bets] of Object.entries(R.bets)) {
           let back = 0; const lines = {};
-          for (const [k, c] of Object.entries(bets)) { const r = bacBack(k, c, R.g, !!T.cfg.nc); lines[k] = r; back += r; }
-          R.results[u] = { staked: sum(bets), back, lines };
-          settleRow(o, T, R, u, 'baccarat', sum(bets), back, { win: R.g.win, pt: R.g.pt, bt: R.g.bt });
+          for (const [k, c] of Object.entries(bets)) { const r = R.lt ? lbBack(k, c, R.g, R.lt) : bacBack(k, c, R.g, !!T.cfg.nc); lines[k] = r; back += r; }
+          const staked = R.lt ? lbCost(sum(bets)) : sum(bets);   // Lightning: the fee is part of what the round cost
+          R.results[u] = { staked, back, lines };
+          settleRow(o, T, R, u, 'baccarat', staked, back, { win: R.g.win, pt: R.g.pt, bt: R.g.bt, ...(R.lt ? { lt: R.lt } : {}) });
         }
-        pushH(T, { w: R.g.win[0], pt: R.g.pt, bt: R.g.bt, pp: R.g.ppair, bp: R.g.bpair });
+        pushH(T, { w: R.g.win[0], pt: R.g.pt, bt: R.g.bt, pp: R.g.ppair, bp: R.g.bpair, ...(R.lt ? { lx: Math.max(1, ...[...R.g.P, ...R.g.B].map(c => R.lt.find(x => x.c === c)?.m || 1)) } : {}) });
         R.phase = 'result'; R.end = at + BAC_RES_MS; o.changed = true; break;
       } else if (R.phase === 'result' && at >= R.end) { T.round = newRound(T, at, 'BA'); o.changed = true; }
       else break;
@@ -72,13 +75,14 @@ const baccarat = {
   },
   view(T, u, at) {
     const R = T.round, pub = R.phase !== 'bet';
-    return { game: 'baccarat', id: T.id, name: T.cfg.name, nc: !!T.cfg.nc, on: T.cfg.on !== false, min: T.cfg.min, max: T.cfg.max, round: R.no, roundId: R.id, phase: R.phase,
+    return { game: 'baccarat', id: T.id, name: T.cfg.name, nc: !!T.cfg.nc, lightning: !!T.cfg.lightning, fee: T.cfg.lightning ? LB.fee : 0, lt: pub && R.lt ? R.lt : null, on: T.cfg.on !== false, min: T.cfg.min, max: T.cfg.max, round: R.no, roundId: R.id, phase: R.phase,
       left: leftOf(R, at), phaseMs: R.phase === 'bet' ? T.cfg.betSec * 1000 : R.phase === 'deal' ? BAC_DEAL_MS : BAC_RES_MS, dealElapsed: R.phase === 'deal' ? BAC_DEAL_MS - leftOf(R, at) : 0,
       g: pub ? R.g : null, mine: R.bets[u] || {}, result: R.phase === 'result' ? R.results[u] || null : null,
       hist: T.hist || [], players: playersOf(T, u, at, x => sum(R.bets[x])), log: (T.log || []).slice(-8) };
   },
   lobby: (T, at) => ({ last: (T.hist || []).slice(0, 12).map(h => h.w) }),
-  acts: { bet: (T, at, u, prof, b) => placeBets(T, at, u, prof, b, BAC_KEYS, nb => { if ((nb.tie || 0) + (nb.ppair || 0) + (nb.bpair || 0) > Math.max(nb.player || 0, nb.banker || 0, T.cfg.min) * 5) throw new Fail('Side bets are limited to 5× your main bet.', 400, { code: 'limits' }); }) }
+  acts: { bet: (T, at, u, prof, b) => T.cfg.lightning ? placeBets(T, at, u, prof, b, LB.keys, nb => { if ((nb.tie || 0) > Math.max(nb.player || 0, nb.banker || 0, T.cfg.min) * 5) throw new Fail('The Tie bet is limited to 5× your main bet.', 400, { code: 'limits' }); }, x => lbCost(sum(x)))
+    : placeBets(T, at, u, prof, b, BAC_KEYS, nb => { if ((nb.tie || 0) + (nb.ppair || 0) + (nb.bpair || 0) > Math.max(nb.player || 0, nb.banker || 0, T.cfg.min) * 5) throw new Fail('Side bets are limited to 5× your main bet.', 400, { code: 'limits' }); }) }
 };
 
 // ================= Casino Hold'em =================

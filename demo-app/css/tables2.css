@@ -471,3 +471,15 @@
 .lx-holdem .bx-main{gap:6px}.lx-holdem .lx-spot{min-height:52px}
 .lx-holdem .lx-act .tg-btn{min-height:50px;font-size:16px;min-width:130px}
 @media (max-height:700px){.bx-area .bx-bead{grid-template-rows:repeat(6,11px);grid-auto-columns:11px;max-width:95px}.bx-area .bx-bead .lr{min-width:11px;width:11px;height:11px;font-size:6px}.bx-area .bx-big span{grid-template-rows:repeat(6,9px)}.bx-area .bx-big i{width:9px;height:9px;border-width:1.5px}.bx-area .bx-roads{padding:4px}.lx-baccarat .bx-side .lx-spot{min-height:32px}}
+
+/* r36.57: Lightning Baccarat */
+.lb-strip{flex:none;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;padding:5px 8px;border-radius:12px;background:linear-gradient(90deg,#1a0b2ae6,#3b1a05e6);border:1.5px solid #ffd84a88;font:800 12px/1 Manrope,system-ui,sans-serif;color:#ffe9a8}
+.lb-strip small{font-weight:600;color:#fff9}
+.lb-strip.on{box-shadow:0 0 14px #ffd84a66;animation:whpop .35s ease-out}
+.lb-c{position:relative;display:inline-grid;place-items:center;min-width:34px;height:28px;padding:0 5px;border-radius:6px;background:#fffdf6;color:#111;font:800 14px/1 Georgia,serif;box-shadow:0 0 0 2px #ffd84a,0 0 10px #ffd84a}
+.lb-c.red{color:#c0141e}.lb-c i{position:absolute;top:-8px;right:-9px;font:900 10px/1 Manrope,system-ui,sans-serif;font-style:normal;padding:2px 4px;border-radius:99px;background:linear-gradient(#ffe58f,#e2a72e);color:#3a1a00}
+.bx-area .pc.lt{box-shadow:0 0 0 3px #ffd84a,0 0 18px #ffd84a}
+.bx-area .pc.lt::after{content:attr(data-m);position:absolute;top:-10px;right:-10px;z-index:2;font:900 13px/1 Manrope,system-ui,sans-serif;padding:3px 6px;border-radius:99px;background:linear-gradient(#ffe58f,#e2a72e);color:#3a1a00;box-shadow:0 0 10px #ffd84a}
+.bx-area .pc.lt.third::after{transform:rotate(-90deg)}
+.lx-baccarat .bx-main.lb .lx-spot small{color:#ffe58f;opacity:1}
+@media (prefers-reduced-motion:reduce){.lb-strip.on{animation:none}}

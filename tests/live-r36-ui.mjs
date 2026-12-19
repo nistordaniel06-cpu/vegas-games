@@ -18,7 +18,7 @@ await P.goto(BASE + '/#/table/live'); await P.waitForSelector('.lc'); await P.wa
 ok(await P.locator('.lc').count() >= 12, 'lobby: one card per live table', String(await P.locator('.lc').count()));
 await P.screenshot({ path: OUT + '/lobby.png' });
 await P.click('.lc-seg[data-f=g] button[data-v=baccarat]'); await P.waitForTimeout(200);
-ok(await P.locator('.lc').count() === 2, 'filter by game: baccarat shows its two tables');
+ok(await P.locator('.lc').count() === 3, 'filter by game: baccarat shows its three tables (r36.57: + Lightning)');
 await P.click('.lc-seg[data-f=g] button[data-v=all]'); await P.click('.lc-seg[data-f=sp] button[data-v=speed]'); await P.waitForTimeout(200);
 ok(await P.locator('.lc').count() === 1, 'filter by pace: one Speed table');
 await P.click('.lc-seg[data-f=sp] button[data-v=all]'); await P.click('[data-fav=wh1]'); await P.click('[data-t=fav]'); await P.waitForTimeout(200);

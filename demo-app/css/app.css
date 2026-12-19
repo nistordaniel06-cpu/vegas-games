@@ -361,7 +361,7 @@ h1,h2,h3{margin:0;font-family:var(--fd);letter-spacing:.02em;font-weight:700}
 .gamble .hist{display:flex;gap:4px;height:44px}
 .gamble .hist img{height:100%;border-radius:4px;background:#fff}
 .gcard{width:min(42vw,190px);aspect-ratio:240/340;perspective:900px}
-.gcard .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .45s}
+.gcard .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .27s cubic-bezier(.3,.7,.4,1)}
 .gcard.flip .in{transform:rotateY(180deg)}
 .gcard .b,.gcard .f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:9%;background-size:100% 100%;box-shadow:0 8px 22px #000c}
 .gcard .b{background-image:url(../img/art/back-red.svg);animation:back .9s steps(1) infinite}

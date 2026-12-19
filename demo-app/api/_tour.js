@@ -26,8 +26,10 @@ export async function recordSlot(u, name, stake, win, at = now(), game = null) {
   if (!(stake >= MIN_STAKE) || !(win > 0)) return;
   const m = Math.round(win / stake * 100) / 100, dk = dayKey(at), daily = game && game === dailyGameId(dk);
   await update('tour', weekKey(at), d => {
-    const c = d.slots[u]; if (!c || m > c.m) d.slots[u] = { m, name: nm(name, u), win: Math.round(win * 100) / 100, stake, at };
-    if (daily) { const dd = ((d.dslots ||= {})[dk] ||= {}), e = dd[u]; if (!e || m > e.m) dd[u] = { m, name: nm(name, u), win: Math.round(win * 100) / 100, stake, at }; }   // r36.38 daily tournament
+    let changed = false;
+    const c = d.slots[u]; if (!c || m > c.m) { d.slots[u] = { m, name: nm(name, u), win: Math.round(win * 100) / 100, stake, at }; changed = true; }
+    if (daily) { const dd = ((d.dslots ||= {})[dk] ||= {}), e = dd[u]; if (!e || m > e.m) { dd[u] = { m, name: nm(name, u), win: Math.round(win * 100) / 100, stake, at }; changed = true; } }   // r36.38 daily tournament
+    if (!changed) return { abort: true };   // r36.57: not a new best = nothing to write (no extra round trip, no clash with other players)
   }, { create: blank }).catch(() => {});
 }
 // ---------- r36.38: the Daily Tournament on the server (real players only) ----------

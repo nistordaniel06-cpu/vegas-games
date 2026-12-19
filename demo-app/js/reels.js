@@ -137,7 +137,10 @@ export function createReels(container, { strips, rows = 3, symbol, onStop, reduc
     // Settle on an authoritative grid (or on the previous grid after an error).
     land(grid) {
       const now = performance.now();
-      const pr = hurried ? QUICK : profile;
+      // r36.57: when the answer came late (slow connection), the player has already watched the reels travel: stop
+      // them with short gaps instead of adding the full staggered stop on top of the wait
+      const late = !hurried && now - startAt > profile.minTravel + 500;
+      const pr = hurried ? QUICK : late ? { gap: Math.min(profile.gap, 70), decel: Math.min(profile.decel, 220) } : profile;
       const first = Math.max(now, hurried ? now : startAt + profile.minTravel);
       const moving = R.filter(x => !held.has(x.r));
       plan = { grid, at: R.map(() => 0) };
