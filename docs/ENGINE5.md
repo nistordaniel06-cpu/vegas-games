@@ -589,3 +589,11 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   a ↑ button returns to the top.
 - Banner previews load from the casino domain (they were broken on the admin domain).
 - Test: `tests/admin-r36-55.mjs` (15). Meta-prompt for AI assistants kept as a Claude doc ("Vegas Games — meta-prompt").
+
+## r36.56 — one row on Slots; Champion Wheel on Home and in Canva; Gold Drop and Rocket Rush art with the logo
+- Slots: categories (tablist) and the 6 quick filters share one scrolling row (`.sl-cats` → `.sl-tabs` + `[data-qf]`).
+- Home: "Champion Wheel" card (`data-hs="wheelcard"`, Canva art `assets/wheel/home-wheel.webp`, logo, spin status).
+- Wheel page: Canva rim with bulbs (`assets/wheel/rim.webp`, flashes while spinning), crown pointer, logo in the hub.
+- Gold Drop: new background `plinko-bg2`, Canva pegs (`peg`), multiplier boxes (`box0`-`box4`), logo top-left.
+- Rocket Rush: Canva explosion (`boom`) where the rocket flies away; logo in the sky (bright while preparing).
+- Test: `tests/wheel-r36-56.mjs` (12).

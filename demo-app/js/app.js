@@ -253,6 +253,7 @@ function home() {
   <section class="sec" data-hs="top10"><div class="sec-h"><h2>Top 10 <span class="goldtext">Slots</span></h2><a href="#/slots">View all (${list.length})</a></div>
     <div class="rail top10">${top.map((g, i) => `<div class="item"><span class="rank" aria-hidden="true">${i + 1}</span>${tile(g)}</div>`).join('')}</div></section>
   ${gotm()}
+  ${wheelCard()}
   <section class="sec" data-hs="shortcuts"><nav class="quick qimg" aria-label="Shortcuts">${[...QUICK.map(c => [`#/slots?cat=${c.id}`, c.name, QICON[c.id]]), ['#/jackpots', 'Jackpots', 'q-jackpots'], ['#/missions', 'Missions', 'q-missions'], ['#/wheel', 'Wheel', 'q-wheel']].map(([h, n, ic]) => `<a href="${h}"><img src="/img/skin/${ic.startsWith('q-') ? ic : 'cat-' + ic}.webp" alt="" width="228" height="228" draggable="false"><span>${n}</span></a>`).join('')}</nav></section>
   <div data-promorows data-hs="promorows"></div>
   ${newest.length >= 3 ? `<section class="sec" data-hs="new"><div class="sec-h"><h2>New <span class="goldtext">releases</span></h2><a href="#/slots?col=new">View all (${newest.length})</a></div><div class="rail">${newest.slice(0, 10).map(g => tile(g)).join('')}</div></section>` : ''}
@@ -387,6 +388,14 @@ function bigWins() {
     if (j.rows.length < 5) { box.style.height = 'auto'; box.innerHTML = `<ul style="animation:none">${items}</ul>`; } else box.innerHTML = `<ul>${items}${items}</ul>`;
   }).catch(() => { if (box.isConnected) { box.style.height = 'auto'; box.innerHTML = '<div class="empty" style="padding:18px">Big wins could not be loaded.</div>'; } });
 }
+// r36.56 Spin the wheel on Home (Canva art), with the time left to the next free spin
+function wheelCard() {
+  const a = st.me(), c = st.conf().wheel || {}, cd = (c.cooldownHours || 24) * 36e5;
+  const left = a?.wheel ? Math.max(0, a.wheel.last + cd - Date.now()) : 0, ready = a && (left <= 0 || (a.wheelBuy || 0) > 0);
+  return `<section class="sec" data-hs="wheelcard"><a class="whc" href="#/wheel" style="--whbg:url(/assets/wheel/home-wheel.webp)">
+    <span class="whc-t"><img src="/img/logo-sm.webp" alt="" width="72" height="47" draggable="false"><b>CHAMPION <span class="goldtext">WHEEL</span></b><small>${a ? (ready ? 'Your free spin is ready!' : 'Next free spin in ' + timeLeft(left)) : 'Sign in and spin once every day'}</small><span class="btn btn-gold btn-sm">${ready || !a ? 'SPIN NOW' : 'SEE PRIZES'}</span></span></a></section>`;
+}
+
 // r36.53 the footer comes from Admin → Lobby → Footer (plain text; links to casino pages, https addresses or the chat)
 const FOOT_DEF = { logo: true, age: true, ageText: '18+', build: true, links: [['About', '#/page/about'], ['Terms', '#/page/terms'], ['Privacy', '#/page/privacy'], ['Help & FAQ', '#/page/faq'], ['Responsible Gaming', '#/page/responsible'], ['Limits', '#/account/limits'], ['Support', 'chat']].map(([label, href]) => ({ label, href, on: true })), note: "Vegas Games is play-money entertainment. All balances are in EUR for play only: they can't be bought, sold or paid out. Game titles and studios are fictional.", copy: '© {year} Vegas Games' };
 function footer() {
@@ -418,8 +427,7 @@ function slots(q) {
     <img class="hero-bn" src="/assets/games/banners/banner-slots.webp" alt="" width="800" height="450" draggable="false">
     <div class="sl-top"><div class="searchbox">${I.search}<label class="sr" for="sq">Search slots</label><input id="sq" type="search" placeholder="Search slots or studios" value="${esc(text)}" autocomplete="off"></div>
       <button class="sl-fbtn" data-filters aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filters</span><b data-fn hidden></b></button></div>
-    <div class="rail sl-cats" role="tablist" aria-label="Categories">${cats.map(c => `<button class="pill" role="tab" data-cat="${c.id}">${icon(c)}${esc(c.name)}</button>`).join('')}</div>
-    <div class="rail sl-quick" data-quick aria-label="Quick filters">${SLQUICK.map(([k, l, ic]) => `<button class="qf" data-qf="${k}"><img src="${ic}" alt="" width="20" height="20" draggable="false">${esc(l)}</button>`).join('')}</div>
+    <div class="rail sl-cats"><div class="sl-tabs" role="tablist" aria-label="Categories">${cats.map(c => `<button class="pill" role="tab" data-cat="${c.id}">${icon(c)}${esc(c.name)}</button>`).join('')}</div><span class="sl-sep" aria-hidden="true"></span>${SLQUICK.map(([k, l, ic]) => `<button class="pill qf" data-qf="${k}"><img class="uic pill-ic" src="${ic}" alt="" width="22" height="22" draggable="false">${esc(l)}</button>`).join('')}</div>
     <div class="sl-active" data-active></div>
     <div data-body></div>${footer()}`;
   const nActive = () => (F.vol ? 1 : 0) + (F.lines ? 1 : 0) + F.feat.length + (studio ? 1 : 0) + (F.sort !== 'popular' ? 1 : 0) + (extra ? 1 : 0);
@@ -551,13 +559,14 @@ function wheel() {
     <div class="track"><i style="width:${pct}%"></i>${VIPS.map((v, k) => `<em style="left:${k / (VIPS.length - 1) * 100}%" class="${k <= idx ? 'on' : ''}"></em>`).join('')}</div><div class="mults">${VIPS.map(v => `<span>${v.mult}x</span>`).join('')}</div></div>
   <p class="muted" style="text-align:center;margin:-6px 0 6px">${a ? `${esc(tier.name)} · bonus prizes x${tier.mult}${next ? ` · ${Math.ceil(next.at - pts).toLocaleString('en-US')} VIP points to ${esc(next.name)}` : ''}` : 'Sign in to spin once every 24 hours.'}</p>
   <div class="streak" aria-label="Daily streak ${streak} of 7">${Array.from({ length: 7 }, (_, k) => `<span class="${k < streak ? 'on' : ''}">${k + 1}</span>`).join('')}</div>
-  <div class="wheelbox"><div class="ring"></div><div class="bulbs" data-bulbs>${Array.from({ length: 28 }, (_, k) => { const t = k / 28 * 2 * Math.PI; return `<i style="left:${50 + 46.6 * Math.sin(t)}%;top:${50 - 46.6 * Math.cos(t)}%"></i>`; }).join('')}</div>
+  <div class="wheelbox wb2"><div class="bulbs" data-bulbs></div>
     <div class="wheel" data-wheel><svg viewBox="0 0 200 200" role="img" aria-label="Prize wheel"><defs>${Object.entries(C).map(([k, [c1, c2]]) => `<radialGradient id="wg-${k}" cx="50%" cy="50%" r="60%"><stop offset="35%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></radialGradient>`).join('')}</defs>
       ${segs.map((w, i) => { const [l1, l2] = prize(w), dark = w.color === 'gold'; return `<path d="${arc(i)}" fill="url(#wg-${w.color})" stroke="#ffe58f" stroke-width="1.2"/>
       <g transform="rotate(${i * seg} 100 100)"><text x="100" y="${w.kind === 'jackpot' ? 30 : 32}" text-anchor="middle" fill="${dark ? '#3a1a00' : '#FFE07D'}" font-family="Oswald,Impact,sans-serif" font-weight="700" font-size="${l1.length > 4 ? 12 : 16}">${esc(l1)}</text>
       <text x="100" y="${w.kind === 'jackpot' ? 42 : 44}" text-anchor="middle" fill="${dark ? '#3a1a00' : '#fff8eb'}" font-family="Oswald,Impact,sans-serif" font-weight="600" font-size="6.5">${esc(l2)}</text></g>`; }).join('')}</svg></div>
-    <button class="hub" data-spinw aria-label="Spin the wheel">SPIN</button>
-    <svg class="pointer" viewBox="0 0 40 50" aria-hidden="true"><defs><linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffe58f"/><stop offset="1" stop-color="#c98a18"/></linearGradient></defs><path d="M20 50 2 8a18 18 0 0 1 36 0z" fill="#b81d24" stroke="url(#pg)" stroke-width="3"/><circle cx="20" cy="14" r="5" fill="#ffe58f"/></svg></div>
+    <img class="wrim" src="/assets/wheel/rim.webp" alt="" draggable="false">
+    <button class="hub hub2" data-spinw aria-label="Spin the wheel"><img src="/img/logo-sm.webp" alt="" draggable="false"><span>SPIN</span></button>
+    <img class="pointer wptr" src="/assets/wheel/pointer.webp" alt="" draggable="false"></div>
   <button class="spinnow" data-spinw>SPIN NOW</button>
   <div class="cooldown num" data-cool aria-live="polite">${a ? (left > 0 ? 'NEXT FREE SPIN IN ' + timeLeft(left) : 'YOUR FREE SPIN IS READY') : 'SIGN IN TO SPIN'}</div>${bought ? `<p class="muted wx" style="text-align:center;margin:4px 0 0">Shop spins ready: ${a.wheelBuy}</p>` : ''}${a && xa > 0 ? `<p class="muted wx" style="text-align:center;margin:4px 0 0">${extraOk ? 'EXTRA SPIN UNLOCKED: you played ' + xa + ' paid spins today' : xToday && xs.used ? 'Extra spin used today' : `Extra spin: ${Math.min(xa, xToday ? xs.n : 0)}/${xa} paid spins today`}</p>` : ''}${a ? '<div class="notifyme" data-notifyme hidden><button class="btn btn-ghost btn-sm" data-notifyon>Notify me when my spin is ready</button></div>' : ''}
   <section class="sec card"><h2 style="font-size:20px">Prizes</h2><p class="muted">Free spins play at ${st.fmt(st.conf().welcome.fsStake)} on any slot. Bonus prizes are multiplied by your VIP tier (x${tier.mult}). JACKPOT pays the current Lucky Clover ♣ MINI meter. Spin every day to build your streak.</p></section>${footer()}`;

@@ -1790,8 +1790,8 @@ td.num,.tbl td.r{white-space:nowrap}
 @keyframes mnpop{0%{transform:scale(.4)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
 .pl-board{border-radius:16px;overflow:hidden;border:1px solid #d9a44188;background:radial-gradient(circle at 50% 0%,#4a1016,#120406 70%)}.pl-board canvas{display:block;width:100%;height:auto}
 .pl-opts{display:grid;grid-template-columns:1fr;gap:10px}.pl-last{text-align:center;margin:0;min-height:1.3em;font-weight:700}
-.sl-quick{display:flex;gap:6px;margin:4px 0 6px}.qf{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#000a;color:var(--ivory);font:700 13px/1 var(--f);white-space:nowrap}
-.qf img{width:20px;height:20px;object-fit:contain}.qf[aria-pressed=true]{background:var(--pill-gold);color:#2a1300;border-color:#ffe58f}
+.sl-quick{display:flex;gap:6px;margin:4px 0 6px}.sl-quick .qf{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#000a;color:var(--ivory);font:700 13px/1 var(--f);white-space:nowrap}
+.sl-quick .qf img{width:20px;height:20px;object-fit:contain}.sl-quick .qf[aria-pressed=true]{background:var(--pill-gold);color:#2a1300;border-color:#ffe58f}
 .dot.rw{background:linear-gradient(180deg,#ffe58f,#d4941a);color:#2a1300}
 .rwcard h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:18px}.rwn{margin-left:auto;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:var(--pill-gold);color:#2a1300;font:800 13px/26px var(--f);text-align:center}
 .rwrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.rwrow a{display:grid;justify-items:center;gap:4px;padding:10px 6px;border-radius:12px;background:#000a;border:1px solid var(--line);color:var(--ivory);text-decoration:none;font:700 12px/1.2 var(--f);text-align:center;animation:rwglow 2.4s ease-in-out infinite}
@@ -1884,3 +1884,22 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .shop-it .btn{min-height:42px;padding:0 16px;font:800 16px/1 var(--f)}.shop-it .btn img{width:22px;height:22px}
 .shop-it .btn[aria-disabled=true]{opacity:1;background:#1c0d0a;color:#f6dc8f;border:1px solid #d9a441;box-shadow:none}
 .shop-it small.shop-need{font-size:11px;color:#e8b86a;opacity:1}
+
+/* r36.56 Slots: categories and quick filters in one row */
+.sl-cats .sl-sep{flex:none;width:1px;align-self:stretch;margin:6px 2px;background:#d9a44166}
+.sl-cats .pill.qf[aria-pressed=true]{background:var(--pill-gold);color:#2a1300;border-color:#ffe58f}
+
+/* r36.56 Champion Wheel with Canva rim, crown pointer and the logo in the middle */
+.wheelbox.wb2 .wheel{inset:14.6%;border:3px solid #3a0507}
+.wheelbox.wb2 .wrim{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;filter:drop-shadow(0 8px 20px #000c)}
+.wheelbox.wb2 .bulbs.blink+.wheel+.wrim,.wheelbox.wb2 .bulbs.blink~.wrim{animation:rimflash .45s steps(2) infinite}
+@keyframes rimflash{50%{filter:brightness(1.35) drop-shadow(0 0 18px #ffd34a)}}
+.wheelbox.wb2 .wptr{position:absolute;left:50%;top:-9%;width:24%;height:auto;transform:translateX(-50%);z-index:3;filter:drop-shadow(0 4px 5px #000c)}
+.hub.hub2{width:30%;height:30%;display:grid;place-items:center;align-content:center;gap:2px;padding:6%;z-index:2}
+.hub.hub2 img{width:92%;height:auto;filter:drop-shadow(0 2px 3px #0009)}.hub.hub2 span{font:800 clamp(11px,3.2vw,16px)/1 var(--fd);letter-spacing:.08em;color:#3a1a00}
+@media (prefers-reduced-motion:reduce){.wheelbox.wb2 .bulbs.blink~.wrim{animation:none}}
+.whc{position:relative;display:block;min-height:150px;border-radius:18px;overflow:hidden;border:1px solid #d9a44188;background:#1a0508 var(--whbg) right center/cover no-repeat;text-decoration:none;color:var(--ivory);box-shadow:0 10px 24px #000a}
+.whc::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#120306f2 0%,#120306c0 45%,#12030600 75%)}
+.whc-t{position:relative;display:grid;justify-items:start;gap:6px;padding:16px;max-width:62%}
+.whc-t img{width:72px;height:auto}.whc-t b{font:700 clamp(22px,6.4vw,30px)/1 var(--fd);letter-spacing:.03em}.whc-t small{font-size:13px;color:#f3e6c8}
+.sl-cats .sl-tabs{display:flex;flex:none;gap:inherit}

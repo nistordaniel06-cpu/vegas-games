@@ -72,6 +72,8 @@ function rocket(root, s, S, setBal) {
   const cv = $('[data-cv]', root), cx = cv.getContext('2d'), sky = $('.rr-sky', root);
   const bg = new Image(); bg.src = '/assets/instant/crash-bg2.webp';
   const rk = new Image(); rk.src = '/assets/instant/rocket.webp';
+  const boom = new Image(); boom.src = '/assets/instant/boom.webp';
+  const logo = new Image(); logo.src = '/img/logo-sm.webp';
   let mode = ld('vg-rr-mode', 'manual'), st0 = null, off = 0, my = null, busy = false, raf = 0, poll = 0, lastPhase = '', W = 0, H = 0, dpr = 1;
   const setMode = m => { mode = m; sv('vg-rr-mode', m); $$('[data-mode]', root).forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === m))); $('[data-autorow]', root).hidden = m !== 'auto'; };
   setMode(mode);
@@ -111,6 +113,7 @@ function rocket(root, s, S, setBal) {
     const t = T(), ph = R.phase;
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
     if (bg.complete && bg.naturalWidth) { const sc = Math.max(W / bg.width, H / bg.height); cx.drawImage(bg, (W - bg.width * sc) / 2, H - bg.height * sc, bg.width * sc, bg.height * sc); }
+    if (logo.complete && logo.naturalWidth) { const lw = Math.min(W * 0.62, 300), lh = lw * logo.height / logo.width; cx.globalAlpha = ph === 'bet' ? 0.9 : 0.16; cx.drawImage(logo, (W - lw) / 2, ph === 'bet' ? H * 0.52 : H * 0.42, lw, lh); cx.globalAlpha = 1; }
     const L = plist(), padL = 8, padB = 22, padR = 44, padT = 10;
     const info = $('[data-info]', root), mEl = $('[data-m]', root), sub = $('[data-sub]', root);
     if (ph === 'bet') {
@@ -132,7 +135,11 @@ function rocket(root, s, S, setBal) {
     if (my && my.n === R.n && my.auto && !my.done) { cx.setLineDash([5, 5]); cx.strokeStyle = '#7bd86e'; cx.lineWidth = 1; const y = py(my.auto); if (y > padT) { cx.beginPath(); cx.moveTo(padL, y); cx.lineTo(W - padR, y); cx.stroke(); } cx.setLineDash([]); }
     const ex = px(ms / 1000), ey = py(m);
     if (ph !== 'end' && rk.complete) { const a = Math.atan2(py(m) - py(Math.max(1, m * 0.97)), px(ms / 1000) - px(Math.max(0, ms / 1000 - 0.4))); cx.save(); cx.translate(ex, ey); cx.rotate(a + Math.PI / 4); cx.drawImage(rk, -30, -30, 60, 60); cx.restore(); }
-    if (ph === 'end') { const k = Math.min(1, (t - (R.end || t)) / 600); cx.beginPath(); cx.arc(ex, ey, 10 + 26 * k, 0, 7); cx.fillStyle = `rgba(255,120,40,${0.6 * (1 - k)})`; cx.fill(); }
+    if (ph === 'end') {   // the rocket blows up where it stopped (Canva explosion), then fades
+      R.seenAt = R.seenAt || t; const k = Math.min(1, Math.max(0, (t - R.seenAt) / 1100)), sz = Math.min(W, H) * (0.22 + 0.28 * Math.min(1, k * 2.2));
+      if (boom.complete && boom.naturalWidth) { cx.globalAlpha = k < 0.6 ? 1 : Math.max(0.4, 1 - (k - 0.6) * 1.5); cx.drawImage(boom, Math.min(W - sz / 2, Math.max(sz / 2, ex)) - sz / 2, Math.max(0, ey - sz / 2), sz, sz); cx.globalAlpha = 1; }
+      else { cx.beginPath(); cx.arc(ex, ey, 10 + 26 * k, 0, 7); cx.fillStyle = `rgba(255,120,40,${0.6 * (1 - k)})`; cx.fill(); }
+    }
     const bailed = L.filter(x => x.bailed).length;
     info.textContent = ph === 'end' ? `${bailed} player${bailed === 1 ? '' : 's'} bailed` : `${bailed}/${L.length} players have bailed`;
     mEl.textContent = x2(m); mEl.className = 'num' + (ph === 'end' ? ' lost' : m >= 2 ? ' up' : '');
@@ -252,9 +259,10 @@ function drop(root, s, S, setBal) {
     ${B.html}`;
   B.wire(root);
   const cv = $('[data-cv]', root), cx = cv.getContext('2d'), box = $('.gd-board', root);
-  const imgs = {}; for (const k of ['ball', 'dropper', 'plinko-bg']) { imgs[k] = new Image(); imgs[k].src = `/assets/instant/${k}.webp`; imgs[k].onload = () => draw(); }
+  const imgs = {}; for (const k of ['ball', 'dropper', 'plinko-bg2', 'peg', 'box0', 'box1', 'box2', 'box3', 'box4']) { imgs[k] = new Image(); imgs[k].src = `/assets/instant/${k}.webp`; imgs[k].onload = () => draw(); }
+  const logo = new Image(); logo.src = '/img/logo-sm.webp'; logo.onload = () => draw();
   let W = 0, H = 0, dpr = 1;
-  const geo = () => { const right = 46, top = 56, slotH = 26, avail = W - right - 12, gap = Math.min(avail / (rows + 1.6), (H - top - slotH - 40) / (rows - 0.2)), rowH = Math.min(gap * 1.55, (H - top - slotH - 46) / (rows - 0.4)), cxm = 8 + avail / 2; return { gap, top, rowH, cxm, slotY: top + (rows - 1) * rowH + rowH * 0.62, slotH }; };
+  const geo = () => { const right = 46, top = 66, slotH = 28, avail = W - right - 12, gap = Math.min(avail / (rows + 1.6), (H - top - slotH - 40) / (rows - 0.2)), rowH = Math.min(gap * 1.55, (H - top - slotH - 46) / (rows - 0.4)), cxm = 8 + avail / 2; return { gap, top, rowH, cxm, slotY: top + (rows - 1) * rowH + rowH * 0.62, slotH }; };
   const pegX = (r, i) => { const g = geo(); return g.cxm + (i - (r + 2) / 2) * g.gap; };
   const col = v => v >= 10 ? ['#ff3b2f', '#fff'] : v >= 3 ? ['#ff7a1a', '#2a0b00'] : v >= 1.5 ? ['#f2b632', '#2a1300'] : v >= 1 ? ['#e6d27a', '#2a1300'] : ['#7a1c2c', '#f6e2c5'];
   const mark = () => { $$('[data-rows]', root).forEach(b => b.setAttribute('aria-checked', String(+b.dataset.rows === rows))); $$('[data-risk]', root).forEach(b => b.setAttribute('aria-checked', String(b.dataset.risk === risk))); $$('[data-mode]', root).forEach(b => b.setAttribute('aria-checked', String(b.dataset.mode === mode))); $('[data-go] span', root).textContent = auto ? 'STOP' : 'PLAY'; $('[data-go]', root).classList.toggle('stop', !!auto); };
@@ -268,20 +276,23 @@ function drop(root, s, S, setBal) {
     if (!W) return;
     const g = geo(), tab = T[rows][risk], now = performance.now();
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
-    const bg = imgs['plinko-bg']; if (bg.complete && bg.naturalWidth) { const sc = Math.max(W / bg.width, H / bg.height); cx.drawImage(bg, (W - bg.width * sc) / 2, (H - bg.height * sc) / 2, bg.width * sc, bg.height * sc); }
+    const bg = imgs['plinko-bg2']; if (bg.complete && bg.naturalWidth) { cx.drawImage(bg, 0, 0, W, H); }
+    if (logo.complete && logo.naturalWidth) { const lw = Math.min(110, W * 0.26), lh = lw * logo.height / logo.width; cx.globalAlpha = 0.95; cx.drawImage(logo, 12, 10, lw, lh); cx.globalAlpha = 1; }
     const dr = imgs.dropper, ds = Math.max(30, g.gap * 1.25); if (dr.complete && dr.naturalWidth) cx.drawImage(dr, g.cxm - ds / 2, g.top - ds - 4, ds, ds);
-    const pr = Math.max(2.4, g.gap * 0.12);
+    const pr = Math.max(3.2, g.gap * 0.17), peg = imgs.peg, pegOk = peg.complete && peg.naturalWidth;
     for (let r = 0; r < rows; r++) for (let i = 0; i <= r + 2; i++) {
-      const x = pegX(r, i), y = g.top + r * g.rowH, lit = hits.some(h => h.r === r && h.i === i && now - h.t < 220);
-      cx.beginPath(); cx.arc(x, y, lit ? pr * 1.6 : pr, 0, 7); cx.fillStyle = lit ? '#fff3c4' : '#f6dc8f'; cx.shadowColor = '#ffcf5c'; cx.shadowBlur = lit ? 12 : 4; cx.fill(); cx.shadowBlur = 0;
+      const x = pegX(r, i), y = g.top + r * g.rowH, lit = hits.some(h => h.r === r && h.i === i && now - h.t < 220), rr = lit ? pr * 1.45 : pr;
+      if (lit) { cx.beginPath(); cx.arc(x, y, rr * 1.7, 0, 7); cx.fillStyle = 'rgba(255,220,120,.35)'; cx.fill(); }
+      if (pegOk) cx.drawImage(peg, x - rr, y - rr, rr * 2, rr * 2); else { cx.beginPath(); cx.arc(x, y, rr, 0, 7); cx.fillStyle = '#f6dc8f'; cx.fill(); }
     }
     const sw = g.gap - 3, fs = Math.max(8, Math.min(13, g.gap * 0.36));
     tab.forEach((v, i) => {
       const x = g.cxm + (i - rows / 2) * g.gap, hit = hits.some(h => h.slot === i && now - h.t < 380), y = g.slotY + (hit ? 4 : 0), [bgc, fg] = col(v);
-      cx.fillStyle = bgc; cx.beginPath(); cx.roundRect(x - sw / 2, y, sw, g.slotH, 5); cx.fill();
-      if (hit) { cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.stroke(); }
-      cx.fillStyle = fg; cx.font = `800 ${fs}px Oswald, Impact, sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-      cx.fillText(String(v >= 1000 ? v / 1000 + 'K' : v), x, y + g.slotH / 2 + 1);
+      const bi2 = imgs['box' + (v >= 10 ? 0 : v >= 3 ? 1 : v >= 1.5 ? 2 : v >= 1 ? 3 : 4)];
+      if (bi2.complete && bi2.naturalWidth) cx.drawImage(bi2, x - sw / 2 - 1, y - 1, sw + 2, g.slotH + 2); else { cx.fillStyle = bgc; cx.beginPath(); cx.roundRect(x - sw / 2, y, sw, g.slotH, 5); cx.fill(); }
+      if (hit) { cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.beginPath(); cx.roundRect(x - sw / 2, y, sw, g.slotH, 5); cx.stroke(); }
+      cx.fillStyle = v >= 1.5 && v < 3 || (v >= 1 && v < 1.5) ? '#2a1300' : '#fff'; cx.shadowColor = '#000a'; cx.shadowBlur = v >= 1 && v < 3 ? 0 : 3; cx.font = `800 ${fs}px Oswald, Impact, sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+      cx.fillText(String(v >= 1000 ? v / 1000 + 'K' : v), x, y + g.slotH / 2 + 1); cx.shadowBlur = 0;
     });
     const br = Math.max(6, g.gap * 0.3), bi = imgs.ball;
     for (const b of balls) if (bi.complete) cx.drawImage(bi, b.x - br, b.y - br, br * 2, br * 2);
