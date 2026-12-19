@@ -14,7 +14,7 @@ ok(!m.a11y && !m.hc, 'menu: Accessibility card gone; a player who had High contr
 await br.close();
 ({ br, p } = await open(chromium, devices['Galaxy S8'], '#/', false));
 const h = await p.evaluate(() => ({ bar: !!document.querySelector('[data-instbar]'), sec: !!document.querySelector('.appsec'), txt: document.querySelector('.appsec')?.textContent.replace(/\s+/g, ' ') || '', icon: document.querySelector('link[rel=apple-touch-icon]').href }));
-ok(h.bar && h.sec && /Available on Android and iPhone/.test(h.txt) && /apple-touch-icon\.png/.test(h.icon), 'Home: install bar at the top and "Available on Android and iPhone" at the bottom', JSON.stringify(h).slice(0, 200));
+ok(h.bar && h.sec && /Available on Android and iOS/.test(h.txt) && /apple-touch-icon\.png/.test(h.icon), 'Home: install bar at the top and "Available on Android and iOSe" at the bottom', JSON.stringify(h).slice(0, 200));
 await p.click('.appsec [data-inst=android]'); await p.waitForTimeout(600);
 ok(/Install app|Add to Home screen/.test(await p.$eval('.modal', e => e.textContent).catch(() => '')), 'Install on Android: the steps for Android browsers (no install prompt in this test browser)');
 await p.keyboard.press('Escape'); await p.goto(BASE + '/#/slots'); await p.goto(BASE + '/#/'); await p.waitForTimeout(1500);

@@ -69,6 +69,13 @@ export async function endAllSessions(kind, user) {
 }
 
 // ---------- settings ----------
+// r36.53 footer at the bottom of every page: links (label + where it goes), 18+ badge, build line, note and copyright
+export const defaultFooter = () => ({
+  logo: true, age: true, ageText: '18+', build: true,
+  links: [['About', '#/page/about'], ['Terms', '#/page/terms'], ['Privacy', '#/page/privacy'], ['Help & FAQ', '#/page/faq'], ['Responsible Gaming', '#/page/responsible'], ['Limits', '#/account/limits'], ['Support', 'chat']].map(([label, href]) => ({ label, href, on: true })),
+  note: "Vegas Games is play-money entertainment. All balances are in EUR for play only: they can't be bought, sold or paid out. Game titles and studios are fictional.",
+  copy: '© {year} Vegas Games'
+});
 export const SHOP_ITEMS = [
   { id: 'fs10', name: '10 free spins', kind: 'fs', value: 10, price: 500, img: 'spins', on: true },
   { id: 'fs30', name: '30 free spins', kind: 'fs', value: 30, price: 1400, img: 'spins', on: true },
@@ -96,6 +103,7 @@ export function defaultSettings() {
     dtour: { prizes: [0, 0, 0] },
     season: 'none',
     home: { hidden: [] },
+    footer: defaultFooter(),   // r36.53 the bottom of every page, edited in Admin → Lobby → Footer
     gotm: { id: '', note: '' },   // r36.50 Game of the month on Home, chosen by the owner ('' = none)   // r36.47 Home sections switched off by the owner (ids from HOME_SECTIONS)
     refer: { on: false, inviter: 0, friend: 0, rounds: 50, max: 10 },   // r36.46 invite a friend: Bonus EUR for both after the friend's paid rounds; off until the owner sets it
     // r36.51 VG Coins shop: coins for every €1 staked and for each mission claimed, spent on game rewards and
@@ -129,6 +137,7 @@ export async function settings(fresh) {
   // r36.24: a game renamed in the code: a saved title that is still the old default name shows the new name
   for (const [id, old] of Object.entries(RENAMED)) if (s.games[id]?.title === old) s.games[id].title = def.games[id].title;
   s.shop = { ...def.shop, ...(s.shop || {}) };
+  s.footer = { ...def.footer, ...(s.footer || {}) };
   coinRate = s.shop.on ? Math.max(0, Number(s.shop.perEuro) || 0) : 0;
   cache = { at: now(), s };
   return s;

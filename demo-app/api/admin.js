@@ -4,7 +4,7 @@ import * as PR from './_promo.js';
 import {
   cors, body, Fail, send, hashPw, randHex, safeEq, checkPw, newSession, readSession, endSession, endAllSessions,
   settings, saveSettings, defaultSettings, tierOf, pools, poolUpdate, pid, total, note, publicAccount, events, audit,
-  call, getDoc, putDoc, update, delDoc, round2, now, GAMES, TIERS, STAKES, payouts, gameFor, bannerLink, SHOP_ITEMS
+  call, getDoc, putDoc, update, delDoc, round2, now, GAMES, TIERS, STAKES, payouts, gameFor, bannerLink, SHOP_ITEMS, defaultFooter
 } from './_core.js';
 import { PREVIEW } from './_db.js';
 import { RULES, kOf, replayRound } from '../js/v2/index.js';
@@ -339,6 +339,16 @@ function cleanSection(section, v, s) {
         if (d.kind === 'bonus') it.value = Math.round(num(n.value ?? d.value, 0.5, 500, d.name + ' bonus') * 2) / 2;
         return it; });
       return { on: !!v?.on, perEuro: Math.round(num(v?.perEuro ?? 1, 0, 100, 'Coins per €1') * 10) / 10, perMission: Math.round(num(v?.perMission ?? 50, 0, 10000, 'Coins per mission')), items };
+    }
+    case 'footer': {   // r36.53 plain text only (shown escaped); links go to a page of the casino, an https address or the support chat
+      const t = (x, n, what) => { const v2 = String(x ?? '').replace(/[<>]/g, '').trim(); if (v2.length > n) throw new Fail(`${what}: at most ${n} characters.`); return v2; };
+      const links = (Array.isArray(v?.links) ? v.links : []).slice(0, 12).map((l, i) => {
+        const label = t(l?.label, 40, `Link ${i + 1} text`), href = String(l?.href || '').trim();
+        if (!label) throw new Fail(`Link ${i + 1}: write its text.`);
+        if (!(href === 'chat' || /^#\/[\w\/-]*$/.test(href) || /^https:\/\/[^\s"'<>]+$/.test(href))) throw new Fail(`Link "${label}": use a casino page (#/…), the support chat or an https:// address.`);
+        return { label, href, on: l?.on !== false };
+      });
+      return { logo: v?.logo !== false, age: v?.age !== false, ageText: t(v?.ageText || '18+', 8, '18+ badge'), build: v?.build !== false, links, note: t(v?.note, 600, 'Note'), copy: t(v?.copy, 120, 'Copyright line') };
     }
     case 'gotm': { const id = String(v?.id || ''); if (id && !GAMES.some(g => g.id === id)) throw new Fail('Choose a slot from the list.'); return { id, note: String(v?.note || '').trim().slice(0, 120) }; }   // r36.50
     case 'home': { const ids = HOME_SECTIONS.map(x => x[0]); return { hidden: [...new Set((Array.isArray(v?.hidden) ? v.hidden : []).map(String).filter(x => ids.includes(x)))] }; }   // r36.47

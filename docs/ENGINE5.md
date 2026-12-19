@@ -574,3 +574,10 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   `mfStart/mfStep/mfCash`.
 - **Gold Drop**: 8-16 lines, Low/Normal/High, own tables (~97% each), Manual or Auto (up to 100 balls, Stop).
 - DEMO label removed from slot covers. Test: `tests/instant-r36-52.mjs` (48 checks).
+
+## r36.53 — "Android and iOS"; footer edited in the admin
+- Home app section and buttons say **iOS** instead of iPhone ("Available on Android and iOS", "Install on iOS").
+- **Footer** (`settings.footer`, Admin → Lobby → Footer): logo / 18+ badge (own text) / build number on-off, up to 12
+  links (text, on/off, order; target `#/…`, `chat` or `https://…`, outside links open in a new tab), note (line breaks
+  kept), copyright line with `{year}`. Plain text only (`<` `>` removed, shown escaped). Reset to default available.
+- Test: `tests/footer-r36-53.mjs` (11).

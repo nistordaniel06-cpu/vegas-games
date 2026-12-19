@@ -368,9 +368,9 @@ function appInfo() {
   const ph = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   return `<section class="sec appsec" data-hs="appinfo"><div class="appsec-in" style="--apbg:url(/img/app-promo.webp)">
     <img class="appsec-ic" src="/img/app-icon-96.webp" alt="" width="64" height="64">
-    <h2><span class="goldtext">Vegas Games</span> app</h2><p class="appsec-l">Available on <b>Android</b> and <b>iPhone</b></p>
+    <h2><span class="goldtext">Vegas Games</span> app</h2><p class="appsec-l">Available on <b>Android</b> and <b>iOS</b></p>
     <p class="appsec-s">Install it from this page in a few seconds: full screen, faster, with a reminder when your free wheel spin is ready.</p>
-    ${standalone() ? '<p class="appsec-ok">✓ You are using the app</p>' : `<div class="appsec-b"><button type="button" class="btn btn-gold" data-inst="android">${ph}<span>Install on Android</span></button><button type="button" class="btn btn-dark" data-inst="ios">${ph}<span>Install on iPhone</span></button></div>`}
+    ${standalone() ? '<p class="appsec-ok">✓ You are using the app</p>' : `<div class="appsec-b"><button type="button" class="btn btn-gold" data-inst="android">${ph}<span>Install on Android</span></button><button type="button" class="btn btn-dark" data-inst="ios">${ph}<span>Install on iOS</span></button></div>`}
   </div></section>`;
 }
 // r36.47: Home sections switched off in Admin → Lobby → Home page sections
@@ -387,13 +387,18 @@ function bigWins() {
     if (j.rows.length < 5) { box.style.height = 'auto'; box.innerHTML = `<ul style="animation:none">${items}</ul>`; } else box.innerHTML = `<ul>${items}${items}</ul>`;
   }).catch(() => { if (box.isConnected) { box.style.height = 'auto'; box.innerHTML = '<div class="empty" style="padding:18px">Big wins could not be loaded.</div>'; } });
 }
+// r36.53 the footer comes from Admin → Lobby → Footer (plain text; links to casino pages, https addresses or the chat)
+const FOOT_DEF = { logo: true, age: true, ageText: '18+', build: true, links: [['About', '#/page/about'], ['Terms', '#/page/terms'], ['Privacy', '#/page/privacy'], ['Help & FAQ', '#/page/faq'], ['Responsible Gaming', '#/page/responsible'], ['Limits', '#/account/limits'], ['Support', 'chat']].map(([label, href]) => ({ label, href, on: true })), note: "Vegas Games is play-money entertainment. All balances are in EUR for play only: they can't be bought, sold or paid out. Game titles and studios are fictional.", copy: '© {year} Vegas Games' };
 function footer() {
-  return `<footer class="foot"><img src="img/logo-sm.webp" alt="Vegas Games">
-    <nav aria-label="Footer"><a href="#/page/about">About</a><a href="#/page/terms">Terms</a><a href="#/page/privacy">Privacy</a><a href="#/page/faq">Help &amp; FAQ</a><a href="#/page/responsible">Responsible Gaming</a><a href="#/account/limits">Limits</a><button data-chat style="color:var(--silver)">Support</button></nav>
-    <div><span class="age" aria-label="18 plus">18+</span></div>
-    <p class="build">Build ${BUILD}</p>
-    <p>Vegas Games is play-money entertainment. All balances are in EUR for play only: they can't be bought, sold or paid out. Game titles and studios are fictional.</p>
-    <p>© ${new Date().getFullYear()} Vegas Games</p></footer>`;
+  const f = { ...FOOT_DEF, ...(st.conf().footer || {}) }, links = (f.links || []).filter(l => l.on !== false);
+  const link = l => l.href === 'chat' ? `<button data-chat style="color:var(--silver)">${esc(l.label)}</button>` : /^https:/.test(l.href) ? `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)}</a>` : `<a href="${esc(l.href)}">${esc(l.label)}</a>`;
+  const yr = String(new Date().getFullYear());
+  return `<footer class="foot">${f.logo ? '<img src="img/logo-sm.webp" alt="Vegas Games">' : ''}
+    ${links.length ? `<nav aria-label="Footer">${links.map(link).join('')}</nav>` : ''}
+    ${f.age ? `<div><span class="age" aria-label="${esc(f.ageText)}">${esc(f.ageText)}</span></div>` : ''}
+    ${f.build ? `<p class="build">Build ${BUILD}</p>` : ''}
+    ${f.note ? `<p>${esc(f.note).replace(/\n/g, '<br>')}</p>` : ''}
+    ${f.copy ? `<p>${esc(f.copy.replace(/\{year\}/g, yr))}</p>` : ''}</footer>`;
 }
 
 // ---------------- slots catalog ----------------

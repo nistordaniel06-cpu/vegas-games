@@ -507,6 +507,31 @@ async function lobbyPage() {
   const dz = (s.dtour?.prizes || [0, 0, 0]);
   more.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:12px" data-dtcard><h3 style="margin:0 0 6px">Daily Tournament prizes</h3><div class="notice" style="margin-bottom:8px">The board shows real players only. Places 1-3 collect these amounts as Bonus the next day. This is real Bonus money: choose with care. 0 = no prize.</div>
       <div class="row" style="gap:8px;flex-wrap:wrap">${['1st', '2nd', '3rd'].map((l, i) => `<label class="muted" style="font-size:12px">${l} €<input class="inp" data-dtp="${i}" type="number" min="0" max="10000" step="0.5" value="${dz[i]}" style="width:100px"></label>`).join('')}<button class="btn btn-gold btn-sm" data-dtsave style="margin-left:auto">Save prizes</button></div></div>`);
+  // r36.53 Footer (bottom of every page)
+  const FD = { logo: true, age: true, ageText: '18+', build: true, links: [], note: '', copy: '', ...(s.footer || {}) };
+  let FL = (FD.links || []).map(l => ({ ...l }));
+  more.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:12px" data-footcard><h3 style="margin:0 0 6px">Footer (bottom of every page)</h3><div class="notice" style="margin-bottom:8px">Plain text only. A link goes to a casino page (for example <code>#/page/terms</code>), to the support chat (<code>chat</code>) or to an address starting with <code>https://</code>. In the copyright line, <code>{year}</code> becomes the current year.</div>
+    <div class="row" style="gap:14px;flex-wrap:wrap;align-items:center">${[['logo', 'Logo'], ['age', '18+ badge'], ['build', 'Build number']].map(([k, l]) => `<span class="row" style="gap:6px"><button class="switch" role="switch" data-fsw="${k}" aria-checked="${FD[k] !== false}" aria-label="${l}"></button><span>${l}</span></span>`).join('')}
+      <label class="muted" style="font-size:12px">Badge text<input class="inp" data-fage maxlength="8" value="${esc(FD.ageText || '18+')}" style="width:80px"></label></div>
+    <div style="margin-top:8px;display:grid;gap:8px" data-flinks></div>
+    <div class="row" style="margin-top:6px"><button class="btn btn-dark btn-sm" data-fadd>+ Add link</button></div>
+    <label class="lbl" style="margin-top:8px">Note<textarea class="inp" rows="3" data-fnote maxlength="600">${esc(FD.note || '')}</textarea></label>
+    <label class="lbl">Copyright line<input class="inp" data-fcopy maxlength="120" value="${esc(FD.copy || '')}"></label>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:8px"><button class="btn btn-dark btn-sm" data-freset>Reset to default</button><button class="btn btn-gold btn-sm" data-fsave>Save footer</button></div></div>`);
+  const fcard = $('[data-footcard]', more);
+  const fread = () => { FL = $$('[data-fl]', fcard).map(r => ({ on: $('[data-flon]', r).getAttribute('aria-checked') === 'true', label: $('[data-fll]', r).value, href: $('[data-flh]', r).value.trim() })); };
+  const fpaint = () => { $('[data-flinks]', fcard).innerHTML = FL.map((l, i) => `<div data-fl="${i}" style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;padding:8px;border:1px solid var(--line,#3a2a14);border-radius:10px"><button class="switch" role="switch" data-flon aria-checked="${l.on !== false}" aria-label="Show ${esc(l.label)}"></button><input class="inp sm" data-fll maxlength="40" value="${esc(l.label)}" aria-label="Link text"><span style="white-space:nowrap"><button class="btn btn-dark btn-sm" data-flup aria-label="Move up" ${i ? '' : 'disabled'}>↑</button> <button class="btn btn-dark btn-sm" data-fldn aria-label="Move down" ${i < FL.length - 1 ? '' : 'disabled'}>↓</button> <button class="btn btn-dark btn-sm" data-flrm aria-label="Remove">✕</button></span><label class="muted" style="grid-column:1/-1;font-size:12px">Goes to<input class="inp sm" data-flh maxlength="300" value="${esc(l.href)}" placeholder="#/page/… or chat or https://…"></label></div>`).join('') || '<p class="muted">No links.</p>'; };
+  fpaint();
+  fcard.addEventListener('click', async e => {
+    const sw = e.target.closest('[data-fsw],[data-flon]'); if (sw) { sw.setAttribute('aria-checked', String(sw.getAttribute('aria-checked') !== 'true')); return; }
+    const row = e.target.closest('[data-fl]'), i = row ? +row.dataset.fl : -1;
+    if (e.target.closest('[data-flup]')) { fread(); [FL[i - 1], FL[i]] = [FL[i], FL[i - 1]]; fpaint(); }
+    if (e.target.closest('[data-fldn]')) { fread(); [FL[i + 1], FL[i]] = [FL[i], FL[i + 1]]; fpaint(); }
+    if (e.target.closest('[data-flrm]')) { fread(); FL.splice(i, 1); fpaint(); }
+    if (e.target.closest('[data-fadd]')) { fread(); if (FL.length >= 12) return toast('At most 12 links.', 'red'); FL.push({ on: true, label: 'New link', href: '#/page/about' }); fpaint(); }
+    if (e.target.closest('[data-fsave]')) { fread(); const on = k => $(`[data-fsw="${k}"]`, fcard).getAttribute('aria-checked') === 'true'; try { await save('footer', { logo: on('logo'), age: on('age'), build: on('build'), ageText: $('[data-fage]', fcard).value, links: FL, note: $('[data-fnote]', fcard).value, copy: $('[data-fcopy]', fcard).value }, e.target.closest('button')); } catch (er) { toast(er.message, 'red'); } }
+    if (e.target.closest('[data-freset]') && await confirmBox('Reset the footer', 'Put the footer back to its default links and text?', 'Reset')) { try { const j = await api('resetSection', { section: 'footer' }); cache.settings = j.settings; toast('Footer reset.'); render(); } catch (er) { toast(er.message, 'red'); } }
+  });
   // r36.51 VG Coins shop
   const SH = s.shop || { on: false, perEuro: 1, perMission: 50, items: [] }, CASH = CASINO.replace(/\/$/, '');
   more.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:12px" data-shopcard><h3 style="margin:0 0 6px">VG Coins shop</h3><div class="notice" style="margin-bottom:8px">Players earn VG Coins for every €1 they stake and for each mission they claim, and spend them here. Free spins, wheel spins and Bonus items are real rewards: choose prices with care. Coins have no cash value.</div>
