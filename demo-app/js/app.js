@@ -216,17 +216,17 @@ function home() {
   const jpTotal = () => Object.keys(JACKPOTS).map(k => `<span><i class="jn">${esc((st.conf().jackpots?.[k]?.name || JACKPOTS[k].name).toUpperCase())}</i> · ${SUIT.grand} <i class="jl">GRAND</i> <b class="num" data-pool="${k}.grand">${st.fmt(st.pools()[k]?.grand)}</b></span>`).join('');
   const top = topOrder(st.conf().lobby, TOP10).map(byId).filter(g => g && g.enabled !== false).slice(0, 10);   // r36.27: the admin can set the Top 10
   let recent = []; try { recent = JSON.parse(localStorage.getItem('vg-recent') || '[]').map(byId).filter(g => g && g.enabled !== false).slice(0, 8); } catch {}
-  const recentSec = recent.length ? `<section class="sec"><div class="sec-h"><h2>Continue <span class="goldtext">playing</span></h2></div><div class="rail">${recent.map(g => tile(g)).join('')}</div></section>` : '';
+  const recentSec = recent.length ? `<section class="sec" data-hs="recent"><div class="sec-h"><h2>Continue <span class="goldtext">playing</span></h2></div><div class="rail">${recent.map(g => tile(g)).join('')}</div></section>` : '';
   const favGames = st.favs().map(byId).filter(g => g && g.enabled !== false).slice(0, 12);
-  const favSec = favGames.length ? `<section class="sec" data-favsec><div class="sec-h"><h2>Your <span class="goldtext">favorites</span></h2><a href="#/slots?cat=fav">View all</a></div><div class="rail">${favGames.map(g => tile(g)).join('')}</div></section>` : '';
+  const favSec = favGames.length ? `<section class="sec" data-favsec data-hs="favorites"><div class="sec-h"><h2>Your <span class="goldtext">favorites</span></h2><a href="#/slots?cat=fav">View all</a></div><div class="rail">${favGames.map(g => tile(g)).join('')}</div></section>` : '';
   const rec = recommend(list, plays());
   // r36.27: a player with no history yet sees the slots the admin picked (if any); after that it is personal as before
   const recNew = rec ? [] : (st.conf().lobby?.recoNew || []).map(byId).filter(g => g && g.enabled !== false);
-  const recSec = rec ? `<section class="sec" data-recsec><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${[rec.top, ...rec.similar].map((g, i) => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Based on the slot you play most: ${esc(rec.top.title)} and three like it.</p></section>` : (recNew.length ? `<section class="sec" data-recsec data-recnew><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${recNew.map(g => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Our picks to start with. Play a few rounds and this row follows your taste.</p></section>` : '');
-  const colRows = COLLECTIONS.filter(c => c.id !== 'new').map(c => { const l = collection(list, c.id); return l.length ? `<section class="sec" data-col="${c.id}"><div class="sec-h"><h2>${esc(c.name)} <span class="goldtext">slots</span></h2><a href="#/slots?col=${c.id}">View all</a></div><div class="rail">${l.map(g => tile(g)).join('')}</div></section>` : ''; }).join('');
+  const recSec = rec ? `<section class="sec" data-recsec data-hs="recommended"><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${[rec.top, ...rec.similar].map((g, i) => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Based on the slot you play most: ${esc(rec.top.title)} and three like it.</p></section>` : (recNew.length ? `<section class="sec" data-recsec data-recnew><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${recNew.map(g => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Our picks to start with. Play a few rounds and this row follows your taste.</p></section>` : '');
+  const colRows = COLLECTIONS.filter(c => c.id !== 'new').map(c => { const l = collection(list, c.id); return l.length ? `<section class="sec" data-col="${c.id}" data-hs="collections"><div class="sec-h"><h2>${esc(c.name)} <span class="goldtext">slots</span></h2><a href="#/slots?col=${c.id}">View all</a></div><div class="rail">${l.map(g => tile(g)).join('')}</div></section>` : ''; }).join('');
   view.innerHTML = `
   <h1 class="sr-only">Vegas Games – online casino: slots, table games and jackpots</h1>
-  <section class="hero" aria-roledescription="carousel" aria-label="Promotions">
+  <section class="hero" data-hs="hero" aria-roledescription="carousel" aria-label="Promotions">
     <div class="hero-track" data-track>${promos.map((p, i) => `<div class="slide ${PROMO_BG[p.art] ? 'photo' : ''}" ${PROMO_BG[p.art] ? (i === 0 ? `style="--pbg:url(${PROMO_BG[p.art]})"` : `data-pbg="${PROMO_BG[p.art]}"`) : ''} role="group" aria-roledescription="slide" aria-label="${i + 1} of ${promos.length}">
       <div><div class="t"><span class="goldtext">${esc(p.title)}</span><br><b class="goldtext">${esc(p.strong)}</b></div>
       <div class="s">${esc(p.line)}</div>${p.extra ? `<div class="x goldtext" style="margin-top:8px">${esc(p.extra)}</div><div class="s" style="margin-top:2px">${esc(p.extraSub)}</div>` : ''}
@@ -234,28 +234,28 @@ function home() {
       ${PROMO_BG[p.art] ? '' : `<img class="art" src="${art(p.art)}" alt="">`}</div>`).join('')}</div>
     <div class="hero-dots">${promos.map((_, i) => `<button data-dot="${i}" aria-label="Show promotion ${i + 1}"></button>`).join('')}</div>
   </section>
-  <div class="jtick jt2" aria-label="Live jackpots"><div class="jtick-v"><div class="jtick-in">${jpTotal()}${jpTotal()}</div></div></div>
-  <div class="wtick" data-wtick aria-label="Recent wins" hidden></div>
-  <form class="searchbox lobby-search" data-lsearch role="search">${I.search}<label class="sr" for="lsq">Search slots</label><input id="lsq" type="search" placeholder="Search slots or studios" autocomplete="off"></form>
+  <div class="jtick jt2" data-hs="jackpots" aria-label="Live jackpots"><div class="jtick-v"><div class="jtick-in">${jpTotal()}${jpTotal()}</div></div></div>
+  <div class="wtick" data-wtick data-hs="wins" aria-label="Recent wins" hidden></div>
+  <form class="searchbox lobby-search" data-lsearch data-hs="search" role="search">${I.search}<label class="sr" for="lsq">Search slots</label><input id="lsq" type="search" placeholder="Search slots or studios" autocomplete="off"></form>
   ${recentSec}${favSec}${recSec}
-  ${st.conf().calendar?.on ? `<section class="sec" data-gcal><div class="sec-h"><h2>Daily <span class="goldtext">gift</span></h2></div><div class="gcal" data-gdays>${(st.conf().calendar.days || []).map((v, i) => `<div class="gd" data-gd="${i + 1}"><span>Day ${i + 1}</span><img src="/assets/ui/gift/closed.webp" alt="" draggable="false"><b>${v > 0 ? st.fmt(v) : '—'}</b></div>`).join('')}</div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn btn-gold" data-gclaim>Open today's gift</button></div><p class="muted" data-gnote style="font-size:12px;text-align:center;margin:6px 0 0">Open a gift every day in a row; the streak starts again if you skip a day. Gifts are Bonus.</p></section>` : ''}
-  <section class="sec"><div class="sec-h"><h2>Top 10 <span class="goldtext">Slots</span></h2><a href="#/slots">View all</a></div>
+  ${st.conf().calendar?.on ? `<section class="sec" data-gcal data-hs="gift"><div class="sec-h"><h2>Daily <span class="goldtext">gift</span></h2></div><div class="gcal" data-gdays>${(st.conf().calendar.days || []).map((v, i) => `<div class="gd" data-gd="${i + 1}"><span>Day ${i + 1}</span><img src="/assets/ui/gift/closed.webp" alt="" draggable="false"><b>${v > 0 ? st.fmt(v) : '—'}</b></div>`).join('')}</div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn btn-gold" data-gclaim>Open today's gift</button></div><p class="muted" data-gnote style="font-size:12px;text-align:center;margin:6px 0 0">Open a gift every day in a row; the streak starts again if you skip a day. Gifts are Bonus.</p></section>` : ''}
+  <section class="sec" data-hs="top10"><div class="sec-h"><h2>Top 10 <span class="goldtext">Slots</span></h2><a href="#/slots">View all</a></div>
     <div class="rail top10">${top.map((g, i) => `<div class="item"><span class="rank" aria-hidden="true">${i + 1}</span>${tile(g)}</div>`).join('')}</div></section>
-  <section class="sec"><nav class="quick qimg" aria-label="Shortcuts">${[...QUICK.map(c => [`#/slots?cat=${c.id}`, c.name, QICON[c.id]]), ['#/jackpots', 'Jackpots', 'jackpots'], ['#/missions', 'Missions', 'missions'], ['#/wheel', 'Wheel', 'wheel']].map(([h, n, ic]) => `<a href="${h}"><img src="/img/skin/cat-${ic}.webp" alt="" width="228" height="228" draggable="false"><span>${n}</span></a>`).join('')}</nav></section>
-  <div data-promorows></div>
-  ${newest.length ? `<section class="sec"><div class="sec-h"><h2>New <span class="goldtext">releases</span></h2><a href="#/slots?col=new">View all</a></div><div class="rail">${newest.map(g => tile(g)).join('')}</div></section>` : ''}
+  <section class="sec" data-hs="shortcuts"><nav class="quick qimg" aria-label="Shortcuts">${[...QUICK.map(c => [`#/slots?cat=${c.id}`, c.name, QICON[c.id]]), ['#/jackpots', 'Jackpots', 'jackpots'], ['#/missions', 'Missions', 'missions'], ['#/wheel', 'Wheel', 'wheel']].map(([h, n, ic]) => `<a href="${h}"><img src="/img/skin/cat-${ic}.webp" alt="" width="228" height="228" draggable="false"><span>${n}</span></a>`).join('')}</nav></section>
+  <div data-promorows data-hs="promorows"></div>
+  ${newest.length ? `<section class="sec" data-hs="new"><div class="sec-h"><h2>New <span class="goldtext">releases</span></h2><a href="#/slots?col=new">View all</a></div><div class="rail">${newest.map(g => tile(g)).join('')}</div></section>` : ''}
   ${colRows}
-  ${appCard('home')}
-  <section class="sec tgsec"><div class="sec-h"><h2>${ttT('cat')}</h2><a href="#/casino">View all</a></div>
+  <div data-hs="app">${appCard('home')}</div>
+  <section class="sec tgsec" data-hs="tables"><div class="sec-h"><h2>${ttT('cat')}</h2><a href="#/casino">View all</a></div>
     <div class="tg-row">${['blackjack', 'roulette', 'poker'].map(id => { const k = { blackjack: 'bj', roulette: 'rl', poker: 'pk' }[id]; return `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"></span><span class="tg-nm">${esc(ttT(k))}</span></a>`; }).join('')}</div>
     <div class="tg-row tg-rrow">${['blackjack', 'roulette', 'poker'].map(id => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div>
     <a class="lv-banner lvb-daily" href="#/daily"><span class="lv-dot" aria-hidden="true"></span><span><b>Daily Tournament</b><small>Today: ${esc(gameOfDay().title)} · best win in a round</small></span><i aria-hidden="true">›</i></a>
     <a class="lv-banner lvb-tour" href="#/tournaments"><span class="lv-dot" aria-hidden="true"></span><span><b>Weekly Tournaments</b><small>Best slot win and most chips won at the live tables</small></span><i aria-hidden="true">›</i></a>
     <a class="lv-banner lvb-live" href="#/table/live"><span class="lv-dot" aria-hidden="true"></span><span><b>${ttT('live')}</b><small>${ttT('l.sub')}</small></span><i aria-hidden="true">›</i></a></section>
-  <section class="sec"><div class="sec-h"><h2>Popular slots</h2><a href="#/slots">View all</a></div><p class="muted" data-popnote style="font-size:12px;margin:-4px 0 8px" hidden></p><div class="grid" data-popgrid>${popular.map(g => tile(g)).join('')}</div></section>
-  <section class="sec"><div class="sec-h"><h2>Studios</h2></div><div class="studios">${STUDIOS.map(s => `<a href="#/slots?studio=${encodeURIComponent(s)}">${s}</a>`).join('')}</div></section>
-  <section class="sec"><div class="sec-h"><h2>Jackpot slots</h2><a href="#/jackpots">Jackpots</a></div><div class="rail">${list.filter(g => g.jackpot === 'cards').map(g => tile(g)).join('')}</div></section>
-  <section class="sec" data-bigsec><div class="sec-h"><h2>Big wins</h2><span class="muted" style="font-size:12px">Real rounds</span></div>
+  <section class="sec" data-hs="popular"><div class="sec-h"><h2>Popular slots</h2><a href="#/slots">View all</a></div><p class="muted" data-popnote style="font-size:12px;margin:-4px 0 8px" hidden></p><div class="grid" data-popgrid>${popular.map(g => tile(g)).join('')}</div></section>
+  <section class="sec" data-hs="studios"><div class="sec-h"><h2>Studios</h2></div><div class="studios">${STUDIOS.map(s => `<a href="#/slots?studio=${encodeURIComponent(s)}">${s}</a>`).join('')}</div></section>
+  <section class="sec" data-hs="jpslots"><div class="sec-h"><h2>Jackpot slots</h2><a href="#/jackpots">Jackpots</a></div><div class="rail">${list.filter(g => g.jackpot === 'cards').map(g => tile(g)).join('')}</div></section>
+  <section class="sec" data-bigsec data-hs="bigwins"><div class="sec-h"><h2>Big wins</h2><span class="muted" style="font-size:12px">Real rounds</span></div>
     <div class="wins" aria-label="Big wins from real rounds" data-bigwins><div class="empty" style="padding:18px">Loading…</div></div></section>
   ${footer()}`;
   placeLobbyBg();
@@ -276,12 +276,13 @@ function home() {
     track.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1)); x0 = null; });
   } else $('.hero').remove();
   $$('[data-promo]').forEach(b => b.onclick = () => { if (b.dataset.bid) st.api('bclick', { id: b.dataset.bid }).catch(() => {}); promo(b.dataset.promo, b); });   // r36.41: banner taps counted for the admin
+  homeHide();   // r36.47: sections the owner switched off in the admin
   bigWins(); popularReal();
   // r36.31: recent real wins (names masked), r36.33: gift calendar
   if (st.conf().ticker?.on !== false) st.api('recentWins').then(j => {
     const el = $('[data-wtick]'); if (!el || !j.rows?.length) return;
     const items = j.rows.map(r => `<a href="#/game/${esc(r.game)}"><b>${esc(r.name)}</b> won <b>${st.fmt(r.win)}</b> on ${esc(r.title)}</a>`).join('');
-    el.innerHTML = `<div class="wtick-in">${items}${items}</div>`; el.hidden = false;
+    el.innerHTML = `<div class="wtick-in">${items}${matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : items}</div>`; el.hidden = false;   // still bar: each win once
   }).catch(() => {});
   const gc = $('[data-gcal]');
   if (gc) {
@@ -317,6 +318,8 @@ function popularReal() {
     const n = $('[data-popnote]'), tot = Object.values(today).reduce((a, b) => a + b, 0); if (n) { n.hidden = false; n.textContent = `By real rounds played this week${tot ? ` · ${tot} player${tot > 1 ? 's' : ''} today` : ''}.`; }
   }).catch(() => {});
 }
+// r36.47: Home sections switched off in Admin → Lobby → Home page sections
+function homeHide() { const h = st.conf().home?.hidden || []; $$('[data-hs]').forEach(e => e.classList.toggle('hs-off', h.includes(e.dataset.hs))); }
 // r36.37: big wins from real rounds only (the server picks wins of 20× the stake or €100 and more, and jackpots)
 function bigWins() {
   const box = $('[data-bigwins]'); if (!box) return;

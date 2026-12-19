@@ -494,3 +494,13 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - Not done on purpose: PayPal / more payment links in the cashier (real-money deposits need an ONJN licence and the
   payment provider's approval for gambling).
 - Test: `tests/pack4-r36-43.mjs` (27 checks).
+
+## r36.47 Home sections from the admin; one-line recent-wins bar everywhere
+- Admin → Lobby → Home page sections: a switch for each Home bar or row (promotions carousel, jackpot meters bar,
+  recent wins bar, search, continue playing, favorites, recommended, gift calendar, Top 10, shortcuts, promotion rows,
+  new releases, collections, install card, table games and tournament links, popular, studios, jackpot slots, big wins).
+  Settings `home.hidden` (ids from `HOME_SECTIONS` in js/data.js, unknown ids dropped), sent in `pub`; the app marks
+  each section `data-hs` and hides the switched-off ones (`.hs-off`). Default: all on.
+- The recent-wins bar was a stacked list on phones with Reduce Motion on (iPhone setting); now it is the same one-line
+  bar on every phone: moving, or with Reduce Motion still and swipeable, each win once.
+- Test: `tests/home-sections-r36-47.mjs` (10 checks, Chrome Pixel 7 and WebKit iPhone 15, with and without Reduce Motion).

@@ -1625,10 +1625,10 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px soli
 @media (prefers-reduced-motion:reduce){.tile.t-new .cover::after,.tile.t-fire .cover::before,.tile.t-crown .cover::before{animation:none}.tile.t-new .cover::after{display:none}}
 /* r36.31 recent wins */
 .wtick{margin:8px 0 0;border:1px solid #f5b82e55;border-radius:12px;background:#0008;overflow:hidden;white-space:nowrap;font-size:13px;color:#f3e7c9}
-.wtick-in{display:inline-flex;gap:28px;padding:7px 0;animation:wtick 40s linear infinite}
+.wtick-in{display:inline-flex;flex-wrap:nowrap;gap:28px;padding:7px 0;animation:wtick 40s linear infinite}.wtick-in a{white-space:nowrap;flex:none}
 .wtick-in a{color:inherit;text-decoration:none}.wtick-in b{color:#ffd34a}
 @keyframes wtick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@media (prefers-reduced-motion:reduce){.wtick-in{animation:none;flex-wrap:wrap;white-space:normal;padding:7px 10px}}
+@media (prefers-reduced-motion:reduce){.wtick{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.wtick::-webkit-scrollbar{display:none}.wtick-in{animation:none;padding:7px 12px}}   /* r36.47: the same one-line bar on every phone; with Reduce Motion it stays still and can be swiped */
 /* r36.33 gift calendar */
 .gcal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .gcal .gd{display:grid;justify-items:center;gap:2px;padding:6px 2px;border-radius:12px;border:1px solid #f5b82e44;background:#1a0b06cc;font-size:11px;color:#f3e7c9}
@@ -1672,3 +1672,4 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px soli
 .faq summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:10px}.faq summary::-webkit-details-marker{display:none}
 .faq summary::after{content:'+';color:var(--gold-1);font-weight:800}.faq details[open] summary::after{content:'−'}
 .stq .chip{display:inline-flex;align-items:center;gap:6px;cursor:pointer}.stq .chip input{accent-color:#d9a441}
+.hs-off{display:none!important}

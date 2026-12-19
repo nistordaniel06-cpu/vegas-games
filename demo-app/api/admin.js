@@ -9,7 +9,7 @@ import {
 import { PREVIEW } from './_db.js';
 import { RULES, kOf, replayRound } from '../js/v2/index.js';
 import { ADMIN_CATS, autoCats, topOrder } from '../js/collections.js';
-import { TOP10, BANNER_ART, BANNER_LINKS } from '../js/data.js';
+import { TOP10, BANNER_ART, BANNER_LINKS, HOME_SECTIONS } from '../js/data.js';
 
 const ORIGINS = (process.env.ADMIN_ORIGINS || 'https://vegas-games-admin.vercel.app,https://vegasgames-admin.vercel.app,http://localhost:8766').split(',');
 // the preview casino (test data only) also accepts the admin panel's own preview deployments
@@ -312,7 +312,7 @@ A.settings = async req => {
   const st = await settings(true), pv = await payouts(), live = { ...st, payouts: pv };
   // the Games table shows the payout factor in force (cfg/payout), with its version
   const shown = { ...st, games: Object.fromEntries(Object.entries(st.games).map(([id, c]) => [id, { ...c, payout: gameFor(live, id)?.payout ?? c.payout, payoutRev: pv.games?.[id]?.rev || 0 }])) };
-  return { settings: shown, promoUses: (await getDoc('cfg', 'pcuses'))?.data || {}, top10Default: TOP10, adminCats: ADMIN_CATS, bannerArt: BANNER_ART, bannerLinks: BANNER_LINKS, pools: await pools(), catalog: await DR().then(D => GAMES.map(g => ({ autoCats: autoCats(GAMES, g, topOrder(st.lobby, TOP10)), id: g.id, target: D.targetRtp(g.id, 100), title: g.title, studio: g.studio, mode: g.mode, lines: g.lines, vol: g.vol, buy: g.buy, jackpot: g.jackpot, icon: g.icon, colors: g.colors, mech: (RULES[g.id]?.fs || RULES[g.id]?.gfs) ? 'Free spins' : undefined }))), stakes: STAKES };
+  return { settings: shown, promoUses: (await getDoc('cfg', 'pcuses'))?.data || {}, top10Default: TOP10, adminCats: ADMIN_CATS, bannerArt: BANNER_ART, bannerLinks: BANNER_LINKS, homeSections: HOME_SECTIONS, pools: await pools(), catalog: await DR().then(D => GAMES.map(g => ({ autoCats: autoCats(GAMES, g, topOrder(st.lobby, TOP10)), id: g.id, target: D.targetRtp(g.id, 100), title: g.title, studio: g.studio, mode: g.mode, lines: g.lines, vol: g.vol, buy: g.buy, jackpot: g.jackpot, icon: g.icon, colors: g.colors, mech: (RULES[g.id]?.fs || RULES[g.id]?.gfs) ? 'Free spins' : undefined }))), stakes: STAKES };
 };
 function cleanSection(section, v, s) {
   switch (section) {
@@ -330,6 +330,7 @@ function cleanSection(section, v, s) {
         return { code, on: !!c.on, amount: round2(num(c.amount ?? 0, 0, 1000, `${code}: bonus`)), spins: Math.round(num(c.spins ?? 0, 0, 500, `${code}: free spins`)), uses: Math.round(num(c.uses ?? 0, 0, 1000000, `${code}: uses`)), from: d(c.from), to: d(c.to) };
       });
     }
+    case 'home': { const ids = HOME_SECTIONS.map(x => x[0]); return { hidden: [...new Set((Array.isArray(v?.hidden) ? v.hidden : []).map(String).filter(x => ids.includes(x)))] }; }   // r36.47
     case 'season': return ['christmas', 'easter'].includes(v) ? v : 'none';   // r36.42
     case 'ticker': return { on: !!v?.on, min: round2(num(v?.min ?? 10, 1, 100000, 'Smallest win shown')) };   // r36.31
     case 'dtour': {   // r36.38: Daily Tournament prizes, Bonus EUR for places 1-3
