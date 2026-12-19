@@ -518,3 +518,12 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   line, app-card and mission buttons no longer push the page wider on small phones, the seasonal garland slims down
   once the page scrolls, signed-in devices list this device first.
 - Test: `tests/app-r36-48.mjs` (11 checks).
+
+## r36.49 Jackpots and Menu pages restyled (Canva art, same burgundy / gold palette)
+- Jackpots: Canva hero (gold vault, the four suit gems) with the live total of all jackpot meters on it; Canva tier
+  medallions (onyx spade GRAND, ruby diamond MAJOR, ruby heart MINOR, emerald club MINI) on every meter, in "How
+  jackpots work" (now three illustrated steps) and in the last winners list; richer group cards.
+- Menu: profile header on a Canva velvet-and-gold banner; 17 Canva gold medallion icons (`assets/ui/m/*.webp`) on every
+  menu row (favorites, rounds, stats, history, limits, profile, verification, security, VIP, language, help, terms,
+  privacy, support, log out, invite); the four quick tiles use the medallions already in the casino (wallet, missions,
+  wheel, inbox); lists get section titles ("My account", "Help & settings").

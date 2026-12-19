@@ -115,6 +115,7 @@ st.onChange(() => {
   const a = st.me(), b = $('[data-topbal]');
   if (a && b && !document.querySelector('.game')) b.textContent = st.fmt(st.total(a));
   $$('[data-pool]').forEach(el => { const [g, t] = el.dataset.pool.split('.'); const v = st.pools()[g]?.[t]; if (v != null) el.textContent = st.fmt(v); });
+  { const el = $('[data-jtotal]'); if (el) { const P = st.pools(); el.textContent = st.fmt($$('.jcard [data-pool]').reduce((s, x) => { const [g, t] = x.dataset.pool.split('.'); return s + (+P[g]?.[t] || 0); }, 0)); } }   // r36.49 live total
 });
 
 // ---------------- router ----------------
@@ -464,20 +465,25 @@ function casino() {
 // ---------------- jackpots ----------------
 function jackpots() {
   const p = st.pools(), cfg = st.conf().jackpots || JACKPOTS;
+  const keys = Object.keys(JACKPOTS).filter(k => cfg[k]?.enabled !== false), grand = keys.reduce((s, k) => s + TIERS.reduce((a, t) => a + (+p[k]?.[t] || 0), 0), 0);
+  const TM = t => `<img class="tmed" src="/assets/ui/m/tier-${t}.webp" alt="" width="22" height="22" draggable="false">`;   // r36.49 Canva tier medallions
   view.innerHTML = `<h1 class="page-title"><span class="goldtext">Jackpots</span></h1>
-  <img class="hero-bn" src="/assets/games/banners/banner-jackpot.webp" alt="" width="800" height="450" draggable="false">
-  <p class="muted" style="text-align:center;margin-top:-8px">Every paid spin in Real mode grows the meters and can drop a jackpot at random.</p>
-  <div class="jgrid">${Object.keys(JACKPOTS).filter(k => cfg[k]?.enabled !== false).map(k => `<section class="jcard">
+  <div class="jhero"><img src="/assets/games/banners/hero-jackpots.webp" alt="" width="1200" height="675" draggable="false">
+    <div class="jhero-t"><small>All jackpots together</small><b class="num goldtext" data-jtotal>${st.fmt(grand)}</b><span>${keys.length} jackpot groups · ${TIERS.length} prizes each</span></div></div>
+  <p class="muted jlead">Every paid spin in Real mode grows the meters and can drop a jackpot at random.</p>
+  <div class="jgrid">${keys.map(k => `<section class="jcard">
     <h2><img src="${art(JACKPOTS[k].icon)}" alt=""><span class="goldtext">${esc(cfg[k]?.name || JACKPOTS[k].name)}</span></h2>
-    <div class="meters">${TIERS.map(t => `<div class="meter ${t}"><small>${SUIT[t]} ${t.toUpperCase()}</small><b class="num" data-pool="${k}.${t}">${st.fmt(p[k]?.[t])}</b></div>`).join('')}</div>
+    <div class="meters">${TIERS.map(t => `<div class="meter ${t}"><small>${TM(t)}${t.toUpperCase()}</small><b class="num" data-pool="${k}.${t}">${st.fmt(p[k]?.[t])}</b></div>`).join('')}</div>
     <div class="rail">${games().filter(g => g.jackpot === k).map(g => tile(g)).join('')}</div></section>`).join('')}</div>
-  <section class="sec card"><h2 style="font-size:20px">How jackpots work</h2><ul class="muted" style="padding-left:18px">
-    <li>Each group has four meters: ♠ GRAND, ♦ MAJOR, ♥ MINOR and ♣ MINI.</li><li>A small part of every Real-mode stake is added to the group's meters.</li>
-    <li>When a jackpot drops, the meter goes back to its starting value.</li><li>Only paid spins in Real mode can win jackpots.</li></ul></section>
+  <section class="sec card jhow"><h2 style="font-size:20px">How jackpots <span class="goldtext">work</span></h2>
+    <div class="jtiers">${TIERS.map(t => `<span>${TM(t)}<b>${t.toUpperCase()}</b></span>`).join('')}</div>
+    <ol class="jsteps"><li><img src="/assets/ui/m/grow.webp" alt=""><div><b>The meters grow</b><span>A small part of every Real-mode stake is added to the four meters of the slot's group.</span></div></li>
+      <li><img src="/assets/ui/m/drop.webp" alt=""><div><b>A jackpot drops</b><span>Any paid spin can drop one at random, whatever the stake. Free spins and practice rounds can't.</span></div></li>
+      <li><img src="/assets/ui/m/rounds.webp" alt=""><div><b>It starts again</b><span>The meter that dropped goes back to its starting value and grows again.</span></div></li></ol></section>
   <section class="sec card" data-jpw><h2 style="font-size:20px">Last jackpot <span class="goldtext">winners</span></h2><div class="muted" data-jpwl>Loading…</div></section>${footer()}`;
   st.api('jpWinners').then(j => {   // r36.39: real drops only, names hidden
     const el = $('[data-jpwl]'); if (!el) return;
-    el.outerHTML = j.rows?.length ? `<table class="tbl" data-jpwt><thead><tr><th>When</th><th>Player</th><th>Jackpot</th><th class="r">Won</th></tr></thead><tbody>${j.rows.map(r => `<tr><td>${when(r.at)}</td><td>${esc(r.name)}</td><td><b>${esc(String(r.tier).toUpperCase())}</b><br><a href="#/game/${esc(r.game)}" class="muted">${esc(r.title)}</a></td><td class="r num">${st.fmt(r.amount)}</td></tr>`).join('')}</tbody></table>`
+    el.outerHTML = j.rows?.length ? `<table class="tbl" data-jpwt><thead><tr><th>When</th><th>Player</th><th>Jackpot</th><th class="r">Won</th></tr></thead><tbody>${j.rows.map(r => `<tr><td>${when(r.at)}</td><td>${esc(r.name)}</td><td><span class="jwt">${r.tier ? `<img class="tmed" src="/assets/ui/m/tier-${esc(r.tier)}.webp" alt="" width="22" height="22">` : ''}<b>${esc(String(r.tier).toUpperCase())}</b></span><br><a href="#/game/${esc(r.game)}" class="muted">${esc(r.title)}</a></td><td class="r num">${st.fmt(r.amount)}</td></tr>`).join('')}</tbody></table>`
       : '<p class="muted" data-jpwt>No jackpot has dropped yet. The first winner will show here.</p>';
   }).catch(() => { const el = $('[data-jpwl]'); if (el) el.textContent = 'The winners list could not be loaded.'; });
 }
@@ -669,7 +675,7 @@ async function myStats() {
 }
 function menu() {
   const a = st.me();
-  const infoLinks = `<a href="#/account/language"><img class="btnic" src="/img/btn/language.webp" alt="">${t('menu.language')}<span class="muted mlang">${LANGS.find(l => l[0] === lang())[1]}</span><span class="chev">${I.chev}</span></a><a href="#/page/faq">${I.info}Help &amp; FAQ<span class="chev">${I.chev}</span></a><a href="#/page/responsible">${I.hand}${t('menu.rg')}<span class="chev">${I.chev}</span></a><a href="#/page/terms">${I.info}Terms &amp; conditions<span class="chev">${I.chev}</span></a><a href="#/page/privacy">${I.shield}Privacy policy<span class="chev">${I.chev}</span></a><button data-chat>${I.support}Contact support<span class="chev">${I.chev}</span></button>`;
+  const infoLinks = `<a href="#/account/language"><img class="mic" src="/assets/ui/m/lang.webp" alt="" width="34" height="34" draggable="false">${t('menu.language')}<span class="muted mlang">${LANGS.find(l => l[0] === lang())[1]}</span><span class="chev">${I.chev}</span></a><a href="#/page/faq"><img class="mic" src="/assets/ui/m/help.webp" alt="" width="34" height="34" draggable="false">Help &amp; FAQ<span class="chev">${I.chev}</span></a><a href="#/page/responsible"><img class="mic" src="/assets/ui/m/rg.webp" alt="" width="34" height="34" draggable="false">${t('menu.rg')}<span class="chev">${I.chev}</span></a><a href="#/page/terms"><img class="mic" src="/assets/ui/m/terms.webp" alt="" width="34" height="34" draggable="false">Terms &amp; conditions<span class="chev">${I.chev}</span></a><a href="#/page/privacy"><img class="mic" src="/assets/ui/m/privacy.webp" alt="" width="34" height="34" draggable="false">Privacy policy<span class="chev">${I.chev}</span></a><button data-chat><img class="mic" src="/assets/ui/m/support.webp" alt="" width="34" height="34" draggable="false">Contact support<span class="chev">${I.chev}</span></button>`;
   if (!a) {
     view.innerHTML = `<div class="narrow"><div class="card" style="text-align:center"><img src="img/logo-sm.webp" alt="" class="m-logo"><h1 style="font-size:24px;margin-top:8px">Join Vegas Games</h1>
       <p class="muted">Register free and get EUR to play, daily wheel spins and missions.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><a class="btn btn-ghost" href="#/auth">Sign In</a><a class="btn btn-red" href="#/auth?tab=register">Create Account</a></div></div>
@@ -679,25 +685,25 @@ function menu() {
   }
   const tier = st.tierOf(a.vip), n = st.unread();
   view.innerHTML = `<div class="narrow">
-    <div class="profile-h"><span class="tframe">${avatar(a)}<img class="tring" src="/assets/ui/${frameFor(Object.keys(TFRAME).indexOf(tier.id), TFRAME[tier.id] || 'frame-bronze')}.webp" alt="" draggable="false"></span><div><span class="tierchip"><img class="uic" src="/assets/ui/vip.webp" alt="" draggable="false"> ${esc(tier.name)}</span><h1>${esc(a.display)}</h1><span class="muted">@${esc(a.username)} · Member since ${new Date(a.created).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span>
+    <div class="profile-h mprof"><span class="tframe">${avatar(a)}<img class="tring" src="/assets/ui/${frameFor(Object.keys(TFRAME).indexOf(tier.id), TFRAME[tier.id] || 'frame-bronze')}.webp" alt="" draggable="false"></span><div><span class="tierchip"><img class="uic" src="/assets/ui/vip.webp" alt="" draggable="false"> ${esc(tier.name)}</span><h1>${esc(a.display)}</h1><span class="muted">@${esc(a.username)} · Member since ${new Date(a.created).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span>
       <a class="balchip" href="#/wallet">${I.wallet} ${t('menu.balance')}: <b class="num">${st.fmt(st.total(a))}</b></a></div></div>
     ${appCard('menu')}
     ${levelCardHtml()}
     ${a11yCardHtml()}
     ${cashbackCard(a, tier)}
-    <div class="tiles4"><a href="#/wallet">${I.wallet}${t('nav.wallet')}</a><a href="#/missions">${I.medal}${t('nav.missions')}</a><a href="#/wheel">${I.wheel}${t('nav.wheel')}</a><a href="#/notifications">${I.bell}${t('menu.inbox')}${n ? `<span class="dot">${n}</span>` : ''}</a></div>
-    <div class="card list biglist">
-      <a href="#/wallet">${I.wallet}${t('nav.wallet')}<span class="chev">${I.chev}</span></a>
-      <a href="#/slots?cat=fav">${I.heart}${t('menu.favorites')}<span class="chev">${I.chev}</span></a>
-      <a href="#/rounds">${I.history}Last 20 rounds<span class="chev">${I.chev}</span></a>
-      <a href="#/stats">${I.history}My stats<span class="chev">${I.chev}</span></a>${st.conf().refer?.on ? `<a href="#/invite">${I.support}Invite a friend<span class="chev">${I.chev}</span></a>` : ''}
-      <a href="#/account/history">${I.history}${t('menu.history')}<span class="chev">${I.chev}</span></a>
-      <a href="#/account/limits">${I.shield}${t('menu.rg')}<span class="chev">${I.chev}</span></a>
-      <a href="#/account/details">${I.user}${t('menu.profile')}<span class="chev">${I.chev}</span></a>
-      <a href="#/account/verification">${I.id}${t('menu.verification')}<span class="chev">${I.chev}</span></a>
-      <a href="#/account/security">${I.lock}${t('menu.security')}<span class="chev">${I.chev}</span></a>
-      <a href="#/vip">${I.crown}${t('nav.vip')}<span class="chev">${I.chev}</span></a></div>
-    <div class="card list">${infoLinks}<button data-logout>${I.logout}${t('nav.logout')}</button></div>${footer()}</div>`;
+    <div class="tiles4"><a href="#/wallet"><img src="/img/skin/wallet.webp" alt="" draggable="false">${t('nav.wallet')}</a><a href="#/missions"><img src="/img/skin/cat-missions.webp" alt="" draggable="false">${t('nav.missions')}</a><a href="#/wheel"><img src="/img/skin/cat-wheel.webp" alt="" draggable="false">${t('nav.wheel')}</a><a href="#/notifications"><img src="/img/skin/bell.webp" alt="" draggable="false">${t('menu.inbox')}${n ? `<span class="dot">${n}</span>` : ''}</a></div>
+    <div class="card list biglist mlist"><h3 class="mlist-h">My account</h3>
+      <a href="#/wallet"><img class="mic" src="/img/skin/wallet.webp" alt="" width="34" height="34" draggable="false">${t('nav.wallet')}<span class="chev">${I.chev}</span></a>
+      <a href="#/slots?cat=fav"><img class="mic" src="/assets/ui/m/fav.webp" alt="" width="34" height="34" draggable="false">${t('menu.favorites')}<span class="chev">${I.chev}</span></a>
+      <a href="#/rounds"><img class="mic" src="/assets/ui/m/rounds.webp" alt="" width="34" height="34" draggable="false">Last 20 rounds<span class="chev">${I.chev}</span></a>
+      <a href="#/stats"><img class="mic" src="/assets/ui/m/stats.webp" alt="" width="34" height="34" draggable="false">My stats<span class="chev">${I.chev}</span></a>${st.conf().refer?.on ? `<a href="#/invite"><img class="mic" src="/assets/ui/m/invite.webp" alt="" width="34" height="34" draggable="false">Invite a friend<span class="chev">${I.chev}</span></a>` : ''}
+      <a href="#/account/history"><img class="mic" src="/assets/ui/m/history.webp" alt="" width="34" height="34" draggable="false">${t('menu.history')}<span class="chev">${I.chev}</span></a>
+      <a href="#/account/limits"><img class="mic" src="/assets/ui/m/rg.webp" alt="" width="34" height="34" draggable="false">${t('menu.rg')}<span class="chev">${I.chev}</span></a>
+      <a href="#/account/details"><img class="mic" src="/assets/ui/m/profile.webp" alt="" width="34" height="34" draggable="false">${t('menu.profile')}<span class="chev">${I.chev}</span></a>
+      <a href="#/account/verification"><img class="mic" src="/assets/ui/m/verify.webp" alt="" width="34" height="34" draggable="false">${t('menu.verification')}<span class="chev">${I.chev}</span></a>
+      <a href="#/account/security"><img class="mic" src="/assets/ui/m/security.webp" alt="" width="34" height="34" draggable="false">${t('menu.security')}<span class="chev">${I.chev}</span></a>
+      <a href="#/vip"><img class="mic" src="/assets/ui/m/vip.webp" alt="" width="34" height="34" draggable="false">${t('nav.vip')}<span class="chev">${I.chev}</span></a></div>
+    <div class="card list mlist"><h3 class="mlist-h">Help &amp; settings</h3>${infoLinks}<button data-logout><img class="mic" src="/assets/ui/m/logout.webp" alt="" width="34" height="34" draggable="false">${t('nav.logout')}</button></div>${footer()}</div>`;
   wireLevelCard(view); wireA11yCard(view);
   $('[data-tpush]')?.addEventListener('click', async e => { try { const r = await st.api('pushPrefs', { tour: a.tourPush === false }); a.tourPush = r.tour; render(); } catch (err) { toast(err.message, 'red'); } });
   $('[data-cbk]')?.addEventListener('click', async e => { e.target.disabled = true; try { const r = await st.api('cashback'); if (r.account) st.state().account = r.account; toast(`Cashback ${st.fmt(r.claimed)} added to your Bonus.`); render(); } catch (err) { toast(err.message, 'red'); e.target.disabled = false; } });
