@@ -2,7 +2,7 @@
 import { esc } from './ui.js';
 export const INSTANT = [
   { id: 'crash', name: 'Rocket Rush', line: 'Cash out before the rocket flies away' },
-  { id: 'mines', name: 'Gem Mines', line: 'Find the gems, dodge the bombs' },
+  { id: 'mines', name: 'Mine Field', line: 'Step across the field, dodge the bombs' },
   { id: 'plinko', name: 'Gold Drop', line: 'Drop the ball, land on a multiplier' }
 ];
 export function instantCards() {

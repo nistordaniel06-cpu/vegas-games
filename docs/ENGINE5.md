@@ -560,3 +560,17 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   a withdrawal in progress; status `closed`, personal fields cleared, sessions ended; admin can reopen).
 - **Today's rewards**: count on the Menu tab, "Collect today" card (wheel, daily bonus, missions, level bonus, gift).
 - Test: `tests/pack5-r36-51.mjs` (52 checks).
+
+## r36.52 — Instant games full screen; Rocket Rush shared rounds; Mine Field; Gold Drop 8-16 lines
+- All three games open full screen (`.igx`, `html.igopen` hides the menu bar and stops page scrolling); rules and the
+  player's last rounds are in the "?" sheet. Art from Canva: `assets/instant/{crash-bg2,plinko-bg,play-btn,ball,dropper,
+  mf-grass,mf-dug,mf-start,mf-steps,mf-bag}.webp`, new cover `assets/tables/mines-cover.webp`.
+- **Rocket Rush**: one shared round for everyone (`rkState/rkBet/rkCash`). Round chain from `EPOCH` (19 Dec 2026):
+  7 s betting, flight until the crash point, 3.5 s pause; crash point `cpOf(n)` = HMAC(secret, n) → P(≥m) = 0.97/m.
+  Checkpoint in `cfg/rocketck`. Bets in the player's `tg.rk` + display list `crr/<n>` (masked names). Cancel before
+  launch = refund; a wager during a flight goes into the next round; auto bails of players who left are paid by the
+  next request after the round (sweep). Polling 0.6 s in flight, 1 s otherwise.
+- **Mine Field** (id `mines`, replaces Gem Mines): 12 rows × 5 tiles, 1-3 bombs a row, multiplier 0.97·(5/(5−b))^k,
+  `mfStart/mfStep/mfCash`.
+- **Gold Drop**: 8-16 lines, Low/Normal/High, own tables (~97% each), Manual or Auto (up to 100 balls, Stop).
+- DEMO label removed from slot covers. Test: `tests/instant-r36-52.mjs` (48 checks).

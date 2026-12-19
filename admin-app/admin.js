@@ -1019,8 +1019,8 @@ async function tablesPage(tab) {
           <td><input class="inp sm" style="width:60px" type="number" min="10" max="60" data-k="turnSec" value="${t.turnSec}"></td></tr>`).join('')}
         </tbody></table></div></div>
       <div class="card" style="margin-top:12px"><h2>${L('Instant games', 'Jocuri instant')}</h2>
-        <p class="muted">${L('Rocket Rush (crash), Gem Mines and Gold Drop (plinko). The server decides every round. House edge 3%.', 'Rocket Rush (crash), Gem Mines și Gold Drop (plinko). Serverul decide fiecare rundă. Avantajul casei 3%.')}</p>
-        <div class="row" style="gap:14px;flex-wrap:wrap">${[['crash', 'Rocket Rush'], ['mines', 'Gem Mines'], ['plinko', 'Gold Drop']].map(([k, n]) => `<span class="row" style="gap:6px">${sw('in-' + k, (s.instant || {})[k]?.on !== false)}<label>${n}</label></span>`).join('')}</div>
+        <p class="muted">${L('Rocket Rush (crash), Mine Field and Gold Drop (plinko). The server decides every round. House edge 3%.', 'Rocket Rush (crash), Mine Field și Gold Drop (plinko). Serverul decide fiecare rundă. Avantajul casei 3%.')}</p>
+        <div class="row" style="gap:14px;flex-wrap:wrap">${[['crash', 'Rocket Rush'], ['mines', 'Mine Field'], ['plinko', 'Gold Drop']].map(([k, n]) => `<span class="row" style="gap:6px">${sw('in-' + k, (s.instant || {})[k]?.on !== false)}<label>${n}</label></span>`).join('')}</div>
         <div class="form"><div><label class="lbl">${L('Min stake (€)', 'Miză minimă (€)')}</label><input class="inp" data-f="inMin" type="number" min="0.1" step="0.1" value="${e((s.instant || {}).min ?? 10)}"></div>
         <div><label class="lbl">${L('Max stake (€)', 'Miză maximă (€)')}</label><input class="inp" data-f="inMax" type="number" min="0.1" step="0.1" value="${e((s.instant || {}).max ?? 10000)}"></div>
         <div><label class="lbl">${L('Max win per round (€)', 'Câștig maxim pe rundă (€)')}</label><input class="inp" data-f="inWin" type="number" min="1" step="1" value="${e((s.instant || {}).maxWin ?? 1000000)}"></div></div></div>

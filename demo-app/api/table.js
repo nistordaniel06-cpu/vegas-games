@@ -31,12 +31,12 @@ A.state = async (req, b) => {
 };
 // r36.51 Instant games (Rocket Rush, Gem Mines, Gold Drop), see _instant.js
 A.inState = async (req, b) => { const { u } = await who(req); return IN.instantState(u, ['crash', 'mines', 'plinko'].includes(b.game) ? b.game : ''); };
-A.crBet = async (req, b) => { const { u } = await who(req); return IN.crashBet(u, b); };
-A.crCash = async req => { const { u } = await who(req); return IN.crashCash(u); };
-A.crPoll = async req => { const { u } = await who(req); return IN.crashPoll(u); };
-A.mnStart = async (req, b) => { const { u } = await who(req); return IN.minesStart(u, b); };
-A.mnPick = async (req, b) => { const { u } = await who(req); return IN.minesPick(u, b); };
-A.mnCash = async req => { const { u } = await who(req); return IN.minesCash(u); };
+A.rkState = async req => { let u = null; try { u = (await who(req)).u; } catch {} return IN.rocketState(u); };   // watching needs no account
+A.rkBet = async (req, b) => { const { u } = await who(req); return IN.rocketBet(u, b); };
+A.rkCash = async req => { const { u } = await who(req); return IN.rocketCash(u); };
+A.mfStart = async (req, b) => { const { u } = await who(req); return IN.mfStart(u, b); };
+A.mfStep = async (req, b) => { const { u } = await who(req); return IN.mfStep(u, b); };
+A.mfCash = async req => { const { u } = await who(req); return IN.mfCash(u); };
 A.plDrop = async (req, b) => { const { u } = await who(req); return IN.plinkoDrop(u, b); };
 A.refill = async req => { const { u } = await who(req); return TB.refill(u); };
 A.bjDeal = async (req, b) => { const { u } = await who(req); return TB.bjDeal(u, b); };

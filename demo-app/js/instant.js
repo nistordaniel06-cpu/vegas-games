@@ -1,5 +1,7 @@
-// r36.51 Instant games: Rocket Rush (crash), Gem Mines (mines) and Gold Drop (plinko). Vegas Games originals:
-// the formats are the familiar instant-game mechanics; names, art (Canva) and multiplier tables are our own.
+// r36.52 Instant games, full screen on one page (no scrolling), art from Canva:
+//  • Rocket Rush: one shared round for everyone online (players list, bails on the curve, Manual / Auto, Bail)
+//  • Mine Field: step-by-step minesweeper on a grass field, 12 rows of 5 tiles, 1-3 bombs a row, Collect any time
+//  • Gold Drop: plinko with 8-16 lines, Low / Normal / High risk, round PLAY button, Manual / Auto
 // The server decides every round (api/_instant.js); this page only shows it. Money in cents, from the account.
 import * as st from './store.js';
 import { $, $$, esc, toast, go } from './ui.js';
@@ -7,231 +9,318 @@ import { tapi, eur, uid } from './tables/shell.js';
 import { sfx, haptic } from './sound.js';
 import { INSTANT } from './instant-cards.js';
 
-const GROW = 0.08, mAt = ms => Math.exp(GROW * Math.max(0, ms) / 1000);
-const x2 = m => 'x' + (Math.floor(m * 100) / 100).toFixed(2);
+const GROW = 0.08, mAt = ms => Math.exp(GROW * Math.max(0, ms) / 1000), msFor = m => Math.log(m) / GROW * 1000;
+const x2 = m => (Math.floor(m * 100) / 100).toFixed(2) + 'x';
 let stopAll = [];
 const later = f => stopAll.push(f);
-const refreshMe = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => st.api('me').catch(() => {}), 400); }; })();
+const refreshMe = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => st.api('me').catch(() => {}), 500); }; })();
+const err = e => { toast(e.message, 'red'); if (e.status === 401) go('#/auth?next=' + encodeURIComponent(location.hash)); };
+const sv = (k, v) => { try { localStorage.setItem(k, String(v)); } catch {} };
+const ld = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 
-function stakeBox(S) {
-  return `<div class="ig-stake"><label class="lbl" for="igs">Stake</label><div class="ig-sr"><button class="ig-sb" data-st="half" aria-label="Half the stake">½</button><input id="igs" class="inp num" data-stake inputmode="decimal" value="${(S.stake / 100).toFixed(2)}"><button class="ig-sb" data-st="dbl" aria-label="Double the stake">2×</button></div>
-    <div class="ig-chips">${[0.2, 1, 5, 10, 50].map(v => `<button class="chip" data-sv="${v}">€${v}</button>`).join('')}</div></div>`;
-}
-function wireStake(root, S, conf) {
-  const inp = $('[data-stake]', root);
-  const set = c => { S.stake = Math.max(conf.min, Math.min(conf.max, Math.round(c))); inp.value = (S.stake / 100).toFixed(2); try { localStorage.setItem('vg-ig-stake', String(S.stake)); } catch {} };
-  root.addEventListener('click', e => { const b = e.target.closest('[data-st],[data-sv]'); if (!b || S.lock) return; if (b.dataset.sv) set(+b.dataset.sv * 100); else set(b.dataset.st === 'half' ? S.stake / 2 : S.stake * 2); sfx.click(); });
-  inp.addEventListener('change', () => set(Math.round(parseFloat(String(inp.value).replace(',', '.')) * 100) || conf.min));
-  return set;
-}
+export const stopInstant = () => { stopAll.forEach(f => f()); stopAll = []; document.documentElement.classList.remove('igopen'); };
 
 export async function instantPage(view, id) {
-  stopAll.forEach(f => f()); stopAll = [];
+  stopInstant();
   const g = INSTANT.find(x => x.id === id) || INSTANT[0];
-  view.innerHTML = `<div class="ig ig-${g.id}"><div class="ig-top"><a class="ig-back" href="#/casino" aria-label="Back to the casino">‹</a><h1>${esc(g.name)}</h1><span class="ig-bal num" data-bal>…</span></div>
-    <div data-igbody><p class="muted" style="text-align:center;padding:40px 0">Loading…</p></div></div>`;
+  document.documentElement.classList.add('igopen');
+  view.innerHTML = `<div class="igx ig-${g.id}" data-ig><div class="igx-top"><a class="igx-back" href="#/casino" aria-label="Back to the casino">‹</a><b class="igx-t">${esc(g.name)}</b><span class="igx-bal num" data-bal>…</span><button class="igx-i" data-help aria-label="How to play and your last rounds">?</button></div><div class="igx-body" data-body></div></div>`;
+  const root = $('[data-ig]', view), body = $('[data-body]', root);
+  const setBal = c => { const b = $('[data-bal]', root); if (b && c != null) b.textContent = eur(c); };
   let s;
-  try { s = await tapi('inState', { game: g.id }); } catch (e) { $('[data-igbody]', view).innerHTML = `<div class="card" style="text-align:center"><p>${esc(e.message)}</p><a class="btn btn-gold" href="#/casino">Back</a></div>`; return; }
-  const setBal = c => { const b = $('[data-bal]', view); if (b) b.textContent = eur(c); };
+  try { s = await tapi('inState', { game: g.id }); } catch (e) { body.innerHTML = `<div class="igx-msg"><p>${esc(e.message)}</p><a class="btn btn-gold" href="#/casino">Back</a></div>`; if (e.status === 401) go('#/auth?next=' + encodeURIComponent(location.hash)); return; }
   setBal(s.balance);
-  if (!s.conf.on[g.id]) { $('[data-igbody]', view).innerHTML = `<div class="card" style="text-align:center"><p>${esc(g.name)} is closed right now.</p><a class="btn btn-gold" href="#/casino">Back</a></div>`; return; }
-  let saved = 100; try { saved = +localStorage.getItem('vg-ig-stake') || 100; } catch {}
-  const S = { stake: Math.max(s.conf.min, Math.min(s.conf.max, saved)), lock: false };
-  const body = $('[data-igbody]', view);
-  ({ crash, mines, plinko })[g.id](body, s, S, setBal);
-  body.insertAdjacentHTML('beforeend', `<details class="card ig-rules"><summary>How to play</summary>${RULES[g.id]}<p class="muted">Stakes €${(s.conf.min / 100).toFixed(2)}–€${(s.conf.max / 100).toFixed(2)} · biggest win of one round ${eur(s.conf.maxWin)}. Every result is decided by the server's random number generator when you play.</p></details>
-    <div class="card ig-hist"><h2>Your last rounds</h2><div data-hist>${histHtml(s.hist)}</div></div>`);
+  if (!s.conf.on[g.id]) { body.innerHTML = `<div class="igx-msg"><p>${esc(g.name)} is closed right now.</p><a class="btn btn-gold" href="#/casino">Back</a></div>`; return; }
+  const S = { stake: Math.max(s.conf.min, Math.min(s.conf.max, +ld('vg-ig-stake', 100) || 100)), conf: s.conf };
+  $('[data-help]', root).onclick = async () => {
+    let h = s.hist; try { h = (await tapi('inState', { game: g.id })).hist; } catch {}
+    const m = document.createElement('div'); m.className = 'igx-sheet'; m.innerHTML = `<div class="igx-sh"><button class="igx-x" aria-label="Close">×</button><h2>How to play</h2>${RULES[g.id]}<p class="muted">Stakes ${eur(s.conf.min)}–${eur(s.conf.max)} · biggest win of one round ${eur(s.conf.maxWin)}. Every result is decided by the server's random number generator.</p><h2>Your last rounds</h2>${histHtml(h)}</div>`;
+    root.appendChild(m); m.onclick = e => { if (e.target === m || e.target.closest('.igx-x')) m.remove(); };
+  };
+  ({ crash: rocket, mines: field, plinko: drop })[g.id](body, s, S, setBal);
 }
 const RULES = {
-  crash: '<p>Place a stake and the rocket launches. The multiplier climbs from x1.00 until the rocket flies away at a random moment. Tap <b>Cash out</b> before that to win your stake times the multiplier. If the rocket flies away first, the stake is lost. Set <b>Auto cash-out</b> to collect automatically at a chosen multiplier.</p>',
-  mines: '<p>Choose how many bombs hide under the 25 tiles and place a stake. Each gem you find raises the multiplier; more bombs mean bigger steps. Tap <b>Cash out</b> whenever you like. Hit a bomb and the stake is lost.</p>',
-  plinko: '<p>Pick 8, 12 or 16 rows and a risk level, then drop the ball. It bounces left or right at every row and lands in one slot; you win your stake times that slot\'s multiplier. Higher risk: bigger edges, smaller middle.</p>'
+  crash: '<p>Everyone online flies in the same round. Place a wager while the rocket is preparing for launch (or during a flight, for the next round). The multiplier climbs from 1.00x until the rocket flies away at a random moment. Tap <b>Bail</b> before that to win your wager times the multiplier. In <b>Auto</b>, you bail automatically at the multiplier you choose. Before launch you can cancel your wager.</p>',
+  mines: '<p>Choose 1, 2 or 3 bombs a row and press <b>Start</b>. Step onto one tile in the next row: no bomb and you move on and the multiplier grows. <b>Collect</b> whenever you like. Step on a bomb and the stake is lost. Reach the last of the 12 rows to collect the top multiplier.</p>',
+  plinko: '<p>Pick 8 to 16 lines and a risk level, then press <b>Play</b>. The ball bounces left or right on every line and lands in one box; you win your bet times that box. High risk: bigger edges, smaller middle. <b>Auto</b> drops balls one after another until you press Stop.</p>'
 };
-const histHtml = h => (h || []).length ? `<table class="ig-ht"><tbody>${h.slice(0, 10).map(r => `<tr><td>${new Date(r.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</td><td class="num">${eur(r.stake)}</td><td>${r.game === 'crash' ? (r.detail.out ? x2(r.detail.out) : `flew at ${x2(r.detail.cp)}`) : r.game === 'mines' ? `${r.detail.gems} gem${r.detail.gems === 1 ? '' : 's'} · ${r.detail.m} bomb${r.detail.m === 1 ? '' : 's'}` : `${x2(r.detail.mult)} · ${r.detail.rows} rows`}</td><td class="num ${r.back > r.stake ? 'ig-w' : ''}">${r.back ? '+' + eur(r.back) : '—'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No rounds yet.</p>';
-async function reHist(root, game) { try { const s = await tapi('inState', { game }); const h = $('[data-hist]', root.parentNode); if (h) h.innerHTML = histHtml(s.hist); } catch {} }
-const err = e => { toast(e.message, 'red'); if (e.status === 401) go('#/auth?next=' + encodeURIComponent(location.hash)); };
-
-// ===================== Rocket Rush =====================
-function crash(root, s, S, setBal) {
-  root.innerHTML = `<div class="cr-recent" data-recent aria-label="Recent flights"></div>
-    <div class="cr-sky"><canvas data-cv width="720" height="450" aria-hidden="true"></canvas><div class="cr-m num" data-m aria-live="off">x1.00</div><div class="cr-msg" data-msg>Place a stake to launch</div></div>
-    <div class="card ig-ctl">${stakeBox(S)}
-      <div class="ig-auto"><button class="switch" role="switch" data-auto aria-checked="false" aria-label="Auto cash-out"></button><label for="iga">Auto cash-out at x</label><input id="iga" class="inp num" data-autov inputmode="decimal" value="2.00" style="width:84px"></div>
-      <button class="btn btn-gold btn-block ig-go" data-go>BET</button></div>`;
-  const cv = $('[data-cv]', root), cx = cv.getContext('2d'), mEl = $('[data-m]', root), msg = $('[data-msg]', root), btn = $('[data-go]', root);
-  const bg = new Image(); bg.src = '/assets/instant/crash-bg.webp';
-  const rk = new Image(); rk.src = '/assets/instant/rocket.webp';
-  wireStake(root, S, s.conf);
-  $('[data-auto]', root).onclick = e => { const b = e.currentTarget; b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')); };
-  let R = s.crash && !s.crash.done ? s.crash : null, t0 = 0, poll = 0, raf = 0, endM = 0, gone = false, busy = false;
-  const recent = list => { $('[data-recent]', root).innerHTML = (list || []).slice(0, 14).map(v => `<span class="cr-p ${v >= 10 ? 'hi' : v >= 2 ? 'md' : 'lo'}">${x2(v)}</span>`).join('') || '<span class="muted">Your recent flights show here</span>'; };
-  recent(s.recent);
-  const W = cv.width, H = cv.height;
-  function draw(ms, m) {
-    cx.clearRect(0, 0, W, H);
-    if (bg.complete) cx.drawImage(bg, 0, (bg.height - bg.width * H / W) * 0.75, bg.width, bg.width * H / W, 0, 0, W, H);
-    if (ms <= 0) return;
-    // the curve: x = time (rescaled as it grows), y = multiplier
-    const sec = Math.max(8, ms / 1000 * 1.15), top = Math.max(2, m * 1.2);
-    const px = t => 40 + (W - 120) * (t / sec), py = v => H - 40 - (H - 110) * ((v - 1) / (top - 1));
-    cx.beginPath(); cx.moveTo(px(0), py(1));
-    const n = 60; for (let i = 1; i <= n; i++) { const t = ms / 1000 * i / n; cx.lineTo(px(t), py(Math.exp(GROW * t))); }
-    const ex = px(ms / 1000), ey = py(m);
-    const grd = cx.createLinearGradient(0, H, 0, 0); grd.addColorStop(0, 'rgba(255,190,60,.05)'); grd.addColorStop(1, 'rgba(255,200,80,.35)');
-    cx.lineWidth = 5; cx.strokeStyle = gone ? '#ff5a5a' : '#ffd35c'; cx.shadowColor = '#ffb000'; cx.shadowBlur = 14; cx.stroke(); cx.shadowBlur = 0;
-    cx.lineTo(ex, H - 40); cx.lineTo(px(0), H - 40); cx.closePath(); cx.fillStyle = grd; cx.fill();
-    if (rk.complete && !gone) { const sl = Math.atan2(-(py(m) - py(m / 1.02)), 8); cx.save(); cx.translate(ex, ey); cx.rotate(-sl * 0.6 + 0.15); cx.drawImage(rk, -46, -46, 92, 92); cx.restore(); }
-  }
-  bg.onload = () => draw(0, 1);
-  const label = () => { btn.classList.remove('cash'); btn.disabled = false; btn.textContent = `BET ${eur(S.stake)}`; };
-  root.addEventListener('click', e => { if (e.target.closest('[data-st],[data-sv]') && !R) setTimeout(label, 0); });
-  label();
-  function frame() {
-    const ms = performance.now() - t0;
-    if (!R) return;
-    if (ms < 0) { msg.textContent = `Launching in ${Math.ceil(-ms / 1000)}…`; mEl.textContent = 'x1.00'; draw(0, 1); raf = requestAnimationFrame(frame); return; }
-    const m = mAt(ms); msg.textContent = R.auto ? `Auto cash-out at ${x2(R.auto)}` : '';
-    mEl.textContent = x2(m); mEl.className = 'cr-m num' + (m >= 2 ? ' up' : '');
-    btn.textContent = `CASH OUT ${eur(Math.floor(R.stake * Math.floor(m * 100) / 100))}`;
-    draw(ms, m); raf = requestAnimationFrame(frame);
-  }
-  function start(r, serverNow) {
-    R = r; gone = false; S.lock = true; t0 = performance.now() - r.el; btn.classList.add('cash'); btn.disabled = false;
-    cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
-    clearInterval(poll); poll = setInterval(async () => { if (busy) return; try { const j = await tapi('crPoll'); if (j.round?.done) finish(j); } catch {} }, 600);
-    sfx.rlLaunch?.();
-  }
-  function finish(j) {
-    clearInterval(poll); cancelAnimationFrame(raf);
-    const r = j.round; R = null; S.lock = false; setBal(j.balance); recent(j.recent);
-    const ms = Math.log(r.cp) / GROW * 1000;
-    if (r.out) { mEl.textContent = x2(r.out); mEl.className = 'cr-m num win'; msg.innerHTML = `You cashed out at ${x2(r.out)}: <b>+${eur(r.back)}</b><br><small>The rocket flew away at ${x2(r.cp)}</small>`; sfx.win?.(); haptic('medium'); }
-    else { gone = true; draw(ms, r.cp); mEl.textContent = x2(r.cp); mEl.className = 'cr-m num lost'; msg.textContent = r.cp <= 1 ? 'The rocket exploded at launch' : `Flew away at ${x2(r.cp)}`; sfx.bust?.(); }
-    label(); refreshMe(); reHist(root, 'crash');
-  }
-  btn.onclick = async () => {
-    if (busy) return; busy = true;
-    try {
-      if (R) { const j = await tapi('crCash'); if (j.round?.done) finish(j); }
-      else {
-        const on = $('[data-auto]', root).getAttribute('aria-checked') === 'true', av = parseFloat(String($('[data-autov]', root).value).replace(',', '.'));
-        const j = await tapi('crBet', { stake: S.stake, auto: on ? av : 0, k: uid() }); setBal(j.balance); sfx.chip?.(); start(j.round, j.now);
-      }
-    } catch (e) { err(e); } finally { busy = false; }
-  };
-  if (R) start(R);
-  later(() => { clearInterval(poll); cancelAnimationFrame(raf); });
+const histHtml = h => (h || []).length ? `<table class="ig-ht"><tbody>${h.slice(0, 12).map(r => `<tr><td>${new Date(r.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</td><td class="num">${eur(r.stake)}</td><td>${r.game === 'crash' ? (r.detail.out ? 'bailed ' + x2(r.detail.out) : `flew at ${x2(r.detail.cp)}`) : r.game === 'mines' ? `${r.detail.steps ?? r.detail.gems ?? 0} step${(r.detail.steps ?? 0) === 1 ? '' : 's'} · ${r.detail.b ?? r.detail.m} bomb${(r.detail.b ?? r.detail.m) === 1 ? '' : 's'}` : `${x2(r.detail.mult)} · ${r.detail.rows} lines`}</td><td class="num ${r.back > r.stake ? 'ig-w' : ''}">${r.back ? '+' + eur(r.back) : '—'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No rounds yet.</p>';
+function betRow(S, onChange) {
+  const html = `<div class="igx-bet"><button class="igx-sb" data-bv="min">Min</button><button class="igx-sb" data-bv="-" aria-label="Lower bet">−</button><span class="igx-bv"><small>Bet</small><b class="num" data-bvv>${eur(S.stake)}</b></span><button class="igx-sb" data-bv="+" aria-label="Raise bet">+</button><button class="igx-sb" data-bv="max">Max</button></div>`;
+  const STEPS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
+  const wire = root => root.addEventListener('click', e => {
+    const b = e.target.closest('[data-bv]'); if (!b || S.lock) return;
+    const v = b.dataset.bv, c = S.conf, cur = S.stake;
+    const n = v === 'min' ? c.min : v === 'max' ? c.max : v === '+' ? (STEPS.find(x => x > cur) ?? c.max) : ([...STEPS].reverse().find(x => x < cur) ?? c.min);
+    S.stake = Math.max(c.min, Math.min(c.max, n)); sv('vg-ig-stake', S.stake);
+    $$('[data-bvv]', root).forEach(x => x.textContent = eur(S.stake)); sfx.click(); onChange?.();
+  });
+  return { html, wire };
 }
 
-// ===================== Gem Mines =====================
-function mines(root, s, S, setBal) {
-  let M = s.mines, nb = (M && !M.done ? M.m : +(localStorage.getItem('vg-ig-mines') || 3)) || 3, busy = false;
-  root.innerHTML = `<div class="mn-info"><span>Next gem <b class="num" data-next>—</b></span><span>Win now <b class="num" data-now>—</b></span></div>
-    <div class="mn-grid" data-grid role="grid" aria-label="Mines board">${Array.from({ length: 25 }, (_, i) => `<button class="mn-c" data-c="${i}" aria-label="Tile ${i + 1}"><img src="/assets/instant/m-tile.webp" alt="" draggable="false"></button>`).join('')}</div>
-    <div class="card ig-ctl">${stakeBox(S)}
-      <div class="mn-bombs"><label class="lbl" for="mnb">Bombs</label><div class="ig-sr"><button class="ig-sb" data-nb="-1" aria-label="Fewer bombs">−</button><input id="mnb" class="inp num" data-nbv value="${nb}" inputmode="numeric"><button class="ig-sb" data-nb="1" aria-label="More bombs">+</button></div>
-        <div class="ig-chips">${[1, 3, 5, 10, 24].map(v => `<button class="chip" data-nbq="${v}">${v}</button>`).join('')}</div></div>
-      <button class="btn btn-gold btn-block ig-go" data-go>BET</button></div>`;
-  wireStake(root, S, s.conf);
-  const grid = $('[data-grid]', root), btn = $('[data-go]', root), nbv = $('[data-nbv]', root);
-  const setNb = v => { if (M && !M.done) return; nb = Math.max(1, Math.min(24, Math.round(v) || 1)); nbv.value = nb; try { localStorage.setItem('vg-ig-mines', String(nb)); } catch {} paint(); };
-  root.addEventListener('click', e => { const a = e.target.closest('[data-nb]'), q = e.target.closest('[data-nbq]'); if (a) setNb(nb + +a.dataset.nb); if (q) setNb(+q.dataset.nbq); if (e.target.closest('[data-st],[data-sv]')) setTimeout(paint, 0); });
-  nbv.onchange = () => setNb(+nbv.value);
-  const mult = (m, k) => { let x = 0.97; for (let i = 0; i < k; i++) x *= (25 - i) / (25 - m - i); return Math.floor(x * 100 + 1e-9) / 100; };
-  function paint() {
-    const live = M && !M.done;
-    S.lock = !!live; nbv.disabled = !!live;
-    $$('.mn-c', grid).forEach((c, i) => {
-      const open = M?.open.includes(i), bomb = M?.done && M.bombs?.includes(i), hit = M?.hit === i;
-      c.className = 'mn-c' + (open ? ' gem' : '') + (bomb ? ' bomb' : '') + (hit ? ' hit' : '') + (M?.done && !open && !bomb ? ' dim' : '');
-      c.querySelector('img').src = `/assets/instant/m-${open ? 'gem' : bomb ? 'bomb' : M?.done ? 'gem' : 'tile'}.webp`;
-      c.disabled = !live || open;
-    });
-    const k = M ? M.open.length : 0, m = live ? M.m : nb;
-    $('[data-next]', root).textContent = k < 25 - m ? x2(mult(m, k + (live ? 1 : 1))) : '—';
-    $('[data-now]', root).textContent = live && k ? eur(Math.floor(M.stake * M.mult)) : '—';
-    btn.textContent = live ? (k ? `CASH OUT ${eur(Math.floor(M.stake * M.mult))}` : 'Pick a tile') : `BET ${eur(S.stake)}`;
-    btn.disabled = !!live && !k; btn.classList.toggle('cash', !!live);
+// ===================== Rocket Rush (shared rounds) =====================
+function rocket(root, s, S, setBal) {
+  const B = betRow(S, () => paintBtn());
+  root.innerHTML = `<div class="rr-hist" data-rh aria-label="Last rounds"></div>
+    <div class="rr-sky"><canvas data-cv aria-hidden="true"></canvas>
+      <div class="rr-pl" data-pl aria-label="Players this round"></div>
+      <div class="rr-c"><small data-info></small><b class="num" data-m>—</b><span data-sub></span></div></div>
+    <div class="rr-ctl"><div class="rr-tabs" role="tablist"><button role="tab" data-mode="manual">Manual</button><button role="tab" data-mode="auto">Auto</button></div>
+      ${B.html}<div class="rr-auto" data-autorow><label for="rra">Auto bail at</label><button class="igx-sb" data-av="-" aria-label="Lower">−</button><input id="rra" class="inp num" data-autov inputmode="decimal" value="${ld('vg-rr-auto', '2.00')}"><button class="igx-sb" data-av="+" aria-label="Higher">+</button></div>
+      <button class="btn btn-gold igx-go" data-go>PLACE WAGER</button></div>`;
+  B.wire(root);
+  const cv = $('[data-cv]', root), cx = cv.getContext('2d'), sky = $('.rr-sky', root);
+  const bg = new Image(); bg.src = '/assets/instant/crash-bg2.webp';
+  const rk = new Image(); rk.src = '/assets/instant/rocket.webp';
+  let mode = ld('vg-rr-mode', 'manual'), st0 = null, off = 0, my = null, busy = false, raf = 0, poll = 0, lastPhase = '', W = 0, H = 0, dpr = 1;
+  const setMode = m => { mode = m; sv('vg-rr-mode', m); $$('[data-mode]', root).forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === m))); $('[data-autorow]', root).hidden = m !== 'auto'; };
+  setMode(mode);
+  root.addEventListener('click', e => {
+    const t = e.target.closest('[data-mode]'); if (t && !(my && !my.done)) setMode(t.dataset.mode);
+    const a = e.target.closest('[data-av]'); if (a) { const i = $('[data-autov]', root); let v = parseFloat(String(i.value).replace(',', '.')) || 2; v = a.dataset.av === '+' ? (v < 2 ? v + 0.1 : v < 10 ? v + 0.5 : v + 5) : (v <= 2 ? v - 0.1 : v <= 10 ? v - 0.5 : v - 5); i.value = Math.max(1.01, Math.min(10000, v)).toFixed(2); sv('vg-rr-auto', i.value); }
+  });
+  $('[data-autov]', root).onchange = e => { const v = Math.max(1.01, Math.min(10000, parseFloat(String(e.target.value).replace(',', '.')) || 2)); e.target.value = v.toFixed(2); sv('vg-rr-auto', e.target.value); };
+  const size = () => { const r = sky.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = Math.max(200, r.width); H = Math.max(160, r.height); cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; };
+  size(); const ro = new ResizeObserver(size); ro.observe(sky); later(() => ro.disconnect());
+  const T = () => Date.now() + off;
+  const btn = $('[data-go]', root);
+  function paintBtn() {
+    const R = st0?.round, t = T();
+    btn.classList.remove('bail', 'cancel'); btn.disabled = false;
+    if (my && !my.done && R && my.n === R.n && R.phase === 'fly' && t >= R.launch) { const m = Math.floor(mAt(t - R.launch) * 100) / 100; btn.classList.add('bail'); btn.innerHTML = `BAIL <span class="num">${eur(Math.floor(my.stake * m))}</span>`; return; }
+    if (my && !my.done) { btn.classList.add('cancel'); btn.innerHTML = `CANCEL <small>${my.n === R?.n ? 'wager' : 'waiting for next round'}</small>`; return; }
+    btn.innerHTML = R && R.phase !== 'bet' ? `PLACE WAGER <small>next round · ${eur(S.stake)}</small>` : `PLACE WAGER <small class="num">${eur(S.stake)}</small>`;
   }
-  paint();
+  function plist() {
+    const R = st0?.round, t = T(), m = R?.phase === 'fly' ? mAt(t - R.launch) : R?.phase === 'end' ? R.cp : 1;
+    const L = (st0?.bets || []).map(b => ({ ...b, bailed: b.out || (b.auto && R?.phase !== 'bet' && b.auto <= m && (R.phase === 'fly' || b.auto <= R.cp) ? b.auto : 0) }));
+    L.sort((a, b) => b.stake - a.stake);
+    $('[data-pl]', root).innerHTML = L.length ? L.slice(0, 14).map(b => `<div class="${b.me ? 'me ' : ''}${b.bailed ? 'ok' : R?.phase === 'end' ? 'lost' : ''}"><span>${esc(b.me ? 'You' : b.nm)}</span><span class="num">${eur(b.stake)}</span><span class="num">${b.bailed ? x2(b.bailed) : ''}</span></div>`).join('') + (L.length > 14 ? `<div class="more">+${L.length - 14} more</div>` : '') : '<div class="none">No wagers yet</div>';
+    return L;
+  }
+  function axes(sec, top, padL, padB, padR, padT) {
+    cx.font = '600 10px Manrope, sans-serif'; cx.fillStyle = 'rgba(255,240,210,.7)'; cx.strokeStyle = 'rgba(255,230,180,.12)'; cx.lineWidth = 1;
+    const steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000], sy = steps.find(v => (top - 1) / v <= 6) || 5000;
+    cx.textAlign = 'right';
+    for (let v = 1; v <= top + 1e-9; v += sy) { const y = H - padB - (H - padB - padT) * ((v - 1) / (top - 1)); cx.beginPath(); cx.moveTo(padL, y); cx.lineTo(W - padR + 4, y); cx.stroke(); cx.fillText(v.toFixed(v < 10 ? 2 : 0) + 'x', W - 4, y + 3); }
+    const sx = [1, 2, 5, 10, 20, 30, 60].find(v => sec / v <= 6) || 60; cx.textAlign = 'center';
+    for (let q = 0; q <= sec; q += sx) { const x = padL + (W - padL - padR) * (q / sec); cx.fillText(q + 's', x, H - 6); }
+  }
+  function draw() {
+    const R = st0?.round; if (!R) return;
+    const t = T(), ph = R.phase;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+    if (bg.complete && bg.naturalWidth) { const sc = Math.max(W / bg.width, H / bg.height); cx.drawImage(bg, (W - bg.width * sc) / 2, H - bg.height * sc, bg.width * sc, bg.height * sc); }
+    const L = plist(), padL = 8, padB = 22, padR = 44, padT = 10;
+    const info = $('[data-info]', root), mEl = $('[data-m]', root), sub = $('[data-sub]', root);
+    if (ph === 'bet') {
+      const left = Math.max(0, (R.launch - t) / 1000);
+      info.textContent = 'Preparing for launch'; mEl.textContent = left.toFixed(2) + 's'; mEl.className = 'num cd'; sub.textContent = `${L.length} player${L.length === 1 ? '' : 's'} on board`;
+      axes(10, 2.2, padL, padB, padR, padT);
+      if (rk.complete) { const x = padL + 34, y = H - padB - 34 - Math.sin(t / 120) * 1.5; cx.save(); cx.translate(x, y); cx.rotate(-0.55); cx.drawImage(rk, -34, -34, 68, 68); cx.restore(); }
+      return;
+    }
+    const ms = ph === 'end' ? msFor(R.cp) : Math.max(0, t - R.launch), m = ph === 'end' ? R.cp : mAt(ms);
+    const sec = Math.max(10, ms / 1000 * 1.18), top = Math.max(2.2, m * 1.18);
+    axes(sec, top, padL, padB, padR, padT);
+    const px = q => padL + (W - padL - padR) * (q / sec), py = v => H - padB - (H - padB - padT) * ((v - 1) / (top - 1));
+    cx.beginPath(); cx.moveTo(px(0), py(1));
+    for (let i = 1; i <= 80; i++) { const q = ms / 1000 * i / 80; cx.lineTo(px(q), py(Math.exp(GROW * q))); }
+    cx.lineWidth = 3.5; cx.strokeStyle = ph === 'end' ? '#ff4d4d' : '#ffcf4a'; cx.shadowColor = ph === 'end' ? '#ff0000' : '#ffae00'; cx.shadowBlur = 10; cx.stroke(); cx.shadowBlur = 0;
+    cx.font = '600 10px Manrope, sans-serif'; cx.textAlign = 'left';
+    for (const b of L.filter(x => x.bailed)) { const q = msFor(b.bailed) / 1000, x = px(q), y = py(b.bailed); cx.beginPath(); cx.arc(x, y, 3.5, 0, 7); cx.fillStyle = b.me ? '#ffe07d' : '#6fe36a'; cx.fill(); cx.fillStyle = '#e9ffe4'; cx.fillText(eur(Math.floor(b.stake * b.bailed)), x + 5, y + 12); }
+    if (my && my.n === R.n && my.auto && !my.done) { cx.setLineDash([5, 5]); cx.strokeStyle = '#7bd86e'; cx.lineWidth = 1; const y = py(my.auto); if (y > padT) { cx.beginPath(); cx.moveTo(padL, y); cx.lineTo(W - padR, y); cx.stroke(); } cx.setLineDash([]); }
+    const ex = px(ms / 1000), ey = py(m);
+    if (ph !== 'end' && rk.complete) { const a = Math.atan2(py(m) - py(Math.max(1, m * 0.97)), px(ms / 1000) - px(Math.max(0, ms / 1000 - 0.4))); cx.save(); cx.translate(ex, ey); cx.rotate(a + Math.PI / 4); cx.drawImage(rk, -30, -30, 60, 60); cx.restore(); }
+    if (ph === 'end') { const k = Math.min(1, (t - (R.end || t)) / 600); cx.beginPath(); cx.arc(ex, ey, 10 + 26 * k, 0, 7); cx.fillStyle = `rgba(255,120,40,${0.6 * (1 - k)})`; cx.fill(); }
+    const bailed = L.filter(x => x.bailed).length;
+    info.textContent = ph === 'end' ? `${bailed} player${bailed === 1 ? '' : 's'} bailed` : `${bailed}/${L.length} players have bailed`;
+    mEl.textContent = x2(m); mEl.className = 'num' + (ph === 'end' ? ' lost' : m >= 2 ? ' up' : '');
+    const mine = my && my.n === R.n ? my : null;
+    sub.innerHTML = mine ? (mine.done && mine.out ? `Won = <b class="num">${eur(mine.back)}</b>` : ph === 'end' ? 'Flew away' : `Current payout <b class="num">${eur(Math.floor(mine.stake * Math.floor(m * 100) / 100))}</b>`) : ph === 'end' ? 'Flew away' : '';
+  }
+  function frame() { draw(); paintBtn(); raf = requestAnimationFrame(frame); }
+  async function pull() {
+    const a = Date.now();
+    try {
+      const j = await tapi('rkState'); off = j.now - (a + Date.now()) / 2;
+      const was = st0?.round; st0 = j;
+      my = j.my && (j.my.n >= j.round.n - 1) ? { ...j.my, toasted: my?.toasted && my.n === j.my.n } : j.my === null ? null : my;
+      if (j.balance != null) setBal(j.balance);
+      if (was && was.n === j.round.n && was.phase !== 'end' && j.round.phase === 'end') { if (my && my.n === j.round.n && !my.out) sfx.bust?.(); refreshMe(); }
+      if (was && j.round.phase === 'fly' && was.phase === 'bet') sfx.rlLaunch?.();
+      $('[data-rh]', root).innerHTML = j.hist.map(v => `<span class="${v >= 10 ? 'hi' : v >= 2 ? 'md' : 'lo'}">${x2(v)}</span>`).join('');
+      lastPhase = j.round.phase;
+    } catch {}
+    clearTimeout(poll); poll = setTimeout(pull, lastPhase === 'fly' ? 600 : 1000);
+  }
   btn.onclick = async () => {
     if (busy) return; busy = true;
     try {
-      if (M && !M.done) { const j = await tapi('mnCash'); M = j.round; setBal(j.balance); sfx.win?.(); haptic('medium'); toast(`Cashed out: +${eur(M.back)}`); refreshMe(); reHist(root, 'mines'); }
-      else { const j = await tapi('mnStart', { stake: S.stake, m: nb, k: uid() }); M = j.round; setBal(j.balance); sfx.chip?.(); }
+      if (my && !my.done) { const j = await tapi('rkCash'); setBal(j.balance); if (j.cancel) { my = null; toast('Wager cancelled.'); } else { my = j.my; if (my?.out) { sfx.win?.(); haptic('medium'); toast(`Bailed at ${x2(my.out)}: +${eur(my.back)}`); refreshMe(); } } }
+      else { const auto = mode === 'auto' ? parseFloat(String($('[data-autov]', root).value).replace(',', '.')) : 0; const j = await tapi('rkBet', { stake: S.stake, auto }); my = j.my; setBal(j.balance); sfx.chip?.(); if (j.next) toast('You are in the next round.'); }
+      pull();
+    } catch (e) { err(e); } finally { busy = false; }
+  };
+  pull(); raf = requestAnimationFrame(frame);
+  later(() => { cancelAnimationFrame(raf); clearTimeout(poll); });
+}
+
+// ===================== Mine Field =====================
+function field(root, s, S, setBal) {
+  let M = s.mines && !s.mines.done ? s.mines : null, nb = M ? M.b : (+ld('vg-mf-b', 1) || 1), busy = false, lastEnd = null;
+  const ROWS = 12, LAD = s.ladders;
+  const B = betRow(S, () => paint());
+  root.innerHTML = `<div class="mf-info"><span>Next <b class="num" data-next></b></span><span data-state></span><span>Win <b class="num" data-now>—</b></span></div>
+    <div class="mf-win" data-win><div class="mf-tilt"><div class="mf-board" data-board></div></div></div>
+    <div class="mf-ctl"><div class="mf-diff" role="radiogroup" aria-label="Bombs a row">${[1, 2, 3].map(v => `<button class="chip" data-b="${v}" role="radio">${v} bomb${v > 1 ? 's' : ''}</button>`).join('')}</div>
+      <div class="mf-row2">${B.html}<button class="mf-go" data-go aria-label="Start"></button></div></div>`;
+  B.wire(root);
+  const board = $('[data-board]', root), win = $('[data-win]', root);
+  function build() {
+    const lad = LAD[M ? M.b : nb];
+    let h = '';
+    for (let r = ROWS - 1; r >= 0; r--) h += `<div class="mf-r" data-r="${r}">${[0, 1, 2, 3, 4].map(c => `<button class="mf-t" data-c="${c}" aria-label="Row ${r + 1}, tile ${c + 1}"></button>`).join('')}<span class="mf-x num">${x2(lad[r])}</span></div>`;
+    h += `<div class="mf-r start" data-r="-1">${[0, 1, 2, 3, 4].map(c => `<span class="mf-t ${c === 2 ? 'flag' : 'pad'}"></span>`).join('')}<span class="mf-x"></span></div>`;
+    board.innerHTML = h;
+  }
+  function paint() {
+    const live = M && !M.done, R = live ? M : lastEnd, b = live ? M.b : nb, cur = live ? M.path.length : -1;
+    S.lock = !!live;
+    $$('[data-b]', root).forEach(x => { x.setAttribute('aria-checked', String(+x.dataset.b === b)); x.disabled = !!live; });
+    $$('.mf-r[data-r]', board).forEach(row => {
+      const r = +row.dataset.r; if (r < 0) return;
+      row.classList.toggle('cur', !!live && r === cur); row.classList.toggle('done', !!R && r < R.path.length);
+      $$('.mf-t', row).forEach((t, c) => {
+        const stepped = R && R.path[r] === c, bomb = R && R.done && R.rows?.[r]?.includes(c), hit = bomb && stepped;
+        t.className = 'mf-t' + (stepped && !hit ? ' dug' : '') + (bomb ? ' bomb' : '') + (hit ? ' hit' : '') + (stepped && live && r === R.path.length - 1 ? ' me' : '');
+        t.disabled = !(live && r === cur);
+      });
+    });
+    const k = live ? M.path.length : 0;
+    $('[data-next]', root).textContent = k < ROWS ? x2(LAD[b][k]) : '—';
+    $('[data-now]', root).textContent = live && k ? eur(Math.floor(M.stake * M.mult)) : '—';
+    $('[data-state]', root).textContent = live ? (k ? `Row ${k} of ${ROWS}` : 'Step onto row 1') : lastEnd ? (lastEnd.back ? `Collected ${eur(lastEnd.back)}` : 'Boom! Try again') : 'Press START';
+    const go = $('[data-go]', root);
+    go.classList.toggle('collect', !!live && k > 0); go.disabled = !!live && !k;
+    go.innerHTML = live ? `<img src="/assets/instant/mf-bag.webp" alt="" draggable="false"><span>${k ? 'COLLECT' : 'STEP'}</span>${k ? `<small class="num">${eur(Math.floor(M.stake * M.mult))}</small>` : ''}` : `<img src="/assets/instant/mf-steps.webp" alt="" draggable="false"><span>START</span><small class="num">${eur(S.stake)}</small>`;
+    // keep the current row in view: the field moves, not the page
+    const rh = board.querySelector('.mf-r')?.offsetHeight || 50, view = win.clientHeight, total = (ROWS + 1) * rh;
+    const want = total - (cur + 1 + 2.5) * rh;           // top of the part to show, so 2.5 rows below the current one stay visible
+    const y = Math.max(0, Math.min(total - view, total - view - Math.max(0, total - want - view)));
+    board.style.transform = `translateY(${-y}px)`;
+  }
+  root.addEventListener('click', e => { const x = e.target.closest('[data-b]'); if (x && !(M && !M.done)) { nb = +x.dataset.b; sv('vg-mf-b', nb); lastEnd = null; build(); paint(); } });
+  $('[data-go]', root).onclick = async () => {
+    if (busy) return; busy = true;
+    try {
+      if (M && !M.done) { const j = await tapi('mfCash'); lastEnd = j.round; M = null; setBal(j.balance); sfx.win?.(); haptic('medium'); toast(`Collected ${eur(lastEnd.back)}`); refreshMe(); }
+      else { const j = await tapi('mfStart', { stake: S.stake, b: nb, k: uid() }); M = j.round; lastEnd = null; setBal(j.balance); sfx.chip?.(); build(); }
       paint();
     } catch (e) { err(e); } finally { busy = false; }
   };
-  grid.onclick = async e => {
-    const c = e.target.closest('[data-c]'); if (!c || busy || !M || M.done) return; busy = true; c.classList.add('wait');
+  board.addEventListener('click', async e => {
+    const t = e.target.closest('button.mf-t'); if (!t || busy || !M || M.done) return;
+    const row = +t.closest('[data-r]').dataset.r; if (row !== M.path.length) return;
+    busy = true; t.classList.add('wait');
     try {
-      const j = await tapi('mnPick', { cell: +c.dataset.c }); M = j.round; setBal(j.balance);
-      if (M.done && M.hit >= 0) { sfx.bust?.(); haptic('heavy'); } else if (M.done) { sfx.win?.(); toast(`All gems found: +${eur(M.back)}`); } else sfx.coin?.();
-      if (M.done) { refreshMe(); reHist(root, 'mines'); }
+      const j = await tapi('mfStep', { cell: +t.dataset.c, row }), r = j.round; setBal(j.balance);
+      if (r.done) {
+        lastEnd = r; M = null; refreshMe();
+        if (r.back) { sfx.win?.(); toast(`All ${ROWS} rows! +${eur(r.back)}`); }
+        else { (sfx.fireBoom || sfx.bust)?.(); haptic('heavy'); win.classList.add('shake'); setTimeout(() => win.classList.remove('shake'), 500); }
+      } else { M = r; sfx.coin?.(); }
       paint();
-    } catch (er) { err(er); } finally { busy = false; c.classList.remove('wait'); }
-  };
+    } catch (er) { err(er); } finally { busy = false; t.classList.remove('wait'); }
+  });
+  build(); paint();
+  const ro = new ResizeObserver(() => paint()); ro.observe(win); later(() => ro.disconnect());
 }
 
 // ===================== Gold Drop =====================
-function plinko(root, s, S, setBal) {
+function drop(root, s, S, setBal) {
   const T = s.tables;
-  let rows = +(localStorage.getItem('vg-ig-rows') || 12), risk = localStorage.getItem('vg-ig-risk') || 'med', balls = [], raf = 0, hitSlot = -1, hitAt = 0, pend = 0, lastBal = s.balance;
+  let rows = +ld('vg-ig-rows', 12), risk = ld('vg-ig-risk', 'med'), mode = 'manual', balls = [], raf = 0, hits = [], pend = 0, lastBal = s.balance, auto = 0, inflight = 0, winT = 0;
   if (!T[rows]) rows = 12; if (!T[rows][risk]) risk = 'med';
-  root.innerHTML = `<div class="pl-board"><canvas data-cv width="720" height="640" aria-hidden="true"></canvas></div>
-    <div class="card ig-ctl">${stakeBox(S)}
-      <div class="pl-opts"><div><span class="lbl">Rows</span><div class="seg2">${[8, 12, 16].map(r => `<button class="chip" data-rows="${r}">${r}</button>`).join('')}</div></div>
-        <div><span class="lbl">Risk</span><div class="seg2">${[['low', 'Low'], ['med', 'Medium'], ['high', 'High']].map(([k, l]) => `<button class="chip" data-risk="${k}">${l}</button>`).join('')}</div></div></div>
-      <button class="btn btn-gold btn-block ig-go" data-go>DROP</button><p class="muted pl-last" data-last aria-live="polite"></p></div>`;
-  wireStake(root, S, s.conf);
-  const cv = $('[data-cv]', root), cx = cv.getContext('2d'), W = cv.width, H = cv.height, btn = $('[data-go]', root);
-  const geo = () => { const gap = Math.min(56, (W - 24) / (rows + 1.6)), top = 46, rowH = (H - 120) / rows; return { gap, top, rowH }; };
-  const pegX = (r, i) => W / 2 + (i - r / 2) * geo().gap;
-  const col = v => v >= 10 ? '#ff3b30' : v >= 3 ? '#ff8a1e' : v >= 1 ? '#f2b632' : '#7a5b2a';
-  const mark = () => { $$('[data-rows]', root).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.rows === rows))); $$('[data-risk]', root).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.risk === risk))); btn.textContent = `DROP ${eur(S.stake)}`; };
+  const B = betRow(S);
+  root.innerHTML = `<div class="gd-board"><canvas data-cv aria-hidden="true"></canvas>
+      <div class="gd-lines" role="radiogroup" aria-label="Lines"><small>Lines</small>${[8, 9, 10, 11, 12, 13, 14, 15, 16].map(n => `<button data-rows="${n}" role="radio">${n}</button>`).join('')}</div>
+      <div class="gd-winb" data-winb hidden></div></div>
+    <div class="gd-ctl"><div class="gd-side"><small>Risk level</small>${[['high', 'High'], ['med', 'Normal'], ['low', 'Low']].map(([k, l]) => `<button data-risk="${k}" role="radio">${l}</button>`).join('')}</div>
+      <button class="gd-play" data-go aria-label="Play"><span>PLAY</span></button>
+      <div class="gd-side"><small>Bet mode</small><button data-mode="manual" role="radio">Manual</button><button data-mode="auto" role="radio">Auto</button></div></div>
+    ${B.html}`;
+  B.wire(root);
+  const cv = $('[data-cv]', root), cx = cv.getContext('2d'), box = $('.gd-board', root);
+  const imgs = {}; for (const k of ['ball', 'dropper', 'plinko-bg']) { imgs[k] = new Image(); imgs[k].src = `/assets/instant/${k}.webp`; imgs[k].onload = () => draw(); }
+  let W = 0, H = 0, dpr = 1;
+  const geo = () => { const right = 46, top = 56, slotH = 26, avail = W - right - 12, gap = Math.min(avail / (rows + 1.6), (H - top - slotH - 40) / (rows - 0.2)), rowH = Math.min(gap * 1.55, (H - top - slotH - 46) / (rows - 0.4)), cxm = 8 + avail / 2; return { gap, top, rowH, cxm, slotY: top + (rows - 1) * rowH + rowH * 0.62, slotH }; };
+  const pegX = (r, i) => { const g = geo(); return g.cxm + (i - (r + 2) / 2) * g.gap; };
+  const col = v => v >= 10 ? ['#ff3b2f', '#fff'] : v >= 3 ? ['#ff7a1a', '#2a0b00'] : v >= 1.5 ? ['#f2b632', '#2a1300'] : v >= 1 ? ['#e6d27a', '#2a1300'] : ['#7a1c2c', '#f6e2c5'];
+  const mark = () => { $$('[data-rows]', root).forEach(b => b.setAttribute('aria-checked', String(+b.dataset.rows === rows))); $$('[data-risk]', root).forEach(b => b.setAttribute('aria-checked', String(b.dataset.risk === risk))); $$('[data-mode]', root).forEach(b => b.setAttribute('aria-checked', String(b.dataset.mode === mode))); $('[data-go] span', root).textContent = auto ? 'STOP' : 'PLAY'; $('[data-go]', root).classList.toggle('stop', !!auto); };
   root.addEventListener('click', e => {
-    const r = e.target.closest('[data-rows]'), k = e.target.closest('[data-risk]');
-    if ((r || k) && balls.length) { toast('Wait for the balls to land.', 'red'); return; }
-    if (r) { rows = +r.dataset.rows; localStorage.setItem('vg-ig-rows', rows); } if (k) { risk = k.dataset.risk; localStorage.setItem('vg-ig-risk', risk); }
-    if (e.target.closest('[data-st],[data-sv],[data-rows],[data-risk]')) setTimeout(() => { mark(); draw(); }, 0);
+    const r = e.target.closest('[data-rows]'), k = e.target.closest('[data-risk]'), m = e.target.closest('[data-mode]');
+    if ((r || k) && (balls.length || auto)) { toast('Wait for the balls to land.', 'red'); return; }
+    if (r) { rows = +r.dataset.rows; sv('vg-ig-rows', rows); } if (k) { risk = k.dataset.risk; sv('vg-ig-risk', risk); } if (m && !auto) mode = m.dataset.mode;
+    if (r || k || m) { mark(); draw(); sfx.click(); }
   });
   function draw() {
-    const { gap, top, rowH } = geo(), tab = T[rows][risk];
-    cx.clearRect(0, 0, W, H);
+    if (!W) return;
+    const g = geo(), tab = T[rows][risk], now = performance.now();
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+    const bg = imgs['plinko-bg']; if (bg.complete && bg.naturalWidth) { const sc = Math.max(W / bg.width, H / bg.height); cx.drawImage(bg, (W - bg.width * sc) / 2, (H - bg.height * sc) / 2, bg.width * sc, bg.height * sc); }
+    const dr = imgs.dropper, ds = Math.max(30, g.gap * 1.25); if (dr.complete && dr.naturalWidth) cx.drawImage(dr, g.cxm - ds / 2, g.top - ds - 4, ds, ds);
+    const pr = Math.max(2.4, g.gap * 0.12);
     for (let r = 0; r < rows; r++) for (let i = 0; i <= r + 2; i++) {
-      const x = W / 2 + (i - (r + 2) / 2) * gap, y = top + r * rowH;
-      cx.beginPath(); cx.arc(x, y, Math.max(4, gap * 0.13), 0, 7); cx.fillStyle = '#f7d77a'; cx.shadowColor = '#ffcc55'; cx.shadowBlur = 6; cx.fill(); cx.shadowBlur = 0;
+      const x = pegX(r, i), y = g.top + r * g.rowH, lit = hits.some(h => h.r === r && h.i === i && now - h.t < 220);
+      cx.beginPath(); cx.arc(x, y, lit ? pr * 1.6 : pr, 0, 7); cx.fillStyle = lit ? '#fff3c4' : '#f6dc8f'; cx.shadowColor = '#ffcf5c'; cx.shadowBlur = lit ? 12 : 4; cx.fill(); cx.shadowBlur = 0;
     }
-    const sy = top + rows * rowH - 6, sw = gap - 4;
+    const sw = g.gap - 3, fs = Math.max(8, Math.min(13, g.gap * 0.36));
     tab.forEach((v, i) => {
-      const x = W / 2 + (i - rows / 2) * gap, lift = i === hitSlot && performance.now() - hitAt < 400 ? 6 : 0;
-      cx.fillStyle = col(v); cx.beginPath(); cx.roundRect(x - sw / 2, sy + 4 + lift, sw, 44, 7); cx.fill();
-      cx.fillStyle = v >= 1 ? '#2a0c00' : '#f4e3c0'; cx.font = `700 ${Math.round(Math.min(24, gap * 0.52))}px Oswald, Impact, sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-      cx.fillText(v >= 1000 ? v / 1000 + 'K' : String(v), x, sy + 26 + lift);
+      const x = g.cxm + (i - rows / 2) * g.gap, hit = hits.some(h => h.slot === i && now - h.t < 380), y = g.slotY + (hit ? 4 : 0), [bgc, fg] = col(v);
+      cx.fillStyle = bgc; cx.beginPath(); cx.roundRect(x - sw / 2, y, sw, g.slotH, 5); cx.fill();
+      if (hit) { cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.stroke(); }
+      cx.fillStyle = fg; cx.font = `800 ${fs}px Oswald, Impact, sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+      cx.fillText(String(v >= 1000 ? v / 1000 + 'K' : v), x, y + g.slotH / 2 + 1);
     });
-    for (const b of balls) { cx.beginPath(); cx.arc(b.x, b.y, Math.max(6, gap * 0.2), 0, 7); const g = cx.createRadialGradient(b.x - 3, b.y - 3, 1, b.x, b.y, 12); g.addColorStop(0, '#fff6c8'); g.addColorStop(1, '#d99a17'); cx.fillStyle = g; cx.fill(); }
+    const br = Math.max(6, g.gap * 0.3), bi = imgs.ball;
+    for (const b of balls) if (bi.complete) cx.drawImage(bi, b.x - br, b.y - br, br * 2, br * 2);
   }
+  const size = () => { const r = box.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; draw(); };
+  // the ball: falls from the dropper, then at every line moves half a gap left or right (the path from the server)
   function anim() {
-    const now = performance.now(), { top, rowH } = geo();
+    const now = performance.now(), g = geo();
     for (const b of balls) {
-      const step = 230, t = (now - b.t0) / step, k = Math.floor(t), f = t - k;
-      if (k >= b.path.length) { b.done = true; continue; }
-      let pos = 0; for (let i = 0; i < k; i++) pos += b.path[i];
-      const x0 = pegX(k, pos) , x1 = pegX(k + 1, pos + b.path[k]);
-      b.x = x0 + (x1 - x0) * f; b.y = top - 20 + (k + f) * rowH - Math.sin(f * Math.PI) * rowH * 0.35;
-      if (k !== b.k) { b.k = k; if (k > 0) sfx.tick?.(); }
+      const step = Math.max(140, 250 - rows * 6), t = (now - b.t0) / step, k = Math.floor(t), f = t - k;
+      if (k > rows) { b.done = true; continue; }
+      const X = j => { let p = 0; for (let i = 0; i < j; i++) p += b.path[i]; return g.cxm + (p - j / 2) * g.gap; };
+      const Y = j => j < 0 ? g.top - 26 : j < rows ? g.top + j * g.rowH - g.gap * 0.34 : g.slotY + 6;
+      const xa = k === 0 ? g.cxm : X(k - 1), xb = X(k), ya = Y(k - 1), yb = Y(k);
+      b.x = xa + (xb - xa) * f; b.y = ya + (yb - ya) * f - (k ? Math.sin(f * Math.PI) * g.rowH * 0.3 : 0);
+      if (b.k !== k) { b.k = k; if (k > 0) { hits.push({ r: k - 1, i: Math.round((X(k - 1) - g.cxm) / g.gap + (k + 1) / 2), t: now }); if (k % 2) sfx.tick?.(); } }
     }
-    for (const b of balls.filter(x => x.done)) { hitSlot = b.slot; hitAt = now; pend -= b.back; setBal(lastBal - pend); $('[data-last]', root).textContent = `${x2(b.mult)} · ${b.back ? '+' + eur(b.back) : 'no win'}`; if (b.mult >= 1) sfx.coin?.(); refreshMe(); }
-    if (balls.some(x => x.done)) { balls = balls.filter(x => !x.done); if (!balls.length) reHist(root, 'plinko'); }
-    draw(); raf = balls.length || now - hitAt < 450 ? requestAnimationFrame(anim) : 0;
+    for (const b of balls.filter(x => x.done)) {
+      hits.push({ slot: b.slot, t: now }); pend -= b.back; setBal(lastBal - pend);
+      const wb = $('[data-winb]', root); clearTimeout(winT); wb.hidden = false; wb.innerHTML = b.back ? `Win <b class="num">${eur(b.back)}</b>` : x2(b.mult); wb.classList.toggle('big', b.mult >= 3); winT = setTimeout(() => { wb.hidden = true; }, 1500);
+      if (b.mult >= 1) sfx.coin?.(); refreshMe();
+    }
+    balls = balls.filter(x => !x.done); hits = hits.filter(h => now - h.t < 400);
+    draw(); raf = balls.length || hits.length ? requestAnimationFrame(anim) : 0;
   }
-  let inflight = 0;
-  btn.onclick = async () => {
-    if (inflight >= 3) return; inflight++;
-    try { const j = await tapi('plDrop', { stake: S.stake, rows, risk }); const r = j.round; balls.push({ path: r.path, slot: r.slot, mult: r.mult, back: r.back, t0: performance.now(), x: W / 2, y: 0, k: -1 }); lastBal = j.balance; pend += r.back; setBal(lastBal - pend); sfx.ballDrop?.(); if (!raf) raf = requestAnimationFrame(anim); }
-    catch (e) { err(e); } finally { inflight--; }
+  async function one() {
+    if (inflight >= 4) return true; inflight++;
+    try {
+      const j = await tapi('plDrop', { stake: S.stake, rows, risk }), r = j.round;
+      balls.push({ path: r.path, slot: r.slot, mult: r.mult, back: r.back, t0: performance.now(), x: 0, y: 0, k: -1 });
+      lastBal = j.balance; pend += r.back; setBal(lastBal - pend); sfx.ballDrop?.(); if (!raf) raf = requestAnimationFrame(anim); return true;
+    } catch (e) { err(e); return false; } finally { inflight--; }
+  }
+  $('[data-go]', root).onclick = () => {
+    if (mode === 'manual') { one(); return; }
+    if (auto) { clearInterval(auto); auto = 0; mark(); return; }
+    let n = 0; const stop = () => { clearInterval(auto); auto = 0; mark(); };
+    auto = setInterval(async () => { if (++n > 100) return stop(); if (!await one()) stop(); }, 450); mark();
   };
-  mark(); draw();
-  later(() => cancelAnimationFrame(raf));
+  const ro = new ResizeObserver(size); ro.observe(box); later(() => { ro.disconnect(); cancelAnimationFrame(raf); clearInterval(auto); });
+  mark(); size();
 }
-export const stopInstant = () => { stopAll.forEach(f => f()); stopAll = []; };
