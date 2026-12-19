@@ -14,9 +14,17 @@ export const DEMO_START = 100000;                         // €1,000 of play cr
 export const REFILL_BELOW = 10000;                        // a refill is offered under €100
 const HIST = 30;
 
+// r36.51 Instant games (see _instant.js): on/off per game, stake limits and the biggest win of one round, in cents
+export const defaultInstant = () => ({ crash: { on: true }, mines: { on: true }, plinko: { on: true }, min: 10, max: 10000, maxWin: 1000000 });
+export function cleanInstant(v) {
+  const n = (x, lo, hi, what) => { const c = Math.round(Number(x)); if (!Number.isFinite(c) || c < lo || c > hi) throw new Fail(`${what} must be between €${lo / 100} and €${hi / 100}.`); return c; };
+  const min = n(v.min, 10, 100000, 'Instant games minimum stake'), max = n(v.max, min, 1000000, 'Instant games maximum stake');
+  return { crash: { on: v.crash?.on !== false }, mines: { on: v.mines?.on !== false }, plinko: { on: v.plinko?.on !== false }, min, max, maxWin: n(v.maxWin, max, 100000000, 'Maximum win per round') };
+}
 // ---------- settings (cfg/tables). A round keeps the rules it started with. ----------
 export function defaultTables() {
   return {
+    instant: defaultInstant(),
     wallet: 'account',           // r36.14: the account balance (Cash, then Bonus), as the slots
     blackjack: { on: true, min: BJ.min, max: BJ.max },
     roulette: { on: true, min: RL.min, maxTotal: RL.maxTotal },
@@ -47,7 +55,8 @@ export function cleanTables(v, cur) {
     wallet: 'account',
     blackjack: { on: !!bj.on, min: euro(bj.min, 100, 100000, 'Blackjack minimum'), max: 0 },
     roulette: { on: !!rl.on, min: euro(rl.min, 100, 100000, 'Roulette minimum'), maxTotal: 0 },
-    poker: { on: !!pk.on, rake: 0, tables: [] }
+    poker: { on: !!pk.on, rake: 0, tables: [] },
+    instant: cleanInstant(v.instant || cur.instant || defaultInstant())
   };
   out.blackjack.max = euro(bj.max, out.blackjack.min, 1000000, 'Blackjack maximum');
   out.roulette.maxTotal = euro(rl.maxTotal, out.roulette.min, 1000000, 'Roulette maximum per spin');
@@ -72,7 +81,7 @@ export async function withTg(u, fn) {
     if (!ds[1]) throw new Fail('Please sign in again.', 401, { code: 'auth' });
     ds[0] = tgOf(ds[0]); return fn(ds[0], ds[1]);
   });
-  return r.out && r.out.abort ? r.out : { g: r.datas[0], a: r.datas[1], out: r.out };
+  return r.abort ? r : r.out && r.out.abort ? r.out : { g: r.datas[0], a: r.datas[1], out: r.out };
 }
 const pushHist = (g, row) => { g.hist = [row, ...(g.hist || [])].slice(0, HIST); };
 // `demo` keeps its old name for the app: it is now the account balance in cents

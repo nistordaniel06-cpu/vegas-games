@@ -13,15 +13,16 @@ import * as st from './store.js';
 import { roundsBox } from './rounds.js';
 import { maybeWelcome } from './welcome.js';
 import { recommend, plays } from './reco.js';
-import { COLLECTIONS, VOLS, FEATS, SORTS, SLOTCATS, CAT_ALIAS, volLabel, collection, applyFilters, loadFilters, saveFilters, catList, topOrder } from './collections.js';
+import { COLLECTIONS, VOLS, FEATS, LINES, SORTS, SLOTCATS, CAT_ALIAS, volLabel, collection, applyFilters, loadFilters, saveFilters, catList, topOrder } from './collections.js';
 import { badgesHtml, onVisit } from './badges.js';
-import { levelCardHtml, wireLevelCard, frameFor } from './levels.js';
+import { levelCardHtml, wireLevelCard, frameFor, canClaim, dailyAmount } from './levels.js';
 import { gameOfDay } from './dailytour.js';
 import { applyUiSize, setUiSize, sizeSeg } from './uisize.js';
 import { applyContrast, a11yCardHtml, wireA11yCard } from './a11y.js';
 import { sfx } from './sound.js';
 import { I } from './icons.js';
 import { tt as ttT } from './tables/tt.js';
+import { instantCards } from './instant-cards.js';
 import { $, $$, esc, art, go, goReplace, rememberLobby, toast, modal, confirmBox, tile, confetti, timeLeft, when, cover } from './ui.js';
 // the slot engine (game.js and the v2 rules) loads only when a game or a round replay is opened
 let gameMod = null;
@@ -53,7 +54,7 @@ const avatar = a => a ? (hasPic(a) ? `<span class="avatar pic" aria-hidden="true
 // avatar frame by VIP tier (Canva-generated art)
 const CAT_IC = { all: 'seven', classic: 'cherry', ways: 'diamond', grid: 'lollipop', bonus: 'gift', high: 'flame' };
 const TFRAME = { amateur: 'frame-bronze', pro: 'frame-silver', champion: 'frame-gold', master: 'frame-ruby', invincible: 'frame-crown' };
-const avatarFramed = a => `<span class="avframe">${avatar(a)}<img class="ring" src="/img/header/rama-profil.webp" alt="" draggable="false"></span>`;
+const avatarFramed = a => `<span class="avframe${a?.frame ? ' shopfr' : ''}">${avatar(a)}<img class="ring" src="${a?.frame ? `/assets/shop/frame-${esc(a.frame)}.webp` : '/img/header/rama-profil.webp'}" alt="" draggable="false"></span>`;   // r36.51 a frame from the VG Coins shop replaces the default ring
 const SUIT = Object.fromEntries(Object.entries({ grand: 'spade', major: 'diamond', minor: 'heart', mini: 'club' }).map(([k, v]) => [k, `<img class="suitimg" src="/img/sym/suit-${v}.webp" alt="">`]));
 let cleanup = [];
 const later = f => cleanup.push(f);
@@ -72,7 +73,7 @@ const TABS = [['#/', 'nav.home', 'home'], ['#/slots', 'nav.slots', 'slots'], ['#
 function routeBase() { const h = location.hash.split('?')[0] || '#/'; return '#/' + (h.slice(2).split('/')[0] || ''); }
 function shell() {
   const base = routeBase(), cur = h => (h === base || (h === '#/menu' && ['#/account', '#/auth', '#/notifications'].includes(base))) ? 'aria-current="page"' : '';
-  const a = st.me(), n = st.unread();
+  const a = st.me(), n = st.unread(), rwN = todayRewards(a).length;
   $('[data-side]').innerHTML = `<a href="#/" aria-label="Vegas Games home" class="side-logo"><img class="logo" src="img/logo.webp" alt="Vegas Games"></a>
     ${NAV.map(([h, k, i]) => `<a href="${h}" ${cur(h)}>${I[i]}<span>${t(k)}</span></a>`).join('')}
     <button data-chat>${I.support}<span>${t('nav.support')}</span></button>
@@ -81,7 +82,7 @@ function shell() {
     <div class="sp"></div>
     ${a ? `<button data-logout>${I.logout}<span>${t('nav.logout')}</span></button>` : `<a class="btn btn-red" href="#/auth?tab=register" style="justify-content:center">${t('nav.register')}</a><a class="btn btn-ghost" href="#/auth" style="justify-content:center">${t('nav.signin')}</a>`}
     <p class="muted" style="font-size:12px;padding:8px 4px 0">EUR play balance. No real money. 18+</p>`;
-  $('[data-tabs]').innerHTML = TABS.map(([h, k, i]) => `<a href="${h}" ${cur(h)}><span class="tic"><img src="/img/skin/nav-${TABIMG[h]}.webp" alt="" draggable="false"></span><span>${t(k)}</span>${h === '#/menu' && n ? `<span class="dot">${n}</span>` : ''}</a>`).join('');
+  $('[data-tabs]').innerHTML = TABS.map(([h, k, i]) => `<a href="${h}" ${cur(h)}><span class="tic"><img src="/img/skin/nav-${TABIMG[h]}.webp" alt="" draggable="false"></span><span>${t(k)}</span>${h === '#/menu' && n ? `<span class="dot">${n}</span>` : h === '#/menu' && rwN ? `<span class="dot rw" aria-label="${rwN} rewards to collect">${rwN}</span>` : ''}</a>`).join('');
   $('[data-top]').innerHTML = `<a href="#/" aria-label="Home" class="top-logo"><img class="logo" src="img/logo-sm.webp" alt="Vegas Games"></a>
     <form class="search" role="search" data-topsearch><label class="sr" for="tq">Search slots</label><input id="tq" name="q" placeholder="Search slots" autocomplete="off">${I.search}</form>
     <span class="grow"></span>
@@ -152,6 +153,8 @@ function render() {
     account: () => p1 === 'language' ? languagePage() : need() || ({ details, verification, security, history: historyPage, limits }[p1] || menu)(),
     page: () => p1 === 'faq' ? faqPage() : p1 === 'selftest' ? selfTest() : info(p1),
     invite: () => need() || invitePage(),
+    instant: () => need() || import('./instant.js').then(m => { later(m.stopInstant); return m.instantPage(view, p1); }),   // r36.51
+    shop: () => need() || shopPage(),   // r36.51 VG Coins shop
     promotions: () => import('./promos.js').then(m => m.promotionsPage(view)), about: () => import('./promos.js').then(m => m.gameInfoPage(view, p1))
   };
   if ((p0 === 'table' || p0 === 'game') && !navigator.onLine) {   // playing needs the server: say so, stay on the lobby
@@ -230,7 +233,7 @@ function home() {
   // r36.27: a player with no history yet sees the slots the admin picked (if any); after that it is personal as before
   const recNew = rec ? [] : (st.conf().lobby?.recoNew || []).map(byId).filter(g => g && g.enabled !== false);
   const recSec = rec ? `<section class="sec" data-recsec data-hs="recommended"><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${[rec.top, ...rec.similar].map((g, i) => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Based on the slot you play most: ${esc(rec.top.title)} and three like it.</p></section>` : (recNew.length ? `<section class="sec" data-recsec data-recnew><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${recNew.map(g => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Our picks to start with. Play a few rounds and this row follows your taste.</p></section>` : '');
-  const colRows = COLLECTIONS.filter(c => c.id !== 'new').map(c => { const l = collection(list, c.id); return l.length >= 3 ? `<section class="sec" data-col="${c.id}" data-hs="collections"><div class="sec-h"><h2>${esc(c.name)} <span class="goldtext">slots</span></h2><a href="#/slots?col=${c.id}">View all (${l.length})</a></div><div class="rail">${l.map(g => tile(g)).join('')}</div></section>` : ''; }).join('');
+  const colRows = COLLECTIONS.filter(c => c.id !== 'new').map(c => { const l = collection(list, c.id); return l.length >= 3 ? `<section class="sec" data-col="${c.id}" data-hs="collections"><div class="sec-h"><h2>${esc(c.name)} <span class="goldtext">slots</span></h2><a href="#/slots?col=${c.id}">View all (${l.length})</a></div><div class="rail">${l.slice(0, 10).map(g => tile(g)).join('')}</div></section>` : ''; }).join('');
   view.innerHTML = `
   <h1 class="sr-only">Vegas Games – online casino: slots, table games and jackpots</h1>
   ${installBar()}
@@ -252,7 +255,7 @@ function home() {
   ${gotm()}
   <section class="sec" data-hs="shortcuts"><nav class="quick qimg" aria-label="Shortcuts">${[...QUICK.map(c => [`#/slots?cat=${c.id}`, c.name, QICON[c.id]]), ['#/jackpots', 'Jackpots', 'q-jackpots'], ['#/missions', 'Missions', 'q-missions'], ['#/wheel', 'Wheel', 'q-wheel']].map(([h, n, ic]) => `<a href="${h}"><img src="/img/skin/${ic.startsWith('q-') ? ic : 'cat-' + ic}.webp" alt="" width="228" height="228" draggable="false"><span>${n}</span></a>`).join('')}</nav></section>
   <div data-promorows data-hs="promorows"></div>
-  ${newest.length >= 3 ? `<section class="sec" data-hs="new"><div class="sec-h"><h2>New <span class="goldtext">releases</span></h2><a href="#/slots?col=new">View all (${newest.length})</a></div><div class="rail">${newest.map(g => tile(g)).join('')}</div></section>` : ''}
+  ${newest.length >= 3 ? `<section class="sec" data-hs="new"><div class="sec-h"><h2>New <span class="goldtext">releases</span></h2><a href="#/slots?col=new">View all (${newest.length})</a></div><div class="rail">${newest.slice(0, 10).map(g => tile(g)).join('')}</div></section>` : ''}
   ${colRows}
   <div data-hs="app">${appCard('home')}</div>
   <section class="sec tgsec" data-hs="tables"><div class="sec-h"><h2>${ttT('cat')}</h2><a href="#/casino">View all</a></div>
@@ -262,9 +265,10 @@ function home() {
     <a class="lv-banner lvb-daily" href="#/daily"><span class="lv-dot" aria-hidden="true"></span><span><b>Daily Tournament</b><small>Today: ${esc(gameOfDay().title)} · best win in a round</small></span><i aria-hidden="true">›</i></a>
     <a class="lv-banner lvb-tour" href="#/tournaments"><span class="lv-dot" aria-hidden="true"></span><span><b>Weekly Tournaments</b><small>Best slot win and most chips won at the live tables</small></span><i aria-hidden="true">›</i></a>
     <a class="lv-banner lvb-live" href="#/table/live"><span class="lv-dot" aria-hidden="true"></span><span><b>${ttT('live')}</b><small>${ttT('l.sub')}</small></span><i aria-hidden="true">›</i></a></section>
+  <section class="sec igsec" data-hs="instant"><div class="sec-h"><h2>Instant <span class="goldtext">games</span></h2><a href="#/casino">View all (3)</a></div>${instantCards()}</section>
   <section class="sec" data-hs="popular"><div class="sec-h"><h2>Popular <span class="goldtext">slots</span></h2><a href="#/slots">View all (${list.length})</a></div><p class="muted" data-popnote style="font-size:12px;margin:-4px 0 8px" hidden></p><div class="grid" data-popgrid>${popular.map(g => tile(g)).join('')}</div></section>
   <section class="sec" data-hs="studios"><div class="sec-h"><h2>Studios</h2></div><div class="studios">${STUDIOS.map(s => `<a href="#/slots?studio=${encodeURIComponent(s)}">${s}</a>`).join('')}</div></section>
-  ${(() => { const jl = list.filter(g => g.jackpot === 'cards'); return jl.length >= 3 ? `<section class="sec" data-hs="jpslots"><div class="sec-h"><h2>Jackpot <span class="goldtext">slots</span></h2><a href="#/jackpots">Jackpots (${list.filter(g => g.jackpot).length})</a></div><div class="rail">${jl.map(g => tile(g)).join('')}</div></section>` : ''; })()}
+  ${(() => { const jl = list.filter(g => g.jackpot === 'cards'); return jl.length >= 3 ? `<section class="sec" data-hs="jpslots"><div class="sec-h"><h2>Jackpot <span class="goldtext">slots</span></h2><a href="#/jackpots">Jackpots (${list.filter(g => g.jackpot).length})</a></div><div class="rail">${jl.slice(0, 10).map(g => tile(g)).join('')}</div></section>` : ''; })()}
   <section class="sec" data-bigsec data-hs="bigwins"><div class="sec-h"><h2>Big wins</h2><span class="muted" style="font-size:12px">Real rounds</span></div>
     <div class="wins" aria-label="Big wins from real rounds" data-bigwins><div class="empty" style="padding:18px">Loading…</div></div></section>
   ${appInfo()}
@@ -393,6 +397,8 @@ function footer() {
 }
 
 // ---------------- slots catalog ----------------
+// r36.51 one-tap filters above the slots (the same filters as the sheet)
+const SLQUICK = [['feat:buy', 'Bonus Buy', '/assets/ui/gift.webp'], ['feat:hold', 'Hold & Spin', '/assets/ui/m/grow.webp'], ['feat:jackpot', 'Jackpot', '/assets/ui/m/drop.webp'], ['vol:high', 'High volatility', '/assets/ui/flame.webp'], ['lines:5', '5 lines', '/assets/ui/seven.webp'], ['lines:ways', 'Ways', '/assets/ui/m/rounds.webp']];
 function slots(q) {
   // r36.16: one row of categories; "All" shows a section per category (each with "See all"); the other filters sit in a sheet
   const aliasCol = { new: 'new', hot: 'popular', fruit: 'fruit', buy: 'buy', hold: 'hold' };
@@ -408,9 +414,10 @@ function slots(q) {
     <div class="sl-top"><div class="searchbox">${I.search}<label class="sr" for="sq">Search slots</label><input id="sq" type="search" placeholder="Search slots or studios" value="${esc(text)}" autocomplete="off"></div>
       <button class="sl-fbtn" data-filters aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filters</span><b data-fn hidden></b></button></div>
     <div class="rail sl-cats" role="tablist" aria-label="Categories">${cats.map(c => `<button class="pill" role="tab" data-cat="${c.id}">${icon(c)}${esc(c.name)}</button>`).join('')}</div>
+    <div class="rail sl-quick" data-quick aria-label="Quick filters">${SLQUICK.map(([k, l, ic]) => `<button class="qf" data-qf="${k}"><img src="${ic}" alt="" width="20" height="20" draggable="false">${esc(l)}</button>`).join('')}</div>
     <div class="sl-active" data-active></div>
     <div data-body></div>${footer()}`;
-  const nActive = () => (F.vol ? 1 : 0) + F.feat.length + (studio ? 1 : 0) + (F.sort !== 'popular' ? 1 : 0) + (extra ? 1 : 0);
+  const nActive = () => (F.vol ? 1 : 0) + (F.lines ? 1 : 0) + F.feat.length + (studio ? 1 : 0) + (F.sort !== 'popular' ? 1 : 0) + (extra ? 1 : 0);
   const base = () => games().filter(g => (!studio || g.studio === studio) && (!extra || (extra === 'clover' ? (g.wild || g.icon === 'clover') : (g.icon === extra || g.set.includes(extra) && g.icon !== 'seven'))));
   const inCat = (list, c) => {
     if (c.id === 'fav') { const fav = st.favs(); return list.filter(g => fav.includes(g.id)); }
@@ -420,9 +427,10 @@ function slots(q) {
   const paint = () => {
     $$('[data-cat]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.cat === cat)));
     const n = nActive(); $('[data-fn]').hidden = !n; $('[data-fn]').textContent = n;
-    const chips = [extra && [`Symbol: ${extra[0].toUpperCase() + extra.slice(1)}`, 'extra'], F.vol && [`${VOLS.find(v => v[0] === F.vol)[1]} volatility`, 'vol'], ...F.feat.map(f => [FEATS.find(x => x[0] === f)?.[1], 'feat:' + f]), studio && [studio, 'studio'], F.sort !== 'popular' && [`Sort: ${SORTS.find(x => x[0] === F.sort)?.[1]}`, 'sort']].filter(Boolean);
+    $$('[data-qf]').forEach(b => { const [k, v] = b.dataset.qf.split(':'); b.setAttribute('aria-pressed', String(k === 'feat' ? F.feat.includes(v) : F[k] === v)); });
+    const chips = [extra && [`Symbol: ${extra[0].toUpperCase() + extra.slice(1)}`, 'extra'], F.vol && [`${VOLS.find(v => v[0] === F.vol)[1]} volatility`, 'vol'], F.lines && [LINES.find(x => x[0] === F.lines)?.[1], 'lines'], ...F.feat.map(f => [FEATS.find(x => x[0] === f)?.[1], 'feat:' + f]), studio && [studio, 'studio'], F.sort !== 'popular' && [`Sort: ${SORTS.find(x => x[0] === F.sort)?.[1]}`, 'sort']].filter(Boolean);
     $('[data-active]').innerHTML = chips.map(([l, k]) => `<button class="chip on" data-off="${esc(k)}" aria-label="Remove ${esc(l)}">${esc(l)} <span aria-hidden="true">✕</span></button>`).join('');
-    const list = applyFilters(base(), { q: text, vol: F.vol, feat: F.feat, sort: F.sort }, topOrder(st.conf().lobby, TOP10));
+    const list = applyFilters(base(), { q: text, vol: F.vol, feat: F.feat, sort: F.sort, lines: F.lines }, topOrder(st.conf().lobby, TOP10));
     const body = $('[data-body]');
     if (cat === 'all' && !text && !n) {
       body.innerHTML = cats.filter(c => c.id !== 'all' && c.id !== 'fav').map(c => { const l = inCat(list, c); return l.length ? `<section class="sec sl-sec" data-sec="${c.id}"><div class="sec-h"><h2>${icon(c)}<span>${esc(c.name)}</span></h2><button class="sl-see" data-cat="${c.id}">See all${c.top ? '' : ` (${l.length})`}</button></div><div class="rail">${l.slice(0, 12).map(g => tile(g)).join('')}</div></section>` : ''; }).join('')
@@ -437,22 +445,25 @@ function slots(q) {
   const filterSheet = () => modal('Filters', `<div class="sl-fs">
       <h3>Volatility</h3><div class="sl-fr"><button class="chip" data-fvol="">Any</button>${VOLS.map(([id, nm]) => `<button class="chip" data-fvol="${id}">${nm}</button>`).join('')}</div>
       <h3>Features</h3><div class="sl-fr">${FEATS.map(([id, nm]) => `<button class="chip" data-ffeat="${id}">${esc(nm)}</button>`).join('')}</div>
+      <h3>Paylines</h3><div class="sl-fr"><button class="chip" data-flines="">Any</button>${LINES.map(([id, nm]) => `<button class="chip" data-flines="${id}">${esc(nm)}</button>`).join('')}</div>
       <h3>Sort by</h3><div class="sl-fr">${SORTS.map(([id, nm]) => `<button class="chip" data-fsort="${id}">${nm}</button>`).join('')}</div>
       <h3>Studio</h3><div class="sl-fr"><button class="chip" data-fstudio="">All studios</button>${STUDIOS.map(s => `<button class="chip" data-fstudio="${esc(s)}">${esc(s)}</button>`).join('')}</div>
       <div class="sl-fact"><button class="btn btn-ghost" data-freset>Reset</button><button class="btn btn-gold" data-close data-fshow></button></div></div>`, b => {
     const mark = () => {
       b.querySelectorAll('[data-fvol]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.fvol === F.vol)));
       b.querySelectorAll('[data-ffeat]').forEach(x => x.setAttribute('aria-pressed', String(F.feat.includes(x.dataset.ffeat))));
+      b.querySelectorAll('[data-flines]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.flines === (F.lines || ''))));
       b.querySelectorAll('[data-fsort]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.fsort === F.sort)));
       b.querySelectorAll('[data-fstudio]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.fstudio === studio)));
-      const all = applyFilters(base(), { q: text, vol: F.vol, feat: F.feat, sort: F.sort }, topOrder(st.conf().lobby, TOP10)), nn = cat === 'all' ? all.length : inCat(all, catOf(cat)).length;
+      const all = applyFilters(base(), { q: text, vol: F.vol, feat: F.feat, sort: F.sort, lines: F.lines }, topOrder(st.conf().lobby, TOP10)), nn = cat === 'all' ? all.length : inCat(all, catOf(cat)).length;
       b.querySelector('[data-fshow]').textContent = `Show ${nn} slot${nn === 1 ? '' : 's'}`;
     };
     b.addEventListener('click', e => {
       const v = e.target.closest('[data-fvol]'), f = e.target.closest('[data-ffeat]'), o = e.target.closest('[data-fsort]'), s = e.target.closest('[data-fstudio]');
       if (v) F.vol = v.dataset.fvol; if (o) F.sort = o.dataset.fsort; if (s) studio = s.dataset.fstudio;
+      const ln = e.target.closest('[data-flines]'); if (ln) F.lines = ln.dataset.flines;
       if (f) { const id = f.dataset.ffeat; F.feat = F.feat.includes(id) ? F.feat.filter(x => x !== id) : [...F.feat, id]; }
-      if (e.target.closest('[data-freset]')) { F.vol = ''; F.feat = []; F.sort = 'popular'; studio = ''; }
+      if (e.target.closest('[data-freset]')) { F.vol = ''; F.lines = ''; F.feat = []; F.sort = 'popular'; studio = ''; }
       if (v || f || o || s || e.target.closest('[data-freset]')) { mark(); paint(); sync(); }
     });
     mark();
@@ -461,8 +472,9 @@ function slots(q) {
   onView('click', e => {
     const c = e.target.closest('[data-cat]'); if (c) { cat = c.dataset.cat; paint(); sync(); if (c.matches('.sl-see')) window.scrollTo({ top: $('.sl-cats').offsetTop - 70, behavior: 'smooth' }); c.matches('.pill') && c.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }
     if (e.target.closest('[data-filters]')) filterSheet();
+    const qf = e.target.closest('[data-qf]'); if (qf) { const [k, v] = qf.dataset.qf.split(':'); if (k === 'feat') F.feat = F.feat.includes(v) ? F.feat.filter(x => x !== v) : [...F.feat, v]; else F[k] = F[k] === v ? '' : v; saveFilters(F); paint(); sync(); }
     const off = e.target.closest('[data-off]');
-    if (off) { const k = off.dataset.off; if (k === 'vol') F.vol = ''; else if (k === 'studio') studio = ''; else if (k === 'sort') F.sort = 'popular'; else if (k === 'extra') { history.replaceState(null, '', '#/slots'); return render(); } else if (k.startsWith('feat:')) F.feat = F.feat.filter(x => x !== k.slice(5)); paint(); sync(); }
+    if (off) { const k = off.dataset.off; if (k === 'vol') F.vol = ''; else if (k === 'lines') F.lines = ''; else if (k === 'studio') studio = ''; else if (k === 'sort') F.sort = 'popular'; else if (k === 'extra') { history.replaceState(null, '', '#/slots'); return render(); } else if (k.startsWith('feat:')) F.feat = F.feat.filter(x => x !== k.slice(5)); paint(); sync(); }
   });
   paint();
   $(`.sl-cats [data-cat="${cat}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -474,10 +486,11 @@ function casino() {
   const live = [['roulette', 'g.roulette', 'roulette'], ['blackjack', 'g.blackjack', 'cards'], ['baccarat', 'g.baccarat', 'cards'], ['holdem', 'g.holdem', 'chips'], ['wheel', 'g.wheel', 'wheel']];
   view.innerHTML = `<h1 class="page-title"><span class="goldtext">Casino</span></h1>
     <img class="hero-bn" src="/assets/games/banners/banner-casino.webp" alt="" width="800" height="450" draggable="false">
-    <div class="rail sl-cats" role="tablist" aria-label="Casino"><button class="pill" data-jump="cs-tables" aria-selected="true"><img class="uic pill-ic" src="/assets/ui/roulette.webp" alt="" width="22" height="22">${ttT('cat')}</button><button class="pill" data-jump="cs-live"><img class="uic pill-ic" src="/assets/ui/live.webp" alt="" width="22" height="22">${ttT('live')}</button><button class="pill" data-jump="cs-tours"><img class="uic pill-ic" src="/assets/ui/trophy.webp" alt="" width="22" height="22">Tournaments</button></div>
+    <div class="rail sl-cats" role="tablist" aria-label="Casino"><button class="pill" data-jump="cs-tables" aria-selected="true"><img class="uic pill-ic" src="/assets/ui/roulette.webp" alt="" width="22" height="22">${ttT('cat')}</button><button class="pill" data-jump="cs-instant"><img class="uic pill-ic" src="/assets/shop/coin.webp" alt="" width="22" height="22">Instant</button><button class="pill" data-jump="cs-live"><img class="uic pill-ic" src="/assets/ui/live.webp" alt="" width="22" height="22">${ttT('live')}</button><button class="pill" data-jump="cs-tours"><img class="uic pill-ic" src="/assets/ui/trophy.webp" alt="" width="22" height="22">Tournaments</button></div>
     <section class="sec tgsec" id="cs-tables"><div class="sec-h"><h2>${ttT('cat')}</h2></div>
       <div class="tg-row">${g3.map(([id, k]) => `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"></span><span class="tg-nm">${esc(ttT(k))}</span></a>`).join('')}</div>
       <div class="tg-row tg-rrow">${g3.map(([id]) => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div></section>
+    <section class="sec igsec" id="cs-instant"><div class="sec-h"><h2>Instant <span class="goldtext">games</span></h2></div>${instantCards()}</section>
     <section class="sec" id="cs-live"><div class="sec-h"><h2>${ttT('live')}</h2><a href="#/table/live">See all</a></div>
       <a class="lv-banner lvb-live" href="#/table/live"><span class="lv-dot" aria-hidden="true"></span><span><b>${ttT('live')}</b><small>${ttT('l.sub')}</small></span><i aria-hidden="true">›</i></a>
       <div class="cs-live">${live.map(([g, k, ic]) => `<a class="cs-lg" href="#/table/live?g=${g}"><img src="/assets/ui/${ic}.webp" alt="" width="44" height="44" draggable="false"><span>${esc(ttT(k))}</span><small>Live</small></a>`).join('')}</div></section>
@@ -524,7 +537,8 @@ function wheel() {
   const arc = i => `M100 100 L${pt(i * seg - seg / 2, 96)} A96 96 0 0 1 ${pt(i * seg + seg / 2, 96)}Z`;
   const cd = (cfg.cooldownHours || 24) * 36e5, xa = cfg.extraAfter ?? 100, xs = a?.wheelX, xToday = xs?.day === dayKey();
   const extraOk = !!a && xa > 0 && xToday && xs.n >= xa && !xs.used;            // r36: an extra spin after enough paid spins today
-  const left = a ? (extraOk ? 0 : a.wheel.last + cd - Date.now()) : 0;
+  const bought = (a?.wheelBuy || 0) > 0;   // r36.51 spins bought in the VG Coins shop
+  const left = a ? (extraOk || bought ? 0 : a.wheel.last + cd - Date.now()) : 0;
   const streak = a ? (a.wheel.lastDay === dayKey() || a.wheel.lastDay === dayKey(new Date(Date.now() - 864e5)) ? a.wheel.streak : 0) : 0;
   const prize = w => w.kind === 'jackpot' ? ['JACKPOT', 'MINI'] : w.kind === 'bonus' ? ['€' + w.value, 'BONUS'] : [String(w.value), 'FREE SPINS'];
   view.innerHTML = `<h1 class="marquee"><span>CHAMPION WHEEL</span></h1>
@@ -540,7 +554,7 @@ function wheel() {
     <button class="hub" data-spinw aria-label="Spin the wheel">SPIN</button>
     <svg class="pointer" viewBox="0 0 40 50" aria-hidden="true"><defs><linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffe58f"/><stop offset="1" stop-color="#c98a18"/></linearGradient></defs><path d="M20 50 2 8a18 18 0 0 1 36 0z" fill="#b81d24" stroke="url(#pg)" stroke-width="3"/><circle cx="20" cy="14" r="5" fill="#ffe58f"/></svg></div>
   <button class="spinnow" data-spinw>SPIN NOW</button>
-  <div class="cooldown num" data-cool aria-live="polite">${a ? (left > 0 ? 'NEXT FREE SPIN IN ' + timeLeft(left) : 'YOUR FREE SPIN IS READY') : 'SIGN IN TO SPIN'}</div>${a && xa > 0 ? `<p class="muted wx" style="text-align:center;margin:4px 0 0">${extraOk ? 'EXTRA SPIN UNLOCKED: you played ' + xa + ' paid spins today' : xToday && xs.used ? 'Extra spin used today' : `Extra spin: ${Math.min(xa, xToday ? xs.n : 0)}/${xa} paid spins today`}</p>` : ''}${a ? '<div class="notifyme" data-notifyme hidden><button class="btn btn-ghost btn-sm" data-notifyon>Notify me when my spin is ready</button></div>' : ''}
+  <div class="cooldown num" data-cool aria-live="polite">${a ? (left > 0 ? 'NEXT FREE SPIN IN ' + timeLeft(left) : 'YOUR FREE SPIN IS READY') : 'SIGN IN TO SPIN'}</div>${bought ? `<p class="muted wx" style="text-align:center;margin:4px 0 0">Shop spins ready: ${a.wheelBuy}</p>` : ''}${a && xa > 0 ? `<p class="muted wx" style="text-align:center;margin:4px 0 0">${extraOk ? 'EXTRA SPIN UNLOCKED: you played ' + xa + ' paid spins today' : xToday && xs.used ? 'Extra spin used today' : `Extra spin: ${Math.min(xa, xToday ? xs.n : 0)}/${xa} paid spins today`}</p>` : ''}${a ? '<div class="notifyme" data-notifyme hidden><button class="btn btn-ghost btn-sm" data-notifyon>Notify me when my spin is ready</button></div>' : ''}
   <section class="sec card"><h2 style="font-size:20px">Prizes</h2><p class="muted">Free spins play at ${st.fmt(st.conf().welcome.fsStake)} on any slot. Bonus prizes are multiplied by your VIP tier (x${tier.mult}). JACKPOT pays the current Lucky Clover ♣ MINI meter. Spin every day to build your streak.</p></section>${footer()}`;
   pushState().then(ps => { const n = $('[data-notifyme]'); if (n && (ps === 'off' || ps === 'install-first')) { n.hidden = false; n.querySelector('button').onclick = async () => { if (await enablePush()) n.hidden = true; }; } });
   let spinning = false, rot = 0;
@@ -553,7 +567,7 @@ function wheel() {
     const a = st.me();
     if (!a) return askLogin('Sign in or create a free account to spin the Champion Wheel once every 24 hours.', '#/wheel');
     const x2 = a.wheelX, ok2 = xa > 0 && x2?.day === dayKey() && x2.n >= xa && !x2.used;
-    const l = ok2 ? 0 : a.wheel.last + cd - Date.now();
+    const l = ok2 || (a.wheelBuy || 0) > 0 ? 0 : a.wheel.last + cd - Date.now();
     if (l > 0) { toast('Next free spin in ' + timeLeft(l), 'red'); return; }
     spinning = true; setReady(false);
     let r;
@@ -698,6 +712,58 @@ async function myStats() {
       <p class="muted" style="font-size:12px">Want to take a break or set limits? <a href="#/account/limits">Responsible gaming</a>.</p>${footer()}`;
   } catch (e) { view.innerHTML = `<h1 class="page-title"><span class="goldtext">My stats</span></h1><div class="empty">${esc(e.message)}</div>`; }
 }
+// r36.51 Today's rewards: what the player can collect right now (wheel, daily bonus, finished missions, level bonus,
+// gift calendar). Shown as a count on the Menu tab and as a card at the top of the Menu page.
+function todayRewards(a) {
+  if (!a) return [];
+  const c = st.conf(), now = Date.now(), today = new Date().toISOString().slice(0, 10), out = [];
+  const w = c.wheel || {}, cd = (w.cooldownHours || 24) * 36e5, xa = w.extraAfter ?? 100, xs = a.wheelX;
+  if (a.wheel && (a.wheel.last + cd <= now || (xa > 0 && xs?.day === today && xs.n >= xa && !xs.used) || (a.wheelBuy || 0) > 0)) out.push({ k: 'wheel', img: '/img/skin/cat-wheel.webp', t: 'Wheel spin', href: '#/wheel' });
+  if ((a.daily || {}).lastDay !== today) out.push({ k: 'daily', img: '/img/daily/crown.png', t: 'Daily bonus', href: '#/menu' });
+  const done = (c.missions || []).filter(m => { const x = a.missions?.[m.id]; return x && !x.claimed && x.progress >= m.goal; }).length;
+  if (done) out.push({ k: 'missions', img: '/img/skin/cat-missions.webp', t: done === 1 ? 'Mission reward' : `${done} mission rewards`, href: '#/missions' });
+  if (canClaim() && dailyAmount() > 0) out.push({ k: 'level', img: '/assets/ui/m/grow.webp', t: 'Level bonus', href: '#/menu' });
+  if (c.calendar?.on && a.cal?.last !== new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Bucharest' })) out.push({ k: 'gift', img: '/assets/ui/gift/closed.webp', t: 'Daily gift', href: '#/' });
+  return out;
+}
+function rewardsCard(a) {
+  const r = todayRewards(a); if (!r.length) return '';
+  return `<div class="card rwcard"><h3><img src="/assets/shop/chest.webp" alt="" width="28" height="28" draggable="false"> Collect today <span class="rwn">${r.length}</span></h3><div class="rwrow">${r.map(x => `<a href="${x.href}" data-rw="${x.k}"><img src="${x.img}" alt="" width="40" height="40" draggable="false"><span>${esc(x.t)}</span></a>`).join('')}</div></div>`;
+}
+function wireRewards(root) {
+  root.querySelector('[data-rw="daily"]')?.addEventListener('click', e => { e.preventDefault(); dailyShown = false; try { sessionStorage.removeItem('vg-daily'); } catch {} maybeDaily(); });
+  root.querySelector('[data-rw="level"]')?.addEventListener('click', e => { e.preventDefault(); root.querySelector('[data-lvlcard]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+}
+
+// r36.51 VG Coins shop
+function shopPage() {
+  const a = st.me(), sh = st.conf().shop || {};
+  if (!sh.on) { view.innerHTML = `<div class="narrow">${backHead('VG Coins shop')}<div class="card" style="text-align:center"><p>The shop is closed right now.</p><a class="btn btn-gold" href="#/">Back to the lobby</a></div></div>`; return; }
+  const owned = new Set(a.frames || []);
+  const gives = x => x.kind === 'fs' ? `${x.value} free spins at ${st.fmt(st.conf().welcome.fsStake)}` : x.kind === 'bonus' ? `${st.fmt(x.value)} Bonus` : x.kind === 'wheel' ? 'One more Champion Wheel spin' : x.kind === 'chest' ? '5, 10 or 20 free spins, or a wheel spin' : 'Avatar frame';
+  view.innerHTML = `<div class="narrow shop">${backHead('VG Coins shop')}
+    <div class="card shop-h"><img src="/assets/shop/coin.webp" alt="" width="64" height="64" draggable="false"><div><small class="muted">Your coins</small><b class="num goldtext" data-coins>${(a.coins || 0).toLocaleString('en-US')}</b></div><img src="/assets/shop/bag.webp" alt="" width="64" height="64" draggable="false"></div>
+    <p class="muted shop-how">Earn ${sh.perEuro > 0 ? `${sh.perEuro} coin${sh.perEuro === 1 ? '' : 's'} for every €1 you stake` : ''}${sh.perEuro > 0 && sh.perMission > 0 ? ' and ' : ''}${sh.perMission > 0 ? `${sh.perMission} coins for each mission you claim` : ''}. Coins have no cash value.</p>
+    <div class="shop-grid">${(sh.items || []).map(x => { const have = x.kind === 'frame' && owned.has(x.value), on = x.kind === 'frame' && a.frame === x.value;
+      return `<div class="card shop-it${x.kind === 'frame' ? ' fr' : ''}"><div class="shop-im">${x.kind === 'frame' ? `<span class="tframe shopfr">${avatar(a)}<img class="tring" src="/assets/shop/${esc(x.img)}.webp" alt="" draggable="false"></span>` : `<img src="/assets/shop/${esc(x.img)}.webp" alt="" width="84" height="84" draggable="false">`}</div>
+        <b>${esc(x.name)}</b><small class="muted">${esc(gives(x))}</small>
+        ${have ? `<button class="btn btn-ghost btn-sm" data-wear="${on ? '' : esc(x.value)}">${on ? 'Take off' : 'Wear'}</button>` : `<button class="btn btn-gold btn-sm" data-buy="${esc(x.id)}" ${(a.coins || 0) < x.price ? 'aria-disabled="true"' : ''}><img src="/assets/shop/coin.webp" alt="" width="18" height="18"> ${x.price.toLocaleString('en-US')}</button>`}</div>`; }).join('')}</div>${footer()}</div>`;
+  view.querySelector('.shop').addEventListener('click', async e => {
+    const b = e.target.closest('[data-buy]'), w = e.target.closest('[data-wear]');
+    if (w) { try { await st.api('profile', { frame: w.dataset.wear }); shell(); shopPage(); } catch (er) { toast(er.message, 'red'); } return; }
+    if (!b) return;
+    const it = sh.items.find(x => x.id === b.dataset.buy); if (!it) return;
+    if ((st.me().coins || 0) < it.price) { toast(`You need ${(it.price - (st.me().coins || 0)).toLocaleString('en-US')} more coins.`, 'red'); return; }
+    if (!await confirmBox('Buy ' + it.name + '?', `This costs ${it.price.toLocaleString('en-US')} VG Coins.`, 'Buy')) return;
+    try {
+      const j = await busyBtn(b, () => st.api('shopBuy', { id: it.id }));
+      const g = j.got; confetti();
+      toast(g.kind === 'fs' ? `+${g.value} free spins` : g.kind === 'wheel' ? '+1 wheel spin: open the Champion Wheel' : g.kind === 'bonus' ? `+${st.fmt(g.value)} Bonus` : 'New frame on your avatar');
+      shell(); shopPage();
+    } catch (er) { toast(er.message, 'red'); }
+  });
+}
+
 function menu() {
   const a = st.me();
   const infoLinks = `<a href="#/account/language"><img class="mic" src="/assets/ui/m/lang.webp" alt="" width="34" height="34" draggable="false">${t('menu.language')}<span class="muted mlang">${LANGS.find(l => l[0] === lang())[1]}</span><span class="chev">${I.chev}</span></a><a href="#/page/faq"><img class="mic" src="/assets/ui/m/help.webp" alt="" width="34" height="34" draggable="false">Help &amp; FAQ<span class="chev">${I.chev}</span></a><a href="#/page/responsible"><img class="mic" src="/assets/ui/m/rg.webp" alt="" width="34" height="34" draggable="false">${t('menu.rg')}<span class="chev">${I.chev}</span></a><a href="#/page/terms"><img class="mic" src="/assets/ui/m/terms.webp" alt="" width="34" height="34" draggable="false">Terms &amp; conditions<span class="chev">${I.chev}</span></a><a href="#/page/privacy"><img class="mic" src="/assets/ui/m/privacy.webp" alt="" width="34" height="34" draggable="false">Privacy policy<span class="chev">${I.chev}</span></a><button data-chat><img class="mic" src="/assets/ui/m/support.webp" alt="" width="34" height="34" draggable="false">Contact support<span class="chev">${I.chev}</span></button>`;
@@ -710,12 +776,14 @@ function menu() {
   }
   const tier = st.tierOf(a.vip), n = st.unread();
   view.innerHTML = `<div class="narrow">
-    <div class="profile-h mprof"><span class="tframe">${avatar(a)}<img class="tring" src="/assets/ui/${frameFor(Object.keys(TFRAME).indexOf(tier.id), TFRAME[tier.id] || 'frame-bronze')}.webp" alt="" draggable="false"></span><div><span class="tierchip"><img class="uic" src="/assets/ui/vip.webp" alt="" draggable="false"> ${esc(tier.name)}</span><h1>${esc(a.display)}</h1><span class="muted">@${esc(a.username)} · Member since ${new Date(a.created).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span>
+    <div class="profile-h mprof"><span class="tframe${a.frame ? ' shopfr' : ''}">${avatar(a)}<img class="tring" src="${a.frame ? `/assets/shop/frame-${esc(a.frame)}.webp` : `/assets/ui/${frameFor(Object.keys(TFRAME).indexOf(tier.id), TFRAME[tier.id] || 'frame-bronze')}.webp`}" alt="" draggable="false"></span><div><span class="tierchip"><img class="uic" src="/assets/ui/vip.webp" alt="" draggable="false"> ${esc(tier.name)}</span><h1>${esc(a.display)}</h1><span class="muted">@${esc(a.username)} · Member since ${new Date(a.created).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span>
       <a class="balchip" href="#/wallet">${I.wallet} ${t('menu.balance')}: <b class="num">${st.fmt(st.total(a))}</b></a></div></div>
+    ${rewardsCard(a)}
     ${appCard('menu')}
     ${levelCardHtml()}
     ${a11yCardHtml()}
     ${cashbackCard(a, tier)}
+    ${st.conf().shop?.on ? `<a class="card coinbar" href="#/shop"><img src="/assets/shop/coin.webp" alt="" width="44" height="44" draggable="false"><span><b class="num">${(a.coins || 0).toLocaleString('en-US')} VG Coins</b><small>Open the shop: free spins, wheel spins, frames</small></span><img src="/assets/shop/bag.webp" alt="" width="40" height="40" draggable="false"></a>` : ''}
     <div class="tiles4"><a href="#/wallet"><img src="/img/skin/wallet.webp" alt="" draggable="false">${t('nav.wallet')}</a><a href="#/missions"><img src="/img/skin/cat-missions.webp" alt="" draggable="false">${t('nav.missions')}</a><a href="#/wheel"><img src="/img/skin/cat-wheel.webp" alt="" draggable="false">${t('nav.wheel')}</a><a href="#/notifications"><img src="/img/skin/bell.webp" alt="" draggable="false">${t('menu.inbox')}${n ? `<span class="dot">${n}</span>` : ''}</a></div>
     <div class="card list biglist mlist"><h3 class="mlist-h">My account</h3>
       <a href="#/wallet"><img class="mic" src="/img/skin/wallet.webp" alt="" width="34" height="34" draggable="false">${t('nav.wallet')}<span class="chev">${I.chev}</span></a>
@@ -729,7 +797,7 @@ function menu() {
       <a href="#/account/security"><img class="mic" src="/assets/ui/m/security.webp" alt="" width="34" height="34" draggable="false">${t('menu.security')}<span class="chev">${I.chev}</span></a>
       <a href="#/vip"><img class="mic" src="/assets/ui/m/vip.webp" alt="" width="34" height="34" draggable="false">${t('nav.vip')}<span class="chev">${I.chev}</span></a></div>
     <div class="card list mlist"><h3 class="mlist-h">Help &amp; settings</h3>${infoLinks}<button data-logout><img class="mic" src="/assets/ui/m/logout.webp" alt="" width="34" height="34" draggable="false">${t('nav.logout')}</button></div>${footer()}</div>`;
-  wireLevelCard(view); wireA11yCard(view);
+  wireLevelCard(view, () => shell()); wireA11yCard(view); wireRewards(view);
   $('[data-tpush]')?.addEventListener('click', async e => { try { const r = await st.api('pushPrefs', { tour: a.tourPush === false }); a.tourPush = r.tour; render(); } catch (err) { toast(err.message, 'red'); } });
   $('[data-cbk]')?.addEventListener('click', async e => { e.target.disabled = true; try { const r = await st.api('cashback'); if (r.account) st.state().account = r.account; toast(`Cashback ${st.fmt(r.claimed)} added to your Bonus.`); render(); } catch (err) { toast(err.message, 'red'); e.target.disabled = false; } });
 }
@@ -1010,6 +1078,21 @@ function security() {
     <div class="card"><h2 style="font-size:20px">This device</h2><div class="row" style="border:0"><span>Signed in on this browser</span><button class="btn btn-dark btn-sm" data-logout>Log out</button></div></div>
     <div class="card" data-devs><h2 style="font-size:20px">Signed-in devices</h2><p class="muted" style="font-size:14px;margin-top:4px">Every browser where your account is signed in. If you don't recognise one, sign it out and change your password.</p><div data-devl><p class="muted">Loading…</p></div></div></div>`;
   devices();   // r36.45
+  // r36.51 your data (GDPR): download a copy, or close the account yourself
+  $('.narrow', view)?.insertAdjacentHTML('beforeend', `<div class="card gdpr"><h2 style="font-size:20px">Your data</h2><p class="muted" style="font-size:14px;margin-top:4px">Download a copy of everything we keep about your account: profile, balances, limits, devices and your last 1,000 activity records.</p><button class="btn btn-dark btn-block" data-mydata>Download my data (.json)</button></div>
+    <div class="card gdpr"><h2 style="font-size:20px">Close my account</h2><p class="muted" style="font-size:14px;margin-top:4px">Closing signs you out everywhere, removes your email, date of birth and payout details, and cancels any Bonus and free spins. Withdraw your Cash first. By law we keep the records of rounds and payments for the required period. If you want a break from gambling, <a href="#/account/limits">a break or self-exclusion</a> may suit you better.</p>
+      <details><summary class="btn btn-ghost btn-block">Close my account…</summary><label class="lbl" for="clr">Why are you leaving? (optional)</label><select class="inp" id="clr"><option value="">Rather not say</option><option>I don't play any more</option><option>I want to control my gambling</option><option>I have another account</option><option>Something else</option></select>
+      <label class="lbl" for="clp">Your password</label><input class="inp" id="clp" type="password" autocomplete="current-password"><div class="err" role="alert" data-err3></div><button class="btn btn-red btn-block" data-close-acc>Close my account</button></details></div>`);
+  $('[data-mydata]').onclick = async e => {
+    try { const j = await busyBtn(e.currentTarget, () => st.api('myData')); const url = URL.createObjectURL(new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' })), l = document.createElement('a'); l.href = url; l.download = `vegas-games-data-${a.username}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); toast('Your data was downloaded.'); }
+    catch (err) { toast(err.message, 'red'); }
+  };
+  $('[data-close-acc]').onclick = async e => {
+    if (!$('#clp').value) { $('[data-err3]').textContent = 'Enter your password.'; return; }
+    if (!await confirmBox('Close your account?', 'You will be signed out everywhere. Bonus and free spins are cancelled. This can only be undone by support.', 'Close account')) return;
+    try { await busyBtn(e.currentTarget, () => st.api('closeAccount', { password: $('#clp').value, reason: $('#clr').value })); await st.logout(); toast('Your account is closed. Thank you for playing.'); go('#/'); }
+    catch (err) { $('[data-err3]').textContent = err.message; }
+  };
   const checks = () => { const c = st.pwChecks($('#np').value), row = (ok, t) => `<span class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${t}</span>`; $('[data-checks]').innerHTML = row(c.len, '8+ characters') + row(c.mix, 'Letters and numbers') + row(c.up, '1 uppercase letter'); };
   checks(); $('#np').oninput = checks;
   $('[data-pw]').onsubmit = async e => { e.preventDefault(); try { await st.api('password', { current: $('#cp').value, next: $('#np').value }); toast('Password updated.'); e.target.reset(); checks(); $('[data-err1]').textContent = ''; } catch (err) { $('[data-err1]').textContent = err.message; } };

@@ -540,3 +540,23 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   hidden; "View all (N)" counts on the rows; the Home app card is about notifications only (install has its own bar and
   section); Top 10 covers: the HOT/NEW label no longer sits under the info button.
 - Test: `tests/home-r36-50.mjs` (15 checks).
+
+## r36.51 — Instant games, VG Coins shop, Demo on tiles, quick filters, lighter Home, your data, today's rewards
+- **Instant games** (`api/_instant.js`, `js/instant.js`, `#/instant/<crash|mines|plinko>`), Vegas Games originals with Canva art
+  (`assets/tables/{crash,mines,plinko}-cover.webp`, `assets/instant/*`). Server RNG, cents, account balance via `withTg` (atomic).
+  House edge 3% (return 97%, never shown to players).
+  - Rocket Rush (crash): crash point `floor(97/(1−u))/100` (min x1.00, max x10,000) ⇒ P(reach m) = 0.97/m; multiplier
+    `e^(0.08·s)` after a 1.2 s countdown; cash-out at the server time; optional auto cash-out; poll every 600 ms.
+  - Gem Mines: 5×5, 1–24 bombs, multiplier `0.97·C(25,k)/C(25−m,k)`; bombs hidden until the round ends.
+  - Gold Drop (plinko): 8/12/16 rows × low/medium/high, own symmetric tables (96.5–97.5%).
+  - Admin Tables → Settings: on/off per game, min/max stake, max win per round (`cfg/tables.instant`).
+- **VG Coins shop** (`#/shop`, `A.shopBuy`): coins per €1 staked (`rgTrack`) and per mission claimed; items free spins,
+  wheel spin (`wheelBuy`), mystery chest, € bonus (off by default), avatar frames (`frames`, `frame`). Off by default; Admin
+  Lobby → VG Coins shop (prices, amounts, rates).
+- **Demo** chip on every slot tile (`#/game/<id>?demo`). **Quick filters** on Slots (Bonus Buy, Hold & Spin, Jackpot, High
+  volatility, 5 lines, Ways) + Paylines and Progressive jackpot in the Filters sheet.
+- **Home**: max 10 games per row, `content-visibility:auto` on the sections below the first.
+- **Your data / close account** (Security page): `A.myData` (JSON download), `A.closeAccount` (password; refused with Cash or
+  a withdrawal in progress; status `closed`, personal fields cleared, sessions ended; admin can reopen).
+- **Today's rewards**: count on the Menu tab, "Collect today" card (wheel, daily bonus, missions, level bonus, gift).
+- Test: `tests/pack5-r36-51.mjs` (52 checks).

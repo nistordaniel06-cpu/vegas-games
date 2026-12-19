@@ -5,6 +5,7 @@ import * as TB from './_tables.js';
 import * as PK from './_poker.js';
 import * as MP from './_mp.js';
 import * as TR from './_tour.js';
+import * as IN from './_instant.js';
 
 async function who(req) {
   const ses = await readSession(req, 'player');
@@ -28,6 +29,15 @@ A.state = async (req, b) => {
   const g = TB.tgOf(d?.data);
   return { settings: pub(s), ...TB.walletView(g, p), bj: TB.bjView(g.bj), rl: TB.rlView(g.rl), hist: (g.hist || []).filter(h => !b.game || h.game === b.game).slice(0, 20) };
 };
+// r36.51 Instant games (Rocket Rush, Gem Mines, Gold Drop), see _instant.js
+A.inState = async (req, b) => { const { u } = await who(req); return IN.instantState(u, ['crash', 'mines', 'plinko'].includes(b.game) ? b.game : ''); };
+A.crBet = async (req, b) => { const { u } = await who(req); return IN.crashBet(u, b); };
+A.crCash = async req => { const { u } = await who(req); return IN.crashCash(u); };
+A.crPoll = async req => { const { u } = await who(req); return IN.crashPoll(u); };
+A.mnStart = async (req, b) => { const { u } = await who(req); return IN.minesStart(u, b); };
+A.mnPick = async (req, b) => { const { u } = await who(req); return IN.minesPick(u, b); };
+A.mnCash = async req => { const { u } = await who(req); return IN.minesCash(u); };
+A.plDrop = async (req, b) => { const { u } = await who(req); return IN.plinkoDrop(u, b); };
 A.refill = async req => { const { u } = await who(req); return TB.refill(u); };
 A.bjDeal = async (req, b) => { const { u } = await who(req); return TB.bjDeal(u, b); };
 A.bjAct = async (req, b) => { const { u } = await who(req); return TB.bjAct(u, b); };

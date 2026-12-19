@@ -69,6 +69,17 @@ export async function endAllSessions(kind, user) {
 }
 
 // ---------- settings ----------
+export const SHOP_ITEMS = [
+  { id: 'fs10', name: '10 free spins', kind: 'fs', value: 10, price: 500, img: 'spins', on: true },
+  { id: 'fs30', name: '30 free spins', kind: 'fs', value: 30, price: 1400, img: 'spins', on: true },
+  { id: 'wheel', name: 'Extra wheel spin', kind: 'wheel', value: 1, price: 400, img: 'wheel', on: true },
+  { id: 'chest', name: 'Mystery chest', kind: 'chest', value: 0, price: 700, img: 'chest', on: true },
+  { id: 'bonus1', name: '€1 bonus', kind: 'bonus', value: 1, price: 1000, img: 'coin', on: false },
+  { id: 'fr-ruby', name: 'Ruby frame', kind: 'frame', value: 'ruby', price: 800, img: 'frame-ruby', on: true },
+  { id: 'fr-emerald', name: 'Emerald frame', kind: 'frame', value: 'emerald', price: 1500, img: 'frame-emerald', on: true },
+  { id: 'fr-sapphire', name: 'Sapphire crown frame', kind: 'frame', value: 'sapphire', price: 3000, img: 'frame-sapphire', on: true }
+];
+let coinRate = 0;   // coins per €1 staked, from the last settings read (0 while the shop is off)
 export function defaultSettings() {
   return {
     games: Object.fromEntries(GAMES.map((g, i) => [g.id, { enabled: true, badge: g.badge, order: i, minBet: g.minBet ?? STAKES[0], maxBet: 100, payout: 100, title: g.title }])),
@@ -87,6 +98,9 @@ export function defaultSettings() {
     home: { hidden: [] },
     gotm: { id: '', note: '' },   // r36.50 Game of the month on Home, chosen by the owner ('' = none)   // r36.47 Home sections switched off by the owner (ids from HOME_SECTIONS)
     refer: { on: false, inviter: 0, friend: 0, rounds: 50, max: 10 },   // r36.46 invite a friend: Bonus EUR for both after the friend's paid rounds; off until the owner sets it
+    // r36.51 VG Coins shop: coins for every €1 staked and for each mission claimed, spent on game rewards and
+    // avatar frames. Off until the owner switches it on; prices and rewards are the owner's decision.
+    shop: { on: false, perEuro: 1, perMission: 50, items: SHOP_ITEMS.map(x => ({ ...x })) },
     promoCodes: [],   // r36.46 promo codes: [{ code, on, amount (Bonus €), spins, uses (0 = no cap), from, to }]   // r36.42: seasonal lobby theme switched on by the owner: 'none' | 'christmas' | 'easter'   // r36.38: Daily Tournament prizes (Bonus, EUR) for places 1-3; 0 = no prize, set by the owner      // r36.33: 7-day gift calendar, Bonus per day in EUR; off until the owner sets the amounts             // r36.28: home carousel banners (after or before the promotions)                // r36.27: Top 10, Recommended for new players, category changes (empty = defaults)
     jackpots: Object.fromEntries(Object.entries(JACKPOTS).map(([k, j]) => [k, { name: j.name, seed: { ...j.seed }, enabled: true }])),
     jackpotRate: 1,
@@ -114,6 +128,8 @@ export async function settings(fresh) {
   for (const id of Object.keys(def.games)) s.games[id] = { ...def.games[id], ...s.games[id] };
   // r36.24: a game renamed in the code: a saved title that is still the old default name shows the new name
   for (const [id, old] of Object.entries(RENAMED)) if (s.games[id]?.title === old) s.games[id].title = def.games[id].title;
+  s.shop = { ...def.shop, ...(s.shop || {}) };
+  coinRate = s.shop.on ? Math.max(0, Number(s.shop.perEuro) || 0) : 0;
   cache = { at: now(), s };
   return s;
 }
@@ -219,7 +235,9 @@ export function rgCheck(a, stake) {
     if (ll && round2(x.s - x.w) + stake > ll + 1e-9) throw new Fail(`This stake could pass your ${p} loss limit (€${ll}). Lost so far: €${Math.max(0, round2(x.s - x.w)).toFixed(2)}.`, 403, { code: 'losslimit' });
   }
 }
-export function rgTrack(a, stake, win) { if (!(stake > 0) && !(win > 0)) return; const u = rgUse(a); for (const p of RG_P) { u[p].s = round2(u[p].s + (stake || 0)); u[p].w = round2(u[p].w + (win || 0)); } }
+export function rgTrack(a, stake, win) { if (!(stake > 0) && !(win > 0)) return; const u = rgUse(a); for (const p of RG_P) { u[p].s = round2(u[p].s + (stake || 0)); u[p].w = round2(u[p].w + (win || 0)); }
+  if (stake > 0 && coinRate > 0) { a.cwag = (a.cwag || 0) + stake * coinRate; const w = Math.floor(a.cwag + 1e-9); if (w > 0) { a.coins = (a.coins || 0) + w; a.cwag = Math.round((a.cwag - w) * 1e4) / 1e4; } }   // r36.51 VG Coins
+}
 export function setRgLimits(a, field, b) {
   const L = a[field] ||= { daily: 0, weekly: 0, monthly: 0, pending: null }, pending = {};
   for (const p of RG_P) {

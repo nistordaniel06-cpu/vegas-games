@@ -12,15 +12,18 @@ export const FEATS = [
   ['buy', 'Bonus Buy', g => !!(g.buy || g.buyRound)],
   ['ways', 'Ways', g => g.mode === 'ways'],
   ['tumble', 'Tumble', g => g.mode === 'grid'],
-  ['hold', 'Hold & Spin', g => (g.set || []).includes('bellcoin')]
+  ['hold', 'Hold & Spin', g => (g.set || []).includes('bellcoin')],
+  ['jackpot', 'Progressive jackpot', g => g.jackpot === 'cards']   // r36.51
 ];
+// r36.51 paylines / ways
+export const LINES = [['5', '5 lines', g => g.mode === 'lines' && g.lines <= 5], ['10', '10–15 lines', g => g.mode === 'lines' && g.lines > 5 && g.lines <= 15], ['20', '20–25 lines', g => g.mode === 'lines' && g.lines > 15 && g.lines <= 25], ['40', '40+ lines', g => g.mode === 'lines' && g.lines > 25], ['ways', 'Ways & grid', g => g.mode !== 'lines']];
 export const SORTS = [['popular', 'Popular'], ['new', 'New'], ['az', 'A–Z']];
 export const volLabel = g => (VOLS.find(v => v[0] === (g.vol || 'med')) || VOLS[1])[1];
 export const collection = (list, id) => { const c = COLLECTIONS.find(x => x.id === id); return c ? list.filter(c.pick) : []; };
 // f = { q, vol, feat: [ids], sort, col }; empty fields do not filter. A game has to match every chosen feature.
 export function applyFilters(list, f = {}, order = []) {
   const q = (f.q || '').trim().toLowerCase(), feat = (f.feat || []).map(id => FEATS.find(x => x[0] === id)).filter(Boolean), col = COLLECTIONS.find(c => c.id === f.col);
-  let out = list.filter(g => (!q || (g.title + ' ' + g.studio).toLowerCase().includes(q)) && (!f.vol || (g.vol || 'med') === f.vol) && feat.every(x => x[2](g)) && (!col || col.pick(g)));
+  let out = list.filter(g => (!q || (g.title + ' ' + g.studio).toLowerCase().includes(q)) && (!f.vol || (g.vol || 'med') === f.vol) && feat.every(x => x[2](g)) && (!col || col.pick(g)) && (!f.lines || (LINES.find(x => x[0] === f.lines)?.[2] || (() => true))(g)));
   const rank = g => { const i = order.indexOf(g.id); return i < 0 ? 999 : i; };
   if (f.sort === 'az') out = [...out].sort((a, b) => a.title.localeCompare(b.title));
   else if (f.sort === 'new') out = [...out].sort((a, b) => (b.badge === 'NEW') - (a.badge === 'NEW') || rank(a) - rank(b));
@@ -28,8 +31,8 @@ export function applyFilters(list, f = {}, order = []) {
   return out;
 }
 const KEY = 'vg-lobby-filters';
-export const loadFilters = () => { try { const o = JSON.parse(sessionStorage.getItem(KEY) || '{}'); return { vol: o.vol || '', feat: Array.isArray(o.feat) ? o.feat : [], sort: o.sort || 'popular' }; } catch { return { vol: '', feat: [], sort: 'popular' }; } };
-export const saveFilters = f => { try { sessionStorage.setItem(KEY, JSON.stringify({ vol: f.vol || '', feat: f.feat || [], sort: f.sort || 'popular' })); } catch {} };
+export const loadFilters = () => { try { const o = JSON.parse(sessionStorage.getItem(KEY) || '{}'); return { vol: o.vol || '', feat: Array.isArray(o.feat) ? o.feat : [], sort: o.sort || 'popular', lines: o.lines || '' }; } catch { return { vol: '', feat: [], sort: 'popular', lines: '' }; } };
+export const saveFilters = f => { try { sessionStorage.setItem(KEY, JSON.stringify({ vol: f.vol || '', feat: f.feat || [], sort: f.sort || 'popular', lines: f.lines || '' })); } catch {} };
 
 // r36.16: the Slots page shows ONE row of categories and, on "All", a section per category (each with "See all");
 // volatility, features, sort and studios moved into the Filters sheet. Old links (?cat= / ?col=) still land on the

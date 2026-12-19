@@ -36,7 +36,7 @@ async function me(req) {
 }
 function playable(a, s) {
   if (s.maintenance?.on) throw new Fail(s.maintenance.message || 'Maintenance in progress.', 503);
-  if (a.status === 'blocked') throw new Fail('Your account is blocked. Contact support.', 403);
+  if (a.status === 'blocked' || a.status === 'closed') throw new Fail('Your account is blocked. Contact support.', 403);
   if (a.excludedUntil > now()) throw new Fail('Your account is self-excluded.', 403);
   if (a.breakUntil > now()) throw new Fail('You are on a break until ' + new Date(a.breakUntil).toUTCString() + '.', 403);
   if (timeUp(a)) throw new Fail('You reached your daily time limit. You can play again tomorrow.', 403, { code: 'timelimit' });
@@ -78,7 +78,7 @@ const A = {};
 A.pub = async () => {
   const s = await playSettings();
   const games = Object.fromEntries(Object.entries(s.games).map(([id, c]) => [id, { enabled: c.enabled, badge: c.badge, order: c.order, minBet: c.minBet, maxBet: c.maxBet, title: c.title, payout: gameFor(s, id)?.payout ?? c.payout ?? 100 }]));
-  return { games, lobby: s.lobby, season: ['christmas', 'easter'].includes(s.season) ? s.season : 'none', home: { hidden: s.home?.hidden || [] }, gotm: s.gotm?.id && gameFor(s, s.gotm.id)?.enabled !== false ? { id: s.gotm.id, note: s.gotm.note || '' } : null, refer: { on: !!s.refer?.on && (s.refer.inviter > 0 || s.refer.friend > 0) }, ticker: { on: s.ticker?.on !== false }, calendar: { on: !!s.calendar?.on && s.calendar.days.some(v => v > 0), days: s.calendar?.days || [] }, banners: liveBanners(s).map(({ id, first, img, title, strong, line, cta, link }) => ({ id, first, img, title, strong, line, cta, link })), promos: s.promos.filter(p => p.enabled), wheel: s.wheel, missions: s.missions.filter(m => m.enabled), welcome: s.welcome, sessionSummary: s.sessionSummary, vip: s.vip, jackpots: s.jackpots, maintenance: s.maintenance, announcement: s.announcement, maxTopup: s.maxTopup, pools: await pools() };
+  return { games, lobby: s.lobby, season: ['christmas', 'easter'].includes(s.season) ? s.season : 'none', home: { hidden: s.home?.hidden || [] }, gotm: s.gotm?.id && gameFor(s, s.gotm.id)?.enabled !== false ? { id: s.gotm.id, note: s.gotm.note || '' } : null, shop: s.shop?.on ? { on: true, perEuro: s.shop.perEuro, perMission: s.shop.perMission, items: (s.shop.items || []).filter(x => x.on) } : { on: false }, refer: { on: !!s.refer?.on && (s.refer.inviter > 0 || s.refer.friend > 0) }, ticker: { on: s.ticker?.on !== false }, calendar: { on: !!s.calendar?.on && s.calendar.days.some(v => v > 0), days: s.calendar?.days || [] }, banners: liveBanners(s).map(({ id, first, img, title, strong, line, cta, link }) => ({ id, first, img, title, strong, line, cta, link })), promos: s.promos.filter(p => p.enabled), wheel: s.wheel, missions: s.missions.filter(m => m.enabled), welcome: s.welcome, sessionSummary: s.sessionSummary, vip: s.vip, jackpots: s.jackpots, maintenance: s.maintenance, announcement: s.announcement, maxTopup: s.maxTopup, pools: await pools() };
 };
 A.pools = async () => ({ pools: await pools() });
 
@@ -108,6 +108,7 @@ A.login = async (req, b) => {
   const id = pid(b.username), d = await getDoc('player', id);
   if (!d || !safeEq(await hashPw(String(b.password || ''), d.data.salt), d.data.pass)) throw new Fail('Wrong username or password.');
   const a = d.data;
+  if (a.status === 'closed') throw new Fail('This account was closed by its owner. Contact support to reopen it.', 403);
   if (a.status === 'blocked') throw new Fail('This account is blocked' + (a.blockReason ? ': ' + a.blockReason : '.'), 403);
   if (a.excludedUntil > now()) throw new Fail('This account is self-excluded until ' + new Date(a.excludedUntil).toLocaleDateString('en-GB') + '.', 403);
   if (a.pin) {
@@ -124,7 +125,7 @@ A.me = async req => {
   const ses = await me(req);
   const r = await update('player', ses.u, a => { applyPendingLimits(a); a.lastSeen = now(); });
   if (r.missing) throw new Fail('Please log in again.', 401);
-  if (r.data.status === 'blocked') throw new Fail('This account is blocked.', 401);
+  if (r.data.status === 'blocked' || r.data.status === 'closed') throw new Fail('This account is blocked.', 401);
   return { account: publicAccount(r.data) };
 };
 
@@ -410,12 +411,14 @@ A.wheel = async req => {
   const r = await update('player', ses.u, a => {
     playable(a, s); ev = [];
     const xa = s.wheel.extraAfter ?? 100, xs = a.wheelX, extra = a.wheel.last + cd > now() && xa > 0 && xs?.day === PR.dayKey() && xs.n >= xa && !xs.used;
-    if (a.wheel.last + cd > now() && !extra) throw new Fail('Your next free spin is not ready yet.');
+    const bought = a.wheel.last + cd > now() && !extra && (a.wheelBuy || 0) > 0;   // r36.51 a spin bought in the VG Coins shop
+    if (a.wheel.last + cd > now() && !extra && !bought) throw new Fail('Your next free spin is not ready yet.');
     if (extra) a.wheelX.used = true;
+    if (bought) a.wheelBuy -= 1;
     let x = rand() * segs.reduce((t, w) => t + w.weight, 0), i = segs.findIndex(w => (x -= w.weight) < 0); if (i < 0) i = 0;
     const w = segs[i], today = dayKey(), yday = dayKey(now() - DAY), tier = tierOf(s, a.vip);
     a.wheel.streak = a.wheel.lastDay === yday ? Math.min(7, a.wheel.streak + 1) : a.wheel.lastDay === today ? a.wheel.streak : 1;
-    if (!extra) { a.wheel.last = now(); a.wheel.lastDay = today; }
+    if (!extra && !bought) { a.wheel.last = now(); a.wheel.lastDay = today; }
     out = { index: i, seg: w, mult: tier.mult };
     if (w.kind === 'bonus') { out.value = w.value * tier.mult; giveReward(a, { kind: 'bonus', value: out.value }, 'Champion Wheel', ev); }
     if (w.kind === 'fs') { out.value = w.value; giveReward(a, { kind: 'fs', value: w.value }, 'Champion Wheel', ev); }
@@ -463,6 +466,7 @@ A.mission = async (req, b) => {
       const st = a.missions[m.id];
       if (!st || st.claimed || st.progress < m.goal) throw new Fail('This mission is not complete yet.');
       st.claimed = now(); giveReward(a, m.reward, 'Mission: ' + m.title, ev);
+      if (s.shop?.on && s.shop.perMission > 0) { a.coins = (a.coins || 0) + Math.round(s.shop.perMission); note(a, `Mission: ${m.title}: +${Math.round(s.shop.perMission)} VG Coins.`); }
     }
   });
   ev.forEach(e => e.kind = 'mission');
@@ -491,6 +495,7 @@ A.profile = async (req, b) => {
     if (b.dob != null) { if (b.dob && (now() - Date.parse(b.dob)) / (365.25 * DAY) < 18) throw new Fail('You must be 18 or older.'); a.dob = String(b.dob).slice(0, 10); }
     if (b.avatar != null) a.avatar = Math.max(0, Math.min(15, Math.round(+b.avatar)));   // r36.34: 16 portraits
     if (b.portrait != null) a.portrait = !!b.portrait;
+    if (b.frame != null) { const f = String(b.frame); if (f && !(a.frames || []).includes(f)) throw new Fail('Get this frame in the shop first.'); a.frame = f; }   // r36.51
     if (b.fav) { const i = a.favorites.indexOf(b.fav); if (i >= 0) a.favorites.splice(i, 1); else a.favorites.unshift(String(b.fav)); }
     if (b.notesRead) a.notes.forEach(n => n.read = true);
     if (b.lang != null) a.lang = LANG_IDS.includes(b.lang) ? b.lang : 'en';   // menus, wallet and messages; amounts stay EUR
@@ -647,6 +652,51 @@ A.bclick = async (req, b) => {
   const dk = new Date(now()).toISOString().slice(0, 10);
   await update('cfg', 'bclicks', d => { const x = (d[dk] ||= {}); x[id] = (x[id] || 0) + 1; for (const k of Object.keys(d)) if (k < new Date(now() - 40 * DAY).toISOString().slice(0, 10)) delete d[k]; }, { create: () => ({}) }).catch(() => {});
   return { ok: true };
+};
+
+// ---------- r36.51: VG Coins shop ----------
+const CHEST = [{ kind: 'fs', value: 5, w: 40 }, { kind: 'fs', value: 10, w: 30 }, { kind: 'fs', value: 20, w: 12 }, { kind: 'wheel', value: 1, w: 18 }];
+A.shopBuy = async (req, b) => {
+  const ses = await me(req), s = await settings();
+  if (!s.shop?.on) throw new Fail('The shop is closed right now.');
+  const it = (s.shop.items || []).find(x => x.id === b.id && x.on); if (!it) throw new Fail('This item is not in the shop.');
+  let ev = [], got;
+  const r = await update('player', ses.u, a => {
+    playable(a, s); ev = [];
+    if (it.kind === 'frame' && (a.frames || []).includes(it.value)) throw new Fail('You already have this frame.');
+    if ((a.coins || 0) < it.price) throw new Fail(`You need ${it.price - (a.coins || 0)} more VG Coins.`, 400, { code: 'coins' });
+    a.coins -= it.price;
+    let g = it;
+    if (it.kind === 'chest') { let x = rand() * CHEST.reduce((t, c) => t + c.w, 0); g = CHEST.find(c => (x -= c.w) < 0) || CHEST[0]; }
+    got = { kind: g.kind, value: g.value };
+    if (g.kind === 'fs' || g.kind === 'bonus') giveReward(a, { kind: g.kind, value: g.value }, 'VG Coins shop', ev);
+    if (g.kind === 'wheel') { a.wheelBuy = (a.wheelBuy || 0) + g.value; note(a, 'VG Coins shop: +1 Champion Wheel spin.'); }
+    if (g.kind === 'frame') { a.frames = [...(a.frames || []), g.value]; a.frame = g.value; note(a, `VG Coins shop: new avatar frame.`); }
+    a.coinLog = [{ at: now(), id: it.id, price: it.price }, ...(a.coinLog || [])].slice(0, 30);
+  });
+  ev.forEach(e => e.kind = 'bonus');
+  await events([...ev, { kind: 'shop', username: ses.u, amount: 0, meta: { item: it.id, price: it.price, got } }]);
+  return { got, account: publicAccount(r.data) };
+};
+
+// ---------- r36.51: the player's own data (GDPR) and closing the account ----------
+A.myData = async req => {
+  const ses = await me(req), a = (await getDoc('player', ses.u)).data, { call } = await import('./_db.js');
+  const [rows, devs] = await Promise.all([call('events', { username: ses.u, before: null, limit: 1000 }), listSessions('player', ses.u)]);
+  const { salt, pass, pin, adminNotes, pending, rounds, gambleLast, depIdem, wdIdem, ...acc } = a;
+  return { exported: new Date().toISOString(), about: 'Your Vegas Games data: profile, settings, balances and limits, plus the last 1,000 records of your activity (rounds, payments, bonuses).', account: { ...acc, pin: !!pin }, devices: devs.map(x => ({ dev: x.dev || '', at: x.at || null })), activity: rows };
+};
+A.closeAccount = async (req, b) => {
+  const ses = await me(req), d = await getDoc('player', ses.u);
+  if (!d || !safeEq(await hashPw(String(b.password || ''), d.data.salt), d.data.pass)) throw new Fail('Wrong password.', 400, { code: 'pw' });
+  await update('player', ses.u, a => {
+    if ((a.cash || 0) > 0.004 || (a.reserved || 0) > 0.004) throw new Fail('Withdraw your Cash first. An account with Cash or a withdrawal in progress can\'t be closed.', 400, { code: 'cash' });
+    a.status = 'closed'; a.closedAt = now(); a.closeReason = String(b.reason || '').slice(0, 80);
+    a.bonus = 0; a.freeSpins = 0; a.email = ''; a.dob = ''; a.display = a.username; a.portrait = false; a.payout = null;
+  });
+  for (const x of await listSessions('player', ses.u)) await endSession(x.id);
+  await events([{ kind: 'rg', username: ses.u, meta: { closed: true, reason: String(b.reason || '').slice(0, 80) } }]);
+  return { closed: true };
 };
 
 A.history = async (req, b) => {

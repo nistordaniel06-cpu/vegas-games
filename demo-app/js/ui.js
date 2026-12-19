@@ -70,6 +70,7 @@ export function tile(g, opts = {}) {
     <a href="#/game/${g.id}">${cover(g)}</a>
     <button class="fav" data-fav="${g.id}" aria-pressed="${fav}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${I.heartFill}</button>
     <a class="tinfo" href="#/about/${g.id}" aria-label="About ${esc(g.title)}">i</a>
+    <a class="tdemo" href="#/game/${g.id}?demo" aria-label="Play ${esc(g.title)} in Demo mode (practice credits)">DEMO</a>
     <div class="name">${esc(g.title)}</div>
     ${opts.vol ? `<div class="vol" data-volt="${esc(opts.vol)}">${esc(opts.vol)} volatility</div>` : ''}
     ${opts.acts ? `<div class="acts"><a class="btn btn-gold btn-sm" href="#/game/${g.id}">Play</a></div>` : ''}

@@ -4,7 +4,7 @@ import * as PR from './_promo.js';
 import {
   cors, body, Fail, send, hashPw, randHex, safeEq, checkPw, newSession, readSession, endSession, endAllSessions,
   settings, saveSettings, defaultSettings, tierOf, pools, poolUpdate, pid, total, note, publicAccount, events, audit,
-  call, getDoc, putDoc, update, delDoc, round2, now, GAMES, TIERS, STAKES, payouts, gameFor, bannerLink
+  call, getDoc, putDoc, update, delDoc, round2, now, GAMES, TIERS, STAKES, payouts, gameFor, bannerLink, SHOP_ITEMS
 } from './_core.js';
 import { PREVIEW } from './_db.js';
 import { RULES, kOf, replayRound } from '../js/v2/index.js';
@@ -330,6 +330,16 @@ function cleanSection(section, v, s) {
         return { code, on: !!c.on, amount: round2(num(c.amount ?? 0, 0, 1000, `${code}: bonus`)), spins: Math.round(num(c.spins ?? 0, 0, 500, `${code}: free spins`)), uses: Math.round(num(c.uses ?? 0, 0, 1000000, `${code}: uses`)), from: d(c.from), to: d(c.to) };
       });
     }
+    case 'shop': {   // r36.51 VG Coins shop: on/off, earning rates, each item's name, price and amount (kinds stay fixed)
+      const cur = s.shop || {}, base = SHOP_ITEMS;
+      const num = (x, lo, hi, what) => { const n = Number(x); if (!Number.isFinite(n) || n < lo || n > hi) throw new Fail(`${what} must be between ${lo} and ${hi}.`); return n; };
+      const items = base.map(d => { const o = (cur.items || []).find(x => x.id === d.id) || d, n = (v?.items || []).find(x => x.id === d.id) || o;
+        const it = { ...d, name: String(n.name || d.name).trim().slice(0, 30) || d.name, price: Math.round(num(n.price, 1, 1000000, d.name + ' price')), on: n.on !== false };
+        if (d.kind === 'fs') it.value = Math.round(num(n.value ?? d.value, 1, 500, d.name + ' free spins'));
+        if (d.kind === 'bonus') it.value = Math.round(num(n.value ?? d.value, 0.5, 500, d.name + ' bonus') * 2) / 2;
+        return it; });
+      return { on: !!v?.on, perEuro: Math.round(num(v?.perEuro ?? 1, 0, 100, 'Coins per €1') * 10) / 10, perMission: Math.round(num(v?.perMission ?? 50, 0, 10000, 'Coins per mission')), items };
+    }
     case 'gotm': { const id = String(v?.id || ''); if (id && !GAMES.some(g => g.id === id)) throw new Fail('Choose a slot from the list.'); return { id, note: String(v?.note || '').trim().slice(0, 120) }; }   // r36.50
     case 'home': { const ids = HOME_SECTIONS.map(x => x[0]); return { hidden: [...new Set((Array.isArray(v?.hidden) ? v.hidden : []).map(String).filter(x => ids.includes(x)))] }; }   // r36.47
     case 'season': return ['christmas', 'easter'].includes(v) ? v : 'none';   // r36.42
@@ -469,7 +479,7 @@ A.liveSave = async (req, b) => {
 // rounds: one row per Blackjack / roulette round and per player per poker hand
 A.tableRounds = async (req, b) => {
   await who(req);
-  const rows = await call('events', { username: b.username ? pid(b.username) : null, kind: 'table', game: ['blackjack', 'roulette', 'poker'].includes(b.game) ? b.game : null, before: b.before || null, limit: 200 });
+  const rows = await call('events', { username: b.username ? pid(b.username) : null, kind: 'table', game: ['blackjack', 'roulette', 'poker', 'crash', 'mines', 'plinko'].includes(b.game) ? b.game : null, before: b.before || null, limit: 200 });
   return { rows };
 };
 // operations: Demo refills, poker buy-ins and cash-outs, plus the settings changes made in the panel
