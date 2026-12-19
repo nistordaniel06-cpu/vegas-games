@@ -22,7 +22,7 @@ import { applyContrast, a11yCardHtml, wireA11yCard } from './a11y.js';
 import { sfx } from './sound.js';
 import { I } from './icons.js';
 import { tt as ttT } from './tables/tt.js';
-import { $, $$, esc, art, go, goReplace, rememberLobby, toast, modal, confirmBox, tile, confetti, timeLeft, when } from './ui.js';
+import { $, $$, esc, art, go, goReplace, rememberLobby, toast, modal, confirmBox, tile, confetti, timeLeft, when, cover } from './ui.js';
 // the slot engine (game.js and the v2 rules) loads only when a game or a round replay is opened
 let gameMod = null;
 const closeGame = () => gameMod?.closeGame();
@@ -230,7 +230,7 @@ function home() {
   // r36.27: a player with no history yet sees the slots the admin picked (if any); after that it is personal as before
   const recNew = rec ? [] : (st.conf().lobby?.recoNew || []).map(byId).filter(g => g && g.enabled !== false);
   const recSec = rec ? `<section class="sec" data-recsec data-hs="recommended"><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${[rec.top, ...rec.similar].map((g, i) => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Based on the slot you play most: ${esc(rec.top.title)} and three like it.</p></section>` : (recNew.length ? `<section class="sec" data-recsec data-recnew><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${recNew.map(g => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Our picks to start with. Play a few rounds and this row follows your taste.</p></section>` : '');
-  const colRows = COLLECTIONS.filter(c => c.id !== 'new').map(c => { const l = collection(list, c.id); return l.length ? `<section class="sec" data-col="${c.id}" data-hs="collections"><div class="sec-h"><h2>${esc(c.name)} <span class="goldtext">slots</span></h2><a href="#/slots?col=${c.id}">View all</a></div><div class="rail">${l.map(g => tile(g)).join('')}</div></section>` : ''; }).join('');
+  const colRows = COLLECTIONS.filter(c => c.id !== 'new').map(c => { const l = collection(list, c.id); return l.length >= 3 ? `<section class="sec" data-col="${c.id}" data-hs="collections"><div class="sec-h"><h2>${esc(c.name)} <span class="goldtext">slots</span></h2><a href="#/slots?col=${c.id}">View all (${l.length})</a></div><div class="rail">${l.map(g => tile(g)).join('')}</div></section>` : ''; }).join('');
   view.innerHTML = `
   <h1 class="sr-only">Vegas Games – online casino: slots, table games and jackpots</h1>
   ${installBar()}
@@ -247,22 +247,24 @@ function home() {
   <form class="searchbox lobby-search" data-lsearch data-hs="search" role="search">${I.search}<label class="sr" for="lsq">Search slots</label><input id="lsq" type="search" placeholder="Search slots or studios" autocomplete="off"></form>
   ${recentSec}${favSec}${recSec}
   ${st.conf().calendar?.on ? `<section class="sec" data-gcal data-hs="gift"><div class="sec-h"><h2>Daily <span class="goldtext">gift</span></h2></div><div class="gcal" data-gdays>${(st.conf().calendar.days || []).map((v, i) => `<div class="gd" data-gd="${i + 1}"><span>Day ${i + 1}</span><img src="/assets/ui/gift/closed.webp" alt="" draggable="false"><b>${v > 0 ? st.fmt(v) : '—'}</b></div>`).join('')}</div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn btn-gold" data-gclaim>Open today's gift</button></div><p class="muted" data-gnote style="font-size:12px;text-align:center;margin:6px 0 0">Open a gift every day in a row; the streak starts again if you skip a day. Gifts are Bonus.</p></section>` : ''}
-  <section class="sec" data-hs="top10"><div class="sec-h"><h2>Top 10 <span class="goldtext">Slots</span></h2><a href="#/slots">View all</a></div>
+  <section class="sec" data-hs="top10"><div class="sec-h"><h2>Top 10 <span class="goldtext">Slots</span></h2><a href="#/slots">View all (${list.length})</a></div>
     <div class="rail top10">${top.map((g, i) => `<div class="item"><span class="rank" aria-hidden="true">${i + 1}</span>${tile(g)}</div>`).join('')}</div></section>
-  <section class="sec" data-hs="shortcuts"><nav class="quick qimg" aria-label="Shortcuts">${[...QUICK.map(c => [`#/slots?cat=${c.id}`, c.name, QICON[c.id]]), ['#/jackpots', 'Jackpots', 'jackpots'], ['#/missions', 'Missions', 'missions'], ['#/wheel', 'Wheel', 'wheel']].map(([h, n, ic]) => `<a href="${h}"><img src="/img/skin/cat-${ic}.webp" alt="" width="228" height="228" draggable="false"><span>${n}</span></a>`).join('')}</nav></section>
+  ${gotm()}
+  <section class="sec" data-hs="shortcuts"><nav class="quick qimg" aria-label="Shortcuts">${[...QUICK.map(c => [`#/slots?cat=${c.id}`, c.name, QICON[c.id]]), ['#/jackpots', 'Jackpots', 'q-jackpots'], ['#/missions', 'Missions', 'q-missions'], ['#/wheel', 'Wheel', 'q-wheel']].map(([h, n, ic]) => `<a href="${h}"><img src="/img/skin/${ic.startsWith('q-') ? ic : 'cat-' + ic}.webp" alt="" width="228" height="228" draggable="false"><span>${n}</span></a>`).join('')}</nav></section>
   <div data-promorows data-hs="promorows"></div>
-  ${newest.length ? `<section class="sec" data-hs="new"><div class="sec-h"><h2>New <span class="goldtext">releases</span></h2><a href="#/slots?col=new">View all</a></div><div class="rail">${newest.map(g => tile(g)).join('')}</div></section>` : ''}
+  ${newest.length >= 3 ? `<section class="sec" data-hs="new"><div class="sec-h"><h2>New <span class="goldtext">releases</span></h2><a href="#/slots?col=new">View all (${newest.length})</a></div><div class="rail">${newest.map(g => tile(g)).join('')}</div></section>` : ''}
   ${colRows}
   <div data-hs="app">${appCard('home')}</div>
   <section class="sec tgsec" data-hs="tables"><div class="sec-h"><h2>${ttT('cat')}</h2><a href="#/casino">View all</a></div>
+    <div data-livehome data-hs="live" hidden></div>
     <div class="tg-row">${['blackjack', 'roulette', 'poker'].map(id => { const k = { blackjack: 'bj', roulette: 'rl', poker: 'pk' }[id]; return `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"></span><span class="tg-nm">${esc(ttT(k))}</span></a>`; }).join('')}</div>
     <div class="tg-row tg-rrow">${['blackjack', 'roulette', 'poker'].map(id => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div>
     <a class="lv-banner lvb-daily" href="#/daily"><span class="lv-dot" aria-hidden="true"></span><span><b>Daily Tournament</b><small>Today: ${esc(gameOfDay().title)} · best win in a round</small></span><i aria-hidden="true">›</i></a>
     <a class="lv-banner lvb-tour" href="#/tournaments"><span class="lv-dot" aria-hidden="true"></span><span><b>Weekly Tournaments</b><small>Best slot win and most chips won at the live tables</small></span><i aria-hidden="true">›</i></a>
     <a class="lv-banner lvb-live" href="#/table/live"><span class="lv-dot" aria-hidden="true"></span><span><b>${ttT('live')}</b><small>${ttT('l.sub')}</small></span><i aria-hidden="true">›</i></a></section>
-  <section class="sec" data-hs="popular"><div class="sec-h"><h2>Popular slots</h2><a href="#/slots">View all</a></div><p class="muted" data-popnote style="font-size:12px;margin:-4px 0 8px" hidden></p><div class="grid" data-popgrid>${popular.map(g => tile(g)).join('')}</div></section>
+  <section class="sec" data-hs="popular"><div class="sec-h"><h2>Popular <span class="goldtext">slots</span></h2><a href="#/slots">View all (${list.length})</a></div><p class="muted" data-popnote style="font-size:12px;margin:-4px 0 8px" hidden></p><div class="grid" data-popgrid>${popular.map(g => tile(g)).join('')}</div></section>
   <section class="sec" data-hs="studios"><div class="sec-h"><h2>Studios</h2></div><div class="studios">${STUDIOS.map(s => `<a href="#/slots?studio=${encodeURIComponent(s)}">${s}</a>`).join('')}</div></section>
-  <section class="sec" data-hs="jpslots"><div class="sec-h"><h2>Jackpot slots</h2><a href="#/jackpots">Jackpots</a></div><div class="rail">${list.filter(g => g.jackpot === 'cards').map(g => tile(g)).join('')}</div></section>
+  ${(() => { const jl = list.filter(g => g.jackpot === 'cards'); return jl.length >= 3 ? `<section class="sec" data-hs="jpslots"><div class="sec-h"><h2>Jackpot <span class="goldtext">slots</span></h2><a href="#/jackpots">Jackpots (${list.filter(g => g.jackpot).length})</a></div><div class="rail">${jl.map(g => tile(g)).join('')}</div></section>` : ''; })()}
   <section class="sec" data-bigsec data-hs="bigwins"><div class="sec-h"><h2>Big wins</h2><span class="muted" style="font-size:12px">Real rounds</span></div>
     <div class="wins" aria-label="Big wins from real rounds" data-bigwins><div class="empty" style="padding:18px">Loading…</div></div></section>
   ${appInfo()}
@@ -288,7 +290,7 @@ function home() {
   homeHide();   // r36.47: sections the owner switched off in the admin
   $$('[data-inst]').forEach(b => b.onclick = () => import('./pwa.js').then(m => m.install(b.dataset.inst || undefined)));   // r36.48
   $('[data-instx]')?.addEventListener('click', () => { localStorage.setItem('vg-instbar', String(Date.now())); $('[data-instbar]')?.remove(); });
-  bigWins(); popularReal();
+  bigWins(); popularReal(); liveHome();
   // r36.31: recent real wins (names masked), r36.33: gift calendar
   if (st.conf().ticker?.on !== false) st.api('recentWins').then(j => {
     const el = $('[data-wtick]'); if (!el || !j.rows?.length) return;
@@ -327,6 +329,29 @@ function popularReal() {
     const rest = games().filter(g => g.badge === 'HOT').concat(games().filter(g => !g.badge)).filter(g => !week.includes(g));
     grid.innerHTML = [...week, ...rest].slice(0, 12).map(g => tile(g)).join('');
     const n = $('[data-popnote]'), tot = Object.values(today).reduce((a, b) => a + b, 0); if (n) { n.hidden = false; n.textContent = `By real rounds played this week${tot ? ` · ${tot} player${tot > 1 ? 's' : ''} today` : ''}.`; }
+  }).catch(() => {});
+}
+// r36.50 Game of the month (chosen by the owner in Admin → Lobby)
+function gotm() {
+  const c = st.conf().gotm, g = c && byId(c.id); if (!g || g.enabled === false) return '';
+  return `<section class="sec gotm" data-hs="gotm"><a class="gotm-in" href="#/game/${esc(g.id)}"><span class="gotm-cv">${cover(g)}</span>
+    <span class="gotm-t"><small>Game of the month</small><b>${esc(g.title)}</b><span>${esc(c.note || `${g.lines ? g.lines + ' lines · ' : ''}${g.studio || 'Vegas Games Studio'}`)}</span><em class="btn btn-gold btn-sm">Play now</em></span></a></section>`;
+}
+// r36.50 live tables on Home: real seats, players and the last results, from the server (no sign-in needed)
+const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+function liveHome() {
+  const box = $('[data-livehome]'); if (!box) return;
+  fetch('/api/table', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a: 'liveHome' }) }).then(r => r.json()).then(j => {
+    if (!box.isConnected || !j.tables) return;
+    const nm = { roulette: 'Roulette', blackjack: 'Blackjack', bju: 'Blackjack', baccarat: 'Baccarat', holdem: 'Casino Hold’em', wheel: 'Wheel show' };
+    const tok = (t, x) => t.game === 'roulette' && Number.isInteger(+x) ? `<i class="lh-n ${+x === 0 ? 'g' : RED.has(+x) ? 'r' : 'b'}">${+x}</i>` : typeof x === 'string' && x.length <= 2 ? `<i class="lh-n ${x === 'B' ? 'r' : x === 'P' ? 'bl' : 'g'}">${esc(x)}</i>` : '';
+    const cards = [...j.tables.slice(0, 8).map(t => `<a class="lh" href="#/table/${esc(t.route || 'live')}?live=${esc(t.id)}"><span class="lh-h"><span class="lv-ic ${esc(t.game === 'bju' ? 'blackjack' : t.game)}" aria-hidden="true"></span><b>${esc(t.name)}</b></span>
+        <span class="lh-r">${(t.last || []).map(x => tok(t, x)).join('') || `<small>${nm[t.game] || 'Live'}</small>`}</span>
+        <span class="lh-f"><span class="lh-dot${t.players ? ' on' : ''}"></span>${t.seats ? `${t.players}/${t.seats} seats` : `${t.players} playing`}<span>€${t.min}–€${t.max}</span></span></a>`),
+      ...j.poker.slice(0, 3).map(t => `<a class="lh" href="#/table/poker"><span class="lh-h"><span class="lv-ic holdem" aria-hidden="true"></span><b>${esc(t.name)}</b></span><span class="lh-r"><small>Texas Hold'em · blinds €${t.sb}/€${t.bb}</small></span><span class="lh-f"><span class="lh-dot${t.seated ? ' on' : ''}"></span>${t.seated}/${t.seats} seats</span></a>`)];
+    if (!cards.length) return;
+    box.innerHTML = `<div class="lh-head"><b><span class="lh-live">LIVE</span> Tables now</b><a href="#/table/live">All live tables</a></div><div class="rail lh-rail">${cards.join('')}</div>`;
+    box.hidden = false; homeHide();
   }).catch(() => {});
 }
 // r36.48: install the app — a slim bar at the top of Home (hidden for 7 days after ×) and a section at the bottom

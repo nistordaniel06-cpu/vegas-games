@@ -527,3 +527,16 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   menu row (favorites, rounds, stats, history, limits, profile, verification, security, VIP, language, help, terms,
   privacy, support, log out, invite); the four quick tiles use the medallions already in the casino (wallet, missions,
   wheel, inbox); lists get section titles ("My account", "Help & settings").
+
+## r36.50 Home: one icon style, Game of the month, live tables, cleaner rows (compared with don.ro / zinx.ro)
+- Shortcuts: all 8 icons are burgundy tiles now; Jackpots, Missions and Wheel got new Canva tiles
+  (`img/skin/q-jackpots|q-missions|q-wheel.webp`), the round medallions stay for the menu.
+- Game of the month: Admin → Lobby → Game of the month (slot + optional line; settings `gotm`, sent in `pub` only for an
+  enabled slot); a big card after Top 10. Home section `gotm`, can be switched off.
+- Live tables on Home: `POST /api/table {a:'liveHome'}` (no sign-in, 15 s cache) returns the live tables with players or
+  seats, limits and the last results, plus the poker tables' seats; shown as a "LIVE Tables now" rail in the table games
+  section (roulette numbers in their colours). Home section `live`.
+- "Most played this week" removed ("Popular slots" shows the same real ranking); game rows with fewer than 3 games are
+  hidden; "View all (N)" counts on the rows; the Home app card is about notifications only (install has its own bar and
+  section); Top 10 covers: the HOT/NEW label no longer sits under the info button.
+- Test: `tests/home-r36-50.mjs` (15 checks).

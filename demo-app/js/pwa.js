@@ -78,13 +78,13 @@ export async function relinkPush() {
 // Card shown on Home and Menu
 export function appCard(where = 'home') {
   if (where === 'home' && localStorage.getItem('vg-appcard') === 'hide') return '';
-  return `<section class="sec appcard" data-appcard="${where}"><div class="appcard-in"><img src="/img/icon-192.png" alt="" class="appicon"><div class="appcard-t"><b>Vegas Games app</b><span>Get a reminder when your free wheel spin is ready, plus bonuses and promotions.</span></div>${where === 'home' ? '<button class="x" data-appx aria-label="Hide">✕</button>' : ''}</div><div class="appcard-b" data-appbtns></div></section>`;
+  return `<section class="sec appcard" data-appcard="${where}"><div class="appcard-in"><img src="/img/icon-192.png" alt="" class="appicon"><div class="appcard-t"><b>${where === 'home' ? 'Notifications' : 'Vegas Games app'}</b><span>Get a reminder when your free wheel spin is ready, plus bonuses and promotions.</span></div>${where === 'home' ? '<button class="x" data-appx aria-label="Hide">✕</button>' : ''}</div><div class="appcard-b" data-appbtns></div></section>`;
 }
 export async function wireAppCard(root) {
   const card = root.querySelector('[data-appcard]'); if (!card) return;
   const paint = async () => {
     const s = await pushState(), b = card.querySelector('[data-appbtns]'); if (!b) return;
-    const inst = canInstall() ? '<button class="btn btn-gold" data-appinst>Install app</button>' : '';
+    const inst = canInstall() && card.dataset.appcard !== 'home' ? '<button class="btn btn-gold" data-appinst>Install app</button>' : '';   // r36.50: on Home the install bar and the app section already offer it
     const nb = s === 'on' ? '<button class="btn btn-dark" data-appoff>Notifications on ✓</button>'
       : s === 'blocked' ? '<button class="btn btn-dark" disabled>Notifications blocked</button>'
       : s === 'unsupported' ? '' : `<button class="btn ${inst ? 'btn-dark' : 'btn-gold'}" data-appon>${s === 'install-first' ? 'Install to get notifications' : 'Turn on notifications'}</button>`;

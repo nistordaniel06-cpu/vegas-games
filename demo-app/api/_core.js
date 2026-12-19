@@ -84,7 +84,8 @@ export function defaultSettings() {
     calendar: { on: false, days: [0, 0, 0, 0, 0, 0, 0] },
     dtour: { prizes: [0, 0, 0] },
     season: 'none',
-    home: { hidden: [] },   // r36.47 Home sections switched off by the owner (ids from HOME_SECTIONS)
+    home: { hidden: [] },
+    gotm: { id: '', note: '' },   // r36.50 Game of the month on Home, chosen by the owner ('' = none)   // r36.47 Home sections switched off by the owner (ids from HOME_SECTIONS)
     refer: { on: false, inviter: 0, friend: 0, rounds: 50, max: 10 },   // r36.46 invite a friend: Bonus EUR for both after the friend's paid rounds; off until the owner sets it
     promoCodes: [],   // r36.46 promo codes: [{ code, on, amount (Bonus €), spins, uses (0 = no cap), from, to }]   // r36.42: seasonal lobby theme switched on by the owner: 'none' | 'christmas' | 'easter'   // r36.38: Daily Tournament prizes (Bonus, EUR) for places 1-3; 0 = no prize, set by the owner      // r36.33: 7-day gift calendar, Bonus per day in EUR; off until the owner sets the amounts             // r36.28: home carousel banners (after or before the promotions)                // r36.27: Top 10, Recommended for new players, category changes (empty = defaults)
     jackpots: Object.fromEntries(Object.entries(JACKPOTS).map(([k, j]) => [k, { name: j.name, seed: { ...j.seed }, enabled: true }])),

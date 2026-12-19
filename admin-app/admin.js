@@ -507,6 +507,12 @@ async function lobbyPage() {
   const dz = (s.dtour?.prizes || [0, 0, 0]);
   more.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:12px" data-dtcard><h3 style="margin:0 0 6px">Daily Tournament prizes</h3><div class="notice" style="margin-bottom:8px">The board shows real players only. Places 1-3 collect these amounts as Bonus the next day. This is real Bonus money: choose with care. 0 = no prize.</div>
       <div class="row" style="gap:8px;flex-wrap:wrap">${['1st', '2nd', '3rd'].map((l, i) => `<label class="muted" style="font-size:12px">${l} €<input class="inp" data-dtp="${i}" type="number" min="0" max="10000" step="0.5" value="${dz[i]}" style="width:100px"></label>`).join('')}<button class="btn btn-gold btn-sm" data-dtsave style="margin-left:auto">Save prizes</button></div></div>`);
+  // r36.50 Game of the month
+  const G = s.gotm || { id: '', note: '' }, slots = (cache.catalog || []).length ? cache.catalog : Object.entries(s.games || {}).map(([id, g]) => ({ id, title: g.title || id }));
+  more.insertAdjacentHTML('afterbegin', `<div class="card" style="margin-top:12px" data-gotmcard><h3 style="margin:0 0 6px">Game of the month</h3><div class="muted" style="margin-bottom:8px">A big card on the player's Home page with the slot you choose. None = no card.</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><label class="muted" style="font-size:12px">Slot<select class="inp" data-gotm style="min-width:220px"><option value="">None</option>${slots.map(g => `<option value="${esc(g.id)}" ${g.id === G.id ? 'selected' : ''}>${esc(g.title || g.id)}</option>`).join('')}</select></label>
+      <label class="muted" style="font-size:12px;flex:1;min-width:200px">Short line (optional)<input class="inp" data-gotmn maxlength="120" value="${esc(G.note || '')}" placeholder="e.g. New this month: 100 lines of fire"></label>
+      <button class="btn btn-gold btn-sm" data-gotmsave>Save</button></div></div>`);
   // r36.47 Home page sections: switch any bar or row off (the casino keeps working without it)
   const hid = new Set(s.home?.hidden || []), HS = cache.homeSections || [];
   more.insertAdjacentHTML('afterbegin', `<div class="card" style="margin-top:12px" data-hscard><h3 style="margin:0 0 6px">Home page sections</h3><div class="muted" style="margin-bottom:8px">Switch off any bar or row on the player's Home page. On = shown. Sections with no content (for example Your favorites for a new player) stay hidden anyway.</div>
@@ -518,6 +524,7 @@ async function lobbyPage() {
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[['none', 'Off', ''], ['christmas', 'Christmas', '/assets/seasons/christmas/hero.webp'], ['easter', 'Easter', '/assets/seasons/easter/hero.webp']].map(([k, l, img]) => `<label class="card" style="padding:8px;cursor:pointer;margin:0;${k === sea ? 'border-color:#d9a441' : ''}"><input type="radio" name="season" value="${k}" ${k === sea ? 'checked' : ''}> <b>${l}</b>${img ? `<img src="${CAS}${img}" alt="" style="width:100%;border-radius:8px;margin-top:6px;aspect-ratio:16/9;object-fit:cover">` : '<div class="muted" style="font-size:12px;margin-top:6px">No theme</div>'}</label>`).join('')}</div>
       <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn btn-gold btn-sm" data-seasave>Save theme</button></div></div>`);
   c.appendChild(more);
+  $('[data-gotmsave]', more).onclick = e => save('gotm', { id: $('[data-gotm]', more).value, note: $('[data-gotmn]', more).value }, e.currentTarget);
   $$('[data-hsw]', more).forEach(b => b.onclick = () => b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')));
   $('[data-hsall]', more).onclick = () => $$('[data-hsw]', more).forEach(b => b.setAttribute('aria-checked', 'true'));
   $('[data-hssave]', more).onclick = e => save('home', { hidden: $$('[data-hsw]', more).filter(b => b.getAttribute('aria-checked') !== 'true').map(b => b.dataset.hsw) }, e.currentTarget);

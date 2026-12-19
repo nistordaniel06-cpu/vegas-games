@@ -92,7 +92,7 @@ export async function fillLobby(view) {
   const most = (P.popular?.week || []).map(visible).filter(Boolean).slice(0, 10), D = P.drops || {}, live = (P.events || []).filter(e => e.status === 'live');
   slot.innerHTML = `${true ? `<a class="lv-banner lvb-promo" href="#/promotions"><span class="lv-dot" aria-hidden="true"></span><span><b>Promotions</b><small>${[D.on ? `Daily Drops · ${st.fmt(D.left)} left today` : '', live.length ? `${live.length} live tournament${live.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'Tournaments, Daily Drops and more'}</small></span><i aria-hidden="true">›</i></a>` : ''}
     ${D.on && D.games.length ? `<section class="sec" data-dropsrow><div class="sec-h"><h2>Daily <span class="goldtext">Drops</span></h2><a href="#/promotions">${st.fmt(D.left)} left</a></div><div class="rail">${D.games.map(visible).filter(Boolean).map(g => tile(g)).join('')}</div></section>` : ''}
-    ${most.length >= 3 ? `<section class="sec" data-mostrow><div class="sec-h"><h2>Most played <span class="goldtext">this week</span></h2><a href="#/slots?sort=popular">View all</a></div><div class="rail">${most.map(g => tile(g)).join('')}</div></section>` : ''}`;
+    ${''/* r36.50: "Most played this week" removed — "Popular slots" below shows the same real ranking */}`;
 }
 
 // ---------------- search suggestions ----------------

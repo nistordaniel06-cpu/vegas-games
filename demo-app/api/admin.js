@@ -330,6 +330,7 @@ function cleanSection(section, v, s) {
         return { code, on: !!c.on, amount: round2(num(c.amount ?? 0, 0, 1000, `${code}: bonus`)), spins: Math.round(num(c.spins ?? 0, 0, 500, `${code}: free spins`)), uses: Math.round(num(c.uses ?? 0, 0, 1000000, `${code}: uses`)), from: d(c.from), to: d(c.to) };
       });
     }
+    case 'gotm': { const id = String(v?.id || ''); if (id && !GAMES.some(g => g.id === id)) throw new Fail('Choose a slot from the list.'); return { id, note: String(v?.note || '').trim().slice(0, 120) }; }   // r36.50
     case 'home': { const ids = HOME_SECTIONS.map(x => x[0]); return { hidden: [...new Set((Array.isArray(v?.hidden) ? v.hidden : []).map(String).filter(x => ids.includes(x)))] }; }   // r36.47
     case 'season': return ['christmas', 'easter'].includes(v) ? v : 'none';   // r36.42
     case 'ticker': return { on: !!v?.on, min: round2(num(v?.min ?? 10, 1, 100000, 'Smallest win shown')) };   // r36.31

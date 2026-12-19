@@ -61,6 +61,15 @@ A.mpAct = async (req, b) => { const { u, prof } = await who(req); return MP.mpAc
 A.tour = async req => { const { u } = await who(req); return TR.state(u); };
 A.tourClaim = async req => { const { u } = await who(req); const r = await TR.claim(u); return { ...r, ...(await TB.walletOf(u)) }; };
 
+// r36.50: what the Home page shows about the live tables — real seats and recent results, no sign-in needed
+let liveCache = { at: 0, v: null };
+A.liveHome = async () => {
+  if (liveCache.v && now() - liveCache.at < 15000) return liveCache.v;
+  const [m, p] = await Promise.all([MP.lobby(null).catch(() => ({ tables: [] })), PK.lobby(null).catch(() => ({ on: false, tables: [] }))]);
+  const tables = (m.tables || []).filter(t => t.on !== false).map(t => ({ id: t.id, game: t.game, route: t.route, name: t.name, min: t.min, max: t.max, seats: t.seats, players: t.players, last: (t.last || []).slice(0, 6) }));
+  const poker = p.on ? (p.tables || []).map(t => ({ id: t.id, name: t.name, sb: t.sb, bb: t.bb, seated: t.seated, seats: t.seats })) : [];
+  liveCache = { at: now(), v: { tables, poker } }; return liveCache.v;
+};
 export default async function handler(req, res) {
   cors(req, res, '*');
   if (req.method === 'OPTIONS') return send(res, 204, {});
