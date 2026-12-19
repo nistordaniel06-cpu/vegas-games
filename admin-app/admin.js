@@ -112,15 +112,95 @@ function shell(title) {
   const page = (location.hash.slice(2).split('/')[0]) || 'dashboard';
   app.innerHTML = `<div class="shell"><nav class="side" aria-label="Admin">
     <a href="${CASINO}" target="_blank" rel="noopener" style="min-height:auto;padding:0;display:block"><img class="logo" src="img/logo-sm.webp" alt="Vegas Games"></a><div class="tag">ADMIN PANEL</div>${PV || LOCAL ? `<div class="pvtag">${t('shell.preview')}</div>` : ''}
-    ${NAV.filter(n => can(n[3])).map(([id, , ic]) => `<a href="#/${id}" ${page === id ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span>${navName(id)}${id === 'support' || id === 'alerts' || id === 'cashier' ? `<span class="navn" data-navn="${id}" hidden></span>` : ''}</a>`).join('')}
+    <button class="side-search" data-find>🔍 ${LR('Find a setting…', 'Caută o setare…')}</button>
+    ${NAV_GROUPS.map(([gt, ids]) => { const items = NAV.filter(n => ids.includes(n[0]) && can(n[3])); return items.length ? `<div class="navg">${esc(gt())}</div>` + items.map(([id, , ic]) => `<a href="#/${id}" ${page === id ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span>${navName(id)}${id === 'support' || id === 'alerts' || id === 'cashier' ? `<span class="navn" data-navn="${id}" hidden></span>` : ''}</a>`).join('') : ''; }).join('')}
     <div class="sp"></div><div class="me">${t('shell.signed')} <b>${esc(me.username)}</b><br><span class="badge b-gold">${me.role.toUpperCase()}</span> <button class="btn btn-sm btn-dark" data-out style="margin-left:6px">${t('shell.logout')}</button></div></nav>
-    <div class="main"><header class="topbar"><button class="menu-btn" data-menu aria-label="Menu">☰</button><h1>${esc(title)}</h1><span class="grow"></span><a class="btn btn-sm btn-ghost" href="${CASINO}" target="_blank" rel="noopener">${t('shell.open')}</a></header>
+    <div class="main"><header class="topbar"><button class="menu-btn" data-menu aria-label="Menu">☰</button><h1>${esc(title)}</h1><span class="grow"></span><button class="btn btn-sm btn-dark find-btn" data-find aria-label="${LR('Find a setting', 'Caută o setare')}">🔍</button><a class="btn btn-sm btn-ghost" href="${CASINO}" target="_blank" rel="noopener">${t('shell.open')}</a></header>
     <div class="content" id="c"><div class="empty">Loading…</div></div></div></div>`;
   $('[data-out]').onclick = logout;
   $('[data-menu]').onclick = () => $('.side').classList.toggle('open');
+  $$('[data-find]').forEach(b => b.onclick = () => { $('.side').classList.remove('open'); finder(); });
   $$('.side a').forEach(a => a.addEventListener('click', () => $('.side').classList.remove('open')));
   return $('#c');
 }
+
+// ---------------- r36.55 easier to use: grouped menu, "find a setting", jump bar, Save always in reach ----------------
+const LR = (en, ro) => lang() === 'ro' ? ro : en;
+const NAV_GROUPS = [
+  [() => LR('Every day', 'Zi de zi'), ['dashboard', 'support', 'alerts', 'notifications', 'cashier', 'activity', 'reports', 'daily']],
+  [() => LR('Players', 'Jucători'), ['players', 'p360', 'messages']],
+  [() => LR('Casino', 'Cazinou'), ['games', 'lobby', 'tables', 'jackpots']],
+  [() => LR('Promotions', 'Promoții'), ['promos', 'wheel', 'events', 'missions', 'vip']],
+  [() => LR('System', 'Sistem'), ['audit', 'admins', 'settings']]
+];
+// every setting a search can find: [page hash, heading to scroll to ('' = top of the page), title, extra words (English and Romanian)]
+const FIND = [
+  ['#/lobby', 'Top 10 Slots', 'Top 10 Slots', 'top zece home acasa'], ['#/lobby', 'Recommended for you', 'Recommended for new players', 'recomandate jucatori noi'],
+  ['#/lobby', 'Categories', 'Categories (slot rows)', 'categorii randuri'], ['#/lobby', 'Recent wins', 'Recent wins bar', 'castiguri recente bara ticker'],
+  ['#/lobby', 'Daily gift calendar', 'Daily gift calendar', 'cadou zilnic calendar'], ['#/lobby', 'Daily Tournament prizes', 'Daily Tournament prizes', 'turneu zilnic premii'],
+  ['#/lobby', 'Footer', 'Footer (bottom of every page)', 'subsol jos linkuri copyright 18+ termeni'], ['#/lobby', 'VG Coins shop', 'VG Coins shop', 'magazin monede rame shop'],
+  ['#/lobby', 'Game of the month', 'Game of the month', 'jocul lunii'], ['#/lobby', 'Home page sections', 'Home page sections (show / hide)', 'sectiuni home ascunde arata bare'],
+  ['#/lobby', 'Seasonal theme', 'Seasonal theme (Christmas, Easter)', 'tema craciun paste sarbatori'], ['#/lobby', 'Banners on the home page', 'Banners on the home page', 'bannere carusel slide poze'],
+  ['#/games', '', 'Games: titles, badges, on/off', 'jocuri sloturi titlu insigna'], ['#/games', 'pay more or less', 'Slot payout (return)', 'plata rtp returnare'],
+  ['#/games', 'Highest stake', 'Highest stake on every slot', 'miza maxima'], ['#/games', 'Bonus features', 'Bonus features', 'functii bonus rotiri'],
+  ['#/tables/settings', 'Instant games', 'Instant games: Rocket Rush, Mine Field, Gold Drop', 'jocuri instant crash mines plinko racheta'],
+  ['#/tables/settings', 'Blackjack', 'Blackjack table', 'masa blackjack'], ['#/tables/settings', 'Hold’em', 'Poker (Texas Hold’em)', 'poker'], ['#/tables/settings', '', 'Table games settings (roulette, limits)', 'ruleta mese limite'],
+  ['#/promos', 'Welcome', 'Welcome & sign-up bonus', 'bun venit bonus inregistrare'], ['#/promos', 'Session summary', 'Session summary', 'rezumat sesiune'],
+  ['#/promos', 'Announcement', 'Announcement & wallet', 'anunt portofel'], ['#/promos', 'HOME CAROUSEL', 'Promotions carousel', 'promotii carusel'],
+  ['#/promos', 'Promo codes', 'Promo codes', 'coduri promotionale'], ['#/promos', 'Invite a friend', 'Invite a friend', 'invita prieten recomandare'],
+  ['#/wheel', '', 'Champion Wheel', 'roata noroc rotire'], ['#/events', '', 'Tournaments', 'turnee'], ['#/events', 'Daily surprise drops', 'Daily surprise drops', 'drop surpriza'],
+  ['#/missions', '', 'Missions', 'misiuni'], ['#/jackpots', '', 'Jackpots', 'jackpot'], ['#/vip', '', 'VIP tiers & cashback', 'vip niveluri cashback'],
+  ['#/cashier', '', 'Cashier: deposits & withdrawals', 'casierie depuneri retrageri banca iban'], ['#/players', '', 'Players', 'jucatori cont blocare'],
+  ['#/messages', 'Push notification', 'Push notification to everyone', 'notificare push'], ['#/messages', 'Message one player', 'Message one player', 'mesaj jucator'],
+  ['#/support', '', 'Support inbox (chat)', 'suport chat'], ['#/reports', '', 'Reports', 'rapoarte'], ['#/daily', 'Check a round receipt', 'Check a round receipt', 'verificare runda chitanta'],
+  ['#/settings', 'Maintenance mode', 'Maintenance mode', 'mentenanta inchis'], ['#/settings', 'My password', 'My password', 'parola'], ['#/settings', 'Notifications on this phone', 'Notifications on this phone', 'notificari telefon'],
+  ['#/admins', '', 'Staff accounts & roles', 'admini personal roluri'], ['#/audit', '', 'Audit log', 'jurnal'], ['#/alerts', '', 'Alerts', 'alerte']
+];
+const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function finder() {
+  const w = document.createElement('div'); w.className = 'find-w';
+  w.innerHTML = `<div class="find" role="dialog" aria-modal="true" aria-label="${LR('Find a setting', 'Caută o setare')}"><div class="find-h"><input class="inp" data-q placeholder="${LR('Find a setting… (footer, banners, wheel)', 'Caută… (subsol, bannere, roată)')}" autocomplete="off"><button class="btn btn-dark btn-sm" data-x aria-label="Close">×</button></div><div class="find-r" data-r></div></div>`;
+  document.body.appendChild(w);
+  const close = () => w.remove(), q = $('[data-q]', w), r = $('[data-r]', w);
+  const paint = () => {
+    const words = norm(q.value).split(/\s+/).filter(Boolean);
+    const hits = FIND.filter(f => { const need = NAV.find(n => '#/' + n[0] === f[0].split('/').slice(0, 2).join('/'))?.[3] || 'support'; return can(need) && words.every(x => norm(f[2] + ' ' + f[3] + ' ' + navName(f[0].split('/')[1])).includes(x)); });
+    r.innerHTML = hits.slice(0, 30).map((f, i) => `<button class="find-i" data-i="${FIND.indexOf(f)}"><b>${esc(f[2])}</b><small>${esc(navName(f[0].split('/')[1]))}</small></button>`).join('') || `<p class="muted" style="padding:10px">${LR('Nothing found.', 'Nimic găsit.')}</p>`;
+  };
+  q.oninput = paint; paint(); setTimeout(() => q.focus(), 50);
+  w.onclick = e => { if (e.target === w || e.target.closest('[data-x]')) return close(); const b = e.target.closest('[data-i]'); if (b) { close(); goTo(FIND[+b.dataset.i]); } };
+  w.onkeydown = e => { if (e.key === 'Escape') close(); if (e.key === 'Enter') r.querySelector('[data-i]')?.click(); };
+}
+function goTo([hash, head]) {
+  const find = () => { if (!head) { scrollTo({ top: 0 }); return true; } const h = [...document.querySelectorAll('#c h2, #c h3')].find(x => norm(x.textContent).includes(norm(head))); if (!h) return false; const card = h.closest('.card') || h; card.scrollIntoView({ behavior: 'smooth', block: 'start' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 2000); return true; };
+  if (location.hash === hash) { find(); return; }
+  location.hash = hash; let n = 0; const iv = setInterval(() => { if (find() || ++n > 40) clearInterval(iv); }, 150);
+}
+// runs after every page: a "jump to" bar on long pages, Save buttons that stay in reach, a marker for unsaved changes
+let helperObs = null;
+function helpers() {
+  const c = $('#c'); if (!c) return;
+  const run = () => {
+    // Save buttons: the row that holds them sticks to the bottom of the screen while its card is in view
+    $$('.card button', c).forEach(b => { if (/^(save|salveaz)/i.test(b.textContent.trim()) && !b.closest('.modal,.sheet')) { const row = b.parentElement; if (row && !row.classList.contains('stick') && !row.classList.contains('card') && !row.closest('table') && row.offsetHeight < 140) row.classList.add('stick'); } });
+    // jump bar on pages with many sections
+    const heads = $$(':scope .card > h2, :scope .card > h3, :scope > .card h2:first-child', c).filter((h, i, a) => a.indexOf(h) === i && h.textContent.trim().length > 1 && !h.closest('[data-bi]'));
+    const old = $('.jumpbar', c);
+    if (heads.length >= 4 && !old) {
+      const bar = document.createElement('nav'); bar.className = 'jumpbar'; bar.setAttribute('aria-label', LR('Sections on this page', 'Secțiunile paginii'));
+      bar.innerHTML = heads.map((h, i) => `<button data-j="${i}">${esc(h.textContent.trim().replace(/\s+/g, ' ').slice(0, 34))}</button>`).join('');
+      bar.onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; const card = heads[+b.dataset.j].closest('.card') || heads[+b.dataset.j]; card.scrollIntoView({ behavior: 'smooth', block: 'start' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1600); };
+      c.prepend(bar);
+    }
+  };
+  run();
+  helperObs?.disconnect(); let tmo; helperObs = new MutationObserver(() => { clearTimeout(tmo); tmo = setTimeout(run, 120); }); helperObs.observe(c, { childList: true, subtree: true });
+  // unsaved changes: the card's Save button lights up until it is pressed
+  c.oninput = c.onchange = e => { const card = e.target.closest('.card'); if (!card || e.target.closest('[data-q],.jumpbar')) return; const b = [...card.querySelectorAll('button')].find(x => /^(save|salveaz)/i.test(x.textContent.trim())); if (b) b.classList.add('unsaved'); };
+  c.addEventListener('click', e => { const b = e.target.closest('button'); if (b && /^(save|salveaz)/i.test(b.textContent.trim())) b.classList.remove('unsaved'); if (e.target.closest('.switch')) { const card = e.target.closest('.card'); const sb = card && [...card.querySelectorAll('button')].find(x => /^(save|salveaz)/i.test(x.textContent.trim())); if (sb) sb.classList.add('unsaved'); } }, true);
+}
+let topBtn = null;
+addEventListener('scroll', () => { if (!topBtn) { topBtn = document.createElement('button'); topBtn.className = 'totop'; topBtn.setAttribute('aria-label', 'Back to top'); topBtn.textContent = '↑'; topBtn.onclick = () => scrollTo({ top: 0, behavior: 'smooth' }); document.body.appendChild(topBtn); } topBtn.classList.toggle('on', scrollY > 900); }, { passive: true });
 
 // ---------------- router ----------------
 async function render() {
@@ -135,6 +215,7 @@ async function render() {
   if (!can(need)) { location.hash = '#/dashboard'; return; }
   stopLive(); paintNav();
   try { await pages[page](); } catch (e) { const c = $('#c'); if (c) c.innerHTML = `<div class="notice red">${esc(e.message)}</div>`; }
+  helpers();
 }
 addEventListener('hashchange', render);
 async function loadSettings(force) { if (!cache.settings || force) { const j = await api('settings'); cache.settings = j.settings; cache.pools = j.pools; cache.promoUses = j.promoUses || {}; cache.homeSections = j.homeSections || []; catalog = j.catalog; cache.top10Default = j.top10Default; cache.adminCats = j.adminCats; cache.bannerArt = j.bannerArt; cache.bannerLinks = j.bannerLinks; cache.stakes = j.stakes; } return cache.settings; }
@@ -579,7 +660,8 @@ async function lobbyPage() {
 }
 // r36.28 banners in the home carousel: picture from the gallery, texts, where it leads, dates, before or after the promotions
 function bannersCard(c, s) {
-  const art = cache.bannerArt || {}, links = cache.bannerLinks || [], list = JSON.parse(JSON.stringify(s.banners || []));
+  const art0 = cache.bannerArt || {}, links = cache.bannerLinks || [], list = JSON.parse(JSON.stringify(s.banners || []));
+  const art = Object.fromEntries(Object.entries(art0).map(([k, v]) => [k, /^\//.test(v) ? CASINO.replace(/\/$/, '') + v : v]));   // r36.55 pictures live on the casino, not on the admin
   const LN = { '#/slots': 'Slots', '#/casino': 'Casino', '#/jackpots': 'Jackpots', '#/promotions': 'Promotions', '#/tournaments': 'Tournaments', '#/daily': 'Daily tournament', '#/missions': 'Missions', '#/wheel': 'Wheel', '#/table/live': 'Live tables' };
   const targets = [...links.map(l => [l, LN[l] || l]), ...catalog.map(g => ['#/game/' + g.id, 'Game: ' + (s.games[g.id]?.title || g.title)])];
   const card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '12px';

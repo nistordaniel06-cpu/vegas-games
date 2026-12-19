@@ -581,3 +581,11 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   links (text, on/off, order; target `#/…`, `chat` or `https://…`, outside links open in a new tab), note (line breaks
   kept), copyright line with `{year}`. Plain text only (`<` `>` removed, shown escaped). Reset to default available.
 - Test: `tests/footer-r36-53.mjs` (11).
+
+## r36.55 — admin easier to use
+- Menu grouped (Every day, Players, Casino, Promotions, System). "Find a setting" (top bar + menu): `FIND` list in
+  `admin.js`, English + Romanian words, opens the page and scrolls to the card. Long pages get a sticky "jump to" bar.
+- Save buttons stick to the bottom of the screen while their card is on screen and light up after an unsaved change;
+  a ↑ button returns to the top.
+- Banner previews load from the casino domain (they were broken on the admin domain).
+- Test: `tests/admin-r36-55.mjs` (15). Meta-prompt for AI assistants kept as a Claude doc ("Vegas Games — meta-prompt").
