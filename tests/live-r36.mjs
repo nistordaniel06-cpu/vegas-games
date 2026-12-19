@@ -143,12 +143,12 @@ ok(await conserved('a'), 'baccarat: credits conserved');
     await MP.mpAct('d', prof('d'), id, 'bet', { bets: { 1: 100, chest: 100, race: 100 }, rid: 'w' + k });
     let s = await run('d', id, 16000);
     if (s.table.phase !== 'spin') { k--; continue; }
-    s = await run('d', id, 6600);
+    s = await run('d', id, 8100);   // r36.57: the spin phase is 8 s (Lucky Slot first)
     if (s.table.phase === 'bonus') { got = s; const n = s.table.bonus.kind === 'chest' ? 6 : 5; await MP.mpAct('d', prof('d'), id, 'pick', { i: n - 1, round: s.table.roundId }); s = await run('d', id, 11100); got = s; }
     else s = await run('d', id, 6100);
   }
   ok(!!got, 'wheel: a bonus round came up and accepted a pick');
-  if (got) { const r = got.table.result; ok(r && r.mult >= 5, 'wheel: the bonus pays the multiplier of the pick', JSON.stringify(r)); }
+  if (got) { const r = got.table.result; ok(r && r.mult >= 3, 'wheel: the bonus pays the multiplier of the pick', JSON.stringify(r)); }
   ok(await conserved('d'), 'wheel: credits conserved over many rounds');
 }
 // ---------- live-table tournament (r36 promotions): a round on a listed table game counts once it settles ----------

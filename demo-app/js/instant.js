@@ -179,7 +179,7 @@ function field(root, s, S, setBal) {
   const ROWS = 12, LAD = s.ladders;
   const B = betRow(S, () => paint());
   root.innerHTML = `<div class="mf-info"><span>Next <b class="num" data-next></b></span><span data-state></span><span>Win <b class="num" data-now>—</b></span></div>
-    <div class="mf-win" data-win><div class="mf-tilt"><div class="mf-board" data-board></div></div></div>
+    <div class="mf-win" data-win><div class="mf-tilt"><div class="mf-board" data-board></div></div><img class="mf-logo" src="/img/logo-sm.webp" alt="" draggable="false"></div>
     <div class="mf-ctl"><div class="mf-diff" role="radiogroup" aria-label="Bombs a row">${[1, 2, 3].map(v => `<button class="chip" data-b="${v}" role="radio">${v} bomb${v > 1 ? 's' : ''}</button>`).join('')}</div>
       <div class="mf-row2">${B.html}<button class="mf-go" data-go aria-label="Start"></button></div></div>`;
   B.wire(root);

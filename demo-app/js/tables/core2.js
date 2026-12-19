@@ -116,24 +116,44 @@ export function chAdvice(pc, flop) {
 }
 
 // ---------------- Wheel show ("Vegas Wheel Live") ----------------
-// 54 segments: 1 (×26, pays 1:1), 3 (×13, 3:1), 12 (×4, 12:1), 25 (×2, 25:1), 51 (×1, 51:1), CHEST (×4), RACE (×4).
-// The two bonus rounds pay an average of 13× the bet (including the bet).
-export const WH_SPOTS = [['1', 26, 1], ['3', 13, 3], ['12', 4, 12], ['25', 2, 25], ['51', 1, 51], ['chest', 4, 0], ['race', 4, 0]];
+// r36.57: 54 segments: 1 (×24, pays 1:1), 3 (×12, 3:1), 12 (×3, 12:1), 25 (×2, 25:1), 51 (×1, 51:1), CHEST (×6), RACE (×6).
+// Lucky Slot (the game-show "top slot" mechanic): when bets close, a slot with two reels spins: one reel picks a bet
+// spot (1, 3, 12, Chest or Star), the other a multiplier. When the reels line up (about 1 round in 4) and the wheel
+// stops on that spot, its win is multiplied (a bonus round's result too). The odds of each spot and the slot weights
+// are set so every spot returns about the same; the figures are in docs/ENGINE5.md and the admin, never in the player UI.
+export const WH_SPOTS = [['1', 24, 1], ['3', 12, 3], ['12', 3, 12], ['25', 2, 25], ['51', 1, 51], ['chest', 6, 0], ['race', 6, 0]];
 export const WH_KEYS = WH_SPOTS.map(x => x[0]);
-// fixed order around the wheel, built once: bonus and big segments spread between the 1s and 3s
+// fixed order around the wheel: the 1s spread evenly, the other segments in this order between them
 export const WH_WHEEL = (() => {
-  // 1s on every other segment; the 28 others: 3s with the specials spread evenly between them
-  const odd = ['chest', '3', '12', '3', 'race', '3', '25', '3', 'chest', '3', '12', '3', 'race', '51', '3', 'chest', '3', '12', '3', 'race', '3', '25', '3', 'chest', '12', '3', 'race', '3'];
-  return odd.flatMap((x, i) => i % 14 === 13 ? [x] : ['1', x]);       // 26 ones, 28 others = 54
+  const others = ['chest', '3', '12', '3', 'race', '3', '25', 'chest', '3', 'race', '3', '12', 'chest', '3', 'race', '51', 'chest', '3', 'race', '3', '12', 'chest', '3', 'race', '25', '3', 'chest', 'race', '3', '3'];
+  const out = []; let o = 0;
+  for (let i = 0; i < 54; i++) out.push(Math.floor((i + 1) * 24 / 54) > Math.floor(i * 24 / 54) ? '1' : others[o++]);
+  return out;
 })();
-// bonus multipliers (returned amount ÷ bet); both tables have mean 13
-export const WH_CHEST = [[5, 31], [8, 25], [10, 17], [15, 11], [20, 7], [30, 4], [50, 3], [100, 2]];
+// bonus multipliers (returned amount ÷ bet), mean ≈ 7.9
+export const WH_CHEST = [[3, 22], [4, 22], [5, 18], [7, 14], [10, 11], [15, 6], [25, 5], [50, 1.5], [100, 0.5]];
 export const WH_RACE = WH_CHEST;
 export const drawBonusMult = (rand, tbl = WH_CHEST) => pickW(tbl, rand());
-export function whBack(k, c, seg, bonusMult) {
+// Lucky Slot: weights per 1000 rounds ('' = the reels do not line up) and the multiplier reel
+export const WH_TOP = { spot: [['', 732], ['1', 32], ['3', 32], ['12', 130], ['chest', 37], ['race', 37]], mult: [[2, 55], [3, 25], [5, 12], [10, 6], [25, 2]], reel: ['1', '3', '12', 'chest', 'race'] };
+// rand() → [0,1); returns { k, m } when the slot hits, otherwise { k: null, m: 0, near: [spot, mult] } (what the reels showed)
+export function drawTop(rand) {
+  const k = pickW(WH_TOP.spot, rand()), m = pickW(WH_TOP.mult, rand());
+  if (k) return { k, m };
+  return { k: null, m: 0, near: [WH_TOP.reel[Math.floor(rand() * WH_TOP.reel.length)], m] };
+}
+export function whBack(k, c, seg, bonusMult, top) {
   if (k !== seg) return 0;
-  if (seg === 'chest' || seg === 'race') return c * bonusMult;
-  const s = WH_SPOTS.find(x => x[0] === k); return s ? c * (s[2] + 1) : 0;
+  const x = top && top.k === k ? top.m : 1;
+  if (seg === 'chest' || seg === 'race') return c * bonusMult * x;
+  const s = WH_SPOTS.find(z => z[0] === k); return s ? c * (s[2] + 1) * x : 0;
+}
+// exact return of each spot (for the docs, the simulator and the admin)
+export function whReturn() {
+  const avg = t => t.reduce((a, x) => a + x[0] * x[1], 0) / t.reduce((a, x) => a + x[1], 0);
+  const tw = WH_TOP.spot.reduce((a, x) => a + x[1], 0), mBar = avg(WH_TOP.mult), out = {};
+  for (const [k, n, p] of WH_SPOTS) { const q = (WH_TOP.spot.find(x => x[0] === k)?.[1] || 0) / tw; out[k] = n / 54 * (p ? p + 1 : avg(WH_CHEST)) * (1 + q * (mBar - 1)); }
+  return out;
 }
 
 // ---------------- Unlimited blackjack (common draw) ----------------

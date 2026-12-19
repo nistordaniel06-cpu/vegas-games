@@ -1857,6 +1857,8 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .mf-t.wait{opacity:.6}.mf-r.start .mf-t{background-image:url(/assets/instant/mf-start.webp);filter:none}.mf-r.start .mf-t.pad{filter:brightness(.85)}
 .mf-x{justify-self:stretch;text-align:center;padding:3px 0;border-radius:6px;background:linear-gradient(180deg,#c8232c,#7a0d14);color:#fff;font:800 11px/1.3 var(--f);border:1px solid #ffb3a6aa}
 .mf-r.done .mf-x{background:linear-gradient(180deg,#3fa63a,#1d6a1a);border-color:#b2f59b}.mf-r.start .mf-x{visibility:hidden}
+/* r36.57: the casino logo as a faint mark over the far rows of the field (no clicks, does not cover the next row) */
+.mf-logo{position:absolute;left:50%;top:8px;width:min(38%,150px);transform:translateX(-50%);opacity:.3;pointer-events:none;z-index:2;filter:drop-shadow(0 2px 4px #000)}
 .mf-ctl{flex:none;display:grid;gap:6px}.mf-diff{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.mf-diff .chip{min-height:34px}.mf-diff [aria-checked=true]{background:var(--pill-gold);color:#2a1300;border-color:#ffe58f}
 .mf-row2{display:grid;grid-template-columns:minmax(0,1fr) 86px;gap:8px;align-items:center}.mf-row2 .igx-bet{grid-template-columns:40px 34px minmax(0,1fr) 34px 40px}
 .mf-go{width:86px;height:86px;border-radius:50%;border:3px solid #ffe58f;background:radial-gradient(circle at 50% 35%,#3a1015,#14040a);color:#fff;display:grid;place-items:center;align-content:center;gap:0;box-shadow:0 0 0 3px #00000088,0 0 18px #ffcf5c66;font:800 12px/1.1 var(--f)}

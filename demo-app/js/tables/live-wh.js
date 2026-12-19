@@ -1,25 +1,31 @@
 // r36 "Vegas Wheel Live": a shared 54-segment wheel drawn in SVG; bets on 1, 3, 12, 25, 51 and the two bonus rounds
-// (Chest Hunt: pick one of six chests; Star Race: pick one of five stars). The server picks the segment and every
-// bonus value; this file only turns the wheel to that segment and sends the pick.
+// (Chest Hunt: pick one of six chests; Star Race: pick one of five stars). The server picks the segment, the Lucky Slot
+// and every bonus value; this file only shows them and sends the pick.
+// r36.57: one screen, no scrolling: the Lucky Slot (two reels: a bet spot and a multiplier) above a big wheel in a
+// gold rim with lights (Canva art), the pointer on top, results and bonus rounds over the wheel, the seven bets in one row.
 import { eur, tt, sfx, reduced } from './shell.js';
 import { xTable } from './live-x.js';
 import { rulesLive } from './tt.js';
-import { WH_WHEEL } from './core2.js';
+import { WH_WHEEL, WH_TOP } from './core2.js';
 
-const N = WH_WHEEL.length, SEG = 360 / N;
-const COL = { 1: '#2b5fb8', 3: '#c0392b', 12: '#11823b', 25: '#b8860b', 51: '#e2b45a', chest: '#7a4a00', race: '#5b21b6' };
-const LBL = { chest: '◆', race: '★' };
+const N = WH_WHEEL.length, SEG = 360 / N, SLOT_MS = 1800;
+const COL = { 1: '#2b5fb8', 3: '#c0392b', 12: '#11823b', 25: '#d4a017', 51: '#f2cf7a', chest: '#6b1020', race: '#4c1d95' };
+const IMG = { chest: '/assets/tables/wh-chest.webp', race: '/assets/tables/wh-star.webp' };
+const NAME = k => k === 'chest' ? tt('wh.chest') : k === 'race' ? tt('wh.race') : k;
+const sym = k => IMG[k] ? `<img src="${IMG[k]}" alt="${NAME(k)}" draggable="false">` : `<b class="wn n${k}">${k}</b>`;
 function wheelSvg() {
-  const r = 100, p = a => [r + 96 * Math.sin(a * Math.PI / 180), r - 96 * Math.cos(a * Math.PI / 180)];
+  const r = 100, p = (a, d) => [r + d * Math.sin(a * Math.PI / 180), r - d * Math.cos(a * Math.PI / 180)];
   return `<svg viewBox="0 0 200 200" class="wh-svg" aria-hidden="true"><g data-rot>${WH_WHEEL.map((s, i) => {
-    const a0 = i * SEG - SEG / 2, a1 = a0 + SEG, [x0, y0] = p(a0), [x1, y1] = p(a1), [tx, ty] = [r + 78 * Math.sin(i * SEG * Math.PI / 180), r - 78 * Math.cos(i * SEG * Math.PI / 180)];
-    return `<path d="M100 100L${x0.toFixed(2)} ${y0.toFixed(2)}A96 96 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${COL[s]}" stroke="#1a0d00" stroke-width=".6"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${(i * SEG).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="${s.length > 1 && !LBL[s] ? 6.5 : 8}" font-weight="800" fill="#fff">${LBL[s] || s}</text>`;
-  }).join('')}<circle cx="100" cy="100" r="30" fill="#1a0d00" stroke="#e2b45a" stroke-width="3"/><text x="100" y="100" text-anchor="middle" dominant-baseline="middle" font-size="11" font-weight="800" fill="#e2b45a">VEGAS</text></g>
-    <path d="M100 2l7 14h-14z" fill="#f2cf7a" stroke="#1a0d00"/></svg>`;
+    const a0 = i * SEG - SEG / 2, a1 = a0 + SEG, [x0, y0] = p(a0, 100), [x1, y1] = p(a1, 100), [tx, ty] = p(i * SEG, 82), rot = (i * SEG).toFixed(2);
+    const mark = IMG[s] ? `<image href="${IMG[s]}" x="${(tx - 7).toFixed(1)}" y="${(ty - 7).toFixed(1)}" width="14" height="14" transform="rotate(${rot} ${tx.toFixed(1)} ${ty.toFixed(1)})"/>`
+      : `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${rot} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="central" font-size="${s.length > 1 ? 8 : 10}" font-weight="900" fill="${s === '51' || s === '25' ? '#2a1300' : '#fff'}" stroke="#0006" stroke-width=".4" paint-order="stroke">${s}</text>`;
+    return `<path d="M100 100L${x0.toFixed(2)} ${y0.toFixed(2)}A100 100 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${COL[s]}" stroke="#2a1300" stroke-width=".5"/>${mark}`;
+  }).join('')}<circle cx="100" cy="100" r="58" fill="none" stroke="#0005" stroke-width="1"/></g>
+    <circle cx="100" cy="100" r="27" fill="#14060a" stroke="#e2b45a" stroke-width="3"/><image href="/img/logo-sm.webp" x="78" y="86" width="44" height="29"/></svg>`;
 }
 export async function mount(ctx) {
-  let spun = '', rot = 0, raf = 0;
-  ctx.onDestroy.push(() => cancelAnimationFrame(raf));
+  let spun = '', slotFor = '', rot = 0, raf = 0, slotT = 0, wheelT = 0, ro = null;
+  ctx.onDestroy.push(() => { cancelAnimationFrame(raf); clearInterval(slotT); clearTimeout(wheelT); ro?.disconnect(); });
   const setRot = d => { rot = d; const g = ctx.stage.querySelector('[data-rot]'); if (g) g.setAttribute('transform', `rotate(${(-d).toFixed(2)} 100 100)`); };
   function spinTo(pos, dur) {
     const end = Math.ceil(rot / 360) * 360 + 360 * 4 + pos * SEG, start = rot, t0 = performance.now();
@@ -28,33 +34,88 @@ export async function mount(ctx) {
     const f = ts => { const t = Math.min(1, (ts - t0) / dur); setRot(start + (end - start) * ease(t)); if (t < 1) raf = requestAnimationFrame(f); else sfx.stop?.(); };
     raf = requestAnimationFrame(f);
   }
+  // the Lucky Slot: idle, spinning, or showing what the server drew
+  function slotShow(top, state) {
+    const box = ctx.stage.querySelector('[data-slot]'); if (!box) return;
+    const r1 = box.querySelector('[data-r1]'), r2 = box.querySelector('[data-r2]');
+    box.dataset.st = state;
+    if (state === 'idle') { r1.innerHTML = `<b class="wq">?</b>`; r2.innerHTML = `<b class="wq">?</b>`; return; }
+    if (state === 'spin') { const k = WH_TOP.reel[Math.floor(Math.random() * 5)], m = WH_TOP.mult[Math.floor(Math.random() * 5)][0]; r1.innerHTML = sym(k); r2.innerHTML = `<b class="wm">×${m}</b>`; return; }
+    const k = top?.k || top?.near?.[0], m = top?.k ? top.m : top?.near?.[1];
+    r1.innerHTML = k ? sym(k) : ''; r2.innerHTML = m ? `<b class="wm">×${m}</b>` : '';
+  }
+  function runSlot(T, ms) {
+    clearInterval(slotT);
+    if (reduced() || ms <= 0) { slotShow(T.top, T.top?.k ? 'hit' : 'miss'); return; }
+    slotShow(null, 'spin'); slotT = setInterval(() => slotShow(null, 'spin'), 90);
+    ctx.later(() => { clearInterval(slotT); slotShow(T.top, T.top?.k ? 'hit' : 'miss'); if (T.top?.k) sfx.win?.(false); }, ms);
+  }
+  function size() {
+    const big = ctx.stage.querySelector('.wh-big'); if (!big) return;
+    const W = big.clientWidth, H = big.clientHeight, R = Math.min(W * 1.18, (H - 6) * 1.6, 620);
+    big.style.setProperty('--R', R + 'px'); big.style.setProperty('--top', Math.max(6, (H - R) / 2) + 'px');
+  }
   const X = xTable(ctx, {
     game: 'wheel',
     phaseText: (T, s) => T.phase === 'spin' ? tt('l.spinning') : T.phase === 'bonus' ? tt('wh.bonus') + ' · ' + s + 's' : tt('l.nextround', { s }),
-    spots: (T, A) => `<div class="wh-spots">${['1', '3', '12', '25', '51'].map(k => A.spot(k, k, k + ':1', 'w' + k)).join('')}${A.spot('chest', '◆ ' + tt('wh.chest'), '', 'wchest')}${A.spot('race', '★ ' + tt('wh.race'), '', 'wrace')}</div>`,
+    spots: (T, A) => {
+      const hit = T.phase !== 'bet' && T.top?.k ? T.top : null;
+      return `<div class="wh-spots">${['1', '3', '12', '25', '51', 'chest', 'race'].map(k => {
+        const x = hit && hit.k === k ? `<i class="wh-x">×${hit.m}</i>` : '';
+        return A.spot(k, (IMG[k] ? `<img class="wh-si" src="${IMG[k]}" alt="" draggable="false">` : `<span class="wh-sn n${k}">${k}</span>`) + x, IMG[k] ? (k === 'chest' ? 'Chest' : 'Star') : k + ':1', 'w' + k + (T.phase !== 'bet' && T.seg === k && T.phase === 'result' ? ' won' : ''));
+      }).join('')}</div>`;
+    },
     onPhase: (T, prev) => { if (T.phase === 'bonus') sfx.win?.(true); },
     info(T, A, s) {
       if (T.phase === 'bonus') return T.inBonus ? (T.bonus.pick == null ? tt('wh.pick', { s }) : tt('wh.picked')) : tt('wh.notin');
+      if (T.phase === 'spin' && T.spinElapsed >= SLOT_MS - 200) return T.top?.k ? tt('wh.slothit', { k: NAME(T.top.k), m: T.top.m }) : tt('wh.slotmiss');
+      if (T.phase === 'bet' && !A.total()) return tt('wh.tap');
       return '';
     },
     paint(T, A) {
       ctx.rulesHtml = () => rulesLive('wheel', { min: T.min, max: T.max });
       const area = A.q('[data-area]');
-      if (!area.querySelector('.wh-svg')) { area.innerHTML = `<div class="wh-wrap">${wheelSvg()}</div><div class="wh-hist" data-wh></div><div class="wh-bonus" data-bonus></div>`; setRot(rot); }
-      area.querySelector('[data-wh]').innerHTML = (T.hist || []).slice(0, 14).map(h => `<i class="lr w-${h.s}">${LBL[h.s] || h.s}</i>`).join('');
-      if (T.phase === 'spin' && spun !== T.roundId) { spun = T.roundId; sfx.spin?.(); spinTo(T.pos, T.spinElapsed > 1500 ? 0 : T.phaseMs - T.spinElapsed - 300); }
-      else if (T.pos != null && T.phase !== 'spin' && spun !== T.roundId) { spun = T.roundId; setRot(T.pos * SEG); }
-      const B = T.bonus, box = area.querySelector('[data-bonus]');
-      if (!B) { box.innerHTML = ''; return; }
+      if (!area.querySelector('.wh-svg')) {
+        area.classList.add('wh-area');
+        area.innerHTML = `<div class="wh-slot" data-slot data-st="idle" aria-label="${tt('wh.slot')}"><img class="wh-slotf" src="/assets/tables/wh-slot.webp" alt="" draggable="false"><span class="wr r1" data-r1></span><span class="wr r2" data-r2></span></div>
+          <div class="wh-big"><div class="wh-disc">${wheelSvg()}<img class="wh-rim" src="/assets/wheel/rim.webp" alt="" draggable="false"></div><img class="wh-ptr" src="/assets/wheel/pointer.webp" alt="" draggable="false">
+            <div class="wh-hist" data-wh></div><div class="wh-over" data-over></div></div>`;
+        setRot(rot); slotShow(null, 'idle');
+        ro = new ResizeObserver(size); ro.observe(area.querySelector('.wh-big')); size();
+      }
+      area.querySelector('[data-wh]').innerHTML = (T.hist || []).slice(0, 12).map(h => `<i class="lr w-${h.s}">${h.s === 'chest' ? '◆' : h.s === 'race' ? '★' : h.s}${h.x ? `<sup>×${h.x}</sup>` : ''}</i>`).join('');
+      // the slot spins for the first 1.8 s of the spin phase, then the wheel turns to the segment the server drew
+      if (T.phase === 'spin' && spun !== T.roundId) {
+        spun = T.roundId; slotFor = T.roundId; sfx.spin?.();
+        const el = T.spinElapsed || 0;
+        runSlot(T, SLOT_MS - el);
+        clearTimeout(wheelT);
+        const go = () => spinTo(T.pos, T.phaseMs - Math.max(el, SLOT_MS) - 300);
+        if (el < SLOT_MS && !reduced()) wheelT = setTimeout(go, SLOT_MS - el); else go();
+      } else if (T.pos != null && T.phase !== 'spin' && spun !== T.roundId) { spun = T.roundId; setRot(T.pos * SEG); }
+      if (T.phase === 'bet' && slotFor && slotFor !== T.roundId) { slotFor = ''; clearInterval(slotT); slotShow(null, 'idle'); }
+      else if (T.phase !== 'bet' && T.phase !== 'spin' && slotFor !== T.roundId) { slotFor = T.roundId; slotShow(T.top, T.top?.k ? 'hit' : 'miss'); }
+      const over = area.querySelector('[data-over]'), B = T.bonus; let html = '';
+      if (!B) {
+        if (T.phase === 'result' && T.seg) {
+          const x = T.top?.k === T.seg ? T.top.m : 0, r = T.result;
+          html = `<div class="wh-res"><span class="wh-tok w-${T.seg}">${sym(T.seg)}${x ? `<i>×${x}</i>` : ''}</span><b>${r ? (r.back > 0 ? tt('x.won', { x: eur(r.back) }) : tt('x.lost')) : tt('wh.stop', { k: NAME(T.seg) })}</b></div>`;
+        }
+        if (over.dataset.h !== html) { over.dataset.h = html; over.innerHTML = html; }   // only when it changed: the banner animates once
+        return;
+      }
       const canPick = T.phase === 'bonus' && T.inBonus && B.pick == null;
+      const x = T.top?.k === T.seg ? `<i class="wh-bx">×${T.top.m}</i>` : '';
       if (B.kind === 'chest') {
-        box.innerHTML = `<h3>◆ ${tt('wh.chest')}</h3><div class="wh-chests">${Array.from({ length: 6 }, (_, i) => `<button type="button" class="wh-chest${B.pick === i ? ' mine' : ''}" data-pick="${i}" ${canPick ? '' : 'disabled'} aria-label="Chest ${i + 1}">${B.vals ? `<b>${B.vals[i]}×</b>` : '◆'}</button>`).join('')}</div>`;
+        html = `<div class="wh-bonus"><h3><img src="${IMG.chest}" alt="">${tt('wh.chest')}${x}</h3><div class="wh-chests">${Array.from({ length: 6 }, (_, i) => `<button type="button" class="wh-chest${B.pick === i ? ' mine' : ''}${B.vals ? ' open' : ''}" data-pick="${i}" ${canPick ? '' : 'disabled'} aria-label="Chest ${i + 1}"><img src="${IMG.chest}" alt="" draggable="false">${B.vals ? `<b>${B.vals[i]}×</b>` : ''}</button>`).join('')}</div></div>`;
       } else {
         const place = i => B.order ? B.order.indexOf(i) + 1 : null;
-        box.innerHTML = `<h3>★ ${tt('wh.race')}</h3><p class="wh-places">${B.place.map((m, i) => `<span>${tt('wh.place', { p: i + 1, m })}</span>`).join('')}</p>
-          <div class="wh-lanes">${Array.from({ length: 5 }, (_, i) => `<button type="button" class="wh-lane${B.pick === i ? ' mine' : ''}" data-pick="${i}" ${canPick ? '' : 'disabled'} style="--p:${place(i) ? (6 - place(i)) * 18 : 0}%"><i>★</i><span>Star ${i + 1}</span>${place(i) ? `<b>${place(i)}. · ${B.place[place(i) - 1]}×</b>` : ''}</button>`).join('')}</div>`;
+        html = `<div class="wh-bonus"><h3><img src="${IMG.race}" alt="">${tt('wh.race')}${x}</h3><p class="wh-places">${B.place.map((m, i) => `<span>${tt('wh.place', { p: i + 1, m })}</span>`).join('')}</p>
+          <div class="wh-lanes">${Array.from({ length: 5 }, (_, i) => `<button type="button" class="wh-lane${B.pick === i ? ' mine' : ''}" data-pick="${i}" ${canPick ? '' : 'disabled'} style="--p:${place(i) ? (6 - place(i)) * 18 : 0}%"><img src="${IMG.race}" alt="" draggable="false"><span>Star ${i + 1}</span>${place(i) ? `<b>${place(i)}. · ${B.place[place(i) - 1]}×</b>` : ''}</button>`).join('')}</div></div>`;
       }
-      box.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { sfx.click(); A.send('pick', { i: +b.dataset.pick, round: T.roundId }); });
+      if (over.dataset.h === html) return;
+      over.dataset.h = html; over.innerHTML = html;
+      over.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { sfx.click(); A.send('pick', { i: +b.dataset.pick, round: T.roundId }); });
     }
   });
   await X.start();

@@ -58,8 +58,8 @@ if (!isMainThread) {
     for (let i = 0; i < n; i++) { const s = C2.drawStrikes(R), num = rint(37); acc('straight', 1, C2.rlSettleStrike([{ k: 'n:7', c: 1 }], num, s).back); acc('red', 1, C2.rlSettleStrike([{ k: 'red', c: 1 }], num, s).back); }
   } else if (game === 'wheel') {
     for (let i = 0; i < n; i++) {
-      const seg = C2.WH_WHEEL[rint(54)], m = seg === 'chest' || seg === 'race' ? C2.drawBonusMult(R, C2.WH_CHEST) : 0;
-      for (const k of C2.WH_KEYS) acc(k, 1, C2.whBack(k, 1, seg, m));
+      const seg = C2.WH_WHEEL[rint(54)], m = seg === 'chest' || seg === 'race' ? C2.drawBonusMult(R, C2.WH_CHEST) : 0, top = C2.drawTop(R);
+      for (const k of C2.WH_KEYS) acc(k, 1, C2.whBack(k, 1, seg, m, top));
     }
   }
   parentPort.postMessage(out);
@@ -79,8 +79,7 @@ if (!isMainThread) {
     res.exact.bj_poker3 = +(b3 / p3).toFixed(5); void tot; }
   { const S = C2.STRIKE, ek = S.count.reduce((a, x) => a + x[0] * x[1], 0) / S.count.reduce((a, x) => a + x[1], 0), em = S.mult.reduce((a, x) => a + x[0] * x[1], 0) / S.mult.reduce((a, x) => a + x[1], 0), q = ek / 37;
     res.exact.strike_straight = +(((1 - q) * (S.straight + 1) + q * (em + 1)) / 37).toFixed(5); res.exact.strike_other = +(36 / 37).toFixed(5); }
-  { const m = C2.WH_CHEST.reduce((a, x) => a + x[0] * x[1], 0) / C2.WH_CHEST.reduce((a, x) => a + x[1], 0);
-    for (const [k, c, p] of C2.WH_SPOTS) res.exact['wheel_' + k] = +((p ? c * (p + 1) : c * m) / 54).toFixed(5); }
+  for (const [k, r] of Object.entries(C2.whReturn())) res.exact['wheel_' + k] = +r.toFixed(5);   // r36.57: with the Lucky Slot
   for (const g of ['strike', 'wheel', 'baccarat', 'bju', 'holdem']) {
     const t0 = Date.now(), m = await run(g); res.sim[g] = Object.fromEntries(Object.entries(m).map(([k, x]) => [k, fmt(x)]));
     console.log(g.padEnd(9), ((Date.now() - t0) / 1000).toFixed(0) + 's', JSON.stringify(res.sim[g]));

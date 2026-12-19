@@ -597,3 +597,20 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - Gold Drop: new background `plinko-bg2`, Canva pegs (`peg`), multiplier boxes (`box0`-`box4`), logo top-left.
 - Rocket Rush: Canva explosion (`boom`) where the rocket flies away; logo in the sky (bright while preparing).
 - Test: `tests/wheel-r36-56.mjs` (12).
+
+## r36.57 — live Game show with the Lucky Slot; Game show, Baccarat and Casino Hold'em on one screen; logo in Mine Field
+- **Lucky Slot** (the game-show "top slot" mechanic): when bets close a slot with two reels spins (first 1.8 s of the
+  spin phase, now 8 s). Reel 1 = a bet spot (1, 3, 12, Chest Hunt, Star Race), reel 2 = 2×/3×/5×/10×/25×. When they
+  line up (`WH_TOP.spot`, 268 rounds in 1000) and the wheel stops on that spot, the win is multiplied (a bonus round's
+  result too). Drawn on the server with the segment (`R.top` via `drawTop`), shown from the spin phase on.
+- New wheel (54): 1 ×24 (1:1), 3 ×12, 12 ×3, 25 ×2, 51 ×1, Chest Hunt ×6, Star Race ×6; bonus multipliers 3×–100×
+  (mean ≈7.9). Return per bet with the slot (exact, `whReturn()`; admin/docs only, never shown to players):
+  1 and 3 ≈96.14%, 12 ≈96.16%, 25 and 51 ≈96.30%, bonuses ≈96.30% (before: 96.3% each without the slot).
+  `tools/sim-live.mjs` simulates it; `tests/live-r36-57.mjs` checks 3M rounds against the exact figures.
+- One screen, nothing scrolls (Chrome emulation 375×600 up to 412×839): Game show = Canva studio background, slot
+  frame, chest and star icons, the big wheel in the Canva rim with the crown pointer and the logo in the hub, results
+  and bonus rounds over the wheel, the 7 bets in one row with the slot multiplier on its spot. Baccarat = Canva felt,
+  big cards (third card sideways), totals, result banner, compact bead road + big road + P/B/T share. Casino Hold'em =
+  Canva felt, steps 1 Ante → 2 Call or Fold → 3 Showdown, your / the dealer's hand named, a tip at the decision
+  (the published `chAdvice`), the Ante pay table. Reactions button moved up beside the players.
+- Mine Field: the casino logo as a faint mark (30%) at the top of the field, over the far rows; no clicks.

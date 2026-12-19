@@ -5,7 +5,7 @@
 import { Fail, rand } from './_core.js';
 import { rint } from './_tables.js';
 import { decks, shuffle, bjValue, tenValue, isNatural } from '../js/tables/core.js';
-import { BAC, bacPlay, bacBack, BAC_KEYS, chSettle, WH_WHEEL, WH_KEYS, WH_CHEST, drawBonusMult, whBack, pairSide, p3Side, bjuHand, bjuTotal } from '../js/tables/core2.js';
+import { BAC, bacPlay, bacBack, BAC_KEYS, chSettle, WH_WHEEL, WH_KEYS, WH_CHEST, drawBonusMult, drawTop, whBack, pairSide, p3Side, bjuHand, bjuTotal } from '../js/tables/core2.js';
 
 export const AWAY_MS = 30000;
 const hid = () => Math.random().toString(36).slice(2, 6).toUpperCase() + rint(1e4).toString(36).toUpperCase();
@@ -131,7 +131,7 @@ const holdem = {
 };
 
 // ================= Wheel show =================
-const WH_SPIN_MS = 6500, WH_BONUS_MS = 11000, WH_RES_MS = 6000;
+const WH_SPIN_MS = 8000, WH_BONUS_MS = 11000, WH_RES_MS = 6000;
 const wheel = {
   blank: cfg => ({ id: cfg.id, cfg, rev: 1, lastNo: 0, round: null, hist: [], players: {}, log: [] }),
   tick(T, at, o) {
@@ -140,7 +140,7 @@ const wheel = {
       const R = T.round;
       if (R.phase === 'bet' && at >= R.end) {
         if (idleWait(T, R, at, o)) break;
-        R.pos = rint(WH_WHEEL.length); R.seg = WH_WHEEL[R.pos];
+        R.pos = rint(WH_WHEEL.length); R.seg = WH_WHEEL[R.pos]; R.top = drawTop(rand);   // r36.57 Lucky Slot
         if (R.seg === 'chest') R.bonus = { kind: 'chest', vals: Array.from({ length: 6 }, () => drawBonusMult(rand, WH_CHEST)), picks: {} };
         if (R.seg === 'race') { const order = shuffle([0, 1, 2, 3, 4], rint); R.bonus = { kind: 'race', place: Array.from({ length: 5 }, () => drawBonusMult(rand, WH_CHEST)), order, picks: {} }; }
         R.phase = 'spin'; R.end = at + WH_SPIN_MS; o.changed = true; break;
@@ -155,18 +155,19 @@ const wheel = {
   // the multiplier a player's bonus bet returns: chest = the chest they picked; race = the place their lane finished
   multOf(R, u) {
     const B = R.bonus; if (!B) return 0;
-    return B.kind === 'chest' ? B.vals[B.picks[u]] : B.place[B.order.indexOf(B.picks[u])];
+    return B.kind === 'chest' ? B.vals[B.picks[u]] : B.place[B.order.indexOf(B.picks[u])];   // whBack applies the Lucky Slot on top
   },
   settle(T, R, at, o) {
     R.endAt = at;
     if (R.bonus) for (const [u, b] of Object.entries(R.bets)) if (b[R.seg] && R.bonus.picks[u] == null) R.bonus.picks[u] = rint(R.bonus.kind === 'chest' ? 6 : 5);   // no pick in time: a random one
     for (const [u, bets] of Object.entries(R.bets)) {
       const m = wheel.multOf(R, u); let back = 0; const lines = {};
-      for (const [k, c] of Object.entries(bets)) { const r = whBack(k, c, R.seg, m); lines[k] = r; back += r; }
-      R.results[u] = { staked: sum(bets), back, lines, mult: R.bonus && bets[R.seg] ? m : null };
-      settleRow(o, T, R, u, 'wheel', sum(bets), back, { seg: R.seg, mult: R.results[u].mult });
+      for (const [k, c] of Object.entries(bets)) { const r = whBack(k, c, R.seg, m, R.top); lines[k] = r; back += r; }
+      const tx = R.top?.k && R.top.k === R.seg ? R.top.m : null;
+      R.results[u] = { staked: sum(bets), back, lines, mult: R.bonus && bets[R.seg] ? m : null, top: tx };
+      settleRow(o, T, R, u, 'wheel', sum(bets), back, { seg: R.seg, mult: R.results[u].mult, top: tx });
     }
-    pushH(T, { s: R.seg });
+    pushH(T, R.top?.k && R.top.k === R.seg ? { s: R.seg, x: R.top.m } : { s: R.seg });
     R.phase = 'result'; R.end = at + WH_RES_MS; o.changed = true;
   },
   view(T, u, at) {
@@ -176,7 +177,7 @@ const wheel = {
       : { kind: 'race', pick: B.picks[u] ?? null, place: B.place, order: R.phase === 'result' ? B.order : null, n: Object.keys(B.picks).length }) : null;
     return { game: 'wheel', id: T.id, name: T.cfg.name, on: T.cfg.on !== false, min: T.cfg.min, max: T.cfg.max, round: R.no, roundId: R.id, phase: R.phase,
       left: leftOf(R, at), phaseMs: R.phase === 'bet' ? T.cfg.betSec * 1000 : R.phase === 'spin' ? WH_SPIN_MS : R.phase === 'bonus' ? WH_BONUS_MS : WH_RES_MS,
-      spinElapsed: R.phase === 'spin' ? WH_SPIN_MS - leftOf(R, at) : 0, pos: pub ? R.pos : null, seg: pub ? R.seg : null, bonus, inBonus: !!(B && R.bets[u]?.[R.seg]),
+      spinElapsed: R.phase === 'spin' ? WH_SPIN_MS - leftOf(R, at) : 0, pos: pub ? R.pos : null, seg: pub ? R.seg : null, top: pub ? R.top || null : null, bonus, inBonus: !!(B && R.bets[u]?.[R.seg]),
       mine: R.bets[u] || {}, result: R.phase === 'result' ? R.results[u] || null : null,
       hist: (T.hist || []).slice(0, 30), players: playersOf(T, u, at, x => sum(R.bets[x])), log: (T.log || []).slice(-8) };
   },

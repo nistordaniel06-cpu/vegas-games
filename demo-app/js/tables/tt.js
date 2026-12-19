@@ -74,6 +74,11 @@ const T = {
   'wh.chest': ['Chest Hunt', 'Cufere'], 'wh.race': ['Star Race', 'Cursa stelelor'], 'wh.pick': ['Pick one · {s}s', 'Alege unul · {s}s'], 'wh.picked': ['Your pick is in. Waiting…', 'Alegerea ta e înregistrată. Așteaptă…'],
   'wh.bonus': ['Bonus round!', 'Rundă bonus!'], 'wh.notin': ['Bonus round for the players who bet on it', 'Rundă bonus pentru jucătorii care au pariat pe ea'], 'wh.place': ['{p}. place {m}×', 'Locul {p}: {m}×'],
   'bu.same': ['Everyone gets the same first two cards; each player decides alone.', 'Toți primesc aceleași două cărți; fiecare decide singur.'], 'bu.wait': ['{n} still deciding · {s}s', '{n} încă decid · {s}s'], 'bu.main': ['Main bet', 'Pariu principal'],
+  'wh.slot': ['Lucky Slot', 'Slotul norocos'], 'wh.slothit': ['{k} pays ×{m} this round!', '{k} plătește ×{m} în această rundă!'], 'wh.slotmiss': ['No luck in the slot this round', 'Slotul nu s-a aliniat în această rundă'],
+  'wh.stop': ['Stopped on {k}', 'S-a oprit pe {k}'], 'wh.tap': ['Tap where you think the wheel stops', 'Atinge unde crezi că se oprește roata'],
+  'ba.tap': ['Who gets closer to 9? Tap Player, Banker or Tie', 'Cine ajunge mai aproape de 9? Atinge Jucător, Bancher sau Egal'], 'ba.dealing': ['Dealing…', 'Se împart cărțile…'],
+  'ch.s1': ['Ante', 'Ante'], 'ch.s2': ['Call or Fold', 'Call sau Pas'], 'ch.s3': ['Showdown', 'Rezultat'], 'ch.tap': ['Beat the dealer with the best 5-card hand. Place an Ante', 'Bate dealerul cu cea mai bună mână de 5 cărți. Pune un Ante'],
+  'ch.tip': ['Most players call with this hand', 'Majoritatea jucătorilor dau Call cu mâna asta'], 'ch.tipf': ['Weak hand: many players fold here', 'Mână slabă: mulți jucători dau Pas aici'], 'ch.pays': ['Ante pays', 'Ante plătește'],
   'x.bet': ['Bet', 'Pariu'], 'x.won': ['You won {x}', 'Ai câștigat {x}'], 'x.lost': ['No win this round', 'Fără câștig în această rundă'], 'x.nobet': ['You did not bet this round', 'Nu ai pariat în această rundă']
 };
 export const L = () => lang() === 'ro' ? 1 : 0;
@@ -160,9 +165,10 @@ export function rulesLive(kind, s = {}) {
       <li>The dealer qualifies with a pair of 4s or better. If not, the Ante pays by the table below and the Call is returned. If the dealer qualifies and you win, the Ante pays by the table and the Call 1:1; a tie returns both.</li>
       <li>Ante pays: royal flush 100:1, straight flush 20:1, four of a kind 10:1, full house 3:1, flush 2:1, straight or lower 1:1.</li>
       <li>AA Bonus (your two cards + the flop): royal flush 100:1, straight flush 50:1, four of a kind 40:1, full house 30:1, flush 20:1, a pair of aces up to a straight 7:1. Paid even if you fold.</li>${lim}</ul>`,
-    wheel: `<h3>Vegas Wheel Live</h3><ul><li>A wheel of 54 segments: 1 (26 segments, pays 1:1), 3 (13, pays 3:1), 12 (4, pays 12:1), 25 (2, pays 25:1), 51 (1, pays 51:1), Chest Hunt (4) and Star Race (4).</li>
-      <li><b>Chest Hunt</b>: six closed chests each hide a multiplier (5× to 100×). Pick one; you win your Chest Hunt bet times the multiplier in your chest.</li>
-      <li><b>Star Race</b>: five stars race; the finishing places carry multipliers shown before the start (5× to 100×). Pick a star; you win your Star Race bet times the multiplier of the place your star finishes.</li>
+    wheel: `<h3>Vegas Wheel Live</h3><ul><li>Bet on where the wheel stops. A wheel of 54 segments: 1 (24 segments, pays 1:1), 3 (12, pays 3:1), 12 (3, pays 12:1), 25 (2, pays 25:1), 51 (1, pays 51:1), Chest Hunt (6) and Star Race (6).</li>
+      <li><b>Lucky Slot</b>: when bets close, the slot above the wheel spins. If its two reels line up on a bet spot (1, 3, 12, Chest Hunt or Star Race) and a multiplier (2× to 25×), and the wheel then stops on that spot, the win is multiplied (a bonus round's result too).</li>
+      <li><b>Chest Hunt</b>: six closed chests each hide a multiplier (3× to 100×). Pick one; you win your Chest Hunt bet times the multiplier in your chest.</li>
+      <li><b>Star Race</b>: five stars race; the finishing places carry multipliers shown before the start (3× to 100×). Pick a star; you win your Star Race bet times the multiplier of the place your star finishes.</li>
       <li>No pick in time: a random one is made for you. Only players who bet on the bonus that came up take part in it.</li>${lim}</ul>`
   };
   return demo + (R[kind] || '');
