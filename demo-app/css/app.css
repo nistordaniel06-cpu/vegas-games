@@ -1874,3 +1874,13 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .gd-play{width:104px;height:104px;border:0;padding:0;border-radius:50%;background:url(/assets/instant/play-btn.webp) center/contain no-repeat;display:grid;place-items:center;filter:drop-shadow(0 4px 10px #000a)}
 .gd-play span{font:700 26px/1 var(--fd);letter-spacing:.04em;color:#a8261c;text-shadow:0 1px 0 #fff8}.gd-play:active{transform:scale(.95)}.gd-play.stop span{color:#2a1300}
 @media (max-height:640px){.gd-play,.mf-go{width:80px;height:80px}.gd-ctl{grid-template-columns:1fr 80px 1fr}.mf-row2{grid-template-columns:minmax(0,1fr) 80px}.gd-side button{min-height:26px}.igx-go{min-height:46px}}
+
+/* r36.54 VG Coins shop: equal cards, clear prices */
+.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+@media (min-width:640px){.shop-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.shop-grid .card.shop-it{margin:0;display:grid;grid-template-rows:100px auto 1fr auto auto;align-content:start;justify-items:center;gap:6px;padding:14px 10px}
+.shop-it>b{font-size:16px;line-height:1.2;min-height:2.4em;display:grid;align-items:center}.shop-it small{font-size:13px;color:var(--ivory);opacity:.85;min-height:0;align-self:start}
+.shop-im{height:100px}.shop-im>img{width:92px;height:92px;object-fit:contain}
+.shop-it .btn{min-height:42px;padding:0 16px;font:800 16px/1 var(--f)}.shop-it .btn img{width:22px;height:22px}
+.shop-it .btn[aria-disabled=true]{opacity:1;background:#1c0d0a;color:#f6dc8f;border:1px solid #d9a441;box-shadow:none}
+.shop-it small.shop-need{font-size:11px;color:#e8b86a;opacity:1}
