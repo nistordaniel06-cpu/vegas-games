@@ -32,7 +32,7 @@ let tableMod = null;
 const openTable = (id, q) => import('./tables/shell.js').then(m => { tableMod = m; return m.openTable(id, q); });
 const closeTable = () => tableMod?.closeTable();
 const openGame = (id, o) => import('./game.js').then(m => { gameMod = m; return m.openGame(id, o); });
-import { loadManifest } from './registry.js';
+import { loadManifest, entry } from './registry.js';
 import { startRg, resetReminder, timeLimit, setTimeLimit, playedMin } from './rg.js';
 import { initPWA, appCard, wireAppCard, relinkPush, enablePush, pushState } from './pwa.js';
 import { t, LANGS, dateTime, moneyCents, toCents, lang } from './i18n.js';
@@ -263,9 +263,7 @@ function home() {
     <div data-livehome data-hs="live" hidden></div>
     <div class="tg-row">${['blackjack', 'roulette', 'poker'].map(id => { const k = { blackjack: 'bj', roulette: 'rl', poker: 'pk' }[id]; return `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"></span><span class="tg-nm">${esc(ttT(k))}</span></a>`; }).join('')}</div>
     <div class="tg-row tg-rrow">${['blackjack', 'roulette', 'poker'].map(id => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div>
-    <a class="lv-banner lvb-daily" href="#/daily"><span class="lv-dot" aria-hidden="true"></span><span><b>Daily Tournament</b><small>Today: ${esc(gameOfDay().title)} · best win in a round</small></span><i aria-hidden="true">›</i></a>
-    <a class="lv-banner lvb-tour" href="#/tournaments"><span class="lv-dot" aria-hidden="true"></span><span><b>Weekly Tournaments</b><small>Best slot win and most chips won at the live tables</small></span><i aria-hidden="true">›</i></a>
-    <a class="lv-banner lvb-live" href="#/table/live"><span class="lv-dot" aria-hidden="true"></span><span><b>${ttT('live')}</b><small>${ttT('l.sub')}</small></span><i aria-hidden="true">›</i></a></section>
+    ${eventCards()}</section>
   <section class="sec igsec" data-hs="instant"><div class="sec-h"><h2>Instant <span class="goldtext">games</span></h2><a href="#/casino">View all (3)</a></div>${instantCards()}</section>
   <section class="sec" data-hs="popular"><div class="sec-h"><h2>Popular <span class="goldtext">slots</span></h2><a href="#/slots">View all (${list.length})</a></div><p class="muted" data-popnote style="font-size:12px;margin:-4px 0 8px" hidden></p><div class="grid" data-popgrid>${popular.map(g => tile(g)).join('')}</div></section>
   <section class="sec" data-hs="studios"><div class="sec-h"><h2>Studios</h2></div><div class="studios">${STUDIOS.map(s => `<a href="#/slots?studio=${encodeURIComponent(s)}">${s}</a>`).join('')}</div></section>
@@ -295,7 +293,7 @@ function home() {
   homeHide();   // r36.47: sections the owner switched off in the admin
   $$('[data-inst]').forEach(b => b.onclick = () => import('./pwa.js').then(m => m.install(b.dataset.inst || undefined)));   // r36.48
   $('[data-instx]')?.addEventListener('click', () => { localStorage.setItem('vg-instbar', String(Date.now())); $('[data-instbar]')?.remove(); });
-  bigWins(); popularReal(); liveHome();
+  bigWins(); popularReal(); liveHome(); fillEvents();
   // r36.31: recent real wins (names masked), r36.33: gift calendar
   if (st.conf().ticker?.on !== false) st.api('recentWins').then(j => {
     const el = $('[data-wtick]'); if (!el || !j.rows?.length) return;
@@ -341,6 +339,38 @@ function gotm() {
   const c = st.conf().gotm, g = c && byId(c.id); if (!g || g.enabled === false) return '';
   return `<section class="sec gotm" data-hs="gotm"><a class="gotm-in" href="#/game/${esc(g.id)}"><span class="gotm-cv">${cover(g)}</span>
     <span class="gotm-t"><small>Game of the month</small><b>${esc(g.title)}</b><span>${esc(c.note || `${g.lines ? g.lines + ' lines · ' : ''}${g.studio || 'Vegas Games Studio'}`)}</span><em class="btn btn-gold btn-sm">Play now</em></span></a></section>`;
+}
+// r36.65: the Daily Tournament, Weekly Tournaments and Live Tables cards: art, today's slot cover, live countdowns,
+// the leader, how many tables and players are on now (filled from the server; nothing needs a sign-in)
+const CLOCK = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const weekEndAt = () => { const d = new Date(), day = (d.getUTCDay() + 6) % 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day + 7); };
+const cdTxt = end => { const ms = Math.max(0, end - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4); return d ? `${d}d ${h}h` : `${h}h ${m}m`; };
+function eventCards() {
+  const g = gameOfDay(), cv = entry(g).coverImage, dEnd = Math.floor(Date.now() / 864e5) * 864e5 + 864e5;
+  return `<div class="evg">
+    <a class="evc ev-daily" href="#/daily"><span class="evc-art">${cv ? `<img src="${cv}" alt="" loading="lazy">` : ''}<span class="evc-tag">TODAY</span></span>
+      <span class="evc-b"><span class="evc-k"><i class="evc-dot"></i>Daily Tournament</span><b class="evc-t">${esc(g.title)}</b><small>Best win in one round · new slot every day</small>
+        <span class="evc-m"><span>${CLOCK}<b data-cd="${dEnd}">${cdTxt(dEnd)}</b></span><span data-dlead><img src="/assets/ui/medal-gold.webp" alt=""><b>Be the first</b></span></span>
+        <span class="evc-cta">Play now ›</span></span></a>
+    <a class="evc ev-week" href="#/tournaments"><span class="evc-art"><img src="/assets/ui/trophy.webp" alt="" loading="lazy" class="evc-ic"></span>
+      <span class="evc-b"><span class="evc-k"><i class="evc-dot"></i>Weekly Tournaments</span><b class="evc-t">Two boards, one week</b><small>Best slot win · most chips won at the live tables</small>
+        <span class="evc-m"><span>${CLOCK}<b data-cd="${weekEndAt()}">${cdTxt(weekEndAt())}</b></span><span><img src="/assets/ui/medal-gold.webp" alt=""><img src="/assets/ui/medal-silver.webp" alt=""><img src="/assets/ui/medal-bronze.webp" alt=""><b>Top 3</b></span></span>
+        <span class="evc-cta">See the boards ›</span></span></a>
+    <a class="evc ev-live" href="#/table/live"><span class="evc-art"><img src="/assets/ui/roulette.webp" alt="" loading="lazy" class="evc-ic"><span class="evc-tag live">LIVE</span></span>
+      <span class="evc-b"><span class="evc-k"><i class="evc-dot"></i>${ttT('live')}</span><b class="evc-t" data-lvcount>Play together</b><small>${ttT('l.sub')}</small>
+        <span class="evc-m evc-games">${['roulette', 'cards', 'chips', 'wheel'].map(i => `<img src="/assets/ui/${i}.webp" alt="">`).join('')}<b data-lvplay></b></span>
+        <span class="evc-cta">Join a table ›</span></span></a></div>`;
+}
+function fillEvents() {
+  const box = $('.evg'); if (!box) return;
+  const tick = () => { if (!box.isConnected) return clearInterval(t); box.querySelectorAll('[data-cd]').forEach(e => { e.textContent = cdTxt(+e.dataset.cd); }); };
+  const t = setInterval(tick, 30000);
+  st.api('dtour').then(j => { const el = box.querySelector('[data-dlead]'); if (!el || !j) return; const top = j.top?.[0], pz = (j.prizes || [])[0];
+    el.innerHTML = `<img src="/assets/ui/medal-gold.webp" alt=""><b>${top ? `Leader ×${top.m}` : 'Be the first'}</b>${pz > 0 ? `<em>1st ${st.fmt(pz)}</em>` : ''}`; }).catch(() => {});
+  fetch('/api/table', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a: 'liveHome' }) }).then(r => r.json()).then(j => {
+    if (!box.isConnected || !j.tables) return; const n = j.tables.length + (j.poker || []).length, p = [...j.tables, ...(j.poker || [])].reduce((a, x) => a + (x.players || 0), 0);
+    box.querySelector('[data-lvcount]').textContent = `${n} tables open`; box.querySelector('[data-lvplay]').textContent = p ? `${p} playing now` : 'Seats free now';
+  }).catch(() => {});
 }
 // r36.50 live tables on Home: real seats, players and the last results, from the server (no sign-in needed)
 const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);

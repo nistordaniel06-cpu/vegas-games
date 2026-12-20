@@ -1940,3 +1940,56 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .pv-slim .pv-kick{grid-column:1}.pv-slim .pv-h{grid-column:1;font-size:clamp(18px,2.2vw,24px)}.pv-slim .pv-chips{grid-column:2;grid-row:1/3;justify-content:flex-start}.pv-slim .pv-cta{grid-column:1/-1}
 @media (min-width:900px){.pv-slim .pv-txt{grid-template-columns:auto 1fr auto}.pv-slim .pv-cta{grid-column:3;grid-row:1/3;align-self:center}}
 @media (max-width:700px){.pv-hero.pv-slim{padding:12px;background:linear-gradient(90deg,#140608f2 0%,#140608cc 60%,#14060866 100%),url(/assets/ui/promo-banner.webp) right center/cover no-repeat,#2a0508}.pv-slim .pv-txt{grid-template-columns:1fr}.pv-slim .pv-chips{grid-column:1;grid-row:auto}.pv-slim .pv-cta{grid-column:1}}
+
+/* ===== r36.65: Daily / Weekly / Live event cards on Home (art, today's slot, countdowns, leader, tables open) ===== */
+.evg{display:grid;gap:10px;margin:14px 0 4px}
+@media (min-width:900px){.evg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.evc{position:relative;display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;padding:12px;border-radius:18px;text-decoration:none;color:#fff;overflow:hidden;
+  border:1.5px solid #e2b45a99;box-shadow:0 8px 22px #0009,inset 0 0 0 1px #ffe58f1a;background:#1a0709}
+.evc::before{content:"";position:absolute;inset:0;background:var(--evbg) right center/cover no-repeat;opacity:.55}
+.evc::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#140608f5 0%,#140608e0 55%,#14060866 100%)}
+.evc>*{position:relative;z-index:1}
+.ev-daily{--evbg:url(/assets/games/banners/banner-slots.webp)}.ev-week{--evbg:url(/assets/games/banners/banner-tournament.webp)}.ev-live{--evbg:url(/assets/games/banners/banner-live.webp)}
+.evc:hover,.evc:focus-visible{border-color:#ffe58f;box-shadow:0 8px 22px #0009,0 0 18px #e2b45a55}
+.evc-art{position:relative;width:96px;height:120px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:radial-gradient(#5c1a2a,#1a0609);border:1px solid #e2b45a88;box-shadow:0 6px 14px #000a}
+.evc-art>img{width:100%;height:100%;object-fit:cover}.evc-art>img.evc-ic{width:78%;height:auto;object-fit:contain;filter:drop-shadow(0 4px 6px #000c)}
+.ev-week .evc-art{background:radial-gradient(#7a4a0f,#1a0609)}.ev-live .evc-art{background:radial-gradient(#0f4a2a,#06140e)}
+.evc-tag{position:absolute;left:6px;top:6px;font:900 9px/1 Manrope,system-ui,sans-serif;letter-spacing:1px;padding:3px 6px;border-radius:99px;background:#ffe58f;color:#3a1a00}.evc-tag.live{background:#d41b2a;color:#fff;animation:pvlive 1.2s ease-in-out infinite}
+.evc-b{display:grid;gap:4px;min-width:0}
+.evc-k{display:flex;align-items:center;gap:6px;font:900 11px/1 Manrope,system-ui,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#f2cf7a}
+.evc-dot{width:8px;height:8px;border-radius:50%;background:#2fd36b;box-shadow:0 0 0 3px #2fd36b33;animation:pvlive 1.6s ease-in-out infinite}
+.evc-t{font:900 clamp(17px,4.6vw,21px)/1.1 Oswald,Manrope,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.3px;background:linear-gradient(#fff6d8,#f2cf7a 60%,#c9902e);-webkit-background-clip:text;background-clip:text;color:transparent;overflow-wrap:anywhere}
+.evc-b>small{font:600 12px/1.3 Manrope,system-ui,sans-serif;color:#fffc}
+.evc-m{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.evc-m>span{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:99px;background:#0b0506d9;border:1px solid #e2b45a55;font:700 11.5px/1 Manrope,system-ui,sans-serif;color:#ffe9a8}
+.evc-m>span img{width:16px;height:16px;object-fit:contain}.evc-m>span em{font-style:normal;color:#b2f59b;margin-left:4px}
+.evc-games{align-items:center}.evc-games>img{width:24px;height:24px;object-fit:contain;filter:drop-shadow(0 2px 2px #000)}.evc-games>b{font:700 11.5px/1 Manrope,system-ui,sans-serif;color:#b2f59b;margin-left:4px}
+.evc-cta{justify-self:start;margin-top:4px;padding:6px 12px;border-radius:99px;font:900 12px/1 Manrope,system-ui,sans-serif;color:#2a1300;background:linear-gradient(#ffe58f,#e2a72e);box-shadow:0 3px 8px #000a}
+@media (prefers-reduced-motion:reduce){.evc-dot,.evc-tag.live{animation:none}}
+
+/* ===== r36.65: Promotions card centred everywhere, brighter Canva art (wide art on a computer, a picture on top on a phone) ===== */
+.pv-hero.pv2{text-align:center;padding:22px 18px 18px;min-height:0;
+  background:radial-gradient(ellipse 46% 80% at 50% 50%,#140608f0 0%,#140608c4 55%,#14060800 100%),url(/assets/ui/promo-wide.webp) center/cover no-repeat,#3a0a10}
+.pv2 .pv-txt{justify-items:center;margin:0 auto;max-width:640px;gap:10px}
+.pv2 .pv-kick{justify-content:center}
+.pv2 .pv-h{font-size:clamp(24px,3.4vw,38px)}
+.pv2 .pv-chips{justify-content:center;gap:8px}
+.pv2 .pv-chip{flex-direction:column;gap:4px;padding:10px 12px 8px;border-radius:14px;min-width:112px;background:#0b0506e6}
+.pv2 .pv-chip img{width:44px;height:44px}
+.pv2 .pv-chip b{font-size:13px}.pv2 .pv-chip small{font-size:11px}
+.pv2 .pv-cta{justify-self:center;padding:10px 22px;font-size:14px}
+.pv2 .pv-pic{display:none}
+@media (max-width:700px){
+  .pv-hero.pv2:not(.pv-slim){padding:0 0 16px;background:linear-gradient(#3a0a10,#1a0709)}
+  .pv2:not(.pv-slim) .pv-pic{display:block;aspect-ratio:16/8;background:url(/assets/ui/promo-mobile.webp) center/cover no-repeat;margin-bottom:12px;-webkit-mask-image:linear-gradient(#000 70%,#0000);mask-image:linear-gradient(#000 70%,#0000)}
+  .pv2 .pv-txt{padding:0 12px}
+  .pv2 .pv-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:6px}
+  .pv2 .pv-chip{min-width:0;padding:8px 4px 7px}.pv2 .pv-chip img{width:38px;height:38px}.pv2 .pv-chip b{font-size:11.5px}.pv2 .pv-chip small{font-size:10px}
+}
+/* the slim strip on the Slots page: centred too, on the wide art */
+.pv-hero.pv2.pv-slim{padding:14px 12px;margin:6px 0 12px}
+.pv2.pv-slim .pv-txt{display:grid;grid-template-columns:1fr;justify-items:center;gap:8px;max-width:760px}
+.pv2.pv-slim .pv-kick,.pv2.pv-slim .pv-h,.pv2.pv-slim .pv-chips,.pv2.pv-slim .pv-cta{grid-column:1;grid-row:auto;justify-self:center}
+.pv2.pv-slim .pv-h{font-size:clamp(20px,2.6vw,28px)}
+.pv2.pv-slim .pv-chip{flex-direction:row;padding:4px 10px 4px 4px;min-width:0;border-radius:99px}.pv2.pv-slim .pv-chip img{width:28px;height:28px}.pv2.pv-slim .pv-chip span{text-align:left}
+@media (max-width:700px){.pv-hero.pv2.pv-slim{background:radial-gradient(ellipse 70% 90% at 50% 50%,#140608f0 0%,#140608cc 60%,#14060866 100%),url(/assets/ui/promo-wide.webp) center/cover no-repeat,#3a0a10}.pv2.pv-slim .pv-chips{grid-template-columns:repeat(3,minmax(0,1fr))}.pv2.pv-slim .pv-chip{flex-direction:column;border-radius:12px;padding:6px 4px}.pv2.pv-slim .pv-chip span{text-align:center}}

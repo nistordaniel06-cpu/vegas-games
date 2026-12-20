@@ -681,3 +681,13 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - Jackpots page: in narrow cards (3 columns on a laptop) the four meters go 2 × 2 instead of spilling out
   (container query on `.jcard`).
 - Slots page grid: the Play buttons under the tiles are gone (the whole tile opens the game), saving space.
+
+## r36.65 — Promotions card centred with brighter Canva art; Daily / Weekly / Live event cards on Home
+- Promotions card (`.pv2`): everything centred on a computer and on a phone. Computer: new symmetric Canva art
+  (trophy left, gift right, `assets/ui/promo-wide.webp`) with a dark centre for the text; phone: a bright picture on
+  top (`assets/ui/promo-mobile.webp`) and the three chips as equal tiles with big icons. The Slots strip is centred too.
+- The three thin bars (Daily Tournament, Weekly Tournaments, Live Tables) are now event cards: art behind, today's
+  slot cover (Daily) / gold trophy (Weekly) / roulette wheel with LIVE tag (Live), a countdown to the end
+  (today 00:00 UTC / Monday 00:00 UTC, updates every 30 s), the daily leader ("Leader ×45", 1st prize when set) from
+  `dtour`, medals for the weekly top 3, and "N tables open · N playing now" from `liveHome`; gold buttons. On a computer
+  the three sit side by side. Nothing needs a sign-in.

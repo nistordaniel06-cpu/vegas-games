@@ -99,8 +99,8 @@ export async function fillLobby(view) {
 export function promoCard(P, slim = false) {
   const D = P.drops || {}, live = (P.events || []).filter(e => e.status === 'live');
   const chip = (img, t, sub, hot) => `<span class="pv-chip${hot ? ' hot' : ''}"><img src="/assets/ui/${img}.webp" alt="" loading="lazy"><span><b>${t}</b><small>${sub}</small></span></span>`;
-  return `<a class="pv-hero${slim ? ' pv-slim' : ''}" href="#/promotions">
-      <span class="pv-shine" aria-hidden="true"></span>
+  return `<a class="pv-hero pv2${slim ? ' pv-slim' : ''}" href="#/promotions">
+      ${slim ? '' : '<span class="pv-pic" aria-hidden="true"></span>'}<span class="pv-shine" aria-hidden="true"></span>
       <span class="pv-txt"><span class="pv-kick">${live.length ? '<i class="pv-live">LIVE</i>' : ''}Promotions</span><b class="pv-h">Win extra every day</b>
         <span class="pv-chips">${chip('trophy', 'Tournaments', live.length ? `${live.length} live now` : 'Daily & weekly', live.length)}${chip('gift', 'Daily Drops', D.on ? `${st.fmt(D.left)} left today` : 'Random prizes')}${chip('wheel', 'Wheel & Missions', 'Free rewards')}</span>
         <span class="pv-cta">See all promotions <i aria-hidden="true">›</i></span></span></a>`;
