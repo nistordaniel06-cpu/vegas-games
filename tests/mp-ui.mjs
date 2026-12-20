@@ -23,7 +23,7 @@ await pa.goto(BASE + '/#/table/live'); await pa.waitForSelector('.lc', { timeout
 ok(await pa.locator('.lc').count() === 13 && await pa.locator('.lc[data-id=rl1]').count() === 1 && await pa.locator('.lc[data-id=bj1]').count() === 1, 'lobby lists every live table (r36.58: 13 tables with Lightning Baccarat, roulette and blackjack included)');
 await pa.screenshot({ path: OUT + '/lobby.png' });
 // the home page links to it
-await pa.goto(BASE + '/#/'); await pa.waitForSelector('.lv-banner'); ok(await pa.locator('a.lv-banner[href="#/table/live"]').isVisible(), 'home has the Live Tables banner');
+await pa.goto(BASE + '/#/'); await pa.waitForSelector('.evc.ev-live'); ok(await pa.locator('a.evc.ev-live[href="#/table/live"]').isVisible(), 'home has the Live Tables card (r36.65 event cards)');
 // roulette: A on screen, B and C by API
 await pa.goto(BASE + '/#/table/roulette?live=rl1'); await pa.waitForSelector('[data-lvt]', { timeout: 8000 });
 for (let i = 0; i < 80; i++) { const t = (await T('mpState', { table: 'rl1' }, tb)).table; if (t.phase === 'bet' && t.left > 14000) break; await new Promise(r => setTimeout(r, 700)); }

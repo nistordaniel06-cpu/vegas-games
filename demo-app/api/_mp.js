@@ -24,8 +24,8 @@ export const LIVE = {
     { id: 'rl5', game: 'roulette', name: 'Vegas Strike Roulette', min: 100, maxTotal: 50000, betSec: 20, strike: true }
   ],
   blackjack: [
-    { id: 'bj1', game: 'blackjack', name: 'Vegas 21', min: 100, max: 50000, betSec: 15, turnSec: 15, seats: 7 },
-    { id: 'bj2', game: 'blackjack', name: 'High Stakes 21', min: 1000, max: 500000, betSec: 15, turnSec: 15, seats: 7 },
+    { id: 'bj1', game: 'blackjack', name: 'Vegas 21', min: 100, max: 50000, betSec: 15, turnSec: 15, seats: 9 },   // r36.66: 9 seats (was 7)
+    { id: 'bj2', game: 'blackjack', name: 'High Stakes 21', min: 1000, max: 500000, betSec: 15, turnSec: 15, seats: 9 },
     { id: 'bu1', game: 'bju', name: 'Vegas 21 Unlimited', min: 100, max: 50000, betSec: 15, turnSec: 10 }
   ],
   baccarat: [
@@ -355,6 +355,7 @@ async function mutate(id, game, fn, opts = {}) {
   for (let attempt = 0; attempt < 8; attempt++) {
     const d = await getDoc('mpt', id), at = now();
     const T = structuredClone(d ? d.data : blank(cfg)); T.cfg = cfg;
+    if (Array.isArray(T.seats) && cfg.seats > T.seats.length) T.seats = [...T.seats, ...Array(cfg.seats - T.seats.length).fill(null)];   // r36.66: a stored 7-seat table grows to 9 (players keep their seats)
     const tk = tick(T, at); if (closed && !opts.view) throw new Fail('This table is closed right now.', 403, { code: 'closed' });
     const out = (await fn(T, at)) || {};
     const pay = [...tk.pay, ...(out.pay || [])], charge = out.charge || [], hist = [...tk.hist, ...(out.hist || [])], ev = [...tk.ev, ...(out.ev || [])];

@@ -691,3 +691,11 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   (today 00:00 UTC / Monday 00:00 UTC, updates every 30 s), the daily leader ("Leader ×45", 1st prize when set) from
   `dtour`, medals for the weekly top 3, and "N tables open · N playing now" from `liveHome`; gold buttons. On a computer
   the three sit side by side. Nothing needs a sign-in.
+
+## r36.66 — live Blackjack: 9 seats, single-player look
+
+- Vegas 21 (bj1) and High Stakes 21 (bj2) now seat up to **9** players (`api/_mp.js`, `seats: 9`). A table already stored with 7 seats grows to 9 when it is next loaded; seated players keep their seats.
+- `js/tables/live-bj.js` + CSS block "r36.66" in `css/tables2.css`: the live table uses the same look as single-player Blackjack — the Canva felt `bj-felt.webp` on both tables (it replaces the per-table backgrounds from r36.61), the card shoe, "Dealer stands on 17 · 3:2", the bet band (chip + "Bet €x") and the big Clear / Leave buttons.
+- Layout "your seat big, the others small": the 9 seats are small bubbles on two staggered rows along a smile-shaped arc (seat 1 on the right), so names never cover a neighbour; your own hand is the big one below the arc. The 4-step strip is hidden (the bet band and status line say what to do). Short screens (≤700 px high) get a tighter arc and smaller cards so nothing scrolls.
+- The card shoe sits top-left on the live table, because the reactions button is top-right.
+- Tests: `bj-r36-60` (9 seats, felt, shoe, no scroll at 398×770 and 375×600), `mp-engine` (9-seat table; admin list now expects 13 tables since r36.58), `mp-ui` (home check uses the r36.65 Live event card).

@@ -18,11 +18,11 @@ for (const vp of [{ width: 398, height: 770 }, { width: 375, height: 600 }]) {
   const P = await ctx.newPage(); P.on('pageerror', e => errs.push(e.message)); const tag = vp.width + 'x' + vp.height;
   const ns = () => P.evaluate(() => { const a = document.querySelector('.lb-area,.lx-area'), st = document.querySelector('.tg-stage'); return a.scrollHeight <= a.clientHeight + 1 && st.scrollHeight <= st.clientHeight + 1; });
   await P.goto(BASE + '/#/table/blackjack?live=bj1'); await P.waitForSelector('.lb-st'); await P.waitForTimeout(1200);
-  ok(await P.locator('.lb-st').count() === 7 && await P.locator('.lb-steps li').count() === 4 && await P.evaluate(() => getComputedStyle(document.querySelector('.lb2')).backgroundImage.includes('bj-vegas')), `${tag} live blackjack: Vegas 21 Canva background, 4 steps, 7 seats`);
+  ok(await P.locator('.lb-st').count() === 9 && await P.locator('.lb2 .bj-shoe').count() === 1 && (await P.textContent('.lb2 .bj-sub')).includes('3:2') && await P.evaluate(() => getComputedStyle(document.querySelector('.lb2')).backgroundImage.includes('bj-felt')), `${tag} live blackjack (r36.66): single-player look (felt, shoe, "Dealer stands on 17 · 3:2"), 9 seats`);
   ok(await ns(), `${tag} live blackjack: nothing scrolls before sitting`);
   await P.waitForFunction(() => document.querySelector('[data-timer]')?.textContent.includes('Place'), null, { timeout: 40000 });
   await P.click('[data-sit]'); await P.waitForTimeout(900); await P.click('[data-add]'); await P.waitForTimeout(800);
-  ok((await P.textContent('[data-info]')).startsWith('Bet €') && await ns(), `${tag} live blackjack: seated and bet, nothing scrolls`);
+  ok((await P.textContent('[data-info] .bj-band')).includes('Bet €') && await ns(), `${tag} live blackjack: seated and bet, nothing scrolls`);
   await P.waitForFunction(() => document.querySelector('[data-act]'), null, { timeout: 40000 }).catch(() => {}); await P.waitForTimeout(600);
   if (await P.locator('[data-act]').count()) {
     ok(await P.locator('.lb-mine .pc:not(.ghost)').count() >= 2 && /Tip: most players (Hit|Stand|Double|Split) here/.test(await P.textContent('[data-tip]')) && await P.locator('[data-act] small').count() >= 2, `${tag} live blackjack: my cards big, tip, buttons with what they do`);
@@ -30,7 +30,7 @@ for (const vp of [{ width: 398, height: 770 }, { width: 375, height: 600 }]) {
     await P.click('[data-act=stand]');
   } else ok(true, `${tag} live blackjack: (dealt a blackjack, no decision this round)`);
   await P.goto(BASE + '/#/table/blackjack?live=bj2'); await P.waitForSelector('.lb-st'); await P.waitForTimeout(1000);
-  ok(await P.evaluate(() => getComputedStyle(document.querySelector('.lb2')).backgroundImage.includes('bj-high')) && await P.evaluate(() => [...document.querySelectorAll('.lb-st button')].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })), `${tag} High Stakes 21: its own background; every seat fully on screen`);
+  ok(await P.evaluate(() => getComputedStyle(document.querySelector('.lb2')).backgroundImage.includes('bj-felt')) && await P.evaluate(() => [...document.querySelectorAll('.lb-st button')].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })), `${tag} High Stakes 21: its own background; every seat fully on screen`);
   await P.goto(BASE + '/#/table/baccarat?live=ba1'); await P.waitForSelector('.bx-hand');
   await P.waitForFunction(() => document.querySelector('[data-timer]')?.dataset.ph === 'bet', null, { timeout: 40000 }); await P.waitForTimeout(400);
   ok(await P.evaluate(() => getComputedStyle(document.querySelector('.lx-baccarat')).backgroundImage.includes('bac-felt2')) && await P.locator('.bx-guide li').count() === 3 && await ns(), `${tag} baccarat: new background, "How to play" while betting, nothing scrolls`);

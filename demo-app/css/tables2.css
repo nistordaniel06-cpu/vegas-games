@@ -582,3 +582,34 @@
 .lx-baccarat .lx-spot small{opacity:.9}
 @media (max-height:700px){.bx-guide{font-size:10.5px;padding:6px 8px}.bx-guide b{font-size:11.5px}.bx-how{font-size:11px;min-height:14px}}
 @media (max-height:700px){.bx-guide li:nth-child(3){display:none}.bx-guide{bottom:4px}}
+
+/* ===== r36.66: live Blackjack looks like single-player Blackjack (same Canva felt, shoe, "Dealer stands on 17",
+   bet band, big Clear / Leave), 9 seats: the others small on the arc, your hand big below ===== */
+.lb2,.lb2[data-tid]{background:#0a3a1e url(/assets/tables/bj-felt.webp) center/cover no-repeat}
+.lb2 .lb-area{container-type:size;position:relative}
+.lb2 .lb-area::after{content:"";position:absolute;inset:0;background:radial-gradient(90% 55% at 50% 38%,transparent 0%,#00000055 100%);pointer-events:none;z-index:0}
+.lb2 .lb-area>*{position:relative;z-index:1}
+.lb2 .lb-area>.bj-shoe{position:absolute;z-index:1}
+.lb2 .lb-steps[hidden]{display:none}
+.lb2 .bj-sub{flex:none}
+.lb2 .lb-arc{height:clamp(112px,22vh,170px)}
+.lb2 .lb-st{width:50px}.lb2 .lb-st button{width:38px;height:38px}.lb2 .lb-st.empty button b{font-size:17px}
+.lb2 .lb-st>small{max-width:50px;font-size:9.5px}.lb2 .lb-st>em{font-size:9.5px}
+.lb2 .lb-st.me button{width:42px;height:42px}
+.lb2 .lb-stt{min-width:20px;height:20px;font-size:11px;top:-7px;right:-9px}
+.lb2 .lb-dt,.lb2 .lb-tt{min-width:42px;height:auto;padding:2px 10px;border-radius:999px;border:1.5px solid #e2b45a;background:#0b0604dd;font:800 16px/1.25 Manrope,system-ui,sans-serif;color:#fff1cc;box-shadow:none}
+.lb2 .lb-tt.r-bust{background:#7a0d14;color:#fff}.lb2 .lb-tt.r-blackjack{background:#ffe58f;color:#3a1a00}
+.lb2 .lb-mine .pc.md{--cw:clamp(40px,min(16cqw,13cqh),76px)}
+.lb2 .lb-ctrl{background:linear-gradient(#0b2a17,#071c0f);border-top:1px solid #d9a44166;padding:6px 10px 8px}
+.lb2 .lb-info{display:grid;justify-items:center;gap:3px;min-height:42px;font-size:14px;color:#f3dca8;text-align:center}
+.lb2 .lb-info .bj-band{max-width:320px}.lb2 .lb-info .bj-band .tgchip{--s:34px}.lb2 .lb-info .bj-band b{font-size:20px;color:#fff1cc}
+.lb2 .lb-st2{font-size:12px;color:#e6d4aa}
+.lb2 .lb-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lb2 .lb-btns .tg-btn{min-height:50px;font-size:17px}
+.lb2 .tg-chips{justify-content:center}
+.lb2 .lb-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-height:700px){.lb2 .lb-arc{height:clamp(88px,18vh,118px)}.lb2 .lb-st button{width:34px;height:34px}.lb2 .lb-btns .tg-btn{min-height:44px;font-size:15px}.lb2 .lb-info{min-height:34px}}
+.lb2 .lb-area>.bj-shoe{right:auto;left:8px;transform:rotate(-8deg)}   /* the reactions button sits top-right */
+.lb2 .lb-arc{height:clamp(160px,23vh,190px)}
+@media (max-height:700px){.lb2 .lb-arc{height:clamp(136px,23vh,150px)}.lb2 .lb-info .bj-band{min-height:34px}.lb2 .lb-info .bj-band .tgchip{--s:28px}.lb2 .lb-info .bj-band b{font-size:17px}.lb2 .lb-ctrl{padding:4px 8px 6px}.lb2 .lb-ctrl .tg-chips .chipbtn{--s:40px}}
+@media (max-width:400px){.lb2 .lb-st>small{max-width:46px}}
+@media (max-height:700px){.lb2 .lb-area{gap:2px;padding-top:4px}.lb2 .lb-arc{height:clamp(124px,21vh,140px)}.lb2 .lb-dealer .pc.md{--cw:32px}.lb2 .lb-mine .pc.md{--cw:clamp(34px,min(12vw,8vh),52px)}.lb2 .lb-dt,.lb2 .lb-tt{font-size:14px;padding:1px 8px}.lb2 .bj-sub{font-size:11px;padding:0}}
