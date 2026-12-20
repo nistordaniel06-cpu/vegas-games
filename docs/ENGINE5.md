@@ -659,3 +659,10 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   a "3rd card" label; bets say "pays 1:1"; the roads are replaced by one row of the last 14 results, a streak line
   ("Banker won 3 in a row") and the Player / Banker / Tie share. Seats of the blackjack arc stay fully on screen.
 - Tests: `tests/bj-r36-60.mjs` now 26; live-r36-ui checks the last-results row.
+
+## r36.62 — flashy Promotions card on the lobby
+- The thin "Promotions · Tournaments, Daily Drops and more" bar is now a card with Canva art (gold trophy, gift and
+  coins, `assets/ui/promo-banner.webp`), a moving shine, the title "Win extra every day" and three chips that show
+  what is inside: Tournaments (daily & weekly, or "N live now" with a red LIVE badge), Daily Drops (money left today
+  when they are on) and Wheel & Missions, plus a gold "See all promotions" button. On a phone the art sits on top.
+- Test: promo-r36-ui checks the card and its three chips.

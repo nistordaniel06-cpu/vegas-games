@@ -90,7 +90,14 @@ export async function fillLobby(view) {
   if (!document.contains(slot)) return;
   const visible = id => { const g = byId(id); return g && g.enabled !== false ? g : null; };
   const most = (P.popular?.week || []).map(visible).filter(Boolean).slice(0, 10), D = P.drops || {}, live = (P.events || []).filter(e => e.status === 'live');
-  slot.innerHTML = `${true ? `<a class="lv-banner lvb-promo" href="#/promotions"><span class="lv-dot" aria-hidden="true"></span><span><b>Promotions</b><small>${[D.on ? `Daily Drops · ${st.fmt(D.left)} left today` : '', live.length ? `${live.length} live tournament${live.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'Tournaments, Daily Drops and more'}</small></span><i aria-hidden="true">›</i></a>` : ''}
+  // r36.62: the Promotions card shows what is inside (tournaments, Daily Drops, wheel and missions) with Canva art,
+  // a LIVE badge when a tournament is running and the money left in today's drops
+  const chip = (img, t, sub, hot) => `<span class="pv-chip${hot ? ' hot' : ''}"><img src="/assets/ui/${img}.webp" alt="" loading="lazy"><span><b>${t}</b><small>${sub}</small></span></span>`;
+  slot.innerHTML = `<a class="pv-hero" href="#/promotions">
+      <span class="pv-shine" aria-hidden="true"></span>
+      <span class="pv-txt"><span class="pv-kick">${live.length ? '<i class="pv-live">LIVE</i>' : ''}Promotions</span><b class="pv-h">Win extra every day</b>
+        <span class="pv-chips">${chip('trophy', 'Tournaments', live.length ? `${live.length} live now` : 'Daily & weekly', live.length)}${chip('gift', 'Daily Drops', D.on ? `${st.fmt(D.left)} left today` : 'Random prizes')}${chip('wheel', 'Wheel & Missions', 'Free rewards')}</span>
+        <span class="pv-cta">See all promotions <i aria-hidden="true">›</i></span></span></a>
     ${D.on && D.games.length ? `<section class="sec" data-dropsrow><div class="sec-h"><h2>Daily <span class="goldtext">Drops</span></h2><a href="#/promotions">${st.fmt(D.left)} left</a></div><div class="rail">${D.games.map(visible).filter(Boolean).map(g => tile(g)).join('')}</div></section>` : ''}
     ${''/* r36.50: "Most played this week" removed — "Popular slots" below shows the same real ranking */}`;
 }

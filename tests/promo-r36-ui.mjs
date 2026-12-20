@@ -13,8 +13,8 @@ const u = 'pu' + Date.now() % 1e6, tok = (await post('/api/play', { a: 'register
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const errs = [];
 const ctx = await br.newContext(devices['Pixel 7']); await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, tok);
 const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
-await p.goto(BASE + '/#/'); await p.waitForSelector('[data-promorows] .lvb-promo', { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(600);
-ok(await p.locator('[data-promorows] .lvb-promo').count() === 1, 'lobby: Promotions banner');
+await p.goto(BASE + '/#/'); await p.waitForSelector('[data-promorows] .pv-hero', { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(600);
+ok(await p.locator('[data-promorows] .pv-hero').count() === 1 && await p.locator('[data-promorows] .pv-chip').count() === 3, 'lobby: Promotions card (r36.62: tournaments, Daily Drops, wheel & missions)');
 ok(await p.locator('[data-dropsrow] .tile').count() === 3, 'lobby: Daily Drops row with the 3 slots');
 await p.locator('[data-promorows]').scrollIntoViewIfNeeded(); await p.screenshot({ path: OUT + '/lobby-rows.png' });
 await p.fill('#lsq', 'sev'); await p.waitForTimeout(300);
