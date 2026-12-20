@@ -1,5 +1,5 @@
 // Vegas Games service worker: installable app, offline shell, push notifications.
-const CACHE = 'vg-shell-v11', IMG = 'vg-img-v15';   // r36.60: live blackjack on the felt, tips
+const CACHE = 'vg-shell-v12', IMG = 'vg-img-v16';   // r36.61: new table art, easier baccarat
 const SHELL = ['/', '/index.html', '/css/app.css', '/img/logo-sm.webp', '/img/icon-192.png', '/manifest.webmanifest'];
 // Everything the lobby needs to start, so the app opens offline even if the person only visited once (the first visit's own downloads do not pass through the worker).
 // tests/perf9.mjs checks that this list covers every module app.js imports.

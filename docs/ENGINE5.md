@@ -649,3 +649,13 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - Checked the other games: Roulette, Texas Hold'em poker and single-player Blackjack already had their art;
   Game show, Baccarat, Hold'em, instant games were redone in r36.52–r36.58.
 - Test: `tests/bj-r36-60.mjs` (18); live-r36-ui and mp-ui updated for the new seats (and 13 live tables).
+
+## r36.61 — own Canva art for Vegas 21, High Stakes 21, Baccarat and Lightning Baccarat; Baccarat easier
+- Backgrounds per table (`data-tid` on the table root): Vegas 21 burgundy velvet with a gold arc (`bj-vegas.webp`),
+  High Stakes 21 black and gold VIP (`bj-high.webp`), Baccarat blue (Player) | red (Banker) felt with gold filigree
+  (`bac-felt2.webp`, ba1 + ba2), Lightning Baccarat purple with gold lightning (`bac-lightning.webp`).
+- Baccarat easier: "How to play" (3 lines) over the empty hands while betting; each card shows what it counts
+  (A = 1, 10/pictures = 0), under each hand how the total is counted ("7 + 8 = 15 → 5"), the third card upright with
+  a "3rd card" label; bets say "pays 1:1"; the roads are replaced by one row of the last 14 results, a streak line
+  ("Banker won 3 in a row") and the Player / Banker / Tie share. Seats of the blackjack arc stay fully on screen.
+- Tests: `tests/bj-r36-60.mjs` now 26; live-r36-ui checks the last-results row.

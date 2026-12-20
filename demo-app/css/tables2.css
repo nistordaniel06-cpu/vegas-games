@@ -557,3 +557,28 @@
   .lb2 .pc.md{--cw:clamp(32px,min(11vw,6.6vh),48px)}.lb2 .lb-mine .pc.md{--cw:clamp(34px,min(12vw,8vh),56px)}.lb-who{display:none}
   .lb-dt,.lb-tt{min-width:32px;height:32px;font-size:16px}.lb2 .lb-a{min-height:48px}.lb2 .lb-help{font-size:12.5px;padding:8px 10px}}
 .lx-bju .ch-area .pc.bc{--cw:clamp(30px,min(14cqw,calc((50cqh - 16px) / 1.4)),72px)}
+
+/* ===== r36.60b: own Canva backgrounds per table; Baccarat easier (card values, how the total is counted, guide) ===== */
+.lb2[data-tid=bj1]{background:#2a0508 url(/assets/tables/bj-vegas.webp) center top/cover no-repeat}
+.lb2[data-tid=bj2]{background:#050403 url(/assets/tables/bj-high.webp) center top/cover no-repeat}
+.lb2[data-tid=bj2] .lb-st button{background:radial-gradient(#2a2418,#0b0906)}
+.lx-baccarat[data-tid=ba1],.lx-baccarat[data-tid=ba2]{background:#0b1230 url(/assets/tables/bac-felt2.webp) center/cover no-repeat}
+.lx-baccarat[data-tid=ba3]{background:#1a0b2a url(/assets/tables/bac-lightning.webp) center/cover no-repeat}
+.bx-cw{position:relative;display:inline-block}
+.bx-v{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);z-index:2;min-width:20px;height:20px;padding:0 5px;border-radius:99px;display:grid;place-items:center;font:900 12px/1 Manrope,system-ui,sans-serif;font-style:normal;background:#14060a;color:#ffe9a8;border:1.5px solid #e2b45a}
+.bx-cw.t3{transform:none;margin:0}.bx-cw.t3 .pc.bc.third{transform:none;margin:0}
+.bx-3{position:absolute;left:50%;top:-14px;transform:translateX(-50%);white-space:nowrap;font:800 10px/1 Manrope,system-ui,sans-serif;color:#ffe58f}
+.bx-area .bx-hand .bx-cards{row-gap:18px}
+.bx-area .bx-hand .bx-cards{row-gap:14px;padding-bottom:10px}
+.bx-how{margin:2px 0 0;min-height:16px;font:700 12px/1.2 Manrope,system-ui,sans-serif;color:#fffc}.bx-how b{color:#fff;font-size:14px}
+.bx-area .bx-table{position:relative}
+.bx-guide{position:absolute;left:6px;right:6px;bottom:8px;z-index:3;padding:8px 10px;border-radius:12px;background:#0b0506e8;border:1px solid #e2b45a88;font:600 11.5px/1.35 Manrope,system-ui,sans-serif;color:#f6ecd2}
+.bx-guide b{display:block;color:#f2cf7a;font-size:12.5px;margin-bottom:3px}.bx-guide ol{margin:0;padding-left:16px}.bx-guide li+li{margin-top:2px}
+.bx-area .bx-roads{display:block;padding:6px 8px}
+.bx-lh{display:flex;justify-content:space-between;align-items:center;gap:6px;font:800 11px/1 Manrope,system-ui,sans-serif;color:#f2cf7a;margin-bottom:5px}.bx-lh span{color:#fff;font-weight:700}
+.bx-last{display:flex;gap:3px;flex-wrap:nowrap;overflow:hidden;min-height:22px;align-items:center}
+.bx-last .lr{flex:none;width:22px;min-width:22px;height:22px;border-radius:50%;font-size:10px;padding:0;border:0}.bx-last .lr.now{box-shadow:0 0 0 2px #ffe58f}.bx-last small{font-size:11px;color:#fff9}
+.bx-roads .bx-pct{margin-top:5px;justify-content:space-between}
+.lx-baccarat .lx-spot small{opacity:.9}
+@media (max-height:700px){.bx-guide{font-size:10.5px;padding:6px 8px}.bx-guide b{font-size:11.5px}.bx-how{font-size:11px;min-height:14px}}
+@media (max-height:700px){.bx-guide li:nth-child(3){display:none}.bx-guide{bottom:4px}}

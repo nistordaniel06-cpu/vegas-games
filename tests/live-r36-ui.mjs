@@ -57,7 +57,7 @@ async function xGame(id, route, spots, waitPh) {
 }
 await xGame('ba1', 'baccarat', ['banker', 'tie'], ['deal']);
 await P.waitForFunction(() => document.querySelector('[data-timer]')?.dataset.ph === 'result', null, { timeout: 15000 }).catch(() => {});
-await P.waitForTimeout(500); ok(await P.locator('.bx-hand').count() === 2 && await P.locator('.bx-bead .lr').count() >= 1, 'baccarat: result and bead road'); await P.screenshot({ path: OUT + '/ba1-result.png' });
+await P.waitForTimeout(500); ok(await P.locator('.bx-hand').count() === 2 && await P.locator('.bx-last .lr').count() >= 1, 'baccarat: result and last results (r36.60: simple row)'); await P.screenshot({ path: OUT + '/ba1-result.png' });
 await xGame('ch1', 'holdem', ['ante'], ['decide']);
 ok(await P.locator('[data-d=call]').count() === 1, "hold'em: Call / Fold offered after the flop");
 await P.click('[data-d=call]'); await P.waitForFunction(() => document.querySelector('[data-timer]')?.dataset.ph === 'result', null, { timeout: 20000 }).catch(() => {});

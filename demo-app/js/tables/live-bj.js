@@ -45,7 +45,7 @@ export async function mount(ctx) {
     const n = V.seats.length;
     // seats on an arc under the dealer: seat 1 (the dealer's left) on the right, as at a real table
     q('[data-seats]').innerHTML = V.seats.map((x, i) => {
-      const a = Math.PI * (0.1 + 0.8 * i / (n - 1)), pos = `left:${(50 + 44 * Math.cos(a)).toFixed(1)}%;top:${(14 + 64 * Math.sin(a)).toFixed(1)}%`;
+      const a = Math.PI * (0.1 + 0.8 * i / (n - 1)), pos = `left:${(50 + 41 * Math.cos(a)).toFixed(1)}%;top:${(14 + 64 * Math.sin(a)).toFixed(1)}%`;
       if (!x) return `<div class="lb-st empty" style="${pos}"><button data-sit="${i}" ${V.me >= 0 ? 'disabled' : ''} aria-label="${tt('l.sit')} ${i + 1}"><b>+</b><small>${V.me >= 0 ? i + 1 : tt('l.sit')}</small></button></div>`;
       const h = x.hands[0], tot = x.hands.filter(y => y.cards.length).map(y => y.total).join(' / '), res = x.hands.map(y => y.res).filter(Boolean)[0];
       const bh = V.behind?.[i], canBh = V.phase === 'bet' && !x.me && V.me < 0;
@@ -121,7 +121,7 @@ export async function mount(ctx) {
     if (T.options && Math.ceil(T.left / 1000) <= 3 && V?.left !== T.left) sfx.timer();
     if (V && T.me >= 0 && T.seats[T.me].hands.some(h => h.res === 'bust') && !V.seats[T.me].hands.some(h => h.res === 'bust')) sfx.bust();
     V = T; ctx.rev = T.rev;
-    q('[data-name]').textContent = T.name;
+    q('[data-name]').textContent = T.name; stage.querySelector('.lb2').dataset.tid = id;   // r36.60: each table has its own Canva background
     q('[data-n]').textContent = tt('l.seats', { n: T.seats.filter(Boolean).length, m: T.seats.length });
     q('[data-timer]').textContent = ({ bet: tt('l.bets', { s: Math.ceil(T.left / 1000) }), play: tt('l.round', { s: Math.ceil(T.left / 1000) }), result: tt('l.nextround', { s: Math.ceil(T.left / 1000) }) })[T.phase];
     if (T.phase !== lastPhase) { if (T.phase === 'result' && T.me >= 0) { const r = T.seats[T.me].result; if (r && r.back > r.staked) { T.seats[T.me].hands.some(h => h.res === 'blackjack') ? sfx.blackjack() : sfx.win(false); } else if (r && r.staked) sfx.lose(); } lastPhase = T.phase; }
