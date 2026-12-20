@@ -258,7 +258,7 @@ function home() {
   <div data-promorows data-hs="promorows"></div>
   ${newest.length >= 3 ? `<section class="sec" data-hs="new"><div class="sec-h"><h2>New <span class="goldtext">releases</span></h2><a href="#/slots?col=new">View all (${newest.length})</a></div><div class="rail">${newest.slice(0, 10).map(g => tile(g)).join('')}</div></section>` : ''}
   ${colRows}
-  <div data-hs="app">${appCard('home')}</div>
+  <div data-hs="app">${st.me() ? appCard('home') : ''}</div>${''/* r36.63: the notifications card is for signed-in players only */}
   <section class="sec tgsec" data-hs="tables"><div class="sec-h"><h2>${ttT('cat')}</h2><a href="#/casino">View all</a></div>
     <div data-livehome data-hs="live" hidden></div>
     <div class="tg-row">${['blackjack', 'roulette', 'poker'].map(id => { const k = { blackjack: 'bj', roulette: 'rl', poker: 'pk' }[id]; return `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"></span><span class="tg-nm">${esc(ttT(k))}</span></a>`; }).join('')}</div>

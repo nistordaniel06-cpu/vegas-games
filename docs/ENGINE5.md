@@ -666,3 +666,10 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   what is inside: Tournaments (daily & weekly, or "N live now" with a red LIVE badge), Daily Drops (money left today
   when they are on) and Wheel & Missions, plus a gold "See all promotions" button. On a phone the art sits on top.
 - Test: promo-r36-ui checks the card and its three chips.
+
+## r36.63 — notifications card only when signed in; smaller table covers on a computer; whole fish on Big Catch Reels
+- Home shows the "Notifications · Turn on notifications" card only to signed-in players (Menu keeps its app card).
+- Table Games / Instant Games covers on a computer: at most 210 px wide each (they filled a third of the page).
+- Big Catch Reels: new Canva cover with the whole bass inside the card (the old one cut its head off);
+  the image cache was bumped (vg-img-v18) so phones load the new cover.
+- Test: home-r36-50 checks that signed-out visitors see no notifications card.

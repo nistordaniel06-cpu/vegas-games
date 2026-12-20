@@ -21,7 +21,7 @@ ok(h.icons.length === 8 && h.icons.slice(5).every(x => x.startsWith('q-')) && h.
 ok(!h.most, '"Most played this week" removed (same ranking as "Popular slots")');
 ok(h.rows.every(n => n >= 3), 'every game row on Home has 3 games or more', h.rows.join());
 ok(h.counts >= 4, 'rows show how many games "View all" opens', String(h.counts));
-ok(h.appTitle === 'Notifications' && !h.appInst, 'Home app card is about notifications only (install is in the bar and the app section)', h.appTitle);
+ok(h.appTitle === '' && !h.appInst, 'r36.63: signed out, Home shows no notifications card (it is for signed-in players)', h.appTitle);
 ok(!h.gotm, 'no Game of the month until the owner picks one');
 await p.waitForSelector('[data-livehome]:not([hidden])', { timeout: 15000 }).catch(() => {});
 const lv = await post('/api/table', { a: 'liveHome' });

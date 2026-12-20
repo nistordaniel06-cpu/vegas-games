@@ -1927,3 +1927,5 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .pv-cta i{font-style:normal;font-size:17px}
 @media (max-width:520px){.pv-hero{background:linear-gradient(180deg,#14060833 0%,#140608cc 42%,#140608f5 100%),url(/assets/ui/promo-banner.webp) right top/cover no-repeat,#2a0508;padding-top:84px}.pv-chip{padding-right:8px}.pv-chip b{font-size:11px}}
 @media (prefers-reduced-motion:reduce){.pv-shine,.pv-live{animation:none}}
+/* r36.63: on a computer the three Table Games / Instant Games covers were very big: at most 210 px wide each */
+@media (min-width:700px){.sec.tgsec .tg-row,.sec.igsec .tg-row{grid-template-columns:repeat(3,minmax(0,210px));justify-content:start;gap:12px}}
