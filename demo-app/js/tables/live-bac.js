@@ -22,7 +22,7 @@ export async function mount(ctx) {
     game: 'baccarat',
     phaseText: (T, s) => T.phase === 'deal' ? tt('lc.play') : tt('l.nextround', { s }),
     spots: (T, A) => T.lightning
-      ? `<div class="bx-main lb">${A.spot('player', tt('ba.player'), '1:1 ⚡', 'p')}${A.spot('tie', tt('ba.tie'), '5:1 ⚡', 't')}${A.spot('banker', tt('ba.banker'), '0.95:1 ⚡', 'b')}</div>`
+      ? `<div class="bx-main lgt">${A.spot('player', tt('ba.player'), '1:1 ⚡', 'p')}${A.spot('tie', tt('ba.tie'), '5:1 ⚡', 't')}${A.spot('banker', tt('ba.banker'), '0.95:1 ⚡', 'b')}</div>`
       : `<div class="bx-main">${A.spot('player', tt('ba.player'), '1:1', 'p')}${A.spot('tie', tt('ba.tie'), '8:1', 't')}${A.spot('banker', tt('ba.banker'), T.nc ? '1:1*' : '0.95:1', 'b')}</div>
       <div class="bx-side">${A.spot('ppair', tt('ba.ppair'), '11:1', 'p')}${A.spot('bpair', tt('ba.bpair'), '11:1', 'b')}</div>`,
     info(T, A) {

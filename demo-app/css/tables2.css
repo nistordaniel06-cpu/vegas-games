@@ -483,5 +483,77 @@
 .bx-area .pc.lt{box-shadow:0 0 0 3px #ffd84a,0 0 18px #ffd84a}
 .bx-area .pc.lt::after{content:attr(data-m);position:absolute;top:-10px;right:-10px;z-index:2;font:900 13px/1 Manrope,system-ui,sans-serif;padding:3px 6px;border-radius:99px;background:linear-gradient(#ffe58f,#e2a72e);color:#3a1a00;box-shadow:0 0 10px #ffd84a}
 .bx-area .pc.lt.third::after{transform:rotate(-90deg)}
-.lx-baccarat .bx-main.lb .lx-spot small{color:#ffe58f;opacity:1}
+.lx-baccarat .bx-main.lgt .lx-spot small{color:#ffe58f;opacity:1}
 @media (prefers-reduced-motion:reduce){.lb-strip.on{animation:none}}
+
+/* r36.60: the last-numbers circles were cut at the edges (the strip clipped them and the ring of the newest) */
+.rl2 .rl-last{padding:4px 3px;align-items:center}
+.rl2 .rl-last span{flex:none;width:28px;min-width:28px;height:28px;box-sizing:border-box;border-radius:50%;line-height:1}
+.rl2 .rl-last .now{outline:0;box-shadow:0 0 0 2px #ffe08a,0 0 8px #ffe08a88}
+.rl2.wide .rl-last span{width:32px;min-width:32px;height:32px}
+
+/* ===== r36.60: live Blackjack on one screen: Canva felt, steps, seats on an arc, your hand big, clear buttons ===== */
+.lb2{background:#06140e url(/assets/tables/bj-felt.webp) center top/cover no-repeat}
+.lb2 .lb-area{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;padding:6px 8px 4px;overflow:hidden;position:relative}
+.lb2 .lb-steps{flex:none}
+.lb2 .lb-dealer{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;padding:2px 0}
+.lb2 .lb-dealer small{font:800 12px/1 Manrope,system-ui,sans-serif;letter-spacing:.6px;text-transform:uppercase;color:#f2cf7a;opacity:1}
+.lb2 .lb-cards{display:flex;gap:4px;justify-content:center;align-items:center;min-height:0}
+.lb2 .pc.md{--cw:clamp(38px,min(13vw,7.4vh),62px)}
+.lb2 .pc.ghost{width:var(--cw);height:calc(var(--cw) * 1.4);background:none;border:2px dashed #ffffff40;box-shadow:none}
+.lb-dt,.lb-tt{display:inline-grid;place-items:center;min-width:38px;height:38px;padding:0 8px;border-radius:99px;font:900 19px/1 Manrope,system-ui,sans-serif;background:#fff;color:#0b2a1a;box-shadow:0 0 0 3px #e2b45a,0 4px 10px #000a}
+.lb-dt[hidden]{display:none}
+.lb-tt small{font-size:10px;font-weight:700;margin-left:3px}
+.lb2 .lb-arc{position:relative;flex:none;height:clamp(118px,23vh,180px);margin:0 4px}
+.lb-st{position:absolute;width:62px;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:1px;text-align:center}
+.lb-st button{position:relative;width:46px;height:46px;border-radius:50%;border:2px solid #e2b45a99;background:radial-gradient(#1d3b2b,#0a1a12);color:#f2cf7a;display:grid;place-items:center;padding:0;box-shadow:0 4px 10px #000a}
+.lb-st button:disabled{cursor:default}
+.lb-st.empty button{border-style:dashed;background:#0008}.lb-st.empty button b{font:900 20px/1 Manrope,system-ui,sans-serif}.lb-st.empty button small{position:absolute;bottom:-15px;font:700 10px/1 Manrope,system-ui,sans-serif;color:#f2cf7a;white-space:nowrap}
+.lb-st.empty button:not(:disabled){animation:whhit 1.8s ease-in-out infinite}
+.lb-st.empty button:disabled{opacity:.45}
+.lb-st i{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;font:800 17px/1 Manrope,system-ui,sans-serif;font-style:normal;color:#fff}
+.lb-st>small{max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 10px/1.2 Manrope,system-ui,sans-serif;color:#fff}
+.lb-st>em{font:800 10px/1 Manrope,system-ui,sans-serif;font-style:normal;color:#ffe58f}
+.lb-st.me button{border-color:#ffe58f;box-shadow:0 0 0 2px #ffe58f,0 0 14px #ffcf5c}
+.lb-st.turn button{box-shadow:0 0 0 3px #2fd36b,0 0 16px #2fd36b;animation:whhit 1s ease-in-out infinite}
+.lb-st.away{opacity:.5}
+.lb-stt{position:absolute;top:-8px;right:-10px;min-width:24px;height:24px;padding:0 4px;border-radius:99px;display:grid;place-items:center;font:900 12px/1 Manrope,system-ui,sans-serif;background:#fff;color:#0b2a1a;box-shadow:0 0 0 2px #e2b45a}
+.r-bust.lb-stt,.lb-tt.r-bust{background:#b3141b;color:#fff}.r-blackjack.lb-stt,.lb-tt.r-blackjack{background:#ffe58f;color:#3a1a00}
+.lb-st .lb-bh{position:static;font-size:9px;padding:1px 5px}
+.lb-st .lb-net{font:900 11px/1 Manrope,system-ui,sans-serif;margin:0}.lb-st .lb-mini{display:none}
+.lb2 .lb-mine{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.lb-who{font:800 12px/1 Manrope,system-ui,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:#f2cf7a}
+.lb-hands{display:flex;gap:14px;justify-content:center;align-items:flex-end;max-width:100%}
+.lb-hh{display:grid;justify-items:center;gap:6px;padding:4px;border-radius:12px}.lb-hh.cur{box-shadow:0 0 0 2px #2fd36b}
+.lb2 .lb-mine .pc.md{--cw:clamp(40px,min(15vw,9vh),74px)}
+.lb2 .lb-hands .lb-hh+.lb-hh .pc.md,.lb2 .lb-hands:has(.lb-hh+.lb-hh) .pc.md{--cw:clamp(34px,min(10vw,7vh),56px)}
+.lb2 .lb-mine .lb-cards .pc+.pc{margin-left:calc(var(--cw) * -.32)}
+.lb-res{font:900 13px/1 Manrope,system-ui,sans-serif;padding:4px 10px;border-radius:99px;background:#000b;color:#fff;border:1px solid #fff4}
+.lb-res.r-win,.lb-res.r-blackjack{background:#11823b}.lb-res.r-lose,.lb-res.r-bust{background:#7a0f14}
+.lb-help{margin:0;max-width:320px;text-align:center;font:700 14px/1.35 Manrope,system-ui,sans-serif;color:#f6ecd2;padding:10px 14px;border-radius:14px;background:#0009;border:1px solid #e2b45a55}
+.lb2 .lb-ctrl{flex:none;min-height:0;padding:6px 8px 8px;background:linear-gradient(#0b0506cc,#0b0506f2)}
+.lb2 .lb-info{font-size:13px;margin-bottom:4px;color:#ffe9a8}
+.lb-tip{margin:0 0 6px;text-align:center;font:700 12px/1.3 Manrope,system-ui,sans-serif;color:#b2f59b}.lb-tip[hidden]{display:none}
+.lb2 .lb-acts{gap:6px}.lb2 .lb-a{display:grid;gap:2px;min-height:56px;padding:4px 6px}.lb2 .lb-a b{font-size:16px}.lb2 .lb-a small{font:600 10px/1.1 Manrope,system-ui,sans-serif;opacity:.85}
+.lb2 .tg-chips{gap:4px}.lb2 .chipbtn{min-width:0;min-height:0;padding:1px}.lb2 .chipbtn .tchip{--s:clamp(36px,10.5vw,46px)}
+.lb2 .lb-side{margin:5px 0}.lb2 .lb-btns{margin-top:5px}
+@media (prefers-reduced-motion:reduce){.lb-st.empty button,.lb-st.turn button{animation:none}}
+@media (min-width:700px){.lb2 .lb-arc{height:clamp(140px,24vh,210px);max-width:760px;width:100%;margin:0 auto}.lb-st{width:84px}.lb-st button{width:56px;height:56px}}
+/* r36.60: Vegas 21 Unlimited on the blackjack felt, one screen */
+.lx-bju{background:#06140e url(/assets/tables/bj-felt.webp) center top/cover no-repeat}
+.lx-bju .ch-area .bu-tab{grid-template-rows:repeat(2,minmax(0,1fr))}
+.lx-bju .ch-area .pc.bc{--cw:clamp(30px,min(14cqw,calc((50cqh - 40px) / 1.4)),72px)}
+.lx-bju .ch-area .ch-row .bx-cards .pc+.pc{margin-left:calc(var(--cw) * -.25)}
+.lx-bju .ch-row.r-win,.lx-bju .ch-row.r-blackjack{box-shadow:0 0 0 2px #ffe58f,0 0 16px #ffcf5c}
+.lx-bju .lx-act{gap:6px}.lx-bju .lx-act .lb-a{display:grid;gap:2px;min-height:54px;flex:1;min-width:0}.lx-bju .lx-act .lb-a b{font-size:16px}.lx-bju .lx-act .lb-a small{font:600 10px/1.1 Manrope,system-ui,sans-serif;opacity:.85}
+.lx-bju .lx-area{overflow:hidden}
+.lx-bju .lx-ctrl{padding:6px 8px 8px}.lx-bju .lx-row{flex-wrap:nowrap;gap:4px;margin-top:6px}.lx-bju .chipbtn{min-width:0;min-height:0;padding:1px}.lx-bju .chipbtn .tchip{--s:clamp(34px,10vw,44px)}
+.lx-bju .bx-main .lx-spot{min-height:48px}.lx-bju .bx-side{margin-top:5px}.lx-bju .bx-side .lx-spot{min-height:38px}
+/* r36.60: single-player Blackjack: tip + what each button does */
+.bj-tip{margin:0 0 6px}.bj-acts .lb-a{display:grid;gap:1px;padding:4px 4px}.bj-acts .lb-a b{font-size:15px}.bj-acts .lb-a small{font:600 10px/1.1 Manrope,system-ui,sans-serif;opacity:.85}
+.lb-tr{display:flex;align-items:center;gap:6px}
+@media (max-height:700px){.lb2 .lb-steps li{padding:2px 8px 2px 2px;font-size:11px}.lb2 .lb-steps i{width:17px;height:17px}
+  .lb2 .lb-arc{height:clamp(90px,19vh,120px)}.lb-st button{width:38px;height:38px}.lb-st.empty button b{font-size:17px}.lb-st>small,.lb-st>em{font-size:9px}
+  .lb2 .pc.md{--cw:clamp(32px,min(11vw,6.6vh),48px)}.lb2 .lb-mine .pc.md{--cw:clamp(34px,min(12vw,8vh),56px)}.lb-who{display:none}
+  .lb-dt,.lb-tt{min-width:32px;height:32px;font-size:16px}.lb2 .lb-a{min-height:48px}.lb2 .lb-help{font-size:12.5px;padding:8px 10px}}
+.lx-bju .ch-area .pc.bc{--cw:clamp(30px,min(14cqw,calc((50cqh - 16px) / 1.4)),72px)}

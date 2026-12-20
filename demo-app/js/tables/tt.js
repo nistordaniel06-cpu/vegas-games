@@ -26,6 +26,7 @@ const T = {
   'offline': ['No connection. Nothing was changed; try again.', 'Fără conexiune. Nu s-a schimbat nimic; încearcă din nou.'],
   'net': ['Net', 'Net'], 'stake': ['Stake', 'Miză'], 'returned': ['Returned', 'Restituit'], 'result': ['Result', 'Rezultat'], 'none': ['No rounds yet.', 'Nicio rundă încă.'],
   // blackjack
+  'lbtip': ['Tip: most players {m} here', 'Sfat: majoritatea jucătorilor aleg {m} aici'], 'h.hit': ['take a card', 'mai iei o carte'], 'h.stand': ['keep your total', 'rămâi cu totalul'], 'h.double': ['×2 bet, 1 card', 'pariu ×2, o carte'], 'h.split': ['two hands', 'două mâini'],
   'bet': ['Bet', 'Miză'], 'deal': ['Deal', 'Împarte'], 'clear': ['Clear', 'Șterge'], 'hit': ['Hit', 'Carte'], 'stand': ['Stand', 'Stai'], 'double': ['Double', 'Dublează'], 'split': ['Split', 'Împarte perechea'],
   'again': ['Same bet', 'Aceeași miză'], 'newBet': ['New bet', 'Miză nouă'], 'dealer': ['Dealer', 'Dealer'], 'hand': ['Hand {n}', 'Mâna {n}'], 'active': ['Playing', 'În joc'],
   'r.blackjack': ['Blackjack!', 'Blackjack!'], 'r.win': ['Win', 'Câștig'], 'r.push': ['Push', 'Egalitate'], 'r.lose': ['Lose', 'Pierdere'], 'r.bust': ['Bust', 'Peste 21'],
@@ -79,6 +80,12 @@ const T = {
   'ba.tap': ['Who gets closer to 9? Tap Player, Banker or Tie', 'Cine ajunge mai aproape de 9? Atinge Jucător, Bancher sau Egal'], 'ba.dealing': ['Dealing…', 'Se împart cărțile…'],
   'lb.tap': ['Lightning: wins with a Lightning Card are multiplied. 20% fee per bet', 'Lightning: câștigurile cu o carte Lightning se înmulțesc. Taxă 20% la fiecare pariu'], 'lb.bet': ['Bet {a} + 20% fee {f}', 'Pariu {a} + taxă 20% {f}'],
   'lb.cards': ['Lightning Cards', 'Cărți Lightning'], 'lb.wait': ['struck when bets close', 'apar când se închid pariurile'], 'lc.lt': ['Lightning', 'Lightning'],
+  'lb.s1': ['Sit', 'Loc'], 'lb.s2': ['Bet', 'Pariu'], 'lb.s3': ['Play', 'Joc'], 'lb.s4': ['Result', 'Rezultat'], 'lb.cards': ['cards', 'cărți'],
+  'lb.yours': ['Your hand', 'Mâna ta'], 'lb.split': ['split', 'împărțită'], 'lb.soft': ['soft', 'cu As'], 'lb.pick': ['Tap a + seat to sit. Or tap a player to Bet Behind', 'Atinge un loc + ca să te așezi. Sau atinge un jucător ca să pariezi în spatele lui'],
+  'lb.betnow': ['Tap a chip to bet ({s}s)', 'Atinge un jeton ca să pariezi ({s}s)'], 'lb.tip': ['Tip: most players {m} here', 'Sfat: majoritatea jucătorilor aleg {m} aici'],
+  'lb.help1': ['Get closer to 21 than the dealer without going over. Pick a seat (+) to play', 'Ajunge mai aproape de 21 decât dealerul, fără să treci. Alege un loc (+) ca să joci'],
+  'lb.help2': ['Your cards come after the bets close. Blackjack (A + 10) pays 3:2', 'Cărțile vin după ce se închid pariurile. Blackjack (A + 10) plătește 3:2'], 'lb.help3': ['Waiting for the next round', 'Se așteaptă runda următoare'],
+  'lb.h.hit': ['take a card', 'mai iei o carte'], 'lb.h.stand': ['keep your total', 'rămâi cu totalul'], 'lb.h.double': ['×2 bet, 1 card', 'pariu ×2, o carte'], 'lb.h.split': ['two hands', 'două mâini'],
   'ch.s1': ['Ante', 'Ante'], 'ch.s2': ['Call or Fold', 'Call sau Pas'], 'ch.s3': ['Showdown', 'Rezultat'], 'ch.tap': ['Beat the dealer with the best 5-card hand. Place an Ante', 'Bate dealerul cu cea mai bună mână de 5 cărți. Pune un Ante'],
   'ch.tip': ['Most players call with this hand', 'Majoritatea jucătorilor dau Call cu mâna asta'], 'ch.tipf': ['Weak hand: many players fold here', 'Mână slabă: mulți jucători dau Pas aici'], 'ch.pays': ['Ante pays', 'Ante plătește'],
   'x.bet': ['Bet', 'Pariu'], 'x.won': ['You won {x}', 'Ai câștigat {x}'], 'x.lost': ['No win this round', 'Fără câștig în această rundă'], 'x.nobet': ['You did not bet this round', 'Nu ai pariat în această rundă']

@@ -6,6 +6,7 @@
 // in place, so the last frame of every animation is the card's resting place.
 import { tapi, uid, cardHtml, chipHtml, chipImg, eur, sfx, toast, tt, reduced, onVisible } from './shell.js';
 import { BJ } from './core.js';
+import { bjHint } from './core2.js';
 
 export async function mount(ctx) {
   const { stage } = ctx;
@@ -107,10 +108,12 @@ export async function mount(ctx) {
     if (playing) {
       const o = round.options, two = round.hands.length > 1;
       info.innerHTML = `${chipImg(round.staked)}<span>${tt('bet')} <b>${eur(round.staked)}</b>${two ? ` · ${tt('hand', { n: round.active + 1 })} / 2` : ''}</span>`;
-      const sig = 'p' + o.join();
+      // r36.60: each button says what it does, and the basic-strategy tip is highlighted (the player decides)
+      const hh = round.hands[round.active] || round.hands[0], hint = bjHint(hh?.cards, round.dealer?.[0], o);
+      const sig = 'p' + o.join() + hint + round.active + (hh?.cards || []).length;
       if (box.dataset.sig !== sig) {
         box.dataset.sig = sig;
-        box.innerHTML = `<div class="bj-acts">${['hit', 'stand', 'double', 'split'].map(a => `<button class="tg-btn${o.includes(a) ? '' : ' off'}" data-act="${a}" ${o.includes(a) ? '' : 'disabled aria-hidden="true" tabindex="-1"'}>${tt(a)}</button>`).join('')}</div>`;
+        box.innerHTML = `${hint ? `<p class="lb-tip bj-tip">${tt('lbtip', { m: tt(hint) })}</p>` : ''}<div class="bj-acts">${['hit', 'stand', 'double', 'split'].map(a => `<button class="tg-btn${o.includes(a) ? '' : ' off'}${a === hint ? ' gold' : ''} lb-a" data-act="${a}" ${o.includes(a) ? '' : 'disabled aria-hidden="true" tabindex="-1"'}><b>${tt(a)}</b><small>${tt('h.' + a)}</small></button>`).join('')}</div>`;
         box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
       } else box.querySelectorAll('[data-act]').forEach(b => { if (o.includes(b.dataset.act)) b.disabled = busy; });
       return;

@@ -3,6 +3,7 @@
 // A decision names the round and the turn it answers, so a double tap or a retry is applied once.
 import { tapi, uid, cardHtml, chipHtml, eur, sfx, toast, esc, tt, reduced } from './shell.js';
 import { BJ } from './core.js';
+import { bjHint } from './core2.js';
 import { reactions } from './live-react.js';
 import { rulesHtml, rulesLive } from './tt.js';
 const SIDE_STEPS = [0, 100, 500, 1000, 2500];
@@ -11,11 +12,18 @@ const AVC = ['#8a0f14', '#7a4a00', '#0f5132', '#1e3a8a', '#5b21b6', '#7c2d12', '
 export async function mount(ctx) {
   const { stage } = ctx;
   const id = String(ctx.q?.get?.('live') || '').replace(/[^a-z0-9]/gi, '');
-  stage.innerHTML = `<div class="lb">
+  // r36.60: one screen on the Canva felt: the steps (1 Sit · 2 Bet · 3 Play · 4 Result), the dealer, the seven seats on an
+  // arc (tap + to sit, tap a player to Bet Behind), your hand in big cards with its total, and big Hit / Stand /
+  // Double / Split buttons that say what they do, with the basic-strategy tip.
+  stage.innerHTML = `<div class="lb lb2">
     <div class="lv-bar"><b data-name></b><span data-timer role="timer"></span><span class="lv-n" data-n></span></div>
-    <div class="lb-dealer"><small>${tt('l.dealer')}</small><div class="lb-cards" data-dealer></div><span class="lb-tot" data-dtot></span></div>
-    <div class="lb-seats" data-seats></div>
-    <div class="lb-ctrl"><div class="lb-info" data-info role="status" aria-live="polite"></div><div class="lb-main" data-ctrl></div></div>
+    <div class="lb-area">
+      <ol class="ch-steps lb-steps" data-steps></ol>
+      <div class="lb-dealer"><small>${tt('l.dealer')}</small><div class="lb-cards" data-dealer></div><b class="lb-dt" data-dtot></b></div>
+      <div class="lb-arc" data-seats></div>
+      <div class="lb-mine" data-mine></div>
+    </div>
+    <div class="lb-ctrl"><div class="lb-info" data-info role="status" aria-live="polite"></div><p class="lb-tip" data-tip hidden></p><div class="lb-main" data-ctrl></div></div>
   </div>`;
   const q = s => stage.querySelector(s);
   let V = null, stopped = false, pollT = 0, sending = false, bet = Number(localStorage.getItem('vg-lbj-bet')) || 1000, sig = '', ctlSig = '';
@@ -27,20 +35,34 @@ export async function mount(ctx) {
   const resTxt = r => ({ bust: tt('l.bust'), blackjack: tt('l.bjk'), win: tt('l.win'), lose: tt('l.lose'), push: tt('l.push') }[r] || '');
 
   function paintSeats() {
-    const s = JSON.stringify([V.phase, V.roundId, V.seats, V.dealer, V.behind, V.myBehind]);
+    const s = JSON.stringify([V.phase, V.roundId, V.seats, V.dealer, V.behind, V.myBehind, V.me]);
     if (s === sig) return; sig = s;
-    q('[data-dealer]').innerHTML = V.dealer.length ? cards(V.dealer, 'sm') : '';
+    q('[data-dealer]').innerHTML = V.dealer.length ? cards(V.dealer, 'md') : `<div class="pc md ghost"></div><div class="pc md ghost"></div>`;
     q('[data-dtot]').textContent = V.dealer.length ? V.dealerTotal : '';
+    q('[data-dtot]').hidden = !V.dealer.length;
+    const step = V.me < 0 ? 1 : V.phase === 'bet' ? 2 : V.phase === 'play' ? 3 : 4;
+    q('[data-steps]').innerHTML = ['lb.s1', 'lb.s2', 'lb.s3', 'lb.s4'].map((k, i) => `<li class="${i + 1 === step ? 'on' : i + 1 < step ? 'done' : ''}"><i>${i + 1}</i>${tt(k)}</li>`).join('');
+    const n = V.seats.length;
+    // seats on an arc under the dealer: seat 1 (the dealer's left) on the right, as at a real table
     q('[data-seats]').innerHTML = V.seats.map((x, i) => {
-      if (!x) return `<div class="lb-seat empty"><button data-sit="${i}" ${V.me >= 0 ? 'disabled' : ''} aria-label="${tt('l.sit')} ${i + 1}">${V.me >= 0 ? '' : tt('l.sit')}</button></div>`;
-      const h = x.hands.map(hh => `<div class="lb-hand"><div class="lb-cards">${cards(hh.cards, 'xs')}</div><span class="lb-tot">${hh.cards.length ? hh.total : ''}${hh.res ? ` · ${resTxt(hh.res)}` : ''}</span></div>`).join('');
-      const bh = V.behind?.[i], canBh = V.phase === 'bet' && !x.me;
-      return `<div class="lb-seat${x.me ? ' me' : ''}${x.turn ? ' turn' : ''}${x.away ? ' away' : ''}">
-        ${bh ? `<div class="lb-bh${V.myBehind?.s === i ? ' mine' : ''}" title="${tt('bh.h')}">⤴ ${eur(bh)}</div>` : ''}${canBh ? `<button class="lb-bhb" data-bh="${i}" aria-label="${tt('bh.h')} · ${tt('seat', { n: i + 1 })}">${tt('bh.h')}</button>` : ''}
-        <div class="lb-nm"><i style="background:${AVC[(x.av || 0) % AVC.length]}">${esc((x.name || '?').slice(0, 1).toUpperCase())}</i><b>${x.me ? tt('you') : esc(x.name)}</b></div>
-        ${h || ''}${x.bet ? `<div class="lb-bet">${chipHtml(topChip(x.bet), 'xs')}<em>${eur(x.bet)}</em></div>` : ''}
-        ${x.result && x.result.back - x.result.staked !== 0 ? `<div class="lb-net ${x.result.back > x.result.staked ? 'up' : 'down'}">${x.result.back > x.result.staked ? '+' : ''}${eur(x.result.back - x.result.staked)}</div>` : ''}</div>`;
+      const a = Math.PI * (0.1 + 0.8 * i / (n - 1)), pos = `left:${(50 + 44 * Math.cos(a)).toFixed(1)}%;top:${(14 + 64 * Math.sin(a)).toFixed(1)}%`;
+      if (!x) return `<div class="lb-st empty" style="${pos}"><button data-sit="${i}" ${V.me >= 0 ? 'disabled' : ''} aria-label="${tt('l.sit')} ${i + 1}"><b>+</b><small>${V.me >= 0 ? i + 1 : tt('l.sit')}</small></button></div>`;
+      const h = x.hands[0], tot = x.hands.filter(y => y.cards.length).map(y => y.total).join(' / '), res = x.hands.map(y => y.res).filter(Boolean)[0];
+      const bh = V.behind?.[i], canBh = V.phase === 'bet' && !x.me && V.me < 0;
+      const net = x.result ? x.result.back - x.result.staked : 0;
+      return `<div class="lb-st${x.me ? ' me' : ''}${x.turn ? ' turn' : ''}${x.away ? ' away' : ''}" style="${pos}">
+        <button ${canBh ? `data-bh="${i}"` : 'disabled'} aria-label="${x.me ? tt('you') : esc(x.name)}${canBh ? ' · ' + tt('bh.h') : ''}"><i style="background:${AVC[(x.av || 0) % AVC.length]}">${esc((x.name || '?').slice(0, 1).toUpperCase())}</i>${tot ? `<b class="lb-stt${res ? ' r-' + res : ''}">${tot}</b>` : ''}</button>
+        <small>${x.me ? tt('you') : esc(x.name)}</small>${x.bet ? `<em>${eur(x.bet)}</em>` : ''}${bh ? `<span class="lb-bh${V.myBehind?.s === i ? ' mine' : ''}">⤴ ${eur(bh)}</span>` : ''}
+        ${net ? `<span class="lb-net ${net > 0 ? 'up' : 'down'}">${net > 0 ? '+' : ''}${eur(net)}</span>` : ''}${h && h.cards.length && !x.me ? `<span class="lb-mini">${h.cards.length} ${tt('lb.cards')}</span>` : ''}</div>`;
     }).join('');
+    // the big hand: yours, or the player whose turn it is, or a hint how to start
+    const me = V.me >= 0 ? V.seats[V.me] : null, who = me && me.hands.some(y => y.cards.length) ? me : V.seats.find(x => x && x.turn) || (V.myBehind ? V.seats[V.myBehind.s] : null);
+    const mine = q('[data-mine]');
+    if (who && who.hands.some(y => y.cards.length)) {
+      const act = who.hands.findIndex(y => !y.done && !y.res);
+      mine.innerHTML = `<small class="lb-who">${who.me ? tt('lb.yours') : esc(who.name)}${who.hands.length > 1 ? ' · ' + tt('lb.split') : ''}</small><div class="lb-hands">${who.hands.map((y, k) => `<div class="lb-hh${who.hands.length > 1 && k === act && V.phase === 'play' ? ' cur' : ''}"><div class="lb-cards">${cards(y.cards, 'md')}</div>
+        <div class="lb-tr"><b class="lb-tt${y.res ? ' r-' + y.res : ''}">${y.total}${y.soft && y.total < 21 && !y.res ? ` <small>${tt('lb.soft')}</small>` : ''}${y.doubled ? ' · ×2' : ''}</b>${y.res ? `<span class="lb-res r-${y.res}">${resTxt(y.res)}</span>` : ''}</div></div>`).join('')}</div>`;
+    } else mine.innerHTML = `<p class="lb-help">${tt(V.me < 0 ? 'lb.help1' : V.phase === 'bet' ? 'lb.help2' : 'lb.help3')}</p>`;
     stage.querySelectorAll('[data-sit]').forEach(b => b.onclick = () => act('mpBjSit', { seat: +b.dataset.sit }));
     stage.querySelectorAll('[data-bh]').forEach(b => b.onclick = () => { const s2 = +b.dataset.bh, cur = V.myBehind?.s === s2 ? V.myBehind.c : 0; sfx.coin(); act('mpBjBehind', { seat: s2, bet: Math.min(V.max, cur + Math.max(V.min, 500)), rid: uid() }); });
   }
@@ -48,23 +70,29 @@ export async function mount(ctx) {
   function paintCtl() {
     const sec = Math.ceil(V.left / 1000), me = V.me >= 0 ? V.seats[V.me] : null;
     const mine = me ? me.hands : [];
-    let info = '', ctl = '';
-    if (!me) info = V.myBehind ? tt('bh.on', { n: V.myBehind.s + 1, x: eur(V.myBehind.c) }) + (V.myBehind.res ? ' · ' + resTxt(V.myBehind.res) : '') : tt('l.pickseat') + ' ' + tt('bh.tap');
+    let info = '', ctl = '', tip = '';
+    if (!me) info = V.myBehind ? tt('bh.on', { n: V.myBehind.s + 1, x: eur(V.myBehind.c) }) + (V.myBehind.res ? ' · ' + resTxt(V.myBehind.res) : '') : tt('lb.pick');
     else if (V.phase === 'bet') {
-      info = V.myBet ? tt('l.betset', { a: eur(V.myBet) }) + ' · ' + tt('l.wait') : tt('l.betnow', { s: sec });
+      info = V.myBet ? tt('l.betset', { a: eur(V.myBet) }) + ' · ' + tt('l.wait') : tt('lb.betnow', { s: sec });
       const sd = V.mySide || {};
       ctl = `<div class="tg-chips" role="group">${BJ.chips.map(c => `<button class="chipbtn" data-add="${c}" aria-label="${eur(c)}">${chipHtml(c)}</button>`).join('')}</div>
         <div class="lb-side" role="group" aria-label="${tt('sb.h')}"><span>${tt('sb.h')}</span>${['pair', 'p3'].map(k => `<button class="tg-btn sm ghost${sd[k] ? ' on' : ''}" data-side="${k}" ${V.myBet ? '' : 'disabled'}>${tt('sb.' + k)}: ${sd[k] ? eur(sd[k]) : tt('sb.off')}</button>`).join('')}</div>
         <div class="lb-btns"><button class="tg-btn ghost" data-clear ${V.myBet ? '' : 'disabled'}>${tt('l.clear')}</button><button class="tg-btn ghost" data-leave>${tt('l.leave')}</button></div>`;
     } else if (V.phase === 'play') {
       const t = V.seats.find(x => x && x.turn);
-      if (V.options) { info = tt('l.yourturn', { s: sec }); ctl = `<div class="lb-acts">${V.options.map(o => `<button class="tg-btn ${o === 'hit' ? 'gold' : 'ghost'}" data-act="${o}">${tt('l.' + o)}</button>`).join('')}</div>`; }
+      if (V.options) {
+        info = tt('l.yourturn', { s: sec });
+        const h = mine.find(y => !y.done && !y.res) || mine[0], hint = h ? bjHint(h.cards, V.dealer[0], V.options) : null;
+        tip = hint ? tt('lb.tip', { m: tt('l.' + hint) }) : '';
+        ctl = `<div class="lb-acts">${V.options.map(o => `<button class="tg-btn ${o === hint ? 'gold' : 'ghost'} lb-a" data-act="${o}"><b>${tt('l.' + o)}</b><small>${tt('lb.h.' + o)}</small></button>`).join('')}</div>`;
+      }
       else info = t ? tt('l.turnof', { name: t.me ? tt('you') : t.name, s: sec }) : tt('l.dealerplays');
       if (!mine.length) info = tt('l.nobet');
     } else { info = tt('l.nextround', { s: sec }); if (!mine.length) info += ' · ' + tt('l.nobet'); ctl = `<div class="lb-btns"><button class="tg-btn ghost" data-leave>${tt('l.leave')}</button></div>`; }
     if (V.sideRes && (V.phase === 'play' || V.phase === 'result')) { const r = V.sideRes, w = []; if (r.pair) w.push(tt('sb.won', { k: tt('sb.pair'), x: eur(r.pair) })); if (r.p3) w.push(tt('sb.won', { k: tt('sb.p3'), x: eur(r.p3) })); if (w.length) info += ' · ' + w.join(' · '); }
     if (me && V.myBehind) info += ' · ' + tt('bh.on', { n: V.myBehind.s + 1, x: eur(V.myBehind.c) });
     q('[data-info]').textContent = info;
+    const tp = q('[data-tip]'); tp.hidden = !tip; tp.textContent = tip;
     if (V.phase === 'bet' && V.myBehind) ctl += `<div class="lb-btns"><button class="tg-btn ghost sm" data-bhclear>${tt('bh.clear')}</button></div>`;
     const k = ctl + V.phase + V.me + (V.options || '') + V.myBet;
     if (k === ctlSig) return; ctlSig = k;

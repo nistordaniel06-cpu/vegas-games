@@ -635,3 +635,17 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   Now `live-react.js` places it at the right end of the players row ("You" …); on a computer's roulette at the end of
   the seats beside the table; where a table has no players row (Blackjack) just under the name bar. The tray opens
   below it. The players row keeps room for it (`rx-room`). Test: `tests/rx-r36-59.mjs` (31, 5 tables × 3 sizes).
+
+## r36.60 — live Blackjack redone (Canva felt), tips in every blackjack, whole roulette result circles
+- Live Blackjack (Vegas 21, High Stakes 21): Canva felt (`assets/tables/bj-felt.webp`), steps 1 Sit · 2 Bet ·
+  3 Play · 4 Result, the dealer's cards and total in a white circle, the 7 seats on an arc like a real table (seat 1
+  on the dealer's left; + to sit, tap a player to Bet Behind; your seat gold, the player on turn green), your hand in
+  big cards with its total and result, a hint text before you sit / bet, Hit / Stand / Double / Split buttons that say
+  what they do ("take a card", "keep your total", "×2 bet, 1 card", "two hands"). One screen, nothing scrolls.
+- Tip from the published basic strategy (`bjHint` in core2.js: 6 decks, dealer stands on 17, double after split)
+  in live Blackjack, Vegas 21 Unlimited and single-player Blackjack; the suggested button is gold. The player decides.
+- Vegas 21 Unlimited: on the same felt, steps 1 Bet · 2 Play · 3 Result, bigger cards, tip.
+- Roulette: the last-number circles were cut by their strip; now whole and round (28 px, ring inside the strip).
+- Checked the other games: Roulette, Texas Hold'em poker and single-player Blackjack already had their art;
+  Game show, Baccarat, Hold'em, instant games were redone in r36.52–r36.58.
+- Test: `tests/bj-r36-60.mjs` (18); live-r36-ui and mp-ui updated for the new seats (and 13 live tables).

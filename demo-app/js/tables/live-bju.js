@@ -3,6 +3,7 @@
 import { cardHtml, eur, tt, sfx } from './shell.js';
 import { xTable } from './live-x.js';
 import { rulesLive, rulesHtml } from './tt.js';
+import { bjHint } from './core2.js';
 
 const RES = r => ({ bust: tt('l.bust'), blackjack: tt('l.bjk'), win: tt('l.win'), lose: tt('l.lose'), push: tt('l.push') }[r] || '');
 export async function mount(ctx) {
@@ -22,15 +23,21 @@ export async function mount(ctx) {
     },
     paint(T, A) {
       ctx.rulesHtml = () => rulesHtml('blackjack', { min: T.min, max: T.max }) + rulesLive('bju', { min: T.min, max: T.max });
-      const m = T.me, cs = a => a.map(c => cardHtml(c, { cls: 'sm' })).join('');
-      A.q('[data-area]').innerHTML = `<div class="ch-tab">
-        <div class="ch-row"><small>${tt('l.dealer')}</small><div class="bx-cards">${cs(T.dealer)}</div><b class="bu-tot">${T.dealer.length ? T.dealerTotal : ''}</b></div>
-        <div class="ch-row me"><small>${tt('ch.you')}${m?.doubled ? ' · ×2' : ''}</small><div class="bx-cards">${cs(m ? m.cards : T.row)}</div><b class="bu-tot">${m ? m.total : ''}${m?.res ? ' · ' + RES(m.res) : ''}</b></div>
-        <p class="tg-note bu-n">${tt('l.players', { n: T.inPlay })} · ${tt('bu.same')}</p></div>`;
+      // r36.60: on the Canva felt like the other tables: the steps, the dealer and your hand in big cards with totals,
+      // the basic-strategy tip and buttons that say what they do
+      const m = T.me, cs = a => a.length ? a.map(c => cardHtml(c, { cls: 'bc' })).join('') : '<div class="pc bc ghost"></div><div class="pc bc ghost"></div>';
+      const step = T.phase === 'bet' ? 1 : T.phase === 'play' ? 2 : 3;
+      const hint = m?.options ? bjHint(m.cards, T.dealer[0], m.options) : null;
+      const area = A.q('[data-area]'); area.classList.add('ch-area', 'bu-area');
+      area.innerHTML = `<ol class="ch-steps">${['lb.s2', 'lb.s3', 'lb.s4'].map((k, i) => `<li class="${i + 1 === step ? 'on' : i + 1 < step ? 'done' : ''}"><i>${i + 1}</i>${tt(k)}</li>`).join('')}</ol>
+        <div class="ch-tab bu-tab">
+        <div class="ch-row"><small>${tt('l.dealer')}${T.dealer.length ? `<em>${T.dealerTotal}</em>` : ''}</small><div class="bx-cards">${cs(T.dealer)}</div></div>
+        <div class="ch-row me${m?.res ? ' r-' + m.res : ''}"><small>${tt('ch.you')}${m?.doubled ? ' · ×2' : ''}${(m ? m.cards : T.row).length ? `<em>${m ? m.total : ''}${m?.res ? ' · ' + RES(m.res) : ''}</em>` : ''}</small><div class="bx-cards">${cs(m ? m.cards : T.row)}</div></div></div>
+        ${hint ? `<p class="ch-tip call">${tt('lb.tip', { m: tt('l.' + hint) })}</p>` : `<p class="ch-pays">${tt('l.players', { n: T.inPlay })} · ${tt('bu.same')}</p>`}`;
       const act = A.q('[data-act]');
       if (m?.options) {
         const k = T.roundId + ':' + T.step; if (turnSeen !== k) { turnSeen = k; sfx.turn?.(); }
-        act.innerHTML = m.options.map(o => `<button class="tg-btn ${o === 'hit' ? 'gold' : 'ghost'}" data-a="${o}">${tt('l.' + o)}</button>`).join('');
+        act.innerHTML = m.options.map(o => `<button class="tg-btn ${o === hint ? 'gold' : 'ghost'} lb-a" data-a="${o}"><b>${tt('l.' + o)}</b><small>${tt('lb.h.' + o)}</small></button>`).join('');
         act.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { sfx.click(); A.send('act', { act: b.dataset.a, round: T.roundId, step: T.step }); });
       } else act.innerHTML = '';
     }

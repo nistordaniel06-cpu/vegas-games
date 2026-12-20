@@ -180,3 +180,37 @@ export function whReturn() {
 // alone (hit, stand, double). No split on this table. Dealer stands on all 17, peeks for blackjack.
 export const bjuHand = (row, hits) => row.slice(0, 2 + hits);
 export const bjuTotal = (row, hits) => bjValue(bjuHand(row, hits)).total;
+
+// ---------------- r36.60 blackjack tip (published basic strategy, 6 decks, dealer stands on 17, double after split) --
+// cards = the hand being played, up = the dealer's face-up card, opts = what the table allows now ('hit','stand',
+// 'double','split'); returns the move basic strategy recommends among them. Shown as a tip; the player decides.
+export function bjHint(cards, up, opts = ['hit', 'stand']) {
+  if (!cards?.length || !up) return null;
+  const v = c => c[0] === 'A' ? 11 : 'TJQK'.includes(c[0]) ? 10 : +c[0];
+  const d = v(up), can = o => opts.includes(o);
+  let tot = 0, aces = 0; for (const c of cards) { tot += v(c); if (c[0] === 'A') aces++; }
+  while (tot > 21 && aces) { tot -= 10; aces--; }
+  const soft = aces > 0, dbl = (ok, alt) => ok && can('double') ? 'double' : alt;
+  if (cards.length === 2 && v(cards[0]) === v(cards[1]) && can('split')) {
+    const p = v(cards[0]);
+    const sp = p === 11 || p === 8 || (p === 9 && d <= 9 && d !== 7) || ((p === 7 || p === 2 || p === 3) && d <= 7) || (p === 6 && d <= 6) || (p === 4 && (d === 5 || d === 6));
+    if (sp) return 'split';
+  }
+  let r;
+  if (soft) {
+    if (tot >= 19) r = 'stand';
+    else if (tot === 18) r = d >= 3 && d <= 6 ? dbl(true, 'stand') : d <= 8 ? 'stand' : 'hit';
+    else if (tot === 17) r = dbl(d >= 3 && d <= 6, 'hit');
+    else if (tot >= 15) r = dbl(d >= 4 && d <= 6, 'hit');
+    else r = dbl(d >= 5 && d <= 6, 'hit');
+  } else {
+    if (tot >= 17) r = 'stand';
+    else if (tot >= 13) r = d <= 6 ? 'stand' : 'hit';
+    else if (tot === 12) r = d >= 4 && d <= 6 ? 'stand' : 'hit';
+    else if (tot === 11) r = dbl(d <= 10, 'hit');
+    else if (tot === 10) r = dbl(d <= 9, 'hit');
+    else if (tot === 9) r = dbl(d >= 3 && d <= 6, 'hit');
+    else r = 'hit';
+  }
+  return can(r) ? r : can('hit') && r !== 'stand' ? 'hit' : can('stand') ? 'stand' : opts[0];
+}

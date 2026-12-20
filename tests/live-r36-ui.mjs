@@ -37,7 +37,7 @@ for (const id of ['rl3', 'rl5']) {
 // ---- blackjack: side bets + Bet Behind
 await P.goto(BASE + '/#/table/blackjack?live=bj1'); await P.waitForSelector('.lb'); await P.waitForTimeout(800);
 await P.locator('[data-sit]:not([disabled])').first().click(); await P.waitForTimeout(800);
-const mySeat = await P.evaluate(() => [...document.querySelectorAll('.lb-seat')].findIndex(x => x.classList.contains('me'))); await P.click('[data-add="1000"]'); await P.waitForTimeout(700);
+const mySeat = await P.evaluate(() => [...document.querySelectorAll('.lb-st')].findIndex(x => x.classList.contains('me'))); await P.click('[data-add="1000"]'); await P.waitForTimeout(700);
 await P.click('[data-side=pair]'); await P.waitForTimeout(600); await P.click('[data-side=p3]'); await P.waitForTimeout(600);
 ok((await P.textContent('[data-side=pair]')).includes('€1') && (await P.textContent('[data-side=p3]')).includes('€1'), 'side bets: Pair and Poker 3 set to €1', await P.textContent('[data-ctrl]'));
 await Q.goto(BASE + '/#/table/blackjack?live=bj1'); await Q.waitForSelector('.lb'); await Q.waitForTimeout(1200);
