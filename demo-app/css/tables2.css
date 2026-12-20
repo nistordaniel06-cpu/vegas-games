@@ -613,3 +613,6 @@
 @media (max-height:700px){.lb2 .lb-arc{height:clamp(136px,23vh,150px)}.lb2 .lb-info .bj-band{min-height:34px}.lb2 .lb-info .bj-band .tgchip{--s:28px}.lb2 .lb-info .bj-band b{font-size:17px}.lb2 .lb-ctrl{padding:4px 8px 6px}.lb2 .lb-ctrl .tg-chips .chipbtn{--s:40px}}
 @media (max-width:400px){.lb2 .lb-st>small{max-width:46px}}
 @media (max-height:700px){.lb2 .lb-area{gap:2px;padding-top:4px}.lb2 .lb-arc{height:clamp(124px,21vh,140px)}.lb2 .lb-dealer .pc.md{--cw:32px}.lb2 .lb-mine .pc.md{--cw:clamp(34px,min(12vw,8vh),52px)}.lb2 .lb-dt,.lb2 .lb-tt{font-size:14px;padding:1px 8px}.lb2 .bj-sub{font-size:11px;padding:0}}
+/* r36.67: "Play solo" on the live Blackjack bar (opening Blackjack now seats you at the busiest live table) */
+.lb2 .lv-bar .lb-solo{flex:none;margin-left:6px;padding:3px 9px;border:1px solid #d9a44199;border-radius:999px;font:700 11.5px/1.2 Manrope,system-ui,sans-serif;color:#f3dca8;text-decoration:none;white-space:nowrap}
+.lb2 .lv-bar .lb-solo:hover{background:#d9a44122}

@@ -9,6 +9,19 @@ import { mixerHtml, mixerWire } from '../mixer.js';
 
 export const eur = c => money((Number(c) || 0) / 100);
 export class TErr extends Error { constructor(m, status, code) { super(m); this.status = status; this.code = code; } }
+// r36.67: the live Blackjack table to open: the one you already sit at, else the one with the most players that has a free
+// seat (tables whose minimum bet you can afford first; on a tie the lower limits); null = no live table, play solo
+async function busiestBj() {
+  try {
+    const [L, w] = await Promise.all([tapi('mpLobby'), tapi('state').catch(() => null)]);
+    const T = (L.tables || []).filter(t => t.game === 'blackjack' && t.on !== false);
+    const mine = T.find(t => t.mine); if (mine) return mine.id;
+    const free = T.filter(t => t.players < (t.seats || 9)), bal = w ? (w.demo ?? 0) : Infinity;
+    const ok = free.filter(t => t.min <= bal), pool = ok.length ? ok : free;
+    pool.sort((a, b) => b.players - a.players || a.min - b.min);
+    return pool[0]?.id || null;
+  } catch { return null; }
+}
 export async function tapi(a, args = {}) {
   const S = st.state();
   let r;
@@ -71,6 +84,13 @@ export async function openTable(game, q) {
   current = { destroy() { if (st.me()) st.api('me').catch(() => {});   // r36.14: the tables play from the account, so the app's balance is fetched again
     useGameSound(null); ctx.alive = false; ctx.timers.forEach(clearTimeout); ctx.onDestroy.forEach(f => { try { f(); } catch {} }); root.remove(); document.documentElement.classList.remove('tg-open'); } };
   if (!st.me()) return askSignIn(ctx);
+  // r36.67: opening Blackjack takes the player straight to the busiest live table (Vegas 21 / High Stakes 21) and seats
+  // them there; "?solo" (the "Play solo" link on the table) still opens the single-player game
+  if (game === 'blackjack' && !q?.has?.('live') && !q?.has?.('solo')) {
+    const pick = await busiestBj();
+    if (!ctx.alive) return;
+    if (pick) { q = new URLSearchParams(q || ''); q.set('live', pick); q.set('auto', '1'); ctx.q = q; history.replaceState(null, '', `#/table/blackjack?${q}`); }
+  }
   const live = q?.has?.('live');
   const lid = String(q?.get?.('live') || '');
   const mod = game === 'live' ? await import('./live.js') : game === 'blackjack' ? await import(!live ? './blackjack.js' : /^bu/.test(lid) ? './live-bju.js' : './live-bj.js') : game === 'roulette' ? await import('./roulette.js')

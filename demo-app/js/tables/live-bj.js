@@ -16,7 +16,7 @@ export async function mount(ctx) {
   // arc (tap + to sit, tap a player to Bet Behind), your hand in big cards with its total, and big Hit / Stand /
   // Double / Split buttons that say what they do, with the basic-strategy tip.
   stage.innerHTML = `<div class="lb lb2">
-    <div class="lv-bar"><b data-name></b><span data-timer role="timer"></span><span class="lv-n" data-n></span></div>
+    <div class="lv-bar"><b data-name></b><span data-timer role="timer"></span><span class="lv-n" data-n></span><a class="lb-solo" href="#/table/blackjack?solo">${tt('lb.solo')}</a></div>
     <div class="lb-area">
       <ol class="ch-steps lb-steps" data-steps hidden></ol>
       <div class="bj-sub">${tt('bj.sub')} · 3:2</div><div class="bj-shoe" aria-hidden="true"></div>
@@ -130,7 +130,11 @@ export async function mount(ctx) {
     q('[data-timer]').textContent = ({ bet: tt('l.bets', { s: Math.ceil(T.left / 1000) }), play: tt('l.round', { s: Math.ceil(T.left / 1000) }), result: tt('l.nextround', { s: Math.ceil(T.left / 1000) }) })[T.phase];
     if (T.phase !== lastPhase) { if (T.phase === 'result' && T.me >= 0) { const r = T.seats[T.me].result; if (r && r.back > r.staked) { T.seats[T.me].hands.some(h => h.res === 'blackjack') ? sfx.blackjack() : sfx.win(false); } else if (r && r.staked) sfx.lose(); } lastPhase = T.phase; }
     paintSeats(); paintCtl();
+    // r36.67: opened from the Blackjack card: take the free seat nearest the middle of the table once
+    if (autoSit && T.me < 0 && !sending) { autoSit = false; const f = T.seats.map((x, i) => x ? -1 : i).filter(i => i >= 0).sort((a, b) => Math.abs(a - (T.seats.length - 1) / 2) - Math.abs(b - (T.seats.length - 1) / 2)); if (f.length) act('mpBjSit', { seat: f[0] }); }
+    else if (T.me >= 0) autoSit = false;
   }
+  let autoSit = !!ctx.q?.has?.('auto');
   const RX = reactions(ctx, id);
   async function poll() {
     if (stopped || !ctx.alive) return;

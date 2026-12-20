@@ -699,3 +699,10 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - Layout "your seat big, the others small": the 9 seats are small bubbles on two staggered rows along a smile-shaped arc (seat 1 on the right), so names never cover a neighbour; your own hand is the big one below the arc. The 4-step strip is hidden (the bet band and status line say what to do). Short screens (≤700 px high) get a tighter arc and smaller cards so nothing scrolls.
 - The card shoe sits top-left on the live table, because the reactions button is top-right.
 - Tests: `bj-r36-60` (9 seats, felt, shoe, no scroll at 398×770 and 375×600), `mp-engine` (9-seat table; admin list now expects 13 tables since r36.58), `mp-ui` (home check uses the r36.65 Live event card).
+
+## r36.67 — Blackjack opens at the busiest live table
+
+- `js/tables/shell.js` `busiestBj()`: opening `#/table/blackjack` (the Blackjack card on Home / Casino) goes straight to a live Blackjack table: the one you already sit at, else the one with the most seated players that still has a free seat (tables whose minimum you can afford first; on a tie the lower limits). The address becomes `#/table/blackjack?live=<id>&auto=1` (replaceState, no extra history entry). If the lobby can't be read, single-player Blackjack opens as before.
+- `js/tables/live-bj.js`: with `auto` the player is seated once, at the free seat nearest the middle (no bet is placed). Leaving the seat is not undone.
+- "Play solo" pill on the live bar opens single-player Blackjack (`#/table/blackjack?solo`). Unlimited 21 is not part of the pick.
+- Tests: `tests/bj-r36-67.mjs` (6); `tables-ui` / `tables-mobile` open single-player with `?solo`.

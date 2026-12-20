@@ -35,7 +35,7 @@ say('=== BLACKJACK (Chrome, iPhone 13 profile, 390 px) ===');
   // natural at €10: deal until the server deals a natural, then show it
   let r, tries = 0, b0;
   for (;;) { b0 = await bal(tok); r = await T('bjDeal', { bet: 1000, k: 'n' + tries++ }, tok); if (r.round.status === 'done' && r.round.hands[0].result === 'blackjack') break; while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: 'stand', seq: r.round.seq }, tok); if (await bal(tok) < 10000) await topUp(tok); }
-  await p.goto(BASE + '/#/table/blackjack'); await p.waitForTimeout(1800); await shot(p, 'bj1-natural');
+  await p.goto(BASE + '/#/table/blackjack?solo'); await p.waitForTimeout(1800); await shot(p, 'bj1-natural');
   const shown = await p.textContent('[data-info]');
   say(`Natural: balance before ${E(b0)} · stake ${E(1000)} · returned ${E(r.round.back)} · balance after ${E(r.demo)} · screen: "${shown.trim()}"`);
   ok(r.round.back === 2500 && /\+\s?15/.test(shown.replace(/\s/g, ' ')), 'natural at 10 € shows +15 € (25 € returned)', shown);
@@ -65,7 +65,7 @@ say('=== BLACKJACK (Chrome, iPhone 13 profile, 390 px) ===');
   // Back during the deal animation, then return: the hand is there, settled or waiting as on the server
   await p.click('[data-act="stand"]'); await p.waitForTimeout(1500);
   await p.click('[data-deal]'); await p.waitForTimeout(120); await p.click('[data-back]'); await p.waitForTimeout(600);
-  await p.goto(BASE + '/#/table/blackjack'); await p.waitForTimeout(1600);
+  await p.goto(BASE + '/#/table/blackjack?solo'); await p.waitForTimeout(1600);
   const sv = (await T('state', {}, tok)).bj, onScreen = await p.locator('.bj-hands .pcf').count();
   ok(onScreen === sv.hands.reduce((a, h) => a + h.cards.length, 0), 'Back during the deal animation: on return the table shows the server’s hand', `${onScreen}`);
   // the last frame of the deal and flip: every card at rest (no transform left)

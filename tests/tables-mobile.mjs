@@ -79,7 +79,7 @@ for (const [kind, w, h] of SIZES) {
   ok(/#\/table\/poker/.test(p.url()), `${L} home: tapping the poker card (its title) opens poker`, p.url());
 
   // ---- Blackjack ----
-  await p.goto(BASE + '/#/table/blackjack'); await p.waitForTimeout(1500);
+  await p.goto(BASE + '/#/table/blackjack?solo'); await p.waitForTimeout(1500);
   await fits(p, `${L} blackjack bet`); await shot(p, `bj1-bet-${kind}-${w}x${h}`);
   // a pair to split: dealt by the server until one comes (stand on the others)
   let r, tries = 0;
