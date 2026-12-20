@@ -36,8 +36,8 @@ export async function mount(ctx) {
       const seq = g ? [['P', 0], ['B', 0], ['P', 1], ['B', 1], ...(g.P[2] ? [['P', 2]] : []), ...(g.B[2] ? [['B', 2]] : [])] : [];
       const vis = { P: [], B: [] }; seq.slice(0, show).forEach(([s, i]) => vis[s].push(g[s][i]));
       const area = A.q('[data-area]'); area.classList.add('bx-area');
-      if (vis.P.length + vis.B.length > (area.dataset.n | 0)) sfx.deal();
-      area.dataset.n = vis.P.length + vis.B.length;
+      if (vis.P.length + vis.B.length > (area.dataset.nc | 0)) sfx.deal();
+      area.dataset.nc = vis.P.length + vis.B.length;
       const res = T.phase === 'result' && g;
       const LT = T.lt || [], ltOf = c => LT.find(x => x.c === c)?.m;
       const card = (c, i) => { const m = ltOf(c), h = cardHtml(c, { cls: 'bc' + (i === 2 ? ' third' : '') + (m ? ' lt' : '') }); return m ? h.replace('<div class="pc', `<div data-m="×${m}" class="pc`) : h; };

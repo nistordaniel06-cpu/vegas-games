@@ -629,3 +629,9 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
   gaps (70 ms) instead of the full staggered stop. The app logs each spin's server time (`__reelLog`, type `net`).
 - **Gamble (x2)**: the card turns in 0.27 s (was 0.45 s), the result shows after 0.28 s, the next pick after 0.95 s
   (was 1.8 s).
+
+## r36.59 — the reactions (😊) button no longer covers the game
+- It sat in the bottom-right corner of every live table (over Roulette's spin/timer button, Blackjack's info, …).
+  Now `live-react.js` places it at the right end of the players row ("You" …); on a computer's roulette at the end of
+  the seats beside the table; where a table has no players row (Blackjack) just under the name bar. The tray opens
+  below it. The players row keeps room for it (`rx-room`). Test: `tests/rx-r36-59.mjs` (31, 5 tables × 3 sizes).
