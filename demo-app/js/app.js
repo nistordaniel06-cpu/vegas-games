@@ -424,19 +424,20 @@ function slots(q) {
   const cats = SLOTCATS, catOf = id => cats.find(c => c.id === id) || cats[0];
   const icon = c => c.id === 'fav' ? I.heart.replace('<svg', '<svg width="18" height="18"') : `<img class="uic pill-ic" src="/assets/ui/${c.ic}.webp" alt="" width="22" height="22" draggable="false">`;
   view.innerHTML = `<h1 class="page-title"><span class="goldtext">Slots</span></h1>
-    <img class="hero-bn" src="/assets/games/banners/banner-slots.webp" alt="" width="800" height="450" draggable="false">
+    <div data-slpromo>${''/* r36.64: a promotions strip (filled from promos.js) instead of the big picture */}</div>
     <div class="sl-top"><div class="searchbox">${I.search}<label class="sr" for="sq">Search slots</label><input id="sq" type="search" placeholder="Search slots or studios" value="${esc(text)}" autocomplete="off"></div>
       <button class="sl-fbtn" data-filters aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filters</span><b data-fn hidden></b></button></div>
     <div class="rail sl-cats"><div class="sl-tabs" role="tablist" aria-label="Categories">${cats.map(c => `<button class="pill" role="tab" data-cat="${c.id}">${icon(c)}${esc(c.name)}</button>`).join('')}</div><span class="sl-sep" aria-hidden="true"></span>${SLQUICK.map(([k, l, ic]) => `<button class="pill qf" data-qf="${k}"><img class="uic pill-ic" src="${ic}" alt="" width="22" height="22" draggable="false">${esc(l)}</button>`).join('')}</div>
     <div class="sl-active" data-active></div>
     <div data-body></div>${footer()}`;
+  import('./promos.js').then(m => m.fillSlotsPromo(view)).catch(() => {});
   const nActive = () => (F.vol ? 1 : 0) + (F.lines ? 1 : 0) + F.feat.length + (studio ? 1 : 0) + (F.sort !== 'popular' ? 1 : 0) + (extra ? 1 : 0);
   const base = () => games().filter(g => (!studio || g.studio === studio) && (!extra || (extra === 'clover' ? (g.wild || g.icon === 'clover') : (g.icon === extra || g.set.includes(extra) && g.icon !== 'seven'))));
   const inCat = (list, c) => {
     if (c.id === 'fav') { const fav = st.favs(); return list.filter(g => fav.includes(g.id)); }
     return catList(list, c, st.conf().lobby, topOrder(st.conf().lobby, TOP10));   // r36.27: automatic rule + the admin's changes
   };
-  const grid = (list, empty) => list.length ? `<div class="grid">${list.map(g => tile(g, { acts: true, vol: volLabel(g) })).join('')}</div>` : `<div class="empty">${empty}</div>`;
+  const grid = (list, empty) => list.length ? `<div class="grid">${list.map(g => tile(g, { vol: volLabel(g) })).join('')}</div>` : `<div class="empty">${empty}</div>`;   // r36.64: no Play buttons (the whole tile opens the game)
   const paint = () => {
     $$('[data-cat]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.cat === cat)));
     const n = nActive(); $('[data-fn]').hidden = !n; $('[data-fn]').textContent = n;

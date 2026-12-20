@@ -1,5 +1,5 @@
 // Vegas Games service worker: installable app, offline shell, push notifications.
-const CACHE = 'vg-shell-v14', IMG = 'vg-img-v18';   // r36.63: new Big Catch Reels cover (same file name)
+const CACHE = 'vg-shell-v15', IMG = 'vg-img-v18';   // r36.64: slots page promo strip, no Play buttons
 const SHELL = ['/', '/index.html', '/css/app.css', '/img/logo-sm.webp', '/img/icon-192.png', '/manifest.webmanifest'];
 // Everything the lobby needs to start, so the app opens offline even if the person only visited once (the first visit's own downloads do not pass through the worker).
 // tests/perf9.mjs checks that this list covers every module app.js imports.

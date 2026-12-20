@@ -1928,4 +1928,15 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 @media (max-width:520px){.pv-hero{background:linear-gradient(180deg,#14060833 0%,#140608cc 42%,#140608f5 100%),url(/assets/ui/promo-banner.webp) right top/cover no-repeat,#2a0508;padding-top:84px}.pv-chip{padding-right:8px}.pv-chip b{font-size:11px}}
 @media (prefers-reduced-motion:reduce){.pv-shine,.pv-live{animation:none}}
 /* r36.63: on a computer the three Table Games / Instant Games covers were very big: at most 210 px wide each */
-@media (min-width:700px){.sec.tgsec .tg-row,.sec.igsec .tg-row{grid-template-columns:repeat(3,minmax(0,210px));justify-content:start;gap:12px}}
+@media (min-width:700px){.sec.tgsec .tg-row,.sec.igsec .tg-row{grid-template-columns:repeat(3,minmax(0,210px));justify-content:center;gap:12px}}   /* r36.64: centred */
+
+/* r36.64: jackpot cards on a laptop: the four meters no longer spill out of narrow cards (2 × 2 when the card is narrow) */
+.jcard{container-type:inline-size;min-width:0}.jcard .meter{min-width:0}.jcard .meter b{overflow-wrap:anywhere}
+@container (max-width:560px){.jcard .meters{grid-template-columns:1fr 1fr}}
+@container (max-width:560px){.jcard .meter b{font-size:clamp(15px,6.2cqw,20px)}}
+/* r36.64: Slots page: a promotions strip instead of the big picture */
+.pv-hero.pv-slim{min-height:0;padding:12px 14px;margin:6px 0 12px}
+.pv-slim .pv-txt{grid-template-columns:auto 1fr;align-items:center;gap:6px 14px;max-width:none}
+.pv-slim .pv-kick{grid-column:1}.pv-slim .pv-h{grid-column:1;font-size:clamp(18px,2.2vw,24px)}.pv-slim .pv-chips{grid-column:2;grid-row:1/3;justify-content:flex-start}.pv-slim .pv-cta{grid-column:1/-1}
+@media (min-width:900px){.pv-slim .pv-txt{grid-template-columns:auto 1fr auto}.pv-slim .pv-cta{grid-column:3;grid-row:1/3;align-self:center}}
+@media (max-width:700px){.pv-hero.pv-slim{padding:12px;background:linear-gradient(90deg,#140608f2 0%,#140608cc 60%,#14060866 100%),url(/assets/ui/promo-banner.webp) right center/cover no-repeat,#2a0508}.pv-slim .pv-txt{grid-template-columns:1fr}.pv-slim .pv-chips{grid-column:1;grid-row:auto}.pv-slim .pv-cta{grid-column:1}}

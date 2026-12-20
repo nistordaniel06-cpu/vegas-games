@@ -673,3 +673,11 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - Big Catch Reels: new Canva cover with the whole bass inside the card (the old one cut its head off);
   the image cache was bumped (vg-img-v18) so phones load the new cover.
 - Test: home-r36-50 checks that signed-out visitors see no notifications card.
+
+## r36.64 — centred table covers; Slots page promotions strip; jackpot meters fit on laptops; no Play buttons
+- Home: the Blackjack / European Roulette / Texas Hold'em covers (and Instant Games) are centred on a computer.
+- Slots page: the big picture at the top is replaced by a slim Promotions strip (same content as the Home card:
+  Tournaments, Daily Drops, Wheel & Missions, LIVE badge, "See all promotions"; `promoCard(P, true)` in promos.js).
+- Jackpots page: in narrow cards (3 columns on a laptop) the four meters go 2 × 2 instead of spilling out
+  (container query on `.jcard`).
+- Slots page grid: the Play buttons under the tiles are gone (the whole tile opens the game), saving space.
