@@ -774,3 +774,16 @@ Asked for by the owner with a photo of a studio live Blackjack table and a list 
 - Single-player: the decision buttons are disabled while the cards are still being dealt (a tap there used to be ignored silently).
 
 Tests: `tests/srv-r36-72.mjs` (14, engines, balances to the cent), `tests/ui-r36-72.mjs` (27, at 398×770 and 375×600; the live Surrender button is shown on a simulated table view, the single-player one on real hands).
+
+## r36.73 — two jackpots: Vegas Jackpot and Vegas Golden Bell
+
+Asked for by the owner (screen recording of the old Jackpots page with three groups).
+
+- `js/data.js` `JACKPOTS`: `vegas` (Vegas Jackpot; seeds €200,000 / 30,000 / 3,000 / 300) and `bell` (Vegas Golden Bell; €90,000 / 12,000 / 1,500 / 150). `JP_LEGACY` maps the old groups: `clover` + `cards` → `vegas`, `bells` → `bell`. Every slot starts in Vegas Jackpot (owner's choice); `jpOld` keeps the old group only for the two lobby rails that used it (Home "Jackpot slots", collection "Progressive jackpot"), so Home does not change.
+- **No amount lost** (owner's choice): `api/_core.js` `jpMigrate` adds the stored meters up tier by tier, to the cent, inside the atomic pools update, once (the old keys are then removed). `jpSettings` turns saved jackpot settings into the two new ones (on when any merged group was on).
+- **Which slot feeds which jackpot**: `settings.games[id].jackpot` = `vegas` | `bell` | `none` (default `vegas`), read by `gameFor`, sent to the app in `pub.games`. A slot with `none` grows no meter, drops no jackpot and shows no meters. Admin → Jackpots → "Slots in each jackpot": a table with one choice per slot, search, "All to …" buttons and counts; saved with `setJpGames` (audited as `jackpot_games`). The Games page save keeps each slot's choice.
+- **Reset**: `resetPool` (`group`, optional `tier`) puts one meter or all four back to their starting value (audited as `reset_pool` with the amounts before). Buttons "Reset" per tier and "Reset all 4 meters of …", each with a confirmation.
+- The Champion Wheel's MINI jackpot now comes from Vegas Jackpot.
+- Jackpots page: one card per jackpot with its own Canva art (`assets/ui/jp/vegas.webp`: vault with a ruby crown; `assets/ui/jp/bell.webp`: a golden bell on emerald), its four meters, how many slots play for it and those slots.
+- Noticed, not changed: a meter grows by 0.4% / 0.3% / 0.2% / 0.1% of the stake, rounded to the cent at every spin, so stakes under €1.25 add nothing to GRAND (and under €5 nothing to MINI). This was already so before r36.73.
+- Test: `tests/jp-r36-73.mjs` (17, its own server: merge to the cent, slot choice, meter growth per jackpot, none, resets, audit).

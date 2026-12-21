@@ -267,7 +267,7 @@ function home() {
   <section class="sec igsec" data-hs="instant"><div class="sec-h"><h2>Instant <span class="goldtext">games</span></h2><a href="#/casino">View all (3)</a></div>${instantCards()}</section>
   <section class="sec" data-hs="popular"><div class="sec-h"><h2>Popular <span class="goldtext">slots</span></h2><a href="#/slots">View all (${list.length})</a></div><p class="muted" data-popnote style="font-size:12px;margin:-4px 0 8px" hidden></p><div class="grid" data-popgrid>${popular.map(g => tile(g)).join('')}</div></section>
   <section class="sec" data-hs="studios"><div class="sec-h"><h2>Studios</h2></div><div class="studios">${STUDIOS.map(s => `<a href="#/slots?studio=${encodeURIComponent(s)}">${s}</a>`).join('')}</div></section>
-  ${(() => { const jl = list.filter(g => g.jackpot === 'cards'); return jl.length >= 3 ? `<section class="sec" data-hs="jpslots"><div class="sec-h"><h2>Jackpot <span class="goldtext">slots</span></h2><a href="#/jackpots">Jackpots (${list.filter(g => g.jackpot).length})</a></div><div class="rail">${jl.slice(0, 10).map(g => tile(g)).join('')}</div></section>` : ''; })()}
+  ${(() => { const jl = list.filter(g => g.jpOld === 'cards'); return jl.length >= 3 ? `<section class="sec" data-hs="jpslots"><div class="sec-h"><h2>Jackpot <span class="goldtext">slots</span></h2><a href="#/jackpots">Jackpots (${list.filter(g => g.jackpot).length})</a></div><div class="rail">${jl.slice(0, 10).map(g => tile(g)).join('')}</div></section>` : ''; })()}
   <section class="sec" data-bigsec data-hs="bigwins"><div class="sec-h"><h2>Big wins</h2><span class="muted" style="font-size:12px">Real rounds</span></div>
     <div class="wins" aria-label="Big wins from real rounds" data-bigwins><div class="empty" style="padding:18px">Loading…</div></div></section>
   ${appInfo()}
@@ -551,15 +551,16 @@ function jackpots() {
   const TM = t => `<img class="tmed" src="/assets/ui/m/tier-${t}.webp" alt="" width="22" height="22" draggable="false">`;   // r36.49 Canva tier medallions
   view.innerHTML = `<h1 class="page-title"><span class="goldtext">Jackpots</span></h1>
   <div class="jhero"><img src="/assets/games/banners/hero-jackpots.webp" alt="" width="1200" height="675" draggable="false">
-    <div class="jhero-t"><small>All jackpots together</small><b class="num goldtext" data-jtotal>${st.fmt(grand)}</b><span>${keys.length} jackpot groups · ${TIERS.length} prizes each</span></div></div>
+    <div class="jhero-t"><small>All jackpots together</small><b class="num goldtext" data-jtotal>${st.fmt(grand)}</b><span>${keys.length} ${keys.length === 1 ? 'jackpot' : 'jackpots'} · ${TIERS.length} prizes each</span></div></div>
   <p class="muted jlead">Every paid spin in Real mode grows the meters and can drop a jackpot at random.</p>
-  <div class="jgrid">${keys.map(k => `<section class="jcard">
-    <h2><img src="${art(JACKPOTS[k].icon)}" alt=""><span class="goldtext">${esc(cfg[k]?.name || JACKPOTS[k].name)}</span></h2>
+  <div class="jgrid jgrid2">${keys.map(k => { const gs = games().filter(g => g.jackpot === k); return `<section class="jcard jc-${k}">
+    <div class="jc-art"><img src="${JACKPOTS[k].art}" alt="" width="1200" height="600" draggable="false"><h2 class="goldtext">${esc(cfg[k]?.name || JACKPOTS[k].name)}</h2></div>
     <div class="meters">${TIERS.map(t => `<div class="meter ${t}"><small>${TM(t)}${t.toUpperCase()}</small><b class="num" data-pool="${k}.${t}">${st.fmt(p[k]?.[t])}</b></div>`).join('')}</div>
-    <div class="rail">${games().filter(g => g.jackpot === k).map(g => tile(g)).join('')}</div></section>`).join('')}</div>
+    <p class="jc-n">${gs.length ? `${gs.length} ${gs.length === 1 ? 'slot plays' : 'slots play'} for this jackpot` : 'Slots for this jackpot are coming soon.'}</p>
+    ${gs.length ? `<div class="rail">${gs.map(g => tile(g)).join('')}</div>` : ''}</section>`; }).join('')}</div>
   <section class="sec card jhow"><h2 style="font-size:20px">How jackpots <span class="goldtext">work</span></h2>
     <div class="jtiers">${TIERS.map(t => `<span>${TM(t)}<b>${t.toUpperCase()}</b></span>`).join('')}</div>
-    <ol class="jsteps"><li><img src="/assets/ui/m/grow.webp" alt=""><div><b>The meters grow</b><span>A small part of every Real-mode stake is added to the four meters of the slot's group.</span></div></li>
+    <ol class="jsteps"><li><img src="/assets/ui/m/grow.webp" alt=""><div><b>The meters grow</b><span>A small part of every Real-mode stake is added to the four meters of the slot's jackpot.</span></div></li>
       <li><img src="/assets/ui/m/drop.webp" alt=""><div><b>A jackpot drops</b><span>Any paid spin can drop one at random, whatever the stake. Free spins and practice rounds can't.</span></div></li>
       <li><img src="/assets/ui/m/rounds.webp" alt=""><div><b>It starts again</b><span>The meter that dropped goes back to its starting value and grows again.</span></div></li></ol></section>
   <section class="sec card" data-jpw><h2 style="font-size:20px">Last jackpot <span class="goldtext">winners</span></h2><div class="muted" data-jpwl>Loading…</div></section>${footer()}`;

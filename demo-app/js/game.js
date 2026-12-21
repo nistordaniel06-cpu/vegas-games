@@ -101,7 +101,7 @@ function mount(g, opts) {
     <div class="mode" role="group" aria-label="Play mode"><button data-mode="demo">Demo</button><button data-mode="real">Real</button></div>
     <a class="gb-dep dep2" href="#/wallet" aria-label="Add EUR"><img src="img/skin/pluseur.webp" alt="" draggable="false"></a>
   </div>
-  <header class="g-head">
+  <header class="g-head${JACKPOTS[g.jackpot] && st.conf().jackpots?.[g.jackpot]?.enabled !== false ? '' : ' nojp'}">
     <div class="jcol">${['grand', 'major'].map(t => `<div class="jpill ${t}" title="${t.toUpperCase()}"><span class="s">${SUIT[t]}</span><b data-jp="${t}">…</b></div>`).join('')}</div>
     <div class="g-logo"><img src="img/logo-sm.webp" alt="Vegas Games" width="360" height="236"><h1>${esc(g.title)}</h1></div>
     <div class="jcol r">${['minor', 'mini'].map(t => `<div class="jpill ${t}" title="${t.toUpperCase()}"><b data-jp="${t}">…</b><span class="s">${SUIT[t]}</span></div>`).join('')}</div>
@@ -935,7 +935,7 @@ function mount(g, opts) {
   }
   function info() {
     if (def?.sheet) return modal('How to play', def.sheet({ title: g.title, stake: bet, fmt: st.fmt, src: symSrc }));
-    if (def) return modal('How to play', rulesSheet(def, { title: g.title, stake: bet, minBet, maxBet, fmt: st.fmt, src: symSrc, jackpotName: JACKPOTS[g.jackpot].name, payout: g.payout ?? 100, choice: def.choices ? pairOf() : undefined }), b => {
+    if (def) return modal('How to play', rulesSheet(def, { title: g.title, stake: bet, minBet, maxBet, fmt: st.fmt, src: symSrc, jackpotName: JACKPOTS[g.jackpot] ? (st.conf().jackpots?.[g.jackpot]?.name || JACKPOTS[g.jackpot].name) : '', payout: g.payout ?? 100, choice: def.choices ? pairOf() : undefined }), b => {
       const tabs = [...b.querySelectorAll('[data-htab]')];
       const pick = t => { tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; b.querySelector(`[data-hpanel="${x.dataset.htab}"]`).hidden = !on; }); b.scrollTop = 0; };
       tabs.forEach((t, i) => { t.tabIndex = i ? -1 : 0; t.onclick = () => pick(t); t.onkeydown = e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; pick(n); n.focus(); } }; });

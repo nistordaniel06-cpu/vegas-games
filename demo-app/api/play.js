@@ -78,7 +78,7 @@ const A = {};
 
 A.pub = async () => {
   const s = await playSettings();
-  const games = Object.fromEntries(Object.entries(s.games).map(([id, c]) => [id, { enabled: c.enabled, badge: c.badge, order: c.order, minBet: c.minBet, maxBet: c.maxBet, title: c.title, payout: gameFor(s, id)?.payout ?? c.payout ?? 100 }]));
+  const games = Object.fromEntries(Object.entries(s.games).map(([id, c]) => [id, { enabled: c.enabled, badge: c.badge, order: c.order, minBet: c.minBet, maxBet: c.maxBet, title: c.title, jackpot: c.jackpot || 'vegas', payout: gameFor(s, id)?.payout ?? c.payout ?? 100 }]));
   return { games, lobby: s.lobby, footer: s.footer, season: ['christmas', 'easter'].includes(s.season) ? s.season : 'none', home: { hidden: s.home?.hidden || [] }, gotm: s.gotm?.id && gameFor(s, s.gotm.id)?.enabled !== false ? { id: s.gotm.id, note: s.gotm.note || '' } : null, shop: s.shop?.on ? { on: true, perEuro: s.shop.perEuro, perMission: s.shop.perMission, items: (s.shop.items || []).filter(x => x.on) } : { on: false }, refer: { on: !!s.refer?.on && (s.refer.inviter > 0 || s.refer.friend > 0) }, ticker: { on: s.ticker?.on !== false }, calendar: { on: !!s.calendar?.on && s.calendar.days.some(v => v > 0), days: s.calendar?.days || [] }, banners: liveBanners(s).map(({ id, first, img, title, strong, line, cta, link }) => ({ id, first, img, title, strong, line, cta, link })), promos: s.promos.filter(p => p.enabled), wheel: s.wheel, missions: s.missions.filter(m => m.enabled), welcome: s.welcome, sessionSummary: s.sessionSummary, vip: s.vip, jackpots: s.jackpots, maintenance: s.maintenance, announcement: s.announcement, maxTopup: s.maxTopup, pools: await pools() };
 };
 A.pools = async () => ({ pools: await pools() });
@@ -182,7 +182,7 @@ A.spin = async (req, b) => {
     creditWin(a, win, share);
     rgTrack(a, kind === 'paid' ? (cost ?? stake) : 0, win);
     let jp = null;
-    if (kind === 'paid' && s.jackpots[g.jackpot]?.enabled !== false && rand() < (0.0006 + Math.min(stake, 100) * 0.0002) * (s.jackpotRate ?? 1)) {
+    if (kind === 'paid' && s.jackpots[g.jackpot] && s.jackpots[g.jackpot].enabled !== false && rand() < (0.0006 + Math.min(stake, 100) * 0.0002) * (s.jackpotRate ?? 1)) {
       let x = rand() * 100; jp = TIERS.find(t => (x -= { grand: 1, major: 6, minor: 23, mini: 70 }[t]) < 0) || 'mini';
     }
     if (a.feature) { a.feature.done++; a.feature.left--; a.feature.win = round2(a.feature.win + win); }
@@ -455,10 +455,10 @@ A.wheel = async req => {
   ev.forEach(e => e.kind = 'wheel');
   if (out.seg.kind === 'jackpot') {
     let amount = 0;
-    await poolUpdate(p => { amount = p.clover?.mini || 250; if (p.clover) p.clover.mini = s.jackpots.clover.seed.mini; });
+    await poolUpdate(p => { amount = p.vegas?.mini || 250; if (p.vegas) p.vegas.mini = s.jackpots.vegas.seed.mini; });   // r36.73: the wheel's MINI comes from Vegas Jackpot
     const r2 = await update('player', ses.u, a => { a.cash = round2(a.cash + amount); note(a, `Champion Wheel MINI jackpot: €${amount.toFixed(2)}!`); });
     out.value = amount; Object.assign(r.data, r2.data);
-    ev.push({ kind: 'jackpot', username: ses.u, amount, meta: { tier: 'mini', group: 'clover', from: 'wheel' } });
+    ev.push({ kind: 'jackpot', username: ses.u, amount, meta: { tier: 'mini', group: 'vegas', from: 'wheel' } });
   }
   await events(ev);
   return { ...out, account: publicAccount(r.data) };

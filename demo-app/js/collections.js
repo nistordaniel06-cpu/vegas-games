@@ -13,7 +13,7 @@ export const FEATS = [
   ['ways', 'Ways', g => g.mode === 'ways'],
   ['tumble', 'Tumble', g => g.mode === 'grid'],
   ['hold', 'Hold & Spin', g => (g.set || []).includes('bellcoin')],
-  ['jackpot', 'Progressive jackpot', g => g.jackpot === 'cards']   // r36.51
+  ['jackpot', 'Progressive jackpot', g => g.jpOld === 'cards']   // r36.51
 ];
 // r36.51 paylines / ways
 export const LINES = [['5', '5 lines', g => g.mode === 'lines' && g.lines <= 5], ['10', '10–15 lines', g => g.mode === 'lines' && g.lines > 5 && g.lines <= 15], ['20', '20–25 lines', g => g.mode === 'lines' && g.lines > 15 && g.lines <= 25], ['40', '40+ lines', g => g.mode === 'lines' && g.lines > 25], ['ways', 'Ways & grid', g => g.mode !== 'lines']];
@@ -42,7 +42,7 @@ export const SLOTCATS = [
   { id: 'popular', name: 'Popular', ic: 'flame', top: true },
   { id: 'new', name: 'New', ic: 'gift', pick: g => g.badge === 'NEW' },
   { id: 'fruit', name: 'Classic Fruits', ic: 'cherry', pick: g => (g.tags || []).includes('classic') },
-  { id: 'jackpot', name: 'Jackpot', ic: 'trophy', pick: g => !!g.jackpot },
+  { id: 'jackpot', name: 'Jackpot', ic: 'trophy', pick: g => !!g.jackpot && g.jackpot !== 'none' },
   { id: 'bonus', name: 'Bonus Games', ic: 'book', pick: g => !!g.scatter || !!g.buyRound || (g.tags || []).includes('bonus') && !(g.tags || []).includes('classic') },
   { id: 'buy', name: 'Bonus Buy', ic: 'coins', pick: g => !!(g.buy || g.buyRound) },
   { id: 'hold', name: 'Hold & Spin', ic: 'bell', pick: g => (g.set || []).includes('bellcoin') },

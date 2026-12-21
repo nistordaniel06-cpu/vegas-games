@@ -1993,3 +1993,15 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .pv2.pv-slim .pv-h{font-size:clamp(20px,2.6vw,28px)}
 .pv2.pv-slim .pv-chip{flex-direction:row;padding:4px 10px 4px 4px;min-width:0;border-radius:99px}.pv2.pv-slim .pv-chip img{width:28px;height:28px}.pv2.pv-slim .pv-chip span{text-align:left}
 @media (max-width:700px){.pv-hero.pv2.pv-slim{background:radial-gradient(ellipse 70% 90% at 50% 50%,#140608f0 0%,#140608cc 60%,#14060866 100%),url(/assets/ui/promo-wide.webp) center/cover no-repeat,#3a0a10}.pv2.pv-slim .pv-chips{grid-template-columns:repeat(3,minmax(0,1fr))}.pv2.pv-slim .pv-chip{flex-direction:column;border-radius:12px;padding:6px 4px}.pv2.pv-slim .pv-chip span{text-align:center}}
+.g-head.nojp .jcol{visibility:hidden}   /* r36.73: a slot outside both jackpots shows no meters */
+
+/* ===== r36.73: Jackpots page with two jackpots (Vegas Jackpot · Vegas Golden Bell), each with its own Canva art ===== */
+.jgrid2 .jcard{padding:0;overflow:hidden}
+.jgrid2 .jc-art{position:relative;aspect-ratio:2/1;max-height:240px;width:100%;overflow:hidden;background:#1a0405}
+.jgrid2 .jc-art img{width:100%;height:100%;object-fit:cover;display:block}
+.jgrid2 .jc-art::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,#000c 100%)}
+.jgrid2 .jc-art h2{position:absolute;left:0;right:0;bottom:10px;z-index:1;justify-content:center;margin:0;font:900 clamp(24px,7vw,34px)/1.05 var(--fd);letter-spacing:.02em;text-align:center;filter:drop-shadow(0 2px 4px #000)}
+.jgrid2 .meters{padding:12px 14px 4px}
+.jgrid2 .jc-n{margin:4px 14px 8px;font-size:13px;color:#e6d4aa;text-align:center}
+.jgrid2 .rail{padding:0 14px 14px}
+.jgrid2 .jc-bell{border-color:#f2cf7a;background:radial-gradient(120% 80% at 50% 0,#0c4a3055,transparent 60%),var(--card)}

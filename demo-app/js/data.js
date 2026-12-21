@@ -91,14 +91,21 @@ for (const g of GAMES) {
   if (d.buyRound) Object.assign(g, { buyRound: true, buyCost: d.buyCost });   // the five new games: Buy Bonus is played as one round
 }
 
+// r36.73: every slot starts in Vegas Jackpot; `jpOld` keeps the earlier group only for the lobby rails that used it
+for (const g of GAMES) { g.jpOld = g.jackpot; g.jackpot = 'vegas'; }
+
 // Most played order for the Top 10 rail.
 export const TOP10 = ['royal-crown-40', 'blazing-sevens', 'candy-cascade', 'thunder-peak', '40-golden-bells', 'lucky-clover-link', 'desert-scroll', 'big-catch-reels', 'ruby-classic-15', 'cherry-inferno'];
 
+// r36.73: two jackpots. Which slot feeds which one is the owner's choice (Admin → Jackpots); a new slot starts in
+// Vegas Jackpot. The three earlier groups were merged into these (Lucky Clover + Crown Cards → Vegas Jackpot,
+// Golden Bells → Vegas Golden Bell), their meters added up so no amount was lost.
 export const JACKPOTS = {
-  clover: { name: 'Lucky Clover Jackpot', icon: 'clover', seed: { grand: 150000, major: 25000, minor: 2500, mini: 250 } },
-  bells:  { name: 'Golden Bells Jackpot', icon: 'bell',   seed: { grand: 90000,  major: 12000, minor: 1500, mini: 150 } },
-  cards:  { name: 'Crown Cards Jackpot',  icon: 'crown',  seed: { grand: 200000, major: 30000, minor: 3000, mini: 300 } }
+  vegas: { name: 'Vegas Jackpot',     icon: 'crown', art: '/assets/ui/jp/vegas.webp', seed: { grand: 200000, major: 30000, minor: 3000, mini: 300 } },
+  bell:  { name: 'Vegas Golden Bell', icon: 'bell',  art: '/assets/ui/jp/bell.webp',  seed: { grand: 90000,  major: 12000, minor: 1500, mini: 150 } }
 };
+export const JP_KEYS = ['vegas', 'bell'];
+export const JP_LEGACY = { clover: 'vegas', cards: 'vegas', bells: 'bell' };
 export const TIERS = ['grand', 'major', 'minor', 'mini'];
 export const TIER_ODDS = { grand: 1, major: 6, minor: 23, mini: 70 };
 

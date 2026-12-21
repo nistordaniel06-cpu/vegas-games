@@ -1,6 +1,6 @@
 // Shared server logic for the player API (play.js) and the admin API (admin.js).
 import crypto from 'node:crypto';
-import { GAMES, JACKPOTS, TIERS, VIP, WHEEL, MISSIONS, PROMOS, STAKES, DEFAULT_BANNERS, BANNER_ART, BANNER_LINKS } from '../js/data.js';
+import { GAMES, JACKPOTS, JP_KEYS, JP_LEGACY, TIERS, VIP, WHEEL, MISSIONS, PROMOS, STAKES, DEFAULT_BANNERS, BANNER_ART, BANNER_LINKS } from '../js/data.js';
 import { call, getDoc, putDoc, update, delDoc } from './_db.js';
 
 export const round2 = v => Math.round((Number(v) || 0) * 100) / 100;
@@ -89,7 +89,7 @@ export const SHOP_ITEMS = [
 let coinRate = 0;   // coins per €1 staked, from the last settings read (0 while the shop is off)
 export function defaultSettings() {
   return {
-    games: Object.fromEntries(GAMES.map((g, i) => [g.id, { enabled: true, badge: g.badge, order: i, minBet: g.minBet ?? STAKES[0], maxBet: 100, payout: 100, title: g.title }])),
+    games: Object.fromEntries(GAMES.map((g, i) => [g.id, { enabled: true, badge: g.badge, order: i, minBet: g.minBet ?? STAKES[0], maxBet: 100, payout: 100, title: g.title, jackpot: 'vegas' }])),
     promos: PROMOS.map(p => ({ ...p, enabled: true })),
     wheel: { cooldownHours: 24, extraAfter: 100, segments: WHEEL.map(w => ({ ...w })) },
     events: [],                                               // r36: event tournaments (admin), see _promo.js
@@ -136,6 +136,8 @@ export async function settings(fresh) {
   for (const id of Object.keys(def.games)) s.games[id] = { ...def.games[id], ...s.games[id] };
   // r36.24: a game renamed in the code: a saved title that is still the old default name shows the new name
   for (const [id, old] of Object.entries(RENAMED)) if (s.games[id]?.title === old) s.games[id].title = def.games[id].title;
+  s.jackpots = jpSettings(s.jackpots, def.jackpots);   // r36.73: the three earlier groups become the two new ones
+  for (const id of Object.keys(s.games)) if (![...JP_KEYS, 'none'].includes(s.games[id].jackpot)) s.games[id].jackpot = 'vegas';
   s.shop = { ...def.shop, ...(s.shop || {}) };
   s.footer = { ...def.footer, ...(s.footer || {}) };
   coinRate = s.shop.on ? Math.max(0, Number(s.shop.perEuro) || 0) : 0;
@@ -154,11 +156,29 @@ export async function saveSettings(mut) {
 // rounded to the cent after scaling (round2). Jackpot meters, the Champion Wheel, missions and Gamble x2
 // are not scaled. A round keeps the factor it opened with until it is settled (bonus rounds store k,
 // free-spin series store pf).
+// r36.73: saved jackpot settings from before the two-jackpot change: the new groups take the defaults, switched on
+// when any of the groups merged into them was on
+function jpSettings(j, def) {
+  j = j || {};
+  if (JP_KEYS.every(k => j[k])) return Object.fromEntries(JP_KEYS.map(k => [k, { ...def[k], ...j[k], seed: { ...def[k].seed, ...j[k].seed } }]));
+  return Object.fromEntries(JP_KEYS.map(k => { const old = Object.entries(JP_LEGACY).filter(([o, n]) => n === k && j[o]).map(([o]) => j[o]); return [k, { ...def[k], enabled: old.length ? old.some(x => x.enabled !== false) : true }]; }));
+}
+// the stored meters from before: Lucky Clover + Crown Cards are added up into Vegas Jackpot, Golden Bells becomes
+// Vegas Golden Bell; nothing is lost. Runs inside the atomic pools update, once.
+export function jpMigrate(p, seeds) {
+  if (!p || Object.keys(JP_LEGACY).every(k => !(k in p))) { for (const k of JP_KEYS) if (p && !p[k]) p[k] = { ...seeds[k] }; return p; }
+  for (const k of JP_KEYS) {
+    const olds = Object.entries(JP_LEGACY).filter(([o, n]) => n === k && p[o]).map(([o]) => p[o]);
+    p[k] = olds.length ? Object.fromEntries(TIERS.map(t => [t, Math.round(olds.reduce((a, x) => a + (+x[t] || 0), 0) * 100) / 100])) : { ...(p[k] || seeds[k]) };
+  }
+  for (const o of Object.keys(JP_LEGACY)) delete p[o];
+  return p;
+}
 export function gameFor(s, id) {
   const g = GAMES.find(x => x.id === id); if (!g) return null;
   const c = s.games[id] || {}, pv = s.payouts?.games?.[id];
   const pct = pv?.pct ?? c.payout ?? 100;
-  return { ...g, title: c.title || g.title, badge: c.badge ?? g.badge, enabled: c.enabled !== false, minBet: c.minBet ?? g.minBet ?? STAKES[0], maxBet: c.maxBet ?? 100, payout: pct, payoutRev: pv?.rev ?? 0, order: c.order ?? 0, baseScale: g.scale, scale: g.scale * pct / 100 };
+  return { ...g, jackpot: [...JP_KEYS, 'none'].includes(c.jackpot) ? c.jackpot : 'vegas', title: c.title || g.title, badge: c.badge ?? g.badge, enabled: c.enabled !== false, minBet: c.minBet ?? g.minBet ?? STAKES[0], maxBet: c.maxBet ?? 100, payout: pct, payoutRev: pv?.rev ?? 0, order: c.order ?? 0, baseScale: g.scale, scale: g.scale * pct / 100 };
 }
 export async function payouts() { const d = await getDoc('cfg', 'payout'); return d ? d.data : { games: {} }; }
 // settings for opening a round: cached settings + the payout factors read now (no 15 s cache delay)
@@ -167,13 +187,14 @@ export async function playSettings() { const [s, p] = await Promise.all([setting
 // ---------- jackpot pools ----------
 export async function pools() {
   const d = await getDoc('cfg', 'pools');
-  if (d) return d.data;
+  if (d && Object.keys(JP_LEGACY).some(k => k in d.data)) return (await poolUpdate(() => {})).data;   // r36.73: merged once, then read
+  if (d) { const s = await settings(); return jpMigrate({ ...d.data }, Object.fromEntries(JP_KEYS.map(k => [k, s.jackpots[k].seed]))); }
   const s = await settings();
   return Object.fromEntries(Object.entries(s.jackpots).map(([k, j]) => [k, { ...j.seed }]));
 }
 export async function poolUpdate(fn) {
   const s = await settings();
-  return update('cfg', 'pools', p => fn(p), { create: () => Object.fromEntries(Object.entries(s.jackpots).map(([k, j]) => [k, { ...j.seed }])) });
+  return update('cfg', 'pools', p => { jpMigrate(p, Object.fromEntries(JP_KEYS.map(k => [k, s.jackpots[k].seed]))); return fn(p); }, { create: () => Object.fromEntries(Object.entries(s.jackpots).map(([k, j]) => [k, { ...j.seed }])) });
 }
 
 // ---------- players ----------

@@ -381,7 +381,7 @@ function cleanSection(section, v, s) {
       for (const g of GAMES) {
         const c = v[g.id]; if (!c) continue;
         const minBet = num(c.minBet, STAKES[0], STAKES[STAKES.length - 1], 'Min stake'), maxBet = num(c.maxBet, minBet, STAKES[STAKES.length - 1], 'Max stake');
-        out[g.id] = { enabled: !!c.enabled, badge: ['', 'HOT', 'NEW'].includes(c.badge) ? c.badge : '', order: Math.round(num(c.order, 0, 999, 'Order')), minBet, maxBet, payout: num(c.payout, 50, 120, 'Payout factor (%)'), title: str(c.title, 40) || g.title };
+        out[g.id] = { enabled: !!c.enabled, badge: ['', 'HOT', 'NEW'].includes(c.badge) ? c.badge : '', order: Math.round(num(c.order, 0, 999, 'Order')), minBet, maxBet, payout: num(c.payout, 50, 120, 'Payout factor (%)'), title: str(c.title, 40) || g.title, jackpot: ['vegas', 'bell', 'none'].includes(c.jackpot) ? c.jackpot : (s.games[g.id]?.jackpot || 'vegas') };
       }
       return { ...s.games, ...out };
     }
@@ -452,6 +452,26 @@ A.resetSection = async (req, b) => {
   const s = await saveSettings(x => { x[b.section] = def[b.section]; });
   await audit(adm, 'settings_reset_' + b.section, b.section);
   return { settings: s };
+};
+// r36.73: which slots feed which jackpot ('vegas' | 'bell' | 'none'), chosen in Admin → Jackpots
+A.setJpGames = async (req, b) => {
+  const adm = await who(req); need(adm, 'admin');
+  const map = b.map && typeof b.map === 'object' ? b.map : {}, changed = [];
+  for (const [id, v] of Object.entries(map)) { if (!GAMES.some(g => g.id === id)) throw new Fail('Unknown game.'); if (!['vegas', 'bell', 'none'].includes(v)) throw new Fail('Unknown jackpot.'); }
+  const cur = (await settings(true)).games;
+  await saveSettings(x => { x.games = x.games || {}; for (const [id, v] of Object.entries(map)) { if ((cur[id]?.jackpot || 'vegas') !== v) changed.push(id + '→' + v); x.games[id] = { ...(x.games[id] || {}), jackpot: v }; } });
+  if (changed.length) await audit(adm, 'jackpot_games', changed.length + ' games', { changed: changed.slice(0, 60) });
+  return { settings: await settings(true) };
+};
+// r36.73: a jackpot meter (or all four) back to its starting value
+A.resetPool = async (req, b) => {
+  const adm = await who(req); need(adm, 'admin');
+  const s = await settings(true), seed = s.jackpots[b.group]?.seed; if (!seed) throw new Fail('Unknown jackpot.');
+  const tiers = b.tier ? [b.tier] : TIERS; if (!tiers.every(t => TIERS.includes(t))) throw new Fail('Unknown tier.');
+  const before = {};
+  await poolUpdate(p => { for (const t of tiers) { before[t] = p[b.group][t]; p[b.group][t] = seed[t]; } });
+  await audit(adm, 'reset_pool', b.group + (b.tier ? '.' + b.tier : ''), { before, to: Object.fromEntries(tiers.map(t => [t, seed[t]])) });
+  return { pools: await pools() };
 };
 A.setPool = async (req, b) => {
   const adm = await who(req); need(adm, 'admin');
