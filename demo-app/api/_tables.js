@@ -115,6 +115,7 @@ function bjOptions(r, g) {
   const o = ['hit', 'stand'];
   if (h.cards.length === 2 && !(h.split && h.cards[0][0] === 'A')) o.push('double');
   if (r.hands.length === 1 && h.cards.length === 2 && h.cards[0][0] === h.cards[1][0]) o.push('split');
+  if (r.hands.length === 1 && h.cards.length === 2 && !h.split) o.push('surrender');   // r36.72 late surrender: first decision only, half the bet back
   return o;
 }
 function bjNext(g, a, r) {
@@ -129,14 +130,15 @@ function bjNext(g, a, r) {
   bjSettle(g, a, r);
 }
 function bjSettle(g, a, r) {
-  const live = r.hands.some(h => handTotal(h) <= 21 && !(isNatural(h.cards, h.split)));
+  const live = r.hands.some(h => !h.surr && handTotal(h) <= 21 && !(isNatural(h.cards, h.split)));
   if (live) while (bjValue(r.dealer).total < 17) r.dealer.push(draw(g));     // stands on all 17s
   const d = bjValue(r.dealer).total, dNat = isNatural(r.dealer, false);
   let back = 0;
   for (const h of r.hands) {
     const t = handTotal(h), nat = isNatural(h.cards, h.split);
     let res, ret;
-    if (t > 21) { res = 'bust'; ret = 0; }
+    if (h.surr) { res = 'surrender'; ret = h.bet / 2; }
+    else if (t > 21) { res = 'bust'; ret = 0; }
     else if (nat && !dNat) { res = 'blackjack'; ret = h.bet * 5 / 2; }              // 3:2 → stake × 2.5 back
     else if (dNat && !nat) { res = 'lose'; ret = 0; }
     else if (nat && dNat) { res = 'push'; ret = h.bet; }
@@ -177,7 +179,7 @@ export async function bjDeal(u, b) {
 }
 export async function bjAct(u, b) {
   const act = String(b.act || ''), seq = Number(b.seq);
-  if (!['hit', 'stand', 'double', 'split', 'insure', 'noinsure'].includes(act)) throw new Fail('Unknown move.', 400);
+  if (!['hit', 'stand', 'double', 'split', 'surrender', 'insure', 'noinsure'].includes(act)) throw new Fail('Unknown move.', 400);
   const r = await withTg(u, (g, a) => {
     const rd = g.bj;
     if (!rd || rd.id !== b.id) throw new Fail('This hand is over.', 409, { code: 'gone' });
@@ -195,6 +197,7 @@ export async function bjAct(u, b) {
     const h = rd.hands[rd.active];
     if (act === 'hit') { h.cards.push(draw(g)); if (handTotal(h) >= 21) h.done = true; }
     else if (act === 'stand') h.done = true;
+    else if (act === 'surrender') { h.surr = true; h.done = true; }
     else if (act === 'double') {
       rd.real = (rd.real || 0) + take(a, h.bet, 'Not enough balance to double.'); rd.staked += h.bet; h.bet *= 2; h.doubled = true; h.cards.push(draw(g)); h.done = true;
     } else if (act === 'split') {

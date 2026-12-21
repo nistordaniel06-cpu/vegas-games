@@ -123,7 +123,7 @@ export async function mount(ctx) {
       }
       if (box.dataset.sig !== sig) {
         box.dataset.sig = sig;
-        box.innerHTML = `${hint ? `<p class="lb-tip bj-tip">${tt('lbtip', { m: tt(hint) })}</p>` : ''}<div class="bj-acts">${['hit', 'stand', 'double', 'split'].map(a => `<button class="tg-btn${o.includes(a) ? '' : ' off'}${a === hint ? ' gold' : ''} lb-a" data-act="${a}" ${o.includes(a) ? '' : 'disabled aria-hidden="true" tabindex="-1"'}><b>${tt(a)}</b><small>${tt('h.' + a)}</small></button>`).join('')}</div>`;
+        box.innerHTML = `${hint ? `<p class="lb-tip bj-tip">${tt('lbtip', { m: tt(hint) })}</p>` : ''}<div class="bj-acts">${['hit', 'stand', 'double', 'split', ...(o.includes('surrender') ? ['surrender'] : [])].map(a => `<button class="tg-btn${o.includes(a) ? '' : ' off'}${a === hint ? ' gold' : ''} lb-a${a === 'surrender' ? ' lb-surr' : ''}" data-act="${a}" ${o.includes(a) ? (busy ? 'disabled' : '') : 'disabled aria-hidden="true" tabindex="-1"'}><b>${tt(a)}</b><small>${tt('h.' + a)}</small></button>`).join('')}</div>`;
         box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
       } else box.querySelectorAll('[data-act]').forEach(b => { if (o.includes(b.dataset.act)) b.disabled = busy; });
       return;

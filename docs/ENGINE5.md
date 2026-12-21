@@ -761,3 +761,16 @@ Seen by the owner right after r36.69 went live: the live Blackjack table showed 
 - Live Blackjack (`js/tables/live-bj.js`): when the betting closes with my bet on the table, the bet is remembered (main + Pair + Poker 3, per table, in localStorage). After the round a gold "Repeat bet €x" button shows; tapped during the result it waits ("✓ €x will be placed next round", tap again to cancel) and is placed as soon as the next betting opens. In the betting phase, while I have no bet, the same button places it at once. It is one ordinary `mpBjBet` call: the server's limits and balance check apply as for chips.
 - Single-player: after a hand the Deal button reads "Repeat bet" with the amount (it already dealt the same stake).
 - Test: `tests/rep-r36-71.mjs` (11).
+
+## r36.72 — Blackjack: studio-style live table, Undo and 2x, Surrender
+
+Asked for by the owner with a photo of a studio live Blackjack table and a list of the standard rules.
+
+**Live table look** (`js/tables/live-bj.js`, CSS block "r36.72"): the room picture `lv-room.webp` behind; a half-oval green felt with a leather rail (CSS); the rules written along the felt's curve ("BLACKJACK PAYS 3 TO 2 · Dealer must stand on 17 and must draw to 16 · INSURANCE PAYS 2 TO 1", EN/RO), drawn in SVG to the table's real size so letters never stretch; the dealer's cards at the top of the felt; the 9 seats along the rim, seat 1 on the right. No real dealer or person is shown (no photo of people). Your own hand stays big under the table.
+
+**Undo and 2x** beside the chips (round buttons, like the studio tables). Every change of my bet in the betting phase (a chip, 2x, Clear bet, Repeat bet) is remembered; Undo puts back the step before it, again and again. 2x doubles the main bet and the side bets (side bets stay at most the main bet; the table maximum applies). Each is one ordinary `mpBjBet`, so the server's limits and balance checks apply.
+
+**Surrender (late)** — live and single-player: on the first decision with two cards, not after a split, after the dealer has checked for Blackjack (so with an Ace up the insurance question and the dealer's check come first). The hand ends at once and half the bet comes back (`res: 'surrender'`); the dealer does not draw for a surrendered hand. Bet Behind on that seat gets half back too (`behindBack`). The tip suggests it on hard 16 against 9, 10 or an Ace and on hard 15 against a 10. Return (docs only): late surrender adds roughly 0.07 percentage points to the player's return with six decks and the dealer standing on 17. Rules text updated (EN/RO).
+- Single-player: the decision buttons are disabled while the cards are still being dealt (a tap there used to be ignored silently).
+
+Tests: `tests/srv-r36-72.mjs` (14, engines, balances to the cent), `tests/ui-r36-72.mjs` (27, at 398×770 and 375×600; the live Surrender button is shown on a simulated table view, the single-player one on real hands).

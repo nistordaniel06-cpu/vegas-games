@@ -223,13 +223,13 @@ function bjAdvance(T, at, o) {
 }
 function bjSettle(T, at, o) {
   const R = T.round, all = Object.values(R.hands).flat();
-  if (all.some(h => total(h) <= 21 && !isNatural(h.cards, h.split)) && !(R.peeked && isNatural(R.dealer, false))) while (bjValue(R.dealer).total < 17) R.dealer.push(draw(T));
+  if (all.some(h => !h.surr && total(h) <= 21 && !isNatural(h.cards, h.split)) && !(R.peeked && isNatural(R.dealer, false))) while (bjValue(R.dealer).total < 17) R.dealer.push(draw(T));
   const d = bjValue(R.dealer).total, dNat = isNatural(R.dealer, false);
   for (const [sk, hs] of Object.entries(R.hands)) {
     const s = Number(sk), seat = T.seats[s]; let back = 0, staked = 0;
     for (const h of hs) {
       const t = total(h), nat = isNatural(h.cards, h.split); let res, ret;
-      if (t > 21) { res = 'bust'; ret = 0; } else if (nat && !dNat) { res = 'blackjack'; ret = h.bet * 5 / 2; } else if (dNat && !nat) { res = 'lose'; ret = 0; }
+      if (h.surr) { res = 'surrender'; ret = h.bet / 2; } else if (t > 21) { res = 'bust'; ret = 0; } else if (nat && !dNat) { res = 'blackjack'; ret = h.bet * 5 / 2; } else if (dNat && !nat) { res = 'lose'; ret = 0; }
       else if (nat && dNat) { res = 'push'; ret = h.bet; } else if (d > 21 || t > d) { res = 'win'; ret = h.bet * 2; } else if (t === d) { res = 'push'; ret = h.bet; } else { res = 'lose'; ret = 0; }
       h.res = res; h.back = ret; h.done = true; back += ret; staked += h.bet;
     }
@@ -279,6 +279,7 @@ function bjOptions(T, s) {
   const o = ['hit', 'stand'];
   if (h.cards.length === 2 && !(h.split && h.cards[0][0] === 'A')) o.push('double');
   if (R.hands[s].length === 1 && h.cards.length === 2 && h.cards[0][0] === h.cards[1][0]) o.push('split');
+  if (R.hands[s].length === 1 && h.cards.length === 2 && !h.split) o.push('surrender');   // r36.72 late surrender: first decision only
   return o;
 }
 function bjView(T, u, at) {
@@ -333,6 +334,7 @@ export async function bjAct(u, id, b) {
     const hs = R.hands[s], h = hs[R.hi], out = { changed: true, charge: [], pay: [] }, o = { pay: [], hist: [], ev: [], changed: false };
     if (act === 'hit') { h.cards.push(draw(T)); if (total(h) >= 21) h.done = true; }
     else if (act === 'stand') h.done = true;
+    else if (act === 'surrender') { h.surr = true; h.done = true; }
     else if (act === 'double') { out.charge.push({ u, c: h.bet, tid: 'BD-' + rid }); h.bet *= 2; h.doubled = true; h.cards.push(draw(T)); h.done = true; }
     else if (act === 'split') {
       out.charge.push({ u, c: h.bet, tid: 'BS-' + rid });

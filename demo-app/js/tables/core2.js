@@ -50,7 +50,7 @@ export function p3Side(cs) {
   return null;
 }
 // Bet Behind follows the seat's first hand at its original stake: blackjack 3:2, win 1:1, push stake back, else lost.
-export const behindBack = (c, res) => res === 'blackjack' ? c * 5 / 2 : res === 'win' ? c * 2 : res === 'push' ? c : 0;
+export const behindBack = (c, res) => res === 'blackjack' ? c * 5 / 2 : res === 'win' ? c * 2 : res === 'push' ? c : res === 'surrender' ? c / 2 : 0;   // r36.72: Bet Behind follows a surrender (half back)
 
 // ---------------- Baccarat (8 decks) ----------------
 export const BAC = { decks: 8, reshuffleAt: 0.8, pays: { player: 1, banker: 0.95, tie: 8, ppair: 11, bpair: 11 }, chips: [100, 500, 1000, 2500, 10000] };
@@ -204,6 +204,8 @@ export function bjHint(cards, up, opts = ['hit', 'stand']) {
     else if (tot >= 15) r = dbl(d >= 4 && d <= 6, 'hit');
     else r = dbl(d >= 5 && d <= 6, 'hit');
   } else {
+    // r36.72 late surrender (basic strategy, dealer stands on 17): hard 16 against 9, 10 or an Ace; hard 15 against a 10
+    if (can('surrender') && cards.length === 2 && ((tot === 16 && d >= 9) || (tot === 15 && d === 10))) return 'surrender';
     if (tot >= 17) r = 'stand';
     else if (tot >= 13) r = d <= 6 ? 'stand' : 'hit';
     else if (tot === 12) r = d >= 4 && d <= 6 ? 'stand' : 'hit';

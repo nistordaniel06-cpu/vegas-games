@@ -21,9 +21,12 @@ export async function mount(ctx) {
     <div class="lv-bar"><b data-name></b><span data-timer role="timer"></span><span class="lv-n" data-n></span><a class="lb-solo" href="#/table/blackjack?solo">${tt('lb.solo')}</a></div>
     <div class="lb-area">
       <ol class="ch-steps lb-steps" data-steps hidden></ol>
-      <div class="bj-sub">${tt('bj.sub')} · 3:2</div><div class="bj-shoe" aria-hidden="true"></div>
-      <div class="lb-dealer"><small>${tt('l.dealer')}</small><div class="lb-cards" data-dealer></div><b class="lb-dt" data-dtot></b></div>
-      <div class="lb-arc" data-seats></div>
+      <div class="bj-shoe" aria-hidden="true"></div>
+      <div class="lb-table">
+        <div class="lb-felt" aria-hidden="true"><svg class="lb-feltsvg" data-feltsvg></svg></div>
+        <div class="lb-dealer"><small>${tt('l.dealer')}</small><div class="lb-cards" data-dealer></div><b class="lb-dt" data-dtot></b></div>
+        <div class="lb-arc" data-seats></div>
+      </div>
       <div class="lb-mine" data-mine></div>
     </div>
     <div class="lb-ctrl"><div class="lb-info" data-info role="status" aria-live="polite"></div><p class="lb-tip" data-tip hidden></p><div class="lb-main" data-ctrl></div></div>
@@ -35,7 +38,7 @@ export async function mount(ctx) {
   ctx.rulesHtml = () => rulesHtml('blackjack', ctx.rules) + rulesLive('blackjack');
   const nextSide = (cur, main) => { const i = SIDE_STEPS.indexOf(cur); const n = SIDE_STEPS[(i + 1) % SIDE_STEPS.length]; return n > main ? 0 : n; };
   const cards = (cs, cls = '') => cs.map(c => cardHtml(c, { cls })).join('');
-  const resTxt = r => ({ bust: tt('l.bust'), blackjack: tt('l.bjk'), win: tt('l.win'), lose: tt('l.lose'), push: tt('l.push') }[r] || '');
+  const resTxt = r => ({ bust: tt('l.bust'), blackjack: tt('l.bjk'), win: tt('l.win'), lose: tt('l.lose'), push: tt('l.push'), surrender: tt('l.surr') }[r] || '');
 
   function paintSeats() {
     const s = JSON.stringify([V.phase, V.roundId, V.seats, V.dealer, V.behind, V.myBehind, V.me]);
@@ -45,12 +48,13 @@ export async function mount(ctx) {
     q('[data-dtot]').hidden = !V.dealer.length;
     const step = V.me < 0 ? 1 : V.phase === 'bet' ? 2 : V.phase === 'play' ? 3 : 4;
     q('[data-steps]').innerHTML = ['lb.s1', 'lb.s2', 'lb.s3', 'lb.s4'].map((k, i) => `<li class="${i + 1 === step ? 'on' : i + 1 < step ? 'done' : ''}"><i>${i + 1}</i>${tt(k)}</li>`).join('');
-    const n = V.seats.length, short = innerHeight <= 700;
+    const n = V.seats.length;
     // seats on an arc under the dealer: seat 1 (the dealer's left) on the right, as at a real table
     q('[data-seats]').innerHTML = V.seats.map((x, i) => {
       // r36.66: up to 9 small seats on two staggered rows along a smile-shaped arc (seat 1 on the right, as at a real table),
       // so neighbours never cover each other's name; your own hand is the big one below
-      const px = 50 + 44 * (1 - 2 * i / (n - 1)), d = (px - 50) / 44, pos = `left:${px.toFixed(1)}%;top:${(12 + (short ? 18 : 22) * (1 - d * d) + (i % 2 ? (short ? 42 : 40) : 0)).toFixed(1)}%`;
+      // r36.72: the seats sit on the rim of the half-oval table, seat 1 on the right (as at a real table, like the photo)
+      const th = Math.PI * (0.13 + 0.74 * i / (n - 1)), pos = `left:${(50 + 45 * Math.cos(th)).toFixed(1)}%;top:${(88 * Math.sin(th)).toFixed(1)}%`;
       if (!x) return `<div class="lb-st empty" style="${pos}"><button data-sit="${i}" ${V.me >= 0 ? 'disabled' : ''} aria-label="${tt('l.sit')} ${i + 1}"><b>+</b><small>${V.me >= 0 ? i + 1 : tt('l.sit')}</small></button></div>`;
       const h = x.hands[0], tot = x.hands.filter(y => y.cards.length).map(y => y.total).join(' / '), res = x.hands.map(y => y.res).filter(Boolean)[0];
       const bh = V.behind?.[i], canBh = V.phase === 'bet' && !x.me && V.me < 0;
@@ -85,7 +89,9 @@ export async function mount(ctx) {
       info = V.myBet ? (target === 'main' ? tt('l.wait') : tt('sb.add', { k: tt('sb.' + target), x: eur(V.myBet) })) + ` (${sec}s)` : tt('lb.betnow', { s: sec });
       const spot = (k, lab, v, off) => `<button class="lb-spot${target === k ? ' on' : ''}${v ? ' has' : ''}" data-spot="${k}" ${off ? 'disabled' : ''} aria-pressed="${target === k}"><small>${lab}</small><b>${eur(v || 0)}</b></button>`;
       ctl = `<div class="lb-spots" role="group" aria-label="${tt('bet')}">${spot('main', tt('sb.main'), V.myBet, false)}${spot('pair', tt('sb.pair'), sd.pair, !V.myBet)}${spot('p3', tt('sb.p3'), sd.p3, !V.myBet)}</div>
-        <div class="tg-chips" role="group">${BJ.chips.map(c => `<button class="chipbtn" data-add="${c}" aria-label="${eur(c)}">${chipHtml(c)}</button>`).join('')}</div>
+        <div class="lb-chiprow"><button class="lb-round" data-undo ${undoRound === V.roundId && undo.length ? '' : 'disabled'} aria-label="${tt('lb.undo')}"><i aria-hidden="true">↶</i><small>${tt('lb.undo')}</small></button>
+          <div class="tg-chips" role="group">${BJ.chips.map(c => `<button class="chipbtn" data-add="${c}" aria-label="${eur(c)}">${chipHtml(c)}</button>`).join('')}</div>
+          <button class="lb-round" data-x2 ${V.myBet ? '' : 'disabled'} aria-label="${tt('lb.x2')}"><i aria-hidden="true">2x</i><small>${tt('lb.x2')}</small></button></div>
         ${!V.myBet && last ? `<div class="lb-btns" style="grid-template-columns:1fr"><button class="tg-btn gold lb-rep" data-repeat>${tt('lb.repeat', { x: lastTxt() })}</button></div>` : ''}
         <div class="lb-btns"><button class="tg-btn lb-clear" data-clear ${(target === 'main' ? V.myBet : sd[target]) ? '' : 'disabled'}>${target === 'main' ? tt('lb.clearbet') : tt('lb.clearside', { k: tt('sb.' + target) })}</button><button class="tg-btn ghost" data-leave>${tt('l.leave')}</button></div>`;
     } else if (V.phase === 'ins') {
@@ -101,7 +107,7 @@ export async function mount(ctx) {
         info = tt('l.yourturn', { s: sec });
         const h = mine.find(y => !y.done && !y.res) || mine[0], hint = h ? bjHint(h.cards, V.dealer[0], V.options) : null;
         tip = hint ? tt('lb.tip', { m: tt('l.' + hint) }) : '';
-        ctl = `<div class="lb-acts">${V.options.map(o => `<button class="tg-btn ${o === hint ? 'gold' : 'ghost'} lb-a" data-act="${o}"><b>${tt('l.' + o)}</b><small>${tt('lb.h.' + o)}</small></button>`).join('')}</div>`;
+        ctl = `<div class="lb-acts">${V.options.map(o => `<button class="tg-btn ${o === hint ? 'gold' : 'ghost'} lb-a${o === 'surrender' ? ' lb-surr' : ''}" data-act="${o}"><b>${tt('l.' + o)}</b><small>${tt('lb.h.' + o)}</small></button>`).join('')}</div>`;
       }
       else info = t ? tt('l.turnof', { name: t.me ? tt('you') : t.name, s: sec }) : tt('l.dealerplays');
       if (!mine.length) info = tt('l.nobet');
@@ -113,19 +119,21 @@ export async function mount(ctx) {
     q('[data-info]').textContent = info;
     const tp = q('[data-tip]'); tp.hidden = !tip; tp.textContent = tip;
     if (V.phase === 'bet' && V.myBehind) ctl += `<div class="lb-btns"><button class="tg-btn ghost sm" data-bhclear>${tt('bh.clear')}</button></div>`;
-    const k = ctl + V.phase + V.me + (V.options || '') + V.myBet + target;
+    const k = ctl + V.phase + V.me + (V.options || '') + V.myBet + target + undo.length;
     if (k === ctlSig) return; ctlSig = k;
     q('[data-ctrl]').innerHTML = ctl;
-    const sideSend = sd => act('mpBjBet', { bet: V.myBet, side: { pair: sd.pair || 0, p3: sd.p3 || 0 }, rid: uid() });
     stage.querySelectorAll('[data-spot]').forEach(b => b.onclick = () => { target = b.dataset.spot; sfx.click(); ctlSig = ''; paintCtl(); });
     stage.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
       const c = +b.dataset.add; sfx.coin();
-      if (target === 'main') return act('mpBjBet', { bet: Math.min(BJ.max, (V.myBet || 0) + c), rid: uid() });
-      const sd = { ...(V.mySide || {}) }, v = Math.min(V.myBet || 0, (sd[target] || 0) + c);
-      if (v === (sd[target] || 0)) return toast(tt('sb.cap', { x: eur(V.myBet || 0) }));
-      sd[target] = v; sideSend(sd);
+      const x = snap();
+      if (target === 'main') { x.bet = Math.min(V.max || BJ.max, x.bet + c); if (x.bet === snap().bet) return; return setBet(x); }
+      const v = Math.min(x.bet, x[target] + c);
+      if (v === x[target]) return toast(tt('sb.cap', { x: eur(x.bet) }));
+      x[target] = v; setBet(x);
     });
-    stage.querySelector('[data-clear]')?.addEventListener('click', () => { if (target === 'main') return act('mpBjBet', { bet: 0, rid: uid() }); const sd = { ...(V.mySide || {}) }; sd[target] = 0; sideSend(sd); });
+    stage.querySelector('[data-clear]')?.addEventListener('click', () => { const x = snap(); if (target === 'main') { x.bet = 0; x.pair = 0; x.p3 = 0; } else x[target] = 0; setBet(x); });
+    stage.querySelector('[data-undo]')?.addEventListener('click', () => { if (undoRound !== V.roundId || !undo.length) return; sfx.click(); setBet(undo.pop(), false); });
+    stage.querySelector('[data-x2]')?.addEventListener('click', () => { const x = snap(); if (!x.bet) return; const m = Math.min(V.max || BJ.max, x.bet * 2); sfx.coin(); setBet({ bet: m, pair: Math.min(m, x.pair * 2), p3: Math.min(m, x.p3 * 2) }); });
     stage.querySelector('[data-repeat]')?.addEventListener('click', () => { if (V.phase === 'bet') return repeatBet(); rpQueued = !rpQueued; sfx.click(); ctlSig = ''; paintCtl(); });
     stage.querySelectorAll('[data-ins]').forEach(b => b.onclick = () => { sfx.click(); act('mpBjIns', { take: b.dataset.ins === '1', round: V.roundId, rid: uid() }); });
     stage.querySelector('[data-bhclear]')?.addEventListener('click', () => act('mpBjBehind', { seat: V.myBehind.s, bet: 0, rid: uid() }));
@@ -140,10 +148,25 @@ export async function mount(ctx) {
     finally { sending = false; }
   }
   let lastPhase = '';
+  // r36.72: the writing on the felt follows the table's curve (drawn to its real size, so the letters never stretch)
+  const feltSvg = q('[data-feltsvg]');
+  function paintFelt() {
+    const W = feltSvg.clientWidth, H = feltSvg.clientHeight; if (!W || !H) return;
+    const cx = W / 2, arc = (k, f) => { const ry = H * f, rx = Math.min(W * 0.47, ry * 1.55); return `<path id="lbf${k}" d="M ${cx - rx} 0 A ${rx} ${ry} 0 0 0 ${cx + rx} 0" fill="none"/>`; };
+    const t = (k, txt, cls) => `<text class="${cls}"><textPath href="#lbf${k}" startOffset="50%" text-anchor="middle">${esc(txt)}</textPath></text>`;
+    feltSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    feltSvg.innerHTML = `<defs>${arc(1, .47)}${arc(2, .555)}${arc(3, .64)}${arc(4, .69)}</defs>
+      <use href="#lbf4" class="lbf-line"/>${t(1, tt('lb.felt1'), 'lbf-big')}${t(2, tt('lb.felt2'), 'lbf-small')}${t(3, tt('lb.felt3'), 'lbf-mid')}`;
+  }
+  const feltRO = new ResizeObserver(paintFelt); feltRO.observe(feltSvg); ctx.onDestroy.push(() => feltRO.disconnect());
   let cardsSeen = 0, turnAlert = '', target = 'main', rpQueued = false, last = null;
   try { last = JSON.parse(localStorage.getItem('vg-lbj-last-' + id) || 'null'); } catch {}
   const lastTxt = () => eur(last.bet + last.pair + last.p3);
-  function repeatBet() { if (!last || !V || V.phase !== 'bet' || V.me < 0) return; sfx.coin(); act('mpBjBet', { bet: last.bet, side: { pair: last.pair, p3: last.p3 }, rid: uid() }); }
+  // r36.72 Undo / 2x: every change of my bet in this betting phase is remembered, so Undo puts back the step before it
+  let undo = [], undoRound = '';
+  const snap = () => ({ bet: V.myBet || 0, pair: V.mySide?.pair || 0, p3: V.mySide?.p3 || 0 });
+  const setBet = (x, push = true) => { if (sending) return; if (push) { if (undoRound !== V.roundId) { undo = []; undoRound = V.roundId; } undo.push(snap()); } return act('mpBjBet', { bet: x.bet, side: { pair: x.bet ? x.pair : 0, p3: x.bet ? x.p3 : 0 }, rid: uid() }); };
+  function repeatBet() { if (!last || !V || V.phase !== 'bet' || V.me < 0) return; sfx.coin(); setBet(last); }
   function apply(T) {
     RX.feed(T);
     const n = T.dealer.length + T.seats.reduce((t, x) => t + (x ? x.hands.reduce((a, h) => a + h.cards.length, 0) : 0), 0);
