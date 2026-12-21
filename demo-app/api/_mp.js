@@ -66,7 +66,7 @@ export async function adminLive() {
     const R0 = T?.round, R = R0 && at < (R0.end || 0) + 20000 ? R0 : null,   // a round nobody is watching any more is not "now"
       sum = v => typeof v === 'number' ? v : Array.isArray(v) ? v.reduce((t, x) => t + (Number(x?.c ?? x?.bet) || 0), 0) : v && typeof v === 'object' ? Object.values(v).reduce((t, x) => t + (Number(x) || 0), 0) : 0;
     const staked = !R ? 0 : (R.hands && Object.keys(R.hands).length ? Object.values(R.hands).reduce((t, hs) => t + sum(hs), 0) : Object.values(R.bets || {}).reduce((t, v) => t + sum(v), 0))
-      + Object.values(R.side || {}).reduce((t, v) => t + sum(v), 0) + Object.values(R.behind || {}).reduce((t, v) => t + (Number(v?.c) || 0), 0);
+      + Object.values(R.side || {}).reduce((t, v) => t + sum(v), 0) + sum(R.ins || {}) + Object.values(R.behind || {}).reduce((t, v) => t + (Number(v?.c) || 0), 0);
     return { staked, bettors: R ? Object.keys(R.hands && Object.keys(R.hands).length ? R.hands : R.bets || {}).length : 0, seats: b.game === 'blackjack' ? (T?.seats?.length || c.seats || null) : null, left: R && R.end > at ? R.end - at : 0, roundId: R?.id || null,
       id: b.id, game: b.game, name: b.name, on: c.on, min: c.min, max: b.game === 'roulette' ? c.maxTotal : c.max, round: T?.lastNo || 0, phase: T?.round?.phase || null,
       players: !T ? [] : b.game !== 'blackjack' ? Object.entries(T.players || {}).filter(([, p]) => at - p.seen <= AWAY_MS).map(([u]) => u) : T.seats.filter(Boolean).map(x => x.u) };
@@ -185,8 +185,25 @@ function bjDeal(T, at, o) {
   }
   // Bet Behind on a seat that did not play this round: the stake goes back
   for (const [u, x] of Object.entries(R.behind || {})) if (!R.hands[x.s]) { o.pay.push({ u, c: x.c, tid: `BHR-${R.id}-${u}`, why: 'unbet' }); delete R.behind[u]; }
+  // r36.69 insurance: the dealer shows an Ace, so every seat is first asked (INS_MS) whether it insures: half its bet,
+  // paid 2:1 if the dealer has Blackjack. The dealer's second card is looked at only after the answers.
+  if (up[0] === 'A') { R.phase = 'ins'; R.ins = {}; R.insRes = {}; R.end = at + INS_MS; return; }
   R.phase = 'play'; R.peeked = up[0] === 'A' || tenValue(up);
   if (R.peeked && dNat) { for (const s of seats) R.hands[s].forEach(h => { h.done = true; }); }
+  bjAdvance(T, at, o);
+}
+const INS_MS = 10000;
+// insurance closes: the dealer looks at the hidden card. Blackjack: insurance gets its stake back plus 2:1 and the round
+// ends; no Blackjack: the insurance stakes are lost and the hands are played as usual.
+function bjInsEnd(T, at, o) {
+  const R = T.round, dNat = isNatural(R.dealer, false);
+  for (const [sk, c] of Object.entries(R.ins || {})) {
+    const s = Number(sk), seat = T.seats[s]; if (!c) continue;
+    R.insRes[s] = dNat ? c * 3 : 0;
+    if (dNat && seat) o.pay.push({ u: seat.u, c: c * 3, tid: `BI-${R.id}-${s}`, why: 'insurance' });
+  }
+  R.phase = 'play'; R.peeked = true;
+  if (dNat) for (const hs of Object.values(R.hands)) hs.forEach(h => { h.done = true; });
   bjAdvance(T, at, o);
 }
 // next seat/hand that still needs a decision; when none is left the dealer plays and the round settles
@@ -219,8 +236,8 @@ function bjSettle(T, at, o) {
     R.results[s] = { back, staked };
     if (!seat) continue;
     if (back > 0) o.pay.push({ u: seat.u, c: back, tid: `BP-${R.id}-${s}`, why: 'blackjack' });
-    const sb = R.side?.[s] || {}, sr = R.sideRes?.[s] || {}, sStake = (sb.pair || 0) + (sb.p3 || 0), sBack = (sr.pair || 0) + (sr.p3 || 0);
-    o.hist.push({ u: seat.u, row: { game: 'blackjack', id: R.id, at, stake: staked + sStake, back: back + sBack, net: back + sBack - staked - sStake, detail: { dealer: R.dealer, hands: hs.map(h => ({ cards: h.cards, bet: h.bet, result: h.res })), side: R.sideRes?.[s] || null, live: T.id } } });
+    const sb = R.side?.[s] || {}, sr = R.sideRes?.[s] || {}, iStake = R.ins?.[s] || 0, iBack = R.insRes?.[s] || 0, sStake = (sb.pair || 0) + (sb.p3 || 0) + iStake, sBack = (sr.pair || 0) + (sr.p3 || 0) + iBack;
+    o.hist.push({ u: seat.u, row: { game: 'blackjack', id: R.id, at, stake: staked + sStake, back: back + sBack, net: back + sBack - staked - sStake, detail: { dealer: R.dealer, hands: hs.map(h => ({ cards: h.cards, bet: h.bet, result: h.res })), side: R.sideRes?.[s] || null, ...(iStake ? { insurance: { bet: iStake, back: iBack } } : {}), live: T.id } } });
     o.ev.push({ kind: 'table', username: seat.u, game: 'blackjack', stake: (staked + sStake) / 100, win: (back + sBack) / 100, meta: { round: R.id, table: T.id, wallet: 'account', live: true } });
   }
   for (const [u, x] of Object.entries(R.behind || {})) {              // Bet Behind follows the seat's first hand at its original stake
@@ -245,6 +262,7 @@ function bjTick(T, at, o) {
         R.end = at + T.cfg.betSec * 1000; o.changed = true; break;
       }
       bjDeal(T, at, o); o.changed = true; break;
+    } else if (R.phase === 'ins' && at >= R.end) { bjInsEnd(T, at, o); o.changed = true;
     } else if (R.phase === 'play' && at >= R.deadline) {
       const s = R.turn, seat = T.seats[s], hs = R.hands[s];
       if (hs) { hs[R.hi].done = true; if (seat) { seat.timeouts = (seat.timeouts || 0) + 1; say(T, { k: 'timeout', s }); } }
@@ -264,12 +282,14 @@ function bjOptions(T, s) {
   return o;
 }
 function bjView(T, u, at) {
-  const R = T.round, me = T.seats.findIndex(s => s && s.u === u), hidden = R.phase === 'play';
+  const R = T.round, me = T.seats.findIndex(s => s && s.u === u), hidden = R.phase === 'play' || R.phase === 'ins';
   const seats = T.seats.map((s, i) => s && { name: s.name, av: s.av, pic: s.pic, me: i === me, away: at - s.seen > AWAY_MS, bet: R.phase === 'bet' ? (R.bets[i] || 0) : (R.hands[i] ? R.hands[i].reduce((t, h) => t + h.bet, 0) : 0),
     hands: (R.hands[i] || []).map(h => ({ cards: h.cards, bet: h.bet, total: total(h), soft: bjValue(h.cards).soft, done: h.done, doubled: h.doubled, res: R.phase === 'result' ? h.res : null, back: R.phase === 'result' ? h.back : null })),
-    turn: R.phase === 'play' && R.turn === i, hi: R.turn === i ? R.hi : 0, result: R.phase === 'result' ? R.results[i] || null : null });
+    turn: R.phase === 'play' && R.turn === i, hi: R.turn === i ? R.hi : 0, ins: R.ins?.[i] ? R.ins[i] : 0, result: R.phase === 'result' ? R.results[i] || null : null });
   return { game: 'blackjack', on: T.cfg.on !== false, id: T.id, name: T.cfg.name, min: T.cfg.min, max: T.cfg.max, rev: T.rev, round: R.no, roundId: R.id, phase: R.phase, left: Math.max(0, (R.phase === 'play' ? R.deadline : R.end) - at),
-    phaseMs: R.phase === 'bet' ? T.cfg.betSec * 1000 : R.phase === 'play' ? T.cfg.turnSec * 1000 : BJ_RESULT_MS, turnNo: R.turnNo,
+    phaseMs: R.phase === 'bet' ? T.cfg.betSec * 1000 : R.phase === 'ins' ? INS_MS : R.phase === 'play' ? T.cfg.turnSec * 1000 : BJ_RESULT_MS, turnNo: R.turnNo,
+    // insurance: `ask` while my seat still has to answer (cost = half my bet); `bet` what I insured; `back` once the dealer looked
+    ins: me >= 0 && R.ins && R.hands[me] ? { ask: R.phase === 'ins' && R.ins[me] === undefined, cost: Math.floor(R.hands[me][0].bet / 2), bet: R.ins[me] || 0, back: R.phase === 'ins' ? null : (R.insRes?.[me] ?? null) } : null,
     dealer: hidden ? [R.dealer[0], null] : R.dealer, dealerTotal: R.dealer.length ? bjValue(hidden ? [R.dealer[0]] : R.dealer).total : 0, seats, me, options: me >= 0 ? bjOptions(T, me) : null,
     myBet: me >= 0 && R.phase === 'bet' ? R.bets[me] || 0 : 0, mySide: me >= 0 ? R.side?.[me] || {} : {}, sideRes: me >= 0 ? R.sideRes?.[me] || null : null,
     behind: Object.values(R.behind || {}).reduce((m, x) => { m[x.s] = (m[x.s] || 0) + x.c; return m; }, {}), myBehind: R.behind?.[u] ? { s: R.behind[u].s, c: R.behind[u].c, back: R.behind[u].back ?? null, res: R.phase === 'result' ? R.behind[u].res : null } : null,
@@ -323,6 +343,22 @@ export async function bjAct(u, id, b) {
     return out;
   });
 }
+// r36.69 insurance answer (only while it is offered): take = half the seat's bet is charged; when every seat that plays
+// has answered, the dealer looks at once instead of waiting for the clock
+export async function bjIns(u, id, b) {
+  const rid = String(b.rid || randHex(6)).replace(/[^a-z0-9-]/gi, '').slice(0, 24);
+  return mutate(id, 'blackjack', (T, at) => {
+    const s = seatOf(T, u), R = T.round;
+    if (s < 0 || R.phase !== 'ins' || R.id !== b.round || !R.hands[s] || R.ins[s] !== undefined) return;   // late or repeated answers change nothing
+    const c = b.take ? Math.floor(R.hands[s][0].bet / 2) : 0, out = { changed: true, charge: [], pay: [] }, o = { pay: [], hist: [], ev: [], changed: false };
+    R.ins[s] = c; if (c) out.charge.push({ u, c, tid: 'BIB-' + rid });
+    T.seats[s].timeouts = 0; T.seats[s].seen = at;
+    if (Object.keys(R.hands).every(k => R.ins[k] !== undefined)) bjInsEnd(T, at, o);
+    out.pay.push(...o.pay); out.hist = o.hist; out.ev = o.ev;
+    return out;
+  });
+}
+export async function bjInsPack(u, id, b) { return pack(u, await bjIns(u, id, b)); }
 // Bet Behind: any player (seated elsewhere or not seated) backs one seat's hand; 0 takes the bet back
 export async function bjBehind(u, prof, id, b) {
   const rid = String(b.rid || randHex(6)).replace(/[^a-z0-9-]/gi, '').slice(0, 24);
@@ -347,6 +383,7 @@ export async function bjLeave(u, id) {
     if (R.phase === 'bet') { const back = (R.bets[s] || 0) + (R.side?.[s]?.pair || 0) + (R.side?.[s]?.p3 || 0); if (back) out.pay.push({ u, c: back, tid: `BL-${R.id}-${s}`, why: 'unbet' }); delete R.bets[s]; delete R.side?.[s]; T.seats[s] = null; }
     else {
       T.seats[s].leaving = true;                                    // a hand in play is finished by standing; the seat is freed after the round
+      if (R.phase === 'ins' && R.hands[s] && R.ins[s] === undefined) { R.ins[s] = 0; if (Object.keys(R.hands).every(k => R.ins[k] !== undefined)) { const o = { pay: [], hist: [], ev: [], changed: false }; bjInsEnd(T, at, o); out.pay.push(...o.pay); out.hist = o.hist; out.ev = o.ev; } }   // leaving while insurance is offered = no insurance
       if (R.phase === 'play' && R.hands[s]) { R.hands[s].forEach(h => { h.done = true; }); const o = { pay: [], hist: [], ev: [], changed: false }; bjAdvance(T, at, o); out.pay.push(...o.pay); out.hist = o.hist; out.ev = o.ev; }
     }
     return out;

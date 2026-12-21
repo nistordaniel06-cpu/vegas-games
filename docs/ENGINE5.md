@@ -733,3 +733,19 @@ Nothing on Home changed. No rule, paytable or payout changed.
 **Admin.** New tab Table games → Live now: every live table with phase, players (seats), who is betting and what is staked in the open round; refreshes every 4 s (`adminLive` adds `staked`, `bettors`, `seats`, `left`; a round nobody watches any more counts as nothing). The outdated "Table games run on Demo credits" notice is corrected (one wallet since r36.14). The Daily report was not broken: its test only failed while the dev servers held ports 8765/8766.
 
 Tests: `tests/net-r36-68.mjs` (19), `tests/slow-r36-68.mjs` (11).
+
+## r36.69 — Blackjack: insurance, chip-sized side bets, "Clear bet"
+
+Asked for by the owner (screenshot of Vegas 21). Home untouched.
+
+**Insurance (live tables and single-player).** Offered when the dealer's up card is an Ace, before any decision and before the hidden card is looked at. It costs half the bet (`floor(bet / 2)`, whole cents because bets are whole euros) and pays 2:1 when the dealer has Blackjack (the insurance stake × 3 comes back, so with a lost main bet the player is level). Without a dealer Blackjack the insurance stake is lost and the hand is played as usual. A player Blackjack against an Ace is asked too.
+- Live (`api/_mp.js`): new round phase `ins` (`INS_MS` 10 s). `bjIns` (`mpBjIns`: `take`, `round`) records each seat's answer once and charges it; when every playing seat has answered, or the time is up, `bjInsEnd` looks at the hidden card, pays (`BI-<round>-<seat>`) and goes on to `play`. No answer and leaving the seat count as "no insurance". The view carries `ins: { ask, cost, bet, back }`; the hole card stays hidden in `ins`. Bet Behind takes no insurance. History rows carry `detail.insurance`.
+- Single-player (`api/_tables.js`): the hand waits with `ins: 'offer'` and the only options `insure` / `noinsure` (`bjAct`); then `taken` / `declined`. `insBet` is part of `staked`, `insBack` part of `back`.
+- Return (docs/admin only, never shown to players): insurance on its own returns about 92.6% with six decks (dealer ten under an Ace ≈ 30.9%), lower than the main game; it is optional. The main game's rules and payouts are unchanged.
+- Rules text (EN/RO) updated: it said "No insurance is offered".
+
+**Live bet spots.** The bet band with the chip picture (its "€100" label was drawn over "Bet €100.00": the band's `b` style also hit the chip's label) is replaced by three spots: Main bet · Pair · Poker 3. Tap a spot, then the chips add to it, so a side bet takes any whole-euro amount up to the main bet (it used to step 1 → 5 → 10 → 25 by taps). The server rule did not change (side ≤ main, whole euros).
+
+**Clear bet.** One button, now red-outlined and named: "Clear bet" on the main spot takes everything back; with a side spot chosen it reads "Clear Pair" / "Clear Poker 3" and empties only that spot. Single-player has the same visible "Clear bet".
+
+Tests: `tests/ins-r36-69.mjs` (28, engines, balances to the cent), `tests/bj-r36-69.mjs` (27, UI at 398×770 and 375×600; the live insurance prompt is shown on a simulated table view, the single-player one on real hands).

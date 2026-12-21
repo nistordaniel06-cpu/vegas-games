@@ -111,6 +111,16 @@ export async function mount(ctx) {
       // r36.60: each button says what it does, and the basic-strategy tip is highlighted (the player decides)
       const hh = round.hands[round.active] || round.hands[0], hint = bjHint(hh?.cards, round.dealer?.[0], o);
       const sig = 'p' + o.join() + hint + round.active + (hh?.cards || []).length;
+      if (round.ins === 'offer') {
+        // r36.69: the dealer shows an Ace: insurance is asked before anything else (half the bet, pays 2:1 on a dealer Blackjack)
+        info.innerHTML = `<span>${tt('ins.ask1')}</span>`;
+        if (box.dataset.sig !== sig + busy) {
+          box.dataset.sig = sig + busy;
+          box.innerHTML = `<div class="bj-acts n2 lb-insb"><button class="tg-btn gold lb-a" data-act="insure" ${busy ? 'disabled' : ''}><b>${tt('ins.yes', { x: eur(round.insCost) })}</b><small>${tt('ins.yes2', { x: eur(round.insCost * 3) })}</small></button><button class="tg-btn lb-a" data-act="noinsure" ${busy ? 'disabled' : ''}><b>${tt('ins.no')}</b><small>${tt('ins.no2')}</small></button></div>`;
+          box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
+        }
+        return;
+      }
       if (box.dataset.sig !== sig) {
         box.dataset.sig = sig;
         box.innerHTML = `${hint ? `<p class="lb-tip bj-tip">${tt('lbtip', { m: tt(hint) })}</p>` : ''}<div class="bj-acts">${['hit', 'stand', 'double', 'split'].map(a => `<button class="tg-btn${o.includes(a) ? '' : ' off'}${a === hint ? ' gold' : ''} lb-a" data-act="${a}" ${o.includes(a) ? '' : 'disabled aria-hidden="true" tabindex="-1"'}><b>${tt(a)}</b><small>${tt('h.' + a)}</small></button>`).join('')}</div>`;
@@ -120,13 +130,13 @@ export async function mount(ctx) {
     }
     if (round && round.status === 'done') {
       const net = round.back - round.staked;
-      info.innerHTML = `<div class="bj-band"><b class="${net > 0 ? 'up' : net < 0 ? 'down' : ''}">${net > 0 ? '+' : ''}${eur(net)}</b><small>${tt('returned')} <b style="font-size:14px">${eur(round.back)}</b><br>${tt('stake')} ${eur(round.staked)}</small></div>`;
+      info.innerHTML = `<div class="bj-band"><b class="${net > 0 ? 'up' : net < 0 ? 'down' : ''}">${net > 0 ? '+' : ''}${eur(net)}</b><small>${tt('returned')} <b style="font-size:14px">${eur(round.back)}</b><br>${tt('stake')} ${eur(round.staked)}${round.insBet ? '<br>' + (round.insBack ? tt('ins.paid', { x: eur(round.insBack) }) : tt('ins.lost', { x: eur(round.insBet) })) : ''}</small></div>`;
     } else info.innerHTML = `${chipImg(bet || 0)}<span>${tt('bet')} <b>${eur(bet || 0)}</b></span>`;
     const L = lim(), sig = 'b' + bet + '|' + (round?.status || '') + '|' + L.min + L.max + '|' + busy;
     if (box.dataset.sig === sig) return;
     box.dataset.sig = sig;
     box.innerHTML = `<div class="tg-chips" role="group" aria-label="${tt('bet')}">${BJ.chips.filter(c => c <= L.max).map(c => `<button class="chipbtn" data-chip="${c}" aria-label="+${eur(c)}">${chipHtml(c)}</button>`).join('')}</div>
-      <div class="tg-acts n2"><button class="tg-btn ghost" data-clear>${tt('clear')}</button><button class="tg-btn gold two" data-deal ${bet < L.min || busy ? 'disabled' : ''}><span>${tt('deal')}</span><small>${eur(bet || 0)}</small></button></div>`;
+      <div class="tg-acts n2"><button class="tg-btn lb-clear" data-clear ${bet ? '' : 'disabled'}>${tt('lb.clearbet')}</button><button class="tg-btn gold two" data-deal ${bet < L.min || busy ? 'disabled' : ''}><span>${tt('deal')}</span><small>${eur(bet || 0)}</small></button></div>`;
     box.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => { const c = +b.dataset.chip; clearTable(); bet = Math.min(L.max, (bet || 0) + c); sfx.coin(); controls(); });
     box.querySelector('[data-clear]').onclick = () => { bet = 0; clearTable(); controls(); };
     box.querySelector('[data-deal]').onclick = deal;

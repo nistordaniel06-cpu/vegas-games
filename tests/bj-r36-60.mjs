@@ -22,7 +22,7 @@ for (const vp of [{ width: 398, height: 770 }, { width: 375, height: 600 }]) {
   ok(await ns(), `${tag} live blackjack: nothing scrolls before sitting`);
   await P.waitForFunction(() => document.querySelector('[data-timer]')?.textContent.includes('Place'), null, { timeout: 40000 });
   await P.click('[data-sit]'); await P.waitForTimeout(900); await P.click('[data-add]'); await P.waitForTimeout(800);
-  ok((await P.textContent('[data-info] .bj-band')).includes('Bet €') && await ns(), `${tag} live blackjack: seated and bet, nothing scrolls`);
+  ok((await P.textContent('.lb-spot[data-spot=main]')).includes('€') && await ns(), `${tag} live blackjack: seated and bet, nothing scrolls`);
   await P.waitForFunction(() => document.querySelector('[data-act]'), null, { timeout: 40000 }).catch(() => {}); await P.waitForTimeout(600);
   if (await P.locator('[data-act]').count()) {
     ok(await P.locator('.lb-mine .pc:not(.ghost)').count() >= 2 && /Tip: most players (Hit|Stand|Double|Split) here/.test(await P.textContent('[data-tip]')) && await P.locator('[data-act] small').count() >= 2, `${tag} live blackjack: my cards big, tip, buttons with what they do`);

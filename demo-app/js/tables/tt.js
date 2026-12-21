@@ -87,6 +87,14 @@ const T = {
   'lb.yours': ['Your hand', 'Mâna ta'], 'lb.solo': ['Play solo', 'Joacă singur'],
   'bu.shared': ['First two cards (you did not bet)', 'Primele două cărți (nu ai pariat)'],
   'lb.help0': ['Get closer to 21 than the dealer without going over. Every seat is taken right now', 'Ajunge mai aproape de 21 decât dealerul, fără să treci peste. Toate locurile sunt ocupate acum'],
+  'sb.main': ['Main bet', 'Pariu principal'], 'sb.add': ['Chips now go on {k} (up to {x})', 'Fisele merg acum pe {k} (până la {x})'], 'sb.cap': ['A side bet can be at most your main bet ({x})', 'Un pariu lateral poate fi cel mult cât pariul principal ({x})'],
+  'lb.clearbet': ['Clear bet', 'Șterge pariul'], 'lb.clearside': ['Clear {k}', 'Șterge {k}'],
+  'ins.timer': ['Insurance? · {s}s', 'Asigurare? · {s}s'], 'ins.ask': ['The dealer shows an Ace. Insure your hand? ({s}s)', 'Dealerul are un As. Îți asiguri mâna? ({s}s)'],
+  'ins.yes': ['Insurance {x}', 'Asigurare {x}'], 'ins.yes2': ['returns {x} on a dealer Blackjack', 'primești {x} la Blackjack-ul dealerului'], 'ins.no': ['No insurance', 'Fără asigurare'], 'ins.no2': ['play the hand as it is', 'joci mâna așa cum e'],
+  'ins.took': ['Insured for {x}', 'Asigurat cu {x}'], 'ins.none': ['No insurance', 'Fără asigurare'], 'ins.wait': ['The dealer checks for Blackjack in {s}s', 'Dealerul verifică dacă are Blackjack în {s}s'],
+  'ins.paid': ['Insurance paid {x}', 'Asigurarea a plătit {x}'], 'ins.lost': ['Insurance {x} lost', 'Asigurare {x} pierdută'],
+  'ins.ask1': ['The dealer shows an Ace. Insure your hand?', 'Dealerul are un As. Îți asiguri mâna?'],
+  'insure': ['Insurance', 'Asigurare'], 'noinsure': ['No insurance', 'Fără asigurare'],
   'net.lost': ['Connection lost. Reconnecting…', 'Conexiune pierdută. Se reconectează…'], 'net.back': ['Back online', 'Conectat din nou'],
   'lb.back': ['Welcome back. You are on your seat again', 'Bine ai revenit. Ești din nou pe locul tău'], 'lb.freed': ['Your seat was freed while you were away. Tap a + seat to sit again', 'Locul tău a fost eliberat cât ai lipsit. Atinge un loc + ca să te așezi din nou'],
   'lb.fullt': ['This table is full. You can Bet Behind a player, or sit at another table', 'Masa e plină. Poți paria în spatele unui jucător sau te poți așeza la altă masă'], 'lb.goto': ['Sit at {n}', 'Așază-te la {n}'], 'lb.moved': ['{a} is full, so you are at {b}', '{a} e plină, așa că ești la {b}'], 'lb.split': ['split', 'împărțită'], 'lb.soft': ['soft', 'cu As'], 'lb.pick': ['Tap a + seat to sit. Or tap a player to Bet Behind', 'Atinge un loc + ca să te așezi. Sau atinge un jucător ca să pariezi în spatele lui'],
@@ -108,7 +116,7 @@ export function rulesHtml(game, s = {}) {
   const demo = `<p class="tg-note">${tt('demoNote')}</p>`;
   if (game === 'blackjack') return ro ? `${demo}
     <h3>Masa</h3><ul><li>Șase pachete în sabot; sabotul se reamestecă după 75% din cărți.</li><li>Asul valorează 1 sau 11. Figurile valorează 10.</li><li>Dealerul primește o carte cu fața în jos și se oprește la orice 17, inclusiv soft 17.</li>
-    <li>Când cartea vizibilă a dealerului este as sau valorează 10, dealerul verifică blackjackul înaintea deciziilor tale. Nu se oferă asigurare.</li></ul>
+    <li>Când cartea vizibilă a dealerului este as sau valorează 10, dealerul verifică blackjackul înaintea deciziilor tale. Când dealerul are un as la vedere, ți se oferă mai întâi Asigurarea: costă jumătate din miză și plătește 2:1 dacă dealerul are Blackjack; altfel miza de asigurare se pierde și mâna ta se joacă normal.</li></ul>
     <h3>Plăți</h3><ul><li>Blackjack natural (primele două cărți = 21): <b>3:2</b>. La 10 € primești înapoi 25 € în total (10 € miza + 15 € câștig).</li><li>Câștig obișnuit: <b>1:1</b>. Egalitate: miza se restituie.</li><li>Blackjack la dealer și la tine: egalitate.</li></ul>
     <h3>Decizii</h3><ul><li><b>Carte</b> (Hit) și <b>Stai</b> (Stand).</li><li><b>Dublează</b>: pe primele două cărți ale unei mâini, cu încă o miză egală; primești exact o carte.</li>
     <li><b>Împarte perechea</b> (Split): o singură dată, pentru două cărți de același rang; a doua mână primește o miză egală. Ași împărțiți: câte o singură carte fiecărei mâini. 21 după split se plătește 1:1 (nu ca blackjack).</li></ul>
@@ -116,7 +124,7 @@ export function rulesHtml(game, s = {}) {
     <p class="muted">Serverul păstrează sabotul și cartea ascunsă. Dacă închizi pagina, regăsești aceeași mână, aceeași miză și aceeași decizie.</p>`
     : `${demo}
     <h3>The table</h3><ul><li>Six decks in the shoe; a fresh shoe after 75% has been dealt.</li><li>Aces count 1 or 11. Picture cards count 10.</li><li>The dealer has one card face down and stands on every 17, soft 17 included.</li>
-    <li>With an ace or a ten-value card showing, the dealer checks for blackjack before you decide. No insurance is offered.</li></ul>
+    <li>With an ace or a ten-value card showing, the dealer checks for blackjack before you decide. When the dealer shows an Ace you are first offered Insurance: it costs half your bet and pays 2:1 if the dealer has Blackjack; otherwise the insurance stake is lost and your hand is played as usual.</li></ul>
     <h3>Payouts</h3><ul><li>Natural blackjack (first two cards = 21): <b>3:2</b>. A €10 stake returns €25 in total (€10 stake + €15 win).</li><li>Ordinary win: <b>1:1</b>. Push (tie): your stake is returned.</li><li>Blackjack for both you and the dealer: push.</li></ul>
     <h3>Decisions</h3><ul><li><b>Hit</b> and <b>Stand</b>.</li><li><b>Double</b>: on the first two cards of a hand, one more equal stake and exactly one card.</li>
     <li><b>Split</b>: once, for two cards of the same rank; the second hand takes an equal stake. Split aces get one card each. 21 after a split pays 1:1 (not as blackjack).</li></ul>

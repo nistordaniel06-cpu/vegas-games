@@ -34,14 +34,14 @@ say('=== BLACKJACK (Chrome, iPhone 13 profile, 390 px) ===');
   const p = await phone(tok);
   // natural at €10: deal until the server deals a natural, then show it
   let r, tries = 0, b0;
-  for (;;) { b0 = await bal(tok); r = await T('bjDeal', { bet: 1000, k: 'n' + tries++ }, tok); if (r.round.status === 'done' && r.round.hands[0].result === 'blackjack') break; while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: 'stand', seq: r.round.seq }, tok); if (await bal(tok) < 10000) await topUp(tok); }
+  for (;;) { b0 = await bal(tok); r = await T('bjDeal', { bet: 1000, k: 'n' + tries++ }, tok); if (r.round.status === 'done' && r.round.hands[0].result === 'blackjack') break; while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: r.round.ins === 'offer' ? 'noinsure' : 'stand', seq: r.round.seq }, tok); if (await bal(tok) < 10000) await topUp(tok); }
   await p.goto(BASE + '/#/table/blackjack?solo'); await p.waitForTimeout(1800); await shot(p, 'bj1-natural');
   const shown = await p.textContent('[data-info]');
   say(`Natural: balance before ${E(b0)} · stake ${E(1000)} · returned ${E(r.round.back)} · balance after ${E(r.demo)} · screen: "${shown.trim()}"`);
   ok(r.round.back === 2500 && /\+\s?15/.test(shown.replace(/\s/g, ' ')), 'natural at 10 € shows +15 € (25 € returned)', shown);
   // split: deal until a pair, then split on screen
   tries = 0;
-  for (;;) { b0 = await bal(tok); r = await T('bjDeal', { bet: 1000, k: 's' + tries++ }, tok); if (r.round.status === 'play' && r.round.options.includes('split')) break; while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: 'stand', seq: r.round.seq }, tok); if (await bal(tok) < 10000) await topUp(tok); }
+  for (;;) { b0 = await bal(tok); r = await T('bjDeal', { bet: 1000, k: 's' + tries++ }, tok); if (r.round.status === 'play' && r.round.options.includes('split')) break; while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: r.round.ins === 'offer' ? 'noinsure' : 'stand', seq: r.round.seq }, tok); if (await bal(tok) < 10000) await topUp(tok); }
   await p.reload(); await p.waitForTimeout(1800); await shot(p, 'bj2-pair');
   await p.click('[data-act="split"]'); await p.waitForTimeout(1600); await shot(p, 'bj3-split-active');
   const aces = r.round.hands[0].cards[0][0] === 'A';   // split aces: one card each, the hand ends at once
@@ -53,7 +53,7 @@ say('=== BLACKJACK (Chrome, iPhone 13 profile, 390 px) ===');
   say(`  balance before ${E(b0)} · stake ${E(s.staked)} · returned ${E(s.back)} · balance after ${E(await bal(tok))}`);
   ok(await bal(tok) === b0 - s.staked + s.back, 'split settled in the balance');
   // refresh during a hand: same cards, same stake, same decision
-  for (;;) { r = await T('bjDeal', { bet: 1000, k: 'f' + Math.random() }, tok); if (r.round.status === 'play') break; }
+  for (;;) { r = await T('bjDeal', { bet: 1000, k: 'f' + Math.random() }, tok); if (r.round.status === 'play' && r.round.ins !== 'offer') break; while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: r.round.ins === 'offer' ? 'noinsure' : 'stand', seq: r.round.seq }, tok); }
   await p.reload(); await p.waitForTimeout(1500);
   const before = await p.locator('.bj-hands .pc').allTextContents();
   await shot(p, 'bj5-before-refresh');

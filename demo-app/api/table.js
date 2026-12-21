@@ -62,6 +62,7 @@ A.mpReact = async (req, b) => { const { u, prof } = await who(req); return MP.re
 A.mpRlBet = async (req, b) => { const { u, prof } = await who(req); return MP.rlBetPack(u, prof, mid(b), b); };
 A.mpBjSit = async (req, b) => { const { u, prof } = await who(req); return MP.bjSitPack(u, prof, mid(b), b); };
 A.mpBjBet = async (req, b) => { const { u } = await who(req); return MP.bjBetPack(u, mid(b), b); };
+A.mpBjIns = async (req, b) => { const { u } = await who(req); return MP.bjInsPack(u, mid(b), b); };
 A.mpBjAct = async (req, b) => { const { u } = await who(req); return MP.bjActPack(u, mid(b), b); };
 A.mpBjLeave = async (req, b) => { const { u } = await who(req); return MP.bjLeavePack(u, mid(b)); };
 A.mpBjBehind = async (req, b) => { const { u, prof } = await who(req); return MP.bjBehindPack(u, prof, mid(b), b); };

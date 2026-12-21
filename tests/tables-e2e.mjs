@@ -32,7 +32,7 @@ const bj = await reg('bj' + tag); userOf[bj] = 'bj' + tag;
     r = await T('bjDeal', { bet: 1000, k: 'n' + tries }, bj); tries++;
     const h = r.round.hands[0];
     if (r.round.status === 'done' && h.result === 'blackjack') break;
-    while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: 'stand', seq: r.round.seq }, bj);
+    while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: r.round.ins === 'offer' ? 'noinsure' : 'stand', seq: r.round.seq }, bj);
     if (tries > 400) break;
   }
   const h = r.round.hands[0];
@@ -47,7 +47,7 @@ const bj = await reg('bj' + tag); userOf[bj] = 'bj' + tag;
     await refillIfLow(bj); b0 = await bal(bj);
     r = await T('bjDeal', { bet: 1000, k: 's' + tries }, bj); tries++;
     if (r.round.status === 'play' && r.round.options.includes('split')) break;
-    while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: 'stand', seq: r.round.seq }, bj);
+    while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: r.round.ins === 'offer' ? 'noinsure' : 'stand', seq: r.round.seq }, bj);
     if (tries > 400) break;
   }
   const pair = r.round.hands[0].cards.join(' ');
@@ -56,7 +56,7 @@ const bj = await reg('bj' + tag); userOf[bj] = 'bj' + tag;
   r = s1.round.seq >= (s2.round?.seq || 0) ? s1 : s2;
   ok(r.round.hands.length === 2 && r.round.staked === 2000, 'Split double tap → two hands, one extra stake', JSON.stringify({ hands: r.round.hands.length, staked: r.round.staked }));
   say(`Split after ${tries} deals · round ${r.round.id}: pair ${pair}`);
-  while (r.round.status === 'play') { say(`  hand ${r.round.active + 1} active: ${r.round.hands[r.round.active].cards.join(' ')} (${r.round.hands[r.round.active].total}) → stand`); r = await T('bjAct', { id: r.round.id, act: 'stand', seq: r.round.seq }, bj); }
+  while (r.round.status === 'play') { say(`  hand ${r.round.active + 1} active: ${r.round.hands[r.round.active].cards.join(' ')} (${r.round.hands[r.round.active].total}) → stand`); r = await T('bjAct', { id: r.round.id, act: r.round.ins === 'offer' ? 'noinsure' : 'stand', seq: r.round.seq }, bj); }
   r.round.hands.forEach((h, i) => say(`  hand ${i + 1}: ${h.cards.join(' ')} = ${h.total} · stake ${E(h.bet)} · ${h.result} · returned ${E(h.back)}`));
   say(`  dealer ${r.round.dealer.join(' ')} = ${r.round.dealerTotal}`);
   say(`  balance before ${E(b0)} · total stake ${E(r.round.staked)} · returned ${E(r.round.back)} · balance after ${E(r.demo)}`);
@@ -67,7 +67,7 @@ const bj = await reg('bj' + tag); userOf[bj] = 'bj' + tag;
 {
   await refillIfLow(bj);
   let r = await T('bjDeal', { bet: 1000, k: 'resume' }, bj);
-  while (r.round.status !== 'play') r = await T('bjDeal', { bet: 1000, k: 'resume' + Math.random() }, bj);
+  while (r.round.status !== 'play' || r.round.ins === 'offer') { if (r.round.ins === 'offer') { let x = r; while (x.round.status === 'play') x = await T('bjAct', { id: x.round.id, act: x.round.ins === 'offer' ? 'noinsure' : 'stand', seq: x.round.seq }, bj); } r = await T('bjDeal', { bet: 1000, k: 'resume' + Math.random() }, bj); }
   const again = await T('bjDeal', { bet: 1000, k: r.round.k || 'resume' }, bj).catch(e => e);
   const tok2 = await login('bj' + tag);
   const s = await T('state', {}, tok2);
@@ -78,7 +78,7 @@ const bj = await reg('bj' + tag); userOf[bj] = 'bj' + tag;
   // a second deal while the hand is open is refused (one round at a time)
   const dup = await T('bjDeal', { bet: 1000, k: 'other' }, bj).catch(e => e);
   ok(dup.code === 'in_play', 'a new deal while a hand is open is refused');
-  let rr = s; let rs = { round: s.bj }; while (rs.round.status === 'play') rs = await T('bjAct', { id: rs.round.id, act: 'stand', seq: rs.round.seq }, tok2);
+  let rr = s; let rs = { round: s.bj }; while (rs.round.status === 'play') rs = await T('bjAct', { id: rs.round.id, act: rs.round.ins === 'offer' ? 'noinsure' : 'stand', seq: rs.round.seq }, tok2);
 }
 
 // ================= Roulette =================

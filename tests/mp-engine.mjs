@@ -63,6 +63,7 @@ const rejects = async (p, code) => { try { await p; return false; } catch (e) { 
   await MP.bjBetPack('a', id, { bet: 1000, rid: 'b0' });            // duplicate id
   ok(await bal('a') === a0 - 1000, 'blackjack: duplicate bet request charged once');
   adv(16000); s = (await MP.state('a', prof('a'), id)).table;
+  if (s.phase === 'ins') { adv(11000); s = (await MP.state('a', prof('a'), id)).table; }   // r36.69: an Ace up asks for insurance first; nobody takes it here
   ok(s.phase === 'play' || s.phase === 'result', 'blackjack: cards dealt when betting closes', s.phase);
   ok(s.dealer.length === 2 && (s.phase === 'result' || s.dealer[1] === null), 'blackjack: dealer hole card hidden during play');
   const raw = JSON.stringify((await getDoc('mpt', id)).data); const view = JSON.stringify((await MP.state('b', prof('b'), id)).table);

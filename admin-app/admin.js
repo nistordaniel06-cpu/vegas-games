@@ -1156,7 +1156,7 @@ async function tablesPage(tab) {
   } else if (tab === 'now') {
     // r36.68: who is at the live tables right now and what is staked in the open round; refreshes by itself.
     // Below it, the rounds whose answer was slow (timings only), to find out why a spin sometimes takes seconds.
-    const PH = { bet: L('betting', 'pariuri'), play: L('playing', 'în joc'), spin: L('spinning', 'se învârte'), deal: L('dealing', 'se împart cărți'), result: L('result', 'rezultat') };
+    const PH = { ins: L('insurance', 'asigurare'), bet: L('betting', 'pariuri'), play: L('playing', 'în joc'), spin: L('spinning', 'se învârte'), deal: L('dealing', 'se împart cărți'), result: L('result', 'rezultat') };
     box.innerHTML = `<div class="card"><div class="row"><h2 class="grow">${L('Live tables now', 'Mesele live acum')}</h2><span class="muted" data-nowat></span></div><div data-now><div class="empty">Loading…</div></div></div>
       <div class="card" style="margin-top:12px"><h2>${L('Slow rounds', 'Runde lente')}</h2><p class="muted">${L('A slot round is listed here when the server needed more than 1.2 s for it, or when the player’s phone waited 2.5 s or more for the answer. Only timings are kept (the last 80). “Phone” minus “Server” is the network or a cold start.', 'O rundă de slot apare aici când serverul a avut nevoie de peste 1,2 s, sau când telefonul jucătorului a așteptat răspunsul 2,5 s sau mai mult. Se păstrează doar timpii (ultimele 80). „Telefon” minus „Server” înseamnă rețeaua sau o pornire la rece.')}</p><div data-slow><div class="empty">Loading…</div></div></div>`;
     const paintNow = async () => {

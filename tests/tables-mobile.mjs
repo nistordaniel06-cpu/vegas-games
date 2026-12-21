@@ -83,7 +83,7 @@ for (const [kind, w, h] of SIZES) {
   await fits(p, `${L} blackjack bet`); await shot(p, `bj1-bet-${kind}-${w}x${h}`);
   // a pair to split: dealt by the server until one comes (stand on the others)
   let r, tries = 0;
-  for (;;) { r = await T('bjDeal', { bet: 1000, k: 's' + tries++ }, tok); if (r.round.status === 'play' && r.round.options.includes('split') && r.round.hands[0].cards[0][0] !== 'A') break; while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: 'stand', seq: r.round.seq }, tok); if ((await T('state', {}, tok)).demo < 10000) await topUp(tok); }
+  for (;;) { r = await T('bjDeal', { bet: 1000, k: 's' + tries++ }, tok); if (r.round.status === 'play' && r.round.options.includes('split') && r.round.hands[0].cards[0][0] !== 'A') break; while (r.round.status === 'play') r = await T('bjAct', { id: r.round.id, act: r.round.ins === 'offer' ? 'noinsure' : 'stand', seq: r.round.seq }, tok); if ((await T('state', {}, tok)).demo < 10000) await topUp(tok); }
   await p.reload(); await p.waitForTimeout(1500);
   await fits(p, `${L} blackjack hand (pair)`); await shot(p, `bj2-pair-${kind}-${w}x${h}`);
   await p.click('[data-act="split"]'); await p.waitForTimeout(1400);

@@ -79,12 +79,21 @@ export async function mount(ctx) {
     if (!me && !V.myBehind && V.seats.every(Boolean)) { info = tt('lb.fullt'); if (other.t) ctl = `<div class="lb-btns" style="grid-template-columns:1fr"><button class="tg-btn primary" data-move="${esc(other.t.id)}">${tt('lb.goto', { n: esc(other.t.name) })}</button></div>`; }
     else if (!me) info = V.myBehind ? tt('bh.on', { n: V.myBehind.s + 1, x: eur(V.myBehind.c) }) + (V.myBehind.res ? ' · ' + resTxt(V.myBehind.res) : '') : tt('lb.pick');
     else if (V.phase === 'bet') {
-      info = V.myBet ? tt('l.wait') + ` (${sec}s)` : tt('lb.betnow', { s: sec });
-      band = `${chipImg(V.myBet || 0)}<span>${tt('bet')} <b>${eur(V.myBet || 0)}</b></span>`;   // r36.66: the same bet band as single-player Blackjack
-      const sd = V.mySide || {};
-      ctl = `<div class="tg-chips" role="group">${BJ.chips.map(c => `<button class="chipbtn" data-add="${c}" aria-label="${eur(c)}">${chipHtml(c)}</button>`).join('')}</div>
-        <div class="lb-side" role="group" aria-label="${tt('sb.h')}"><span>${tt('sb.h')}</span>${['pair', 'p3'].map(k => `<button class="tg-btn sm ghost${sd[k] ? ' on' : ''}" data-side="${k}" ${V.myBet ? '' : 'disabled'}>${tt('sb.' + k)}: ${sd[k] ? eur(sd[k]) : tt('sb.off')}</button>`).join('')}</div>
-        <div class="lb-btns"><button class="tg-btn ghost" data-clear ${V.myBet ? '' : 'disabled'}>${tt('l.clear')}</button><button class="tg-btn ghost" data-leave>${tt('l.leave')}</button></div>`;
+// r36.69: three spots (Main bet, Pair, Poker 3). Tap a spot, then the chips add to it, so a side bet takes any
+      // amount (whole euros, at most the main bet). "Clear" empties the chosen spot; on the main bet it takes everything back.
+      const sd = V.mySide || {}; if (!V.myBet) target = 'main';
+      info = V.myBet ? (target === 'main' ? tt('l.wait') : tt('sb.add', { k: tt('sb.' + target), x: eur(V.myBet) })) + ` (${sec}s)` : tt('lb.betnow', { s: sec });
+      const spot = (k, lab, v, off) => `<button class="lb-spot${target === k ? ' on' : ''}${v ? ' has' : ''}" data-spot="${k}" ${off ? 'disabled' : ''} aria-pressed="${target === k}"><small>${lab}</small><b>${eur(v || 0)}</b></button>`;
+      ctl = `<div class="lb-spots" role="group" aria-label="${tt('bet')}">${spot('main', tt('sb.main'), V.myBet, false)}${spot('pair', tt('sb.pair'), sd.pair, !V.myBet)}${spot('p3', tt('sb.p3'), sd.p3, !V.myBet)}</div>
+        <div class="tg-chips" role="group">${BJ.chips.map(c => `<button class="chipbtn" data-add="${c}" aria-label="${eur(c)}">${chipHtml(c)}</button>`).join('')}</div>
+        <div class="lb-btns"><button class="tg-btn lb-clear" data-clear ${(target === 'main' ? V.myBet : sd[target]) ? '' : 'disabled'}>${target === 'main' ? tt('lb.clearbet') : tt('lb.clearside', { k: tt('sb.' + target) })}</button><button class="tg-btn ghost" data-leave>${tt('l.leave')}</button></div>`;
+    } else if (V.phase === 'ins') {
+      // r36.69: the dealer shows an Ace. Insurance costs half the bet and pays 2:1 if the dealer has Blackjack.
+      const I = V.ins;
+      if (I?.ask) {
+        info = tt('ins.ask', { s: sec });
+        ctl = `<div class="lb-acts lb-insb"><button class="tg-btn gold lb-a" data-ins="1"><b>${tt('ins.yes', { x: eur(I.cost) })}</b><small>${tt('ins.yes2', { x: eur(I.cost * 3) })}</small></button><button class="tg-btn ghost lb-a" data-ins="0"><b>${tt('ins.no')}</b><small>${tt('ins.no2')}</small></button></div>`;
+      } else info = (mine.length ? (I?.bet ? tt('ins.took', { x: eur(I.bet) }) : tt('ins.none')) + ' · ' : '') + tt('ins.wait', { s: sec });
     } else if (V.phase === 'play') {
       const t = V.seats.find(x => x && x.turn);
       if (V.options) {
@@ -97,16 +106,25 @@ export async function mount(ctx) {
       if (!mine.length) info = tt('l.nobet');
     } else { info = tt('l.nextround', { s: sec }); if (!mine.length) info += ' · ' + tt('l.nobet'); ctl = `<div class="lb-btns"><button class="tg-btn ghost" data-leave>${tt('l.leave')}</button></div>`; }
     if (V.sideRes && (V.phase === 'play' || V.phase === 'result')) { const r = V.sideRes, w = []; if (r.pair) w.push(tt('sb.won', { k: tt('sb.pair'), x: eur(r.pair) })); if (r.p3) w.push(tt('sb.won', { k: tt('sb.p3'), x: eur(r.p3) })); if (w.length) info += ' · ' + w.join(' · '); }
+    if (V.ins?.bet && (V.phase === 'play' || V.phase === 'result')) info += ' · ' + (V.ins.back ? tt('ins.paid', { x: eur(V.ins.back) }) : tt('ins.lost', { x: eur(V.ins.bet) }));
     if (me && V.myBehind) info += ' · ' + tt('bh.on', { n: V.myBehind.s + 1, x: eur(V.myBehind.c) });
-    q('[data-info]').innerHTML = band ? `<span class="bj-band">${band}</span><small class="lb-st2">${esc(info)}</small>` : esc(info);
+    q('[data-info]').textContent = info;
     const tp = q('[data-tip]'); tp.hidden = !tip; tp.textContent = tip;
     if (V.phase === 'bet' && V.myBehind) ctl += `<div class="lb-btns"><button class="tg-btn ghost sm" data-bhclear>${tt('bh.clear')}</button></div>`;
-    const k = ctl + V.phase + V.me + (V.options || '') + V.myBet;
+    const k = ctl + V.phase + V.me + (V.options || '') + V.myBet + target;
     if (k === ctlSig) return; ctlSig = k;
     q('[data-ctrl]').innerHTML = ctl;
-    stage.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const a = Math.min(BJ.max, (V.myBet || 0) + +b.dataset.add); sfx.coin(); act('mpBjBet', { bet: a, rid: uid() }); });
-    stage.querySelector('[data-clear]')?.addEventListener('click', () => act('mpBjBet', { bet: 0, rid: uid() }));
-    stage.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { const k = b.dataset.side, sd = { ...(V.mySide || {}) }; sd[k] = nextSide(sd[k] || 0, V.myBet || 0); sfx.coin(); act('mpBjBet', { bet: V.myBet, side: { pair: sd.pair || 0, p3: sd.p3 || 0 }, rid: uid() }); });
+    const sideSend = sd => act('mpBjBet', { bet: V.myBet, side: { pair: sd.pair || 0, p3: sd.p3 || 0 }, rid: uid() });
+    stage.querySelectorAll('[data-spot]').forEach(b => b.onclick = () => { target = b.dataset.spot; sfx.click(); ctlSig = ''; paintCtl(); });
+    stage.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+      const c = +b.dataset.add; sfx.coin();
+      if (target === 'main') return act('mpBjBet', { bet: Math.min(BJ.max, (V.myBet || 0) + c), rid: uid() });
+      const sd = { ...(V.mySide || {}) }, v = Math.min(V.myBet || 0, (sd[target] || 0) + c);
+      if (v === (sd[target] || 0)) return toast(tt('sb.cap', { x: eur(V.myBet || 0) }));
+      sd[target] = v; sideSend(sd);
+    });
+    stage.querySelector('[data-clear]')?.addEventListener('click', () => { if (target === 'main') return act('mpBjBet', { bet: 0, rid: uid() }); const sd = { ...(V.mySide || {}) }; sd[target] = 0; sideSend(sd); });
+    stage.querySelectorAll('[data-ins]').forEach(b => b.onclick = () => { sfx.click(); act('mpBjIns', { take: b.dataset.ins === '1', round: V.roundId, rid: uid() }); });
     stage.querySelector('[data-bhclear]')?.addEventListener('click', () => act('mpBjBehind', { seat: V.myBehind.s, bet: 0, rid: uid() }));
     stage.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => { leftMine = true; act('mpBjLeave', {}); });
     stage.querySelectorAll('[data-move]').forEach(b => b.onclick = () => go(`#/table/blackjack?live=${b.dataset.move}&auto=1`));
@@ -119,19 +137,20 @@ export async function mount(ctx) {
     finally { sending = false; }
   }
   let lastPhase = '';
-  let cardsSeen = 0, turnAlert = '';
+  let cardsSeen = 0, turnAlert = '', target = 'main';
   function apply(T) {
     RX.feed(T);
     const n = T.dealer.length + T.seats.reduce((t, x) => t + (x ? x.hands.reduce((a, h) => a + h.cards.length, 0) : 0), 0);
     if (n > cardsSeen && V && V.roundId === T.roundId) sfx.deal(); if (V && V.dealer.length === 2 && V.dealer[1] === null && T.dealer[1]) sfx.flip();
     cardsSeen = n;
     if (T.options && turnAlert !== T.roundId + ':' + T.turnNo) { turnAlert = T.roundId + ':' + T.turnNo; sfx.turn(); }
+    if (T.ins?.ask && turnAlert !== T.roundId + ':ins') { turnAlert = T.roundId + ':ins'; sfx.turn(); }   // r36.69: insurance is offered to you
     if (T.options && Math.ceil(T.left / 1000) <= 3 && V?.left !== T.left) sfx.timer();
     if (V && T.me >= 0 && T.seats[T.me].hands.some(h => h.res === 'bust') && !V.seats[T.me].hands.some(h => h.res === 'bust')) sfx.bust();
     V = T; ctx.rev = T.rev;
     q('[data-name]').textContent = T.name; stage.querySelector('.lb2').dataset.tid = id;
     q('[data-n]').textContent = tt('l.seats', { n: T.seats.filter(Boolean).length, m: T.seats.length });
-    q('[data-timer]').textContent = ({ bet: tt('l.bets', { s: Math.ceil(T.left / 1000) }), play: tt('l.round', { s: Math.ceil(T.left / 1000) }), result: tt('l.nextround', { s: Math.ceil(T.left / 1000) }) })[T.phase];
+    q('[data-timer]').textContent = ({ bet: tt('l.bets', { s: Math.ceil(T.left / 1000) }), ins: tt('ins.timer', { s: Math.ceil(T.left / 1000) }), play: tt('l.round', { s: Math.ceil(T.left / 1000) }), result: tt('l.nextround', { s: Math.ceil(T.left / 1000) }) })[T.phase];
     if (T.phase !== lastPhase) { if (T.phase === 'result' && T.me >= 0) { const r = T.seats[T.me].result; if (r && r.back > r.staked) { T.seats[T.me].hands.some(h => h.res === 'blackjack') ? sfx.blackjack() : sfx.win(false); } else if (r && r.staked) sfx.lose(); } lastPhase = T.phase; }
     paintSeats(); paintCtl();
     // r36.68: back from the background or from a lost connection and the seat was freed meanwhile (the server frees a

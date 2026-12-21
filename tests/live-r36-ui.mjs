@@ -38,8 +38,8 @@ for (const id of ['rl3', 'rl5']) {
 await P.goto(BASE + '/#/table/blackjack?live=bj1'); await P.waitForSelector('.lb'); await P.waitForTimeout(800);
 await P.locator('[data-sit]:not([disabled])').first().click(); await P.waitForTimeout(800);
 const mySeat = await P.evaluate(() => [...document.querySelectorAll('.lb-st')].findIndex(x => x.classList.contains('me'))); await P.click('[data-add="1000"]'); await P.waitForTimeout(700);
-await P.click('[data-side=pair]'); await P.waitForTimeout(600); await P.click('[data-side=p3]'); await P.waitForTimeout(600);
-ok((await P.textContent('[data-side=pair]')).includes('€1') && (await P.textContent('[data-side=p3]')).includes('€1'), 'side bets: Pair and Poker 3 set to €1', await P.textContent('[data-ctrl]'));
+await P.click('[data-spot=pair]'); await P.click('[data-add="100"]'); await P.waitForTimeout(600); await P.click('[data-spot=p3]'); await P.click('[data-add="100"]'); await P.waitForTimeout(600);   // r36.69: side bets are spots that take chips
+ok((await P.textContent('[data-spot=pair]')).includes('€1') && (await P.textContent('[data-spot=p3]')).includes('€1'), 'side bets: Pair and Poker 3 set to €1', await P.textContent('[data-ctrl]'));
 await Q.goto(BASE + '/#/table/blackjack?live=bj1'); await Q.waitForSelector('.lb'); await Q.waitForTimeout(1200);
 ok(await Q.locator(`[data-bh="${mySeat}"]`).count() === 1, 'Bet Behind button on another player\'s seat');
 await Q.click(`[data-bh="${mySeat}"]`); await Q.waitForTimeout(800);

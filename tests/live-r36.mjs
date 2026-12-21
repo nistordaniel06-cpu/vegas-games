@@ -67,6 +67,7 @@ ok(await conserved('a'), 'speed/auto roulette: credits conserved');
   let s = await MP.state('c', prof('c'), id);
   ok(s.table.behind[0] === 500 && s.table.myBehind?.s === 0, 'the seat shows the Bet Behind total');
   adv(16000); s = await MP.state('a', prof('a'), id);
+  if (s.table.phase === 'ins') { adv(11000); s = await MP.state('a', prof('a'), id); }   // r36.69: insurance offered on an Ace
   ok(s.table.sideRes && 'pair' in s.table.sideRes && 'p3' in s.table.sideRes, 'side bets settled on the deal', JSON.stringify(s.table.sideRes));
   for (let i = 0; i < 8 && s.table.phase === 'play'; i++) { if (s.table.options) s = await MP.bjActPack('a', id, { act: 'stand', round: s.table.roundId, turn: s.table.turnNo }); else s = await run('a', id, 16000); }
   if (s.table.phase !== 'result') s = await run('a', id, 1000);

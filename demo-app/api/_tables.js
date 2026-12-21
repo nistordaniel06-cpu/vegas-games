@@ -105,9 +105,12 @@ export function bjView(r) {
   const dealer = hideHole ? [r.dealer[0], null] : r.dealer;
   return { id: r.id, status: r.status, seq: r.seq, bet: r.bet, rules: r.rules, at: r.at, dealer, dealerTotal: hideHole ? bjValue([r.dealer[0]]).total : bjValue(r.dealer).total,
     hands: r.hands.map(h => ({ cards: h.cards, bet: h.bet, doubled: h.doubled, split: h.split, done: h.done, total: handTotal(h), soft: bjValue(h.cards).soft, result: h.result || null, back: h.back ?? null })),
-    active: r.active, options: r.status === 'play' ? bjOptions(r) : [], staked: r.staked, back: r.back ?? null, peeked: r.peeked || false };
+    active: r.active, options: r.status === 'play' ? bjOptions(r) : [], staked: r.staked, back: r.back ?? null, peeked: r.peeked || false,
+    // r36.69 insurance: 'offer' while the player must answer, then 'taken' / 'declined'; cost = half the bet; back once the hand is over
+    ins: r.ins || null, insCost: Math.floor(r.bet / 2), insBet: r.insBet || 0, insBack: r.status === 'done' && r.insBet ? (r.insBack || 0) : null };
 }
 function bjOptions(r, g) {
+  if (r.ins === 'offer') return ['insure', 'noinsure'];     // the dealer shows an Ace: answer first
   const h = r.hands[r.active]; if (!h || h.done) return [];
   const o = ['hit', 'stand'];
   if (h.cards.length === 2 && !(h.split && h.cards[0][0] === 'A')) o.push('double');
@@ -142,9 +145,10 @@ function bjSettle(g, a, r) {
     else { res = 'lose'; ret = 0; }
     h.result = res; h.back = ret; h.done = true; back += ret;
   }
+  back += r.insBack || 0;                                  // insurance: stake back plus 2:1 when the dealer had Blackjack
   r.status = 'done'; r.back = back; r.endAt = now();
   if (r.w === 'acct') give(a, back, r.staked > 0 ? Math.min(1, (r.real || 0) / r.staked) : 0);   // a hand dealt with the old play credits pays nothing into the account
-  pushHist(g, { game: 'blackjack', id: r.id, at: r.endAt, stake: r.staked, back, net: back - r.staked, detail: { dealer: r.dealer, hands: r.hands.map(h => ({ cards: h.cards, bet: h.bet, result: h.result })) } });
+  pushHist(g, { game: 'blackjack', id: r.id, at: r.endAt, stake: r.staked, back, net: back - r.staked, detail: { dealer: r.dealer, hands: r.hands.map(h => ({ cards: h.cards, bet: h.bet, result: h.result })), ...(r.insBet ? { insurance: { bet: r.insBet, back: r.insBack || 0 } } : {}) } });
 }
 export async function bjDeal(u, b) {
   const s = await tableSettings(); if (!s.blackjack.on) throw new Fail('Blackjack is closed right now.', 403, { code: 'closed' });
@@ -161,6 +165,8 @@ export async function bjDeal(u, b) {
     g.bj = rd;
     // dealer peeks for blackjack (ace or ten up) before any decision; a natural on either side ends the hand
     const up = d1, dNat = isNatural([d1, d2], false), pNat = isNatural([p1, p2], false);
+    // r36.69: an Ace up → insurance is offered first; the hidden card is looked at only after the answer (bjAct)
+    if (up[0] === 'A') { rd.ins = 'offer'; return markLog(g); }
     if (up[0] === 'A' || tenValue(up)) rd.peeked = true;
     if ((rd.peeked && dNat) || pNat) { rd.hands[0].done = true; bjSettle(g, a, rd); }
     return markLog(g);
@@ -171,12 +177,21 @@ export async function bjDeal(u, b) {
 }
 export async function bjAct(u, b) {
   const act = String(b.act || ''), seq = Number(b.seq);
-  if (!['hit', 'stand', 'double', 'split'].includes(act)) throw new Fail('Unknown move.', 400);
+  if (!['hit', 'stand', 'double', 'split', 'insure', 'noinsure'].includes(act)) throw new Fail('Unknown move.', 400);
   const r = await withTg(u, (g, a) => {
     const rd = g.bj;
     if (!rd || rd.id !== b.id) throw new Fail('This hand is over.', 409, { code: 'gone' });
     if (rd.status !== 'play' || seq !== rd.seq) return { again: true };          // already applied (double tap / retry)
     if (!bjOptions(rd).includes(act)) throw new Fail('That move is not allowed now.', 400, { code: 'not_allowed' });
+    if (act === 'insure' || act === 'noinsure') {
+      // insurance costs half the bet and pays 2:1 (stake × 3 back) when the dealer has Blackjack; then the hand goes on as usual
+      if (act === 'insure') { const c = Math.floor(rd.bet / 2); rd.real = (rd.real || 0) + take(a, c, 'Not enough balance for insurance.'); rd.staked += c; rd.insBet = c; }
+      rd.ins = act === 'insure' ? 'taken' : 'declined'; rd.peeked = true; rd.seq++;
+      const dNat = isNatural(rd.dealer, false), pNat = isNatural(rd.hands[0].cards, false);
+      if (dNat && rd.insBet) rd.insBack = rd.insBet * 3;
+      if (dNat || pNat) { rd.hands[0].done = true; bjSettle(g, a, rd); }
+      return markLog(g);
+    }
     const h = rd.hands[rd.active];
     if (act === 'hit') { h.cards.push(draw(g)); if (handTotal(h) >= 21) h.done = true; }
     else if (act === 'stand') h.done = true;
