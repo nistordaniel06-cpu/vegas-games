@@ -554,7 +554,9 @@ function jackpots() {
     <div class="jhero-t"><small>All jackpots together</small><b class="num goldtext" data-jtotal>${st.fmt(grand)}</b><span>${keys.length} ${keys.length === 1 ? 'jackpot' : 'jackpots'} · ${TIERS.length} prizes each</span></div></div>
   <p class="muted jlead">Every paid spin in Real mode grows the meters and can drop a jackpot at random.</p>
   <div class="jgrid jgrid2">${keys.map(k => { const gs = games().filter(g => g.jackpot === k); return `<section class="jcard jc-${k}">
-    <div class="jc-art"><img src="${JACKPOTS[k].art}" alt="" width="1200" height="600" draggable="false"><h2 class="goldtext">${esc(cfg[k]?.name || JACKPOTS[k].name)}</h2></div>
+    <div class="jc-art"><img src="${JACKPOTS[k].art}" alt="" width="1200" height="600" draggable="false">${(cfg[k]?.name || JACKPOTS[k].name) === JACKPOTS[k].name
+      ? `<h2 class="jc-title"><img class="jc-logo jc-logo-${k}" src="${JACKPOTS[k].title}" alt="${esc(JACKPOTS[k].name)}" draggable="false"></h2>`   // r36.74: the Canva title; a name the admin changed is written instead
+      : `<h2 class="goldtext">${esc(cfg[k]?.name)}</h2>`}</div>
     <div class="meters">${TIERS.map(t => `<div class="meter ${t}"><small>${TM(t)}${t.toUpperCase()}</small><b class="num" data-pool="${k}.${t}">${st.fmt(p[k]?.[t])}</b></div>`).join('')}</div>
     <p class="jc-n">${gs.length ? `${gs.length} ${gs.length === 1 ? 'slot plays' : 'slots play'} for this jackpot` : 'Slots for this jackpot are coming soon.'}</p>
     ${gs.length ? `<div class="rail">${gs.map(g => tile(g)).join('')}</div>` : ''}</section>`; }).join('')}</div>

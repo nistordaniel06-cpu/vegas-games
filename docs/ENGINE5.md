@@ -787,3 +787,8 @@ Asked for by the owner (screen recording of the old Jackpots page with three gro
 - Jackpots page: one card per jackpot with its own Canva art (`assets/ui/jp/vegas.webp`: vault with a ruby crown; `assets/ui/jp/bell.webp`: a golden bell on emerald), its four meters, how many slots play for it and those slots.
 - Noticed, not changed: a meter grows by 0.4% / 0.3% / 0.2% / 0.1% of the stake, rounded to the cent at every spin, so stakes under €1.25 add nothing to GRAND (and under €5 nothing to MINI). This was already so before r36.73.
 - Test: `tests/jp-r36-73.mjs` (17, its own server: merge to the cent, slot choice, meter growth per jackpot, none, resets, audit).
+
+## r36.74 — jackpot titles made in Canva
+
+- The two jackpot names on the Jackpots page are now pictures made in Canva (`assets/ui/jp/vegas-title.webp`: gold "VEGAS JACKPOT" with a ruby crown; `assets/ui/jp/bell-title.webp`: gold "VEGAS GOLDEN BELL" with a bell), cut out of their black background, framed at the bottom of each card's picture on a dark band and never cut off (the card picture is 16:10 now). If the admin renames a jackpot, the new name is written in text instead.
+- Image cache version bumped (`vg-img-v20`).

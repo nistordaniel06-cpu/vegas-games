@@ -1998,10 +1998,16 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 /* ===== r36.73: Jackpots page with two jackpots (Vegas Jackpot · Vegas Golden Bell), each with its own Canva art ===== */
 .jgrid2 .jcard{padding:0;overflow:hidden}
 .jgrid2 .jc-art{position:relative;aspect-ratio:2/1;max-height:240px;width:100%;overflow:hidden;background:#1a0405}
-.jgrid2 .jc-art img{width:100%;height:100%;object-fit:cover;display:block}
+.jgrid2 .jc-art>img{width:100%;height:100%;object-fit:cover;display:block}
 .jgrid2 .jc-art::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,#000c 100%)}
 .jgrid2 .jc-art h2{position:absolute;left:0;right:0;bottom:10px;z-index:1;justify-content:center;margin:0;font:900 clamp(24px,7vw,34px)/1.05 var(--fd);letter-spacing:.02em;text-align:center;filter:drop-shadow(0 2px 4px #000)}
 .jgrid2 .meters{padding:12px 14px 4px}
 .jgrid2 .jc-n{margin:4px 14px 8px;font-size:13px;color:#e6d4aa;text-align:center}
 .jgrid2 .rail{padding:0 14px 14px}
 .jgrid2 .jc-bell{border-color:#f2cf7a;background:radial-gradient(120% 80% at 50% 0,#0c4a3055,transparent 60%),var(--card)}
+/* r36.74: the jackpot titles made in Canva sit framed at the bottom of each picture, on a dark band, never cut */
+.jgrid2 .jc-art{max-height:none;aspect-ratio:16/10}
+.jgrid2 .jc-art::after{background:linear-gradient(transparent 38%,#000a 62%,#000e 100%)}
+.jgrid2 .jc-art h2.jc-title{left:6%;right:6%;bottom:4%;top:auto;display:flex;justify-content:center;align-items:flex-end;height:50%;filter:none}
+.jgrid2 .jc-art h2.jc-title img.jc-logo{display:block;max-width:100%;max-height:100%;width:auto;height:auto;min-width:0;object-fit:contain;filter:drop-shadow(0 4px 10px #000) drop-shadow(0 0 18px #000a)}
+.jgrid2 .jc-logo-bell{max-width:96%}

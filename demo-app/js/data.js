@@ -101,8 +101,8 @@ export const TOP10 = ['royal-crown-40', 'blazing-sevens', 'candy-cascade', 'thun
 // Vegas Jackpot. The three earlier groups were merged into these (Lucky Clover + Crown Cards → Vegas Jackpot,
 // Golden Bells → Vegas Golden Bell), their meters added up so no amount was lost.
 export const JACKPOTS = {
-  vegas: { name: 'Vegas Jackpot',     icon: 'crown', art: '/assets/ui/jp/vegas.webp', seed: { grand: 200000, major: 30000, minor: 3000, mini: 300 } },
-  bell:  { name: 'Vegas Golden Bell', icon: 'bell',  art: '/assets/ui/jp/bell.webp',  seed: { grand: 90000,  major: 12000, minor: 1500, mini: 150 } }
+  vegas: { name: 'Vegas Jackpot',     icon: 'crown', art: '/assets/ui/jp/vegas.webp', title: '/assets/ui/jp/vegas-title.webp', seed: { grand: 200000, major: 30000, minor: 3000, mini: 300 } },
+  bell:  { name: 'Vegas Golden Bell', icon: 'bell',  art: '/assets/ui/jp/bell.webp', title: '/assets/ui/jp/bell-title.webp', seed: { grand: 90000,  major: 12000, minor: 1500, mini: 150 } }
 };
 export const JP_KEYS = ['vegas', 'bell'];
 export const JP_LEGACY = { clover: 'vegas', cards: 'vegas', bells: 'bell' };
