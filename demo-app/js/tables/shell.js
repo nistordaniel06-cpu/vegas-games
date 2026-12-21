@@ -5,10 +5,19 @@ import { esc, toast, modal, go, lobbyTarget } from '../ui.js';
 import { sfx, useGameSound, syncMusic } from '../sound.js';
 import { money } from '../i18n.js';
 import { tt, rulesHtml } from './tt.js';
+import { BUILD } from '../build.js';
 import { mixerHtml, mixerWire } from '../mixer.js';
 
 export const eur = c => money((Number(c) || 0) / 100);
 export class TErr extends Error { constructor(m, status, code) { super(m); this.status = status; this.code = code; } }
+let buildAt = 0;
+async function newerBuild() {
+  if (Date.now() - buildAt < 30000) return false; buildAt = Date.now();
+  try {
+    const t = await (await fetch('/js/build.js?t=' + Date.now(), { cache: 'no-store' })).text(), m = t.match(/BUILD = '([^']+)'/);
+    return !!(m && m[1] !== BUILD && !sessionStorage.getItem('vg-rl-' + m[1]) && (sessionStorage.setItem('vg-rl-' + m[1], '1'), true));   // once per version, never a loop
+  } catch { return false; }
+}
 // r36.67: the live Blackjack table to open: the one you already sit at, else the one with the most players that has a free
 // seat (tables whose minimum bet you can afford first; on a tie the lower limits); null = no live table, play solo
 async function busiestBj() {
@@ -91,6 +100,10 @@ export async function openTable(game, q) {
     if (!ctx.alive) return;
     if (pick) { q = new URLSearchParams(q || ''); q.set('live', pick); q.set('auto', '1'); ctx.q = q; history.replaceState(null, '', `#/table/blackjack?${q}`); }
   }
+  // r36.70: a table's code is loaded only when the table opens. If a new version was published while the app stayed
+  // open, the texts and styles in memory are the old ones and the new table drew raw keys ("lb.clearbet") and no styles.
+  // So the published version is checked first, and the app reloads itself on the same table when it differs.
+  if (await newerBuild()) { location.reload(); return; }
   const live = q?.has?.('live');
   const lid = String(q?.get?.('live') || '');
   const mod = game === 'live' ? await import('./live.js') : game === 'blackjack' ? await import(!live ? './blackjack.js' : /^bu/.test(lid) ? './live-bju.js' : './live-bj.js') : game === 'roulette' ? await import('./roulette.js')

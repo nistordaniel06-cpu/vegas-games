@@ -749,3 +749,9 @@ Asked for by the owner (screenshot of Vegas 21). Home untouched.
 **Clear bet.** One button, now red-outlined and named: "Clear bet" on the main spot takes everything back; with a side spot chosen it reads "Clear Pair" / "Clear Poker 3" and empties only that spot. Single-player has the same visible "Clear bet".
 
 Tests: `tests/ins-r36-69.mjs` (28, engines, balances to the cent), `tests/bj-r36-69.mjs` (27, UI at 398×770 and 375×600; the live insurance prompt is shown on a simulated table view, the single-player one on real hands).
+
+## r36.70 — no mixed versions after a publish
+
+Seen by the owner right after r36.69 went live: the live Blackjack table showed raw keys ("sb.main", "lb.clearbet") and unstyled bet spots. Cause: the app had stayed open across the publish. `tt.js` and `tables2.css` load with the app, but a table's own code loads only when the table opens, so the new `live-bj.js` ran with the old texts and styles. Closing and reopening the app fixed it.
+- `js/tables/shell.js` `newerBuild()`: before a table's code is loaded, `/js/build.js` is fetched (no-store, at most every 30 s); if the published BUILD differs, the app reloads itself on the same table, once per version (sessionStorage), never in a loop.
+- Test: `tests/build-r36-70.mjs` (5; changes `build.js` for a moment and restores it).
