@@ -703,15 +703,17 @@ function mount(g, opts) {
         setBal(before - charged);
       } else {
         const nonce = (crypto.randomUUID?.() || String(Math.random()).slice(2) + Date.now()).replace(/[^\w-]/g, '');
-        const tq = performance.now();
+        const tq = performance.now(); let retried = false;
         try { res = await st.api('spin', { game: g.id, bet, useFree: set.useFree, nonce, ...(o.buy ? { buy: true } : {}), ...(anteOn && def?.ante && !o.buy ? { ante: true } : {}), ...(def?.choices ? { pair: pairOf() } : {}) }, { timeout: 20000 }); }
         catch (e) {
           if (e.status) throw e;
           // lost answer: ask whether the server recorded this exact round; never place another stake
           const found = await st.api('round', { nonce }, { timeout: 8000 }).catch(() => null);
           if (!found || found.missing) throw e;
-          res = found;
+          res = found; retried = true;
         }
+        // r36.68: a round whose answer took 2.5 s or more is reported (timings only), so the cause can be found
+        { const net = Math.round(performance.now() - tq); if (net >= 2500) st.api('diag', { net, srv: res.srvMs ?? -1, game: g.id, conn: navigator.connection?.effectiveType || '', retried }, { timeout: 8000 }).catch(() => {}); }
         if (!alive) return;                     // left the game: nothing to show
         window.__reelLog.push({ t: Math.round(performance.now()), type: 'net', ms: Math.round(performance.now() - tq) });   // r36.57: how long the server took
         stake = res.round?.stake ?? res.stake; kind = res.kind; charged = kind === 'paid' ? res.stake : 0;

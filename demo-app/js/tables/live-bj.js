@@ -5,6 +5,8 @@ import { chipImg, tapi, uid, cardHtml, chipHtml, eur, sfx, toast, esc, tt, reduc
 import { BJ } from './core.js';
 import { bjHint } from './core2.js';
 import { reactions } from './live-react.js';
+import { netWatch } from './live-net.js';
+import { go } from '../ui.js';
 import { rulesHtml, rulesLive } from './tt.js';
 const SIDE_STEPS = [0, 100, 500, 1000, 2500];
 
@@ -65,7 +67,7 @@ export async function mount(ctx) {
       const act = who.hands.findIndex(y => !y.done && !y.res);
       mine.innerHTML = `<small class="lb-who">${who.me ? tt('lb.yours') : esc(who.name)}${who.hands.length > 1 ? ' · ' + tt('lb.split') : ''}</small><div class="lb-hands">${who.hands.map((y, k) => `<div class="lb-hh${who.hands.length > 1 && k === act && V.phase === 'play' ? ' cur' : ''}"><div class="lb-cards">${cards(y.cards, 'md')}</div>
         <div class="lb-tr"><b class="lb-tt${y.res ? ' r-' + y.res : ''}">${y.total}${y.soft && y.total < 21 && !y.res ? ` <small>${tt('lb.soft')}</small>` : ''}${y.doubled ? ' · ×2' : ''}</b>${y.res ? `<span class="lb-res r-${y.res}">${resTxt(y.res)}</span>` : ''}</div></div>`).join('')}</div>`;
-    } else mine.innerHTML = `<p class="lb-help">${tt(V.me < 0 ? 'lb.help1' : V.phase === 'bet' ? 'lb.help2' : 'lb.help3')}</p>`;
+    } else mine.innerHTML = `<p class="lb-help">${tt(V.me < 0 ? (V.seats.every(Boolean) ? 'lb.help0' : 'lb.help1') : V.phase === 'bet' ? 'lb.help2' : 'lb.help3')}</p>`;
     stage.querySelectorAll('[data-sit]').forEach(b => b.onclick = () => act('mpBjSit', { seat: +b.dataset.sit }));
     stage.querySelectorAll('[data-bh]').forEach(b => b.onclick = () => { const s2 = +b.dataset.bh, cur = V.myBehind?.s === s2 ? V.myBehind.c : 0; sfx.coin(); act('mpBjBehind', { seat: s2, bet: Math.min(V.max, cur + Math.max(V.min, 500)), rid: uid() }); });
   }
@@ -74,7 +76,8 @@ export async function mount(ctx) {
     const sec = Math.ceil(V.left / 1000), me = V.me >= 0 ? V.seats[V.me] : null;
     const mine = me ? me.hands : [];
     let info = '', ctl = '', tip = '', band = '';
-    if (!me) info = V.myBehind ? tt('bh.on', { n: V.myBehind.s + 1, x: eur(V.myBehind.c) }) + (V.myBehind.res ? ' · ' + resTxt(V.myBehind.res) : '') : tt('lb.pick');
+    if (!me && !V.myBehind && V.seats.every(Boolean)) { info = tt('lb.fullt'); if (other.t) ctl = `<div class="lb-btns" style="grid-template-columns:1fr"><button class="tg-btn primary" data-move="${esc(other.t.id)}">${tt('lb.goto', { n: esc(other.t.name) })}</button></div>`; }
+    else if (!me) info = V.myBehind ? tt('bh.on', { n: V.myBehind.s + 1, x: eur(V.myBehind.c) }) + (V.myBehind.res ? ' · ' + resTxt(V.myBehind.res) : '') : tt('lb.pick');
     else if (V.phase === 'bet') {
       info = V.myBet ? tt('l.wait') + ` (${sec}s)` : tt('lb.betnow', { s: sec });
       band = `${chipImg(V.myBet || 0)}<span>${tt('bet')} <b>${eur(V.myBet || 0)}</b></span>`;   // r36.66: the same bet band as single-player Blackjack
@@ -105,7 +108,8 @@ export async function mount(ctx) {
     stage.querySelector('[data-clear]')?.addEventListener('click', () => act('mpBjBet', { bet: 0, rid: uid() }));
     stage.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { const k = b.dataset.side, sd = { ...(V.mySide || {}) }; sd[k] = nextSide(sd[k] || 0, V.myBet || 0); sfx.coin(); act('mpBjBet', { bet: V.myBet, side: { pair: sd.pair || 0, p3: sd.p3 || 0 }, rid: uid() }); });
     stage.querySelector('[data-bhclear]')?.addEventListener('click', () => act('mpBjBehind', { seat: V.myBehind.s, bet: 0, rid: uid() }));
-    stage.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => act('mpBjLeave', {}));
+    stage.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => { leftMine = true; act('mpBjLeave', {}); });
+    stage.querySelectorAll('[data-move]').forEach(b => b.onclick = () => go(`#/table/blackjack?live=${b.dataset.move}&auto=1`));
     stage.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { sfx.click(); act('mpBjAct', { act: b.dataset.act, round: V.roundId, turn: V.turnNo, rid: uid() }); });
   }
   async function act(a, args) {
@@ -130,16 +134,31 @@ export async function mount(ctx) {
     q('[data-timer]').textContent = ({ bet: tt('l.bets', { s: Math.ceil(T.left / 1000) }), play: tt('l.round', { s: Math.ceil(T.left / 1000) }), result: tt('l.nextround', { s: Math.ceil(T.left / 1000) }) })[T.phase];
     if (T.phase !== lastPhase) { if (T.phase === 'result' && T.me >= 0) { const r = T.seats[T.me].result; if (r && r.back > r.staked) { T.seats[T.me].hands.some(h => h.res === 'blackjack') ? sfx.blackjack() : sfx.win(false); } else if (r && r.staked) sfx.lose(); } lastPhase = T.phase; }
     paintSeats(); paintCtl();
+    // r36.68: back from the background or from a lost connection and the seat was freed meanwhile (the server frees a
+    // seat after a minute away): sit back on the same seat when it is still free, else say what happened
+    if (T.me >= 0) { mySeat = T.me; if (document.visibilityState === 'visible' && !NET.down) NET.wasAway(); }
+    else if (mySeat >= 0 && !sending) {
+      const was = mySeat; mySeat = -1;
+      if (NET.wasAway() && !T.seats[was] && T.on !== false) { toast(tt('lb.back')); act('mpBjSit', { seat: was }); }
+      else if (!leftMine) toast(tt('lb.freed'));
+      leftMine = false;
+    }
+    // a full table (opened from a link, or it filled up): offer the other Blackjack table that has a free seat
+    if (T.me < 0 && T.seats.every(Boolean)) { if (!other.asked) { other.asked = true; tapi('mpLobby').then(L => { const o = (L.tables || []).filter(x => x.game === 'blackjack' && x.id !== id && x.on !== false && x.players < (x.seats || 9)).sort((x, y) => y.players - x.players)[0]; other.t = o || null; if (o && autoSit) { autoSit = false; toast(tt('lb.moved', { a: T.name, b: o.name })); go(`#/table/blackjack?live=${o.id}&auto=1`); } else { autoSit = false; ctlSig = ''; paintCtl(); } }).catch(() => {}); } }
+    else { other.asked = false; other.t = null; }
     // r36.67: opened from the Blackjack card: take the free seat nearest the middle of the table once
-    if (autoSit && T.me < 0 && !sending) { autoSit = false; const f = T.seats.map((x, i) => x ? -1 : i).filter(i => i >= 0).sort((a, b) => Math.abs(a - (T.seats.length - 1) / 2) - Math.abs(b - (T.seats.length - 1) / 2)); if (f.length) act('mpBjSit', { seat: f[0] }); }
+    if (autoSit && T.me < 0 && !sending) { const f = T.seats.map((x, i) => x ? -1 : i).filter(i => i >= 0).sort((a, b) => Math.abs(a - (T.seats.length - 1) / 2) - Math.abs(b - (T.seats.length - 1) / 2)); if (f.length) { autoSit = false; act('mpBjSit', { seat: f[0] }); } }
     else if (T.me >= 0) autoSit = false;
   }
-  let autoSit = !!ctx.q?.has?.('auto');
+  let autoSit = !!ctx.q?.has?.('auto'), mySeat = -1, leftMine = false; const other = { asked: false, t: null };
   const RX = reactions(ctx, id);
+  let polling = false;
+  const NET = netWatch(ctx, () => { if (!polling && !stopped) { clearTimeout(pollT); poll(); } });   // r36.68
   async function poll() {
-    if (stopped || !ctx.alive) return;
-    try { if (!sending) { const r = await tapi('mpState', { table: id }); ctx.setBal(r.demo); apply(r.table); } }
-    catch (e) { if (e.status === 401 || e.status === 404) { stopped = true; return ctx.err(e); } }
+    if (stopped || !ctx.alive) return; polling = true;
+    try { if (!sending) { const r = await tapi('mpState', { table: id }); ctx.setBal(r.demo); NET.ok(); apply(r.table); } }
+    catch (e) { if (e.status === 401 || e.status === 404) { stopped = true; polling = false; return ctx.err(e); } if (!e.status) NET.fail(); }
+    polling = false;
     if (!stopped) pollT = setTimeout(poll, document.visibilityState === 'visible' ? 1000 : 4000);
   }
   await poll();

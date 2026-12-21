@@ -62,7 +62,13 @@ export async function effCfg(id) {
 export async function adminLive() {
   return Promise.all(BASE_TABLES().map(async b => {
     const c = await effCfg(b.id), T = (await getDoc('mpt', b.id))?.data, at = now();
-    return { id: b.id, game: b.game, name: b.name, on: c.on, min: c.min, max: b.game === 'roulette' ? c.maxTotal : c.max, round: T?.lastNo || 0, phase: T?.round?.phase || null,
+    // r36.68 for the admin's live view: what is staked in the round that is open now (cents), the seats and the time left
+    const R0 = T?.round, R = R0 && at < (R0.end || 0) + 20000 ? R0 : null,   // a round nobody is watching any more is not "now"
+      sum = v => typeof v === 'number' ? v : Array.isArray(v) ? v.reduce((t, x) => t + (Number(x?.c ?? x?.bet) || 0), 0) : v && typeof v === 'object' ? Object.values(v).reduce((t, x) => t + (Number(x) || 0), 0) : 0;
+    const staked = !R ? 0 : (R.hands && Object.keys(R.hands).length ? Object.values(R.hands).reduce((t, hs) => t + sum(hs), 0) : Object.values(R.bets || {}).reduce((t, v) => t + sum(v), 0))
+      + Object.values(R.side || {}).reduce((t, v) => t + sum(v), 0) + Object.values(R.behind || {}).reduce((t, v) => t + (Number(v?.c) || 0), 0);
+    return { staked, bettors: R ? Object.keys(R.hands && Object.keys(R.hands).length ? R.hands : R.bets || {}).length : 0, seats: b.game === 'blackjack' ? (T?.seats?.length || c.seats || null) : null, left: R && R.end > at ? R.end - at : 0, roundId: R?.id || null,
+      id: b.id, game: b.game, name: b.name, on: c.on, min: c.min, max: b.game === 'roulette' ? c.maxTotal : c.max, round: T?.lastNo || 0, phase: T?.round?.phase || null,
       players: !T ? [] : b.game !== 'blackjack' ? Object.entries(T.players || {}).filter(([, p]) => at - p.seen <= AWAY_MS).map(([u]) => u) : T.seats.filter(Boolean).map(x => x.u) };
   }));
 }
@@ -231,7 +237,13 @@ function bjTick(T, at, o) {
   for (let guard = 0; guard < 4; guard++) {
     const R = T.round;
     if (R.phase === 'bet' && at >= R.end) {
-      if (!Object.keys(R.bets).length) { R.end = at + T.cfg.betSec * 1000; o.changed = true; break; }
+      if (!Object.keys(R.bets).length) {
+        // r36.68: nobody bet, so no round ends and the seats were never cleaned: a player who closed the app kept the
+        // seat for ever and the table looked full. Seats not seen for a minute (no bet, nobody betting behind them) are freed here too.
+        const held = new Set(Object.values(R.behind || {}).map(x => x.s));
+        T.seats.forEach((x, i) => { if (x && !held.has(i) && (x.leaving || at - x.seen > AWAY_MS * 2)) T.seats[i] = null; });
+        R.end = at + T.cfg.betSec * 1000; o.changed = true; break;
+      }
       bjDeal(T, at, o); o.changed = true; break;
     } else if (R.phase === 'play' && at >= R.deadline) {
       const s = R.turn, seat = T.seats[s], hs = R.hands[s];

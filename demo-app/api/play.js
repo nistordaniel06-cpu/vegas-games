@@ -10,6 +10,7 @@ import {
 import { CASHBACK, CASHBACK_CAP } from '../js/data.js';
 import { LANG_IDS } from '../js/i18n.js';
 import * as PR from './_promo.js';
+import * as DB from './_db.js';
 
 const reelCache = new Map();
 const reelsOf = g => { if (!reelCache.has(g.id)) reelCache.set(g.id, buildReels(g)); return reelCache.get(g.id); };
@@ -214,6 +215,9 @@ A.spin = async (req, b) => {
   // do not depend on each other, so they run at the same time (they used to run one after the other and each one
   // is a storage round trip or two: the reels kept spinning while the player waited for all of them)
   let jackpot = null, drop = null;
+  // r36.68: the round's own history rows are written at the same time as the side work (one storage round trip less
+  // before the answer); rows the side work adds (a jackpot, an invite bonus) follow after it
+  const evP = ev.length ? events(ev.splice(0)) : null;
   if (info.kind === 'paid') {
     await Promise.all([
       // jackpot meters: contribution, and the drop if one hit
@@ -239,13 +243,33 @@ A.spin = async (req, b) => {
     await update('player', refPay.u, x => { const c = x.refPaid?.m === mk ? x.refPaid : { m: mk, n: 0 }; if (c.n >= refPay.max) return { abort: true }; c.n++; x.refPaid = c; x.bonus = round2((x.bonus || 0) + refPay.amount); note(x, `Your friend ${a.display || ses.u} started playing: +€${refPay.amount.toFixed(2)} bonus.`); paid = true; }).catch(() => {});
     if (paid) ev.push({ kind: 'bonus', username: refPay.u, amount: refPay.amount, meta: { why: 'Invite a friend', role: 'inviter', friend: ses.u, wallet: 'bonus' } });
   }
-  await events(ev);
+  await Promise.all([evP, ev.length ? events(ev) : null]);
   tm.total = Date.now() - T0;
-  if (tm.total > 1200) console.warn('spin-slow', JSON.stringify({ game: g.id, cold, ...tm }));   // r36.57: shows up in the Vercel runtime logs
+  if (tm.total > 1200) {
+    console.warn('spin-slow', JSON.stringify({ game: g.id, cold, ...tm }));   // r36.57: shows up in the Vercel runtime logs
+    // r36.68: those logs are kept for one hour only, so the slow round is also kept for the admin panel, with the
+    // storage calls it waited for (the slowest three)
+    const calls = DB.CALLS.filter(c => c.at >= T0);
+    slowNote({ kind: 'server', u: ses.u, game: g.id, cold, ...tm, n: calls.length, top: calls.sort((x, y) => y.ms - x.ms).slice(0, 3).map(c => c.op + ' ' + c.ms) });
+  }
   // admin notice from an existing event source: a jackpot drop
   if (jackpot) await import('./_support.js').then(S => S.adminNotify('admin', { title: 'Jackpot won', body: `${ses.u} won the ${jackpot.tier.toUpperCase()} jackpot (€${jackpot.amount.toFixed(2)})`, url: `#/players/${encodeURIComponent(ses.u)}`, ref: 'jp-' + Date.now() })).catch(() => {});
   return { game: g.id, v2: !!round, round, grid: res.grid, wins: res.wins, scatter: res.scatter, expanded: res.expanded, total: res.total, freeSpins: res.freeSpins,
-    stake: info.stake, kind: info.kind, featureEnd: info.featureEnd, jackpot, drop, missionsDone: info.done, account: publicAccount(a) };
+    stake: info.stake, kind: info.kind, featureEnd: info.featureEnd, jackpot, drop, missionsDone: info.done, account: publicAccount(a), srvMs: tm.total };
+};
+// r36.68: slow rounds kept for the admin panel (the last 80; nothing about the result, only the timings). Written after
+// the answer when the platform allows it, so the note itself never slows a round down.
+function slowNote(row) {
+  const p = update('diag', 'slow', d => { d.rows = [{ at: now(), ...row }, ...(d.rows || [])].slice(0, 80); }, { create: () => ({ rows: [] }) }).catch(() => {});
+  try { globalThis[Symbol.for('@vercel/request-context')]?.get?.()?.waitUntil?.(p); } catch {}
+}
+// the app reports a round whose answer took long to arrive (≥ 2.5 s on the phone), with the server's own time for it:
+// the difference is the network or a cold start
+A.diag = async (req, b) => {
+  const ses = await me(req), net = Math.round(Number(b.net)), srv = Math.round(Number(b.srv));
+  if (!(net >= 2500 && net < 120000)) return { ok: true };
+  slowNote({ kind: 'client', u: ses.u, game: String(b.game || '').replace(/[^\w-]/g, '').slice(0, 40), total: net, srv: srv >= 0 && srv < 120000 ? srv : null, conn: String(b.conn || '').replace(/[^\w.-]/g, '').slice(0, 12), retried: !!b.retried });
+  return { ok: true };
 };
 // r36: pays play money as Bonus on the account (tournament prizes for slots, daily drops), with a note
 async function payBonus(u, amount, why) { await update('player', u, x => { x.bonus = round2(x.bonus + amount); note(x, `${why}: +€${amount.toFixed(2)} bonus.`); }); }

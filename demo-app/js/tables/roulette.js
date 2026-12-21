@@ -1,4 +1,5 @@
 import { reactions } from './live-react.js';
+import { netWatch } from './live-net.js';
 // European roulette (single zero), phone first (r36.11 redesign). The whole betting table is on one screen, upright:
 // 0 on top, 1–36 in 12 rows of 3, dozens and the even-money bets down the left, the 2:1 columns at the bottom.
 // Tapping a number bets on it; tapping its edge or corner bets the split, street, corner or six line there. The
@@ -422,10 +423,13 @@ export async function mount(ctx) {
     if (T.phase === 'result') { if (spunFor !== T.roundId) { spunFor = T.roundId; restOn(T.n); } finish(root.classList.contains('spin')); }
     paintLast();
   }
+  let polling = false;
+  const NET = LV ? netWatch(ctx, () => { if (!polling && !stopped) { clearTimeout(pollT); livePoll(); } }) : null;   // r36.68
   async function livePoll() {
-    if (stopped || !ctx.alive) return;
-    try { const r = await tapi('mpState', { table: LV }); if (!sending) ctx.setBal(r.demo); applyLive(r.table); }
-    catch (e) { if (e.status === 401 || e.status === 404) { stopped = true; return ctx.err(e); } }
+    if (stopped || !ctx.alive) return; polling = true;
+    try { const r = await tapi('mpState', { table: LV }); if (!sending) ctx.setBal(r.demo); NET.ok(); applyLive(r.table); }
+    catch (e) { if (e.status === 401 || e.status === 404) { stopped = true; polling = false; return ctx.err(e); } if (!e.status) NET.fail(); }
+    polling = false;
     if (!stopped) pollT = setTimeout(livePoll, document.visibilityState === 'visible' ? 1000 : 4000);
   }
   if (LV) ctx.onDestroy.push(() => { stopped = true; clearTimeout(pollT); clearTimeout(sendT); });

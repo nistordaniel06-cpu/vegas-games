@@ -3,6 +3,7 @@
 // Clear / Repeat, the polling loop (≈1 s) and one sender that names the request so a retry is applied once.
 import { tapi, uid, chipHtml, eur, sfx, toast, esc, tt } from './shell.js';
 import { reactions } from './live-react.js';
+import { netWatch } from './live-net.js';
 
 export function xTable(ctx, o) {
   const { stage } = ctx;
@@ -71,10 +72,13 @@ export function xTable(ctx, o) {
     V = T; ctx.rules = { min: T.min, max: T.max };
     paint();
   }
+  let polling = false;
+  const NET = netWatch(ctx, () => { if (!polling && !stopped) { clearTimeout(pollT); poll(); } });   // r36.68
   async function poll() {
-    if (stopped || !ctx.alive) return;
-    try { if (!sending && !pend) { const r = await tapi('mpState', { table: id }); ctx.setBal(r.demo); apply(r.table); } }
-    catch (e) { if (e.status === 401 || e.status === 404) { stopped = true; return ctx.err(e); } }
+    if (stopped || !ctx.alive) return; polling = true;
+    try { if (!sending && !pend) { const r = await tapi('mpState', { table: id }); ctx.setBal(r.demo); NET.ok(); apply(r.table); } }
+    catch (e) { if (e.status === 401 || e.status === 404) { stopped = true; polling = false; return ctx.err(e); } if (!e.status) NET.fail(); }
+    polling = false;
     if (!stopped) pollT = setTimeout(poll, document.visibilityState === 'visible' ? 1000 : 4000);
   }
   api.start = poll;

@@ -44,7 +44,7 @@ export async function mount(ctx) {
       const el = have[i];
       if (!el.dataset.c && cards[i]) {
         el.dataset.c = cards[i]; el.querySelector('.pcff').innerHTML = cardHtml(cards[i]);
-        if (animate && !reduced()) { await new Promise(ok => ctx.later(ok, 60)); el.classList.add('up'); sfx.click(); await new Promise(ok => ctx.later(ok, 420)); } else el.classList.add('up');
+        if (animate && !reduced()) { await new Promise(ok => ctx.later(ok, 60)); el.classList.add('up'); sfx.flip(); await new Promise(ok => ctx.later(ok, 420)); } else el.classList.add('up');
       }
     }
     for (let i = have.length; i < cards.length; i++) {
@@ -92,7 +92,7 @@ export async function mount(ctx) {
     await placeCards(dealerBox, r.dealer, animate);
     const dt = q('[data-dtot]'); dt.hidden = false; dt.textContent = r.dealerTotal;
     r.hands.forEach((h, i) => setHandInfo(q(`[data-h="${i}"]`), h, r));
-    if (r.status === 'done' && animate) { const net = r.back - r.staked; if (net > 0) sfx.win(r.hands.some(h => h.result === 'blackjack')); else if (net < 0) sfx.lose(); }
+    if (r.status === 'done' && animate) { const net = r.back - r.staked; if (net > 0) { r.hands.some(h => h.result === 'blackjack') ? sfx.blackjack() : sfx.win(false); } else if (net < 0) { r.hands.every(h => h.result === 'bust') ? sfx.bust() : sfx.lose(); } }   // r36.68: the same Blackjack and bust sounds as the live table
     controls();
   }
   function setHandInfo(el, h, r) {

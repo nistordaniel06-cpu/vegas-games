@@ -144,6 +144,7 @@ const FIND = [
   ['#/games', '', 'Games: titles, badges, on/off', 'jocuri sloturi titlu insigna'], ['#/games', 'pay more or less', 'Slot payout (return)', 'plata rtp returnare'],
   ['#/games', 'Highest stake', 'Highest stake on every slot', 'miza maxima'], ['#/games', 'Bonus features', 'Bonus features', 'functii bonus rotiri'],
   ['#/tables/settings', 'Instant games', 'Instant games: Rocket Rush, Mine Field, Gold Drop', 'jocuri instant crash mines plinko racheta'],
+  ['#/tables/now', '', 'Live tables now: who is playing, what is staked', 'mese live acum cine joaca pariat monitor'], ['#/tables/now', 'Slow rounds', 'Slow rounds (why a spin takes long)', 'runde lente rotire dureaza incet viteza'],
   ['#/tables/settings', 'Blackjack', 'Blackjack table', 'masa blackjack'], ['#/tables/settings', 'Hold’em', 'Poker (Texas Hold’em)', 'poker'], ['#/tables/settings', '', 'Table games settings (roulette, limits)', 'ruleta mese limite'],
   ['#/promos', 'Welcome', 'Welcome & sign-up bonus', 'bun venit bonus inregistrare'], ['#/promos', 'Session summary', 'Session summary', 'rezumat sesiune'],
   ['#/promos', 'Announcement', 'Announcement & wallet', 'anunt portofel'], ['#/promos', 'HOME CAROUSEL', 'Promotions carousel', 'promotii carusel'],
@@ -1101,8 +1102,8 @@ render();
 async function tablesPage(tab) {
   const c = shell(navName('tables'));
   const ro = lang() === 'ro', L = (en, r) => ro ? r : en, cents = v => eur((Number(v) || 0) / 100);
-  const tabs = [['settings', L('Settings', 'Setări')], ['live', L('Poker tables', 'Mese de poker')], ['mp', L('Live tables', 'Mese live')], ['rounds', L('Rounds', 'Runde')], ['ops', L('Operations', 'Operațiuni')]];
-  c.innerHTML = `<div class="notice" style="margin-bottom:12px">${L('Table games run on Demo credits in this version (each player has a separate Demo balance). Cash, Bonus and reserved amounts are not used. The slots Payout factor does not apply here.', 'Jocurile de masă folosesc credite Demo în această versiune (fiecare jucător are un sold Demo separat). Cash, Bonus și sumele rezervate nu sunt folosite. Payout factor de la sloturi nu se aplică aici.')}</div>
+  const tabs = [['settings', L('Settings', 'Setări')], ['live', L('Poker tables', 'Mese de poker')], ['mp', L('Live tables', 'Mese live')], ['now', L('Live now', 'Acum live')], ['rounds', L('Rounds', 'Runde')], ['ops', L('Operations', 'Operațiuni')]];
+  c.innerHTML = `<div class="notice" style="margin-bottom:12px">${L('Table games play from the player’s account balance (Cash, then Bonus), the same wallet as the slots. The slots Payout factor does not apply here.', 'Jocurile de masă se joacă din soldul contului (Cash, apoi Bonus), același portofel ca la sloturi. Payout factor de la sloturi nu se aplică aici.')}</div>
     <div class="seg" style="margin-bottom:12px">${tabs.map(([k, l]) => `<a class="btn btn-sm ${k === tab ? 'btn-gold' : 'btn-dark'}" href="#/tables/${k}">${l}</a>`).join(' ')}</div><div data-tb></div>`;
   const box = $('[data-tb]');
   if (tab === 'settings') {
@@ -1152,6 +1153,32 @@ async function tablesPage(tab) {
       const out = {}; $$('[data-lt]', box).forEach(r => { out[r.dataset.lt] = { on: $('[data-on]', r).getAttribute('aria-checked') === 'true', min: Math.round(+$('[data-min]', r).value * 100), max: Math.round(+$('[data-max]', r).value * 100) }; });
       await api('liveSave', { tables: out }); toast(L('Saved.', 'Salvat.'));
     }));
+  } else if (tab === 'now') {
+    // r36.68: who is at the live tables right now and what is staked in the open round; refreshes by itself.
+    // Below it, the rounds whose answer was slow (timings only), to find out why a spin sometimes takes seconds.
+    const PH = { bet: L('betting', 'pariuri'), play: L('playing', 'în joc'), spin: L('spinning', 'se învârte'), deal: L('dealing', 'se împart cărți'), result: L('result', 'rezultat') };
+    box.innerHTML = `<div class="card"><div class="row"><h2 class="grow">${L('Live tables now', 'Mesele live acum')}</h2><span class="muted" data-nowat></span></div><div data-now><div class="empty">Loading…</div></div></div>
+      <div class="card" style="margin-top:12px"><h2>${L('Slow rounds', 'Runde lente')}</h2><p class="muted">${L('A slot round is listed here when the server needed more than 1.2 s for it, or when the player’s phone waited 2.5 s or more for the answer. Only timings are kept (the last 80). “Phone” minus “Server” is the network or a cold start.', 'O rundă de slot apare aici când serverul a avut nevoie de peste 1,2 s, sau când telefonul jucătorului a așteptat răspunsul 2,5 s sau mai mult. Se păstrează doar timpii (ultimele 80). „Telefon” minus „Server” înseamnă rețeaua sau o pornire la rece.')}</p><div data-slow><div class="empty">Loading…</div></div></div>`;
+    const paintNow = async () => {
+      const { tables } = await api('liveTables'); if (!document.contains(box)) return;
+      const act = tables.filter(t => t.players.length), tot = tables.reduce((n, t) => n + (t.staked || 0), 0), ppl = new Set(tables.flatMap(t => t.players)).size;
+      $('[data-nowat]', box).textContent = `${ppl} ${L('players', 'jucători')} · ${cents(tot)} ${L('staked now', 'pariați acum')}`;
+      $('[data-now]', box).innerHTML = `<div class="tblwrap"><table><thead><tr><th>${L('Table', 'Masă')}</th><th>${L('Phase', 'Fază')}</th><th>${L('Players', 'Jucători')}</th><th>${L('Betting', 'Pariază')}</th><th>${L('Staked this round', 'Pariat runda asta')}</th></tr></thead><tbody>
+        ${[...act, ...tables.filter(t => !t.players.length)].map(t => `<tr${t.players.length ? '' : ' class="muted"'}><td>${esc(t.name)}${t.on ? '' : ` <span class="badge">${L('closed', 'închisă')}</span>`}</td>
+          <td>${esc(PH[t.phase] || t.phase || '—')}${t.left ? ` · ${Math.ceil(t.left / 1000)}s` : ''}</td>
+          <td>${t.seats ? `<b>${t.players.length}/${t.seats}</b> ` : t.players.length ? `<b>${t.players.length}</b> ` : ''}${t.players.length ? t.players.map(u => `<a href="#/players/${encodeURIComponent(u)}">${esc(u)}</a>`).join(', ') : '—'}</td>
+          <td>${t.bettors || '—'}</td><td>${t.staked ? cents(t.staked) : '—'}</td></tr>`).join('')}</tbody></table></div>`;
+    };
+    const paintSlow = async () => {
+      const { rows } = await api('slowRounds'); if (!document.contains(box)) return;
+      const sec = v => v == null ? '—' : (v / 1000).toFixed(1) + ' s';
+      $('[data-slow]', box).innerHTML = rows.length ? `<div class="tblwrap"><table><thead><tr><th>${L('When', 'Când')}</th><th>${L('Player', 'Jucător')}</th><th>${L('Game', 'Joc')}</th><th>${L('Phone', 'Telefon')}</th><th>${L('Server', 'Server')}</th><th>${L('Details', 'Detalii')}</th></tr></thead><tbody>
+        ${rows.map(r => `<tr><td>${when(r.at)}</td><td><a href="#/players/${encodeURIComponent(r.u)}">${esc(r.u)}</a></td><td>${esc(r.game || '')}</td><td>${r.kind === 'client' ? sec(r.total) : '—'}</td><td>${sec(r.kind === 'client' ? r.srv : r.total)}</td>
+          <td class="muted">${r.kind === 'client' ? esc([r.conn && L('network ', 'rețea ') + r.conn, r.retried && L('answer lost, asked again', 'răspuns pierdut, cerut din nou')].filter(Boolean).join(' · ')) : esc([r.cold && L('cold start', 'pornire la rece'), `login ${r.auth} · round ${r.round} · extras ${r.side} ms`, r.n != null && `${r.n} ${L('storage calls', 'apeluri stocare')}`, (r.top || []).join(', ')].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></div>`
+        : `<div class="empty">${L('No slow round recorded yet.', 'Nicio rundă lentă înregistrată încă.')}</div>`;
+    };
+    await Promise.all([paintNow(), paintSlow()]);
+    liveT = setInterval(() => { if (!document.hidden && document.contains(box)) { paintNow().catch(() => {}); } }, 4000);
   } else if (tab === 'live') {
     const { live } = await api('tables');
     box.innerHTML = live.map(t => `<div class="card" style="margin-bottom:10px"><div class="row"><h2 class="grow">${esc(t.name)} <span class="muted">(${esc(t.id)})</span></h2><span class="muted">${cents(t.sb)} / ${cents(t.bb)} · ${t.on ? L('open', 'deschisă') : L('closed', 'închisă')}</span></div>

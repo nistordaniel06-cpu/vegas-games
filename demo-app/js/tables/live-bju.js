@@ -32,7 +32,7 @@ export async function mount(ctx) {
       area.innerHTML = `<ol class="ch-steps">${['lb.s2', 'lb.s3', 'lb.s4'].map((k, i) => `<li class="${i + 1 === step ? 'on' : i + 1 < step ? 'done' : ''}"><i>${i + 1}</i>${tt(k)}</li>`).join('')}</ol>
         <div class="ch-tab bu-tab">
         <div class="ch-row"><small>${tt('l.dealer')}${T.dealer.length ? `<em>${T.dealerTotal}</em>` : ''}</small><div class="bx-cards">${cs(T.dealer)}</div></div>
-        <div class="ch-row me${m?.res ? ' r-' + m.res : ''}"><small>${tt('ch.you')}${m?.doubled ? ' · ×2' : ''}${(m ? m.cards : T.row).length ? `<em>${m ? m.total : ''}${m?.res ? ' · ' + RES(m.res) : ''}</em>` : ''}</small><div class="bx-cards">${cs(m ? m.cards : T.row)}</div></div></div>
+        <div class="ch-row me${m?.res ? ' r-' + m.res : ''}"><small>${m || !T.row.length ? tt('ch.you') : tt('bu.shared')}${m?.doubled ? ' · ×2' : ''}${m && m.cards.length ? `<em>${m.total}${m.res ? ' · ' + RES(m.res) : ''}</em>` : ''}</small><div class="bx-cards">${cs(m ? m.cards : T.row)}</div></div></div>
         ${hint ? `<p class="ch-tip call">${tt('lb.tip', { m: tt('l.' + hint) })}</p>` : `<p class="ch-pays">${tt('l.players', { n: T.inPlay })} · ${tt('bu.same')}</p>`}`;
       const act = A.q('[data-act]');
       if (m?.options) {

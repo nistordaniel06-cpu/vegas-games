@@ -159,14 +159,14 @@ export const sfx = {
     haptic(big ? 'big' : 'win');
   }),
   // ---- table sounds (cards, chips, turn alerts); generic, they sit under the table's own theme ----
-  deal: safe(() => { noise({ dur: .07, vol: .09, type: 'bandpass', f: 3200, f2: 1400, q: .9 }); osc(180, { type: 'sine', dur: .06, vol: .05, slide: .6 }); }),
-  flip: safe(() => { noise({ dur: .05, vol: .07, type: 'highpass', f: 4500 }); osc(520, { type: 'triangle', dur: .04, vol: .03 }); }),
+  deal: safe(() => { noise({ dur: .07, vol: .127, type: 'bandpass', f: 3200, f2: 1400, q: .9 }); osc(180, { type: 'sine', dur: .06, vol: .07, slide: .6 }); }),   // r36.68: +3 dB (measured: cards were 6 dB under the chips)
+  flip: safe(() => { noise({ dur: .05, vol: .1, type: 'highpass', f: 4500 }); osc(520, { type: 'triangle', dur: .04, vol: .042 }); }),   // r36.68: +3 dB
   chip: safe(() => { bell(2400, 0, .06, .22); noise({ dur: .02, vol: .05, type: 'highpass', f: 5000 }); haptic('light'); }),
   chipStack: safe(() => { [0, .05, .1].forEach((w, i) => bell(2100 + i * 160, w, .05, .2)); }),
   turn: safe(() => { osc(880, { type: 'sine', dur: .14, vol: .1 }); osc(1320, { type: 'sine', when: .12, dur: .2, vol: .1 }); haptic('win'); }),
   timer: safe(() => { osc(1000, { type: 'square', dur: .05, vol: .035 }); }),
   ballDrop: safe(() => { for (let i = 0; i < 5; i++) noise({ when: i * .09 * (1 + i * .25), dur: .03, vol: .09 / (1 + i * .5), type: 'bandpass', f: 3400 - i * 300, q: 6 }); osc(300, { type: 'sine', when: .5, dur: .1, vol: .08, slide: .6 }); }),
-  bust: safe(() => { osc(196, { type: 'sawtooth', dur: .35, vol: .05, slide: .5 }); osc(147, { type: 'sawtooth', when: .08, dur: .4, vol: .05, slide: .5 }); }),
+  bust: safe(() => { osc(196, { type: 'sawtooth', dur: .35, vol: .09, slide: .5 }); osc(147, { type: 'sawtooth', when: .08, dur: .4, vol: .09, slide: .5 }); }),   // r36.68: +5 dB, level with `lose`
   blackjack: safe(() => { [659, 784, 988, 1319].forEach((f, i) => bell(f, i * .07, .1, .8)); duck(1200); haptic('big'); }),
   gambleWin: safe(() => { if (!themed('gambleWin')) sfx.win(false); }),
   gambleLose: safe(() => { if (!themed('gambleLose')) osc(220, { type: 'triangle', dur: .35, vol: .1, slide: .6 }); }),

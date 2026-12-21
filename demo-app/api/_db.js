@@ -20,7 +20,14 @@ export class Conflict extends Error { constructor(m = 'precondition failed') { s
 export class Refused extends Error { constructor(code, detail) { super(code); this.name = 'Refused'; this.code = code; this.detail = detail; } }
 const refused = msg => { const m = /vg:([a-z_]+)(?::(.*))?/.exec(msg || ''); return m ? new Refused(m[1], m[2]) : null; };
 
+// r36.68: how long each storage call took (last 80), so a slow round can say which call it waited for
+export const CALLS = [];
 async function remote(op, args) {
+  const t0 = Date.now();
+  try { return await remote0(op, args); }
+  finally { CALLS.push({ at: t0, ms: Date.now() - t0, op: op + (args?.col ? ':' + args.col : '') }); if (CALLS.length > 80) CALLS.splice(0, CALLS.length - 80); }
+}
+async function remote0(op, args) {
   const r = await fetch(BASE.replace(/\/$/, '') + '/rest/v1/rpc/' + RPC, {
     method: 'POST',
     headers: { apikey: KEY, 'Content-Type': 'application/json' },
@@ -162,7 +169,10 @@ function local(op, a) {
   throw new Error('unknown op ' + op);
 }
 
-export const call = (op, args = {}) => REMOTE ? remote(op, args) : Promise.resolve().then(() => local(op, structuredClone(args)));
+// VGD_LOCAL_LAG (tests only): every local storage call waits that many ms, like a network round trip
+const LAG = Number(process.env.VGD_LOCAL_LAG) || 0;
+const localCall = async (op, args) => { const t0 = Date.now(); if (LAG) await new Promise(r => setTimeout(r, LAG)); try { return local(op, structuredClone(args)); } finally { CALLS.push({ at: t0, ms: Date.now() - t0, op: op + (args?.col ? ':' + args.col : '') }); if (CALLS.length > 80) CALLS.splice(0, CALLS.length - 80); } };
+export const call = (op, args = {}) => REMOTE ? remote(op, args) : localCall(op, args);
 
 export const getDoc = (col, id) => call('get', { col, id });
 export const putDoc = (col, id, data, opts = {}) => call('put', { col, id, data, ...opts });

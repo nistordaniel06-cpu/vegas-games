@@ -706,3 +706,30 @@ Benchmark: `docs/BENCHMARK-SUPERBET.md` (Superbet casino + live casino, public p
 - `js/tables/live-bj.js`: with `auto` the player is seated once, at the free seat nearest the middle (no bet is placed). Leaving the seat is not undone.
 - "Play solo" pill on the live bar opens single-player Blackjack (`#/table/blackjack?solo`). Unlimited 21 is not part of the pick.
 - Tests: `tests/bj-r36-67.mjs` (6); `tables-ui` / `tables-mobile` open single-player with `?solo`.
+
+## r36.68 — speed diagnostics, live-table connection, abandoned seats, sounds, admin "Live now"
+
+Nothing on Home changed. No rule, paytable or payout changed.
+
+**Slow slot rounds (the "3–4 s sometimes" report).** The Vercel runtime logs are kept for one hour only, so the `spin-slow` lines from r36.57 were gone before they could be read; the cause is still not known.
+- `api/play.js` `A.spin`: the round's history rows are written at the same time as the side work (one storage round trip less before the answer; 5 sequential trips instead of 6, measured locally with 40 ms a trip: median 249 → 208 ms).
+- A round that takes the server more than 1.2 s is kept in the document `diag/slow` (last 80): phases (`auth`, `round`, `side`, `total`), cold start, the number of storage calls and the three slowest (`_db.js` `CALLS`). Timings only, nothing about results. Written after the answer (`waitUntil`).
+- The spin answer carries `srvMs`. The app reports a round whose answer took ≥ 2.5 s on the phone (`A.diag`: phone time, server time, network type, whether the answer was lost and asked again).
+- Admin → Table games → **Live now** → "Slow rounds" lists them. "Phone" minus "Server" is the network or a cold start.
+- `VGD_LOCAL_LAG` (tests only): every local storage call waits that many ms.
+
+**Live tables.**
+- `js/tables/live-net.js` `netWatch`: two missed updates show "Connection lost. Reconnecting…", the next one "Back online"; coming back to the app or the network coming back asks for the table at once. Used by live roulette, the `live-x` tables (baccarat, Hold'em, Unlimited 21, wheel) and live Blackjack.
+- Live Blackjack: if the seat was freed while the player was away (app in the background / connection lost), coming back sits them on the same seat when it is still free, else says so. A seat left on purpose is not taken again.
+- A full Blackjack table: opened from the Blackjack card it moves the player to the other table with a free seat; opened directly it says "This table is full" and offers "Sit at <table>".
+- **Bug fixed (`api/_mp.js` `bjTick`)**: seats were only cleaned when a round ended. When nobody bet, no round ended, so a player who closed the app kept the seat for ever and the table looked full (and counted as "busiest"). Seats not seen for a minute, with no bet and nobody betting behind them, are now freed in the betting phase too.
+- Unlimited 21: when you did not bet, the cards are labelled "First two cards (you did not bet)" instead of "Your hand" with an empty total.
+- `api/table.js`: a closed account is refused like a blocked one (the slots already did).
+
+**Sounds** (measured in headless Chrome through the master bus, not listened to): `deal` and `flip` +3 dB (cards were 6 dB under the chips), `bust` +5 dB (level with `lose`). Single-player Blackjack uses the card `flip` for the dealer's hidden card and the `blackjack` / `bust` sounds like the live table. Poker: community cards use `deal`, and a chime when it becomes your turn.
+
+**Responsible play**: checked, nothing was missing: deposit, loss and wager limits, daily time limit, reminder, break and self-exclusion already apply to slots and to every table (verified at live Blackjack and live roulette).
+
+**Admin.** New tab Table games → Live now: every live table with phase, players (seats), who is betting and what is staked in the open round; refreshes every 4 s (`adminLive` adds `staked`, `bettors`, `seats`, `left`; a round nobody watches any more counts as nothing). The outdated "Table games run on Demo credits" notice is corrected (one wallet since r36.14). The Daily report was not broken: its test only failed while the dev servers held ports 8765/8766.
+
+Tests: `tests/net-r36-68.mjs` (19), `tests/slow-r36-68.mjs` (11).

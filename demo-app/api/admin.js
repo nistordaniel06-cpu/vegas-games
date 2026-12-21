@@ -478,6 +478,8 @@ A.tablesSave = async (req, b) => {
 };
 // live multiplayer tables (roulette + blackjack): who is at each table, open/closed and the stake limits
 A.liveTables = async req => { await who(req); const MP = await import('./_mp.js'); return { tables: await MP.adminLive() }; };
+// r36.68: slow rounds kept by the casino API (timings only), newest first
+A.slowRounds = async req => { await who(req); return { rows: ((await getDoc('diag', 'slow'))?.data?.rows || []).slice(0, 80) }; };
 A.liveSave = async (req, b) => {
   const adm = await who(req); need(adm, 'admin');
   const MP = await import('./_mp.js'), before = await MP.liveOverrides(), val = MP.cleanLive(b.tables || {});

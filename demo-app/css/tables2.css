@@ -616,3 +616,8 @@
 /* r36.67: "Play solo" on the live Blackjack bar (opening Blackjack now seats you at the busiest live table) */
 .lb2 .lv-bar .lb-solo{flex:none;margin-left:6px;padding:3px 9px;border:1px solid #d9a44199;border-radius:999px;font:700 11.5px/1.2 Manrope,system-ui,sans-serif;color:#f3dca8;text-decoration:none;white-space:nowrap}
 .lb2 .lv-bar .lb-solo:hover{background:#d9a44122}
+
+/* ===== r36.68: live tables: connection notice ("Connection lost. Reconnecting…" / "Back online") ===== */
+.lv-net{position:absolute;left:50%;top:44px;transform:translateX(-50%);z-index:30;max-width:92%;padding:6px 14px;border-radius:999px;background:#0b2a17ee;border:1px solid #58c98a;color:#d9ffe9;font:700 13px/1.25 Manrope,system-ui,sans-serif;text-align:center;pointer-events:none;box-shadow:0 4px 14px #0008}
+.lv-net.bad{background:#3a0d10ee;border-color:#ff8a8a;color:#ffe1e1}
+.lv-net[hidden]{display:none}

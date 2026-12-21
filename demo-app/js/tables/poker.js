@@ -59,6 +59,7 @@ async function table(ctx, id) {
     catch (e) { if (e.status === 401 || e.status === 404) { stopped = true; return ctx.err(e); } }
     if (!stopped) pollT = setTimeout(poll, document.visibilityState === 'visible' ? 1000 : 4000);
   }
+  let turnKey = '';
   function apply(r) {
     ctx.setBal(r.demo); fetchedAt = performance.now();
     const v = r.table, prev = V; V = v;
@@ -69,6 +70,8 @@ async function table(ctx, id) {
       if (v.hand) { played.add('end:' + v.hand.id); played.add('st:' + v.hand.id + ':' + v.hand.street); }
       if (v.me >= 0 && v.hand && v.hand.mine && !v.hand.ended) toast(tt('reconnected'));
     }
+    // r36.68: a short chime when it becomes your turn (the same one as at live Blackjack)
+    { const H0 = v.hand, k = H0 && !H0.ended && v.me >= 0 && H0.toAct === v.me ? H0.id + ':' + H0.turn : ''; if (k && k !== turnKey && prev) sfx.turn(); turnKey = k; }
     base = v.me >= 0 ? v.me : 0;
     q('[data-blinds]').textContent = `${v.name} · ${eur(v.sb)} / ${eur(v.bb)}`;
     if (prev) betsToPot(v, prev);
@@ -114,7 +117,7 @@ async function table(ctx, id) {
     for (let i = box.children.length; i < cards.length; i++) {
       box.insertAdjacentHTML('beforeend', cardHtml(cards[i]));
       const el = box.lastElementChild;
-      if (!reduced() && prev?.hand?.id === H.id) { el.animate([{ transform: 'translateY(-30px) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: (i - (prev.hand.board?.length || 0)) * 110, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }); sfx.click(); }
+      if (!reduced() && prev?.hand?.id === H.id) { el.animate([{ transform: 'translateY(-30px) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: (i - (prev.hand.board?.length || 0)) * 110, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }); sfx.deal(); }
     }
     const say = q('[data-say]');
     if (!H) say.textContent = v.seats.filter(Boolean).length < 2 ? tt('waiting') : tt('nextHand');

@@ -14,7 +14,7 @@ async function who(req) {
   if (!p) throw new Fail('Please sign in again.', 401, { code: 'auth' });
   const s = await settings();
   if (s.maintenance?.on) throw new Fail(s.maintenance.message || 'Maintenance in progress.', 503);
-  if (p.status === 'blocked') throw new Fail('Your account is blocked. Contact support.', 403);
+  if (p.status === 'blocked' || p.status === 'closed') throw new Fail('Your account is blocked. Contact support.', 403);   // r36.68: closed accounts too, like the slots
   if (p.excludedUntil > now()) throw new Fail('Your account is self-excluded.', 403);
   if (p.breakUntil > now()) throw new Fail('You are on a break.', 403);
   if (timeUp(p)) throw new Fail('You reached your daily time limit. You can play again tomorrow.', 403, { code: 'timelimit' });
