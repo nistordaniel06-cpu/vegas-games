@@ -497,6 +497,13 @@ A.tablesSave = async (req, b) => {
   return { settings: val };
 };
 // live multiplayer tables (roulette + blackjack): who is at each table, open/closed and the stake limits
+// r36.75: remove a message from a live table's chat (it shows as "removed" to the players)
+A.chatDelete = async (req, b) => {
+  const adm = await who(req); need(adm, 'support');
+  const MP = await import('./_mp.js'); const m = await MP.chatDelete(String(b.table || ''), String(b.id || ''));
+  if (m) await audit(adm, 'chat_delete', m.u, { table: b.table, text: m.t });
+  return { tables: await MP.adminLive() };
+};
 A.liveTables = async req => { await who(req); const MP = await import('./_mp.js'); return { tables: await MP.adminLive() }; };
 // r36.68: slow rounds kept by the casino API (timings only), newest first
 A.slowRounds = async req => { await who(req); return { rows: ((await getDoc('diag', 'slow'))?.data?.rows || []).slice(0, 80) }; };

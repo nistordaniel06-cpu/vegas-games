@@ -792,3 +792,18 @@ Asked for by the owner (screen recording of the old Jackpots page with three gro
 
 - The two jackpot names on the Jackpots page are now pictures made in Canva (`assets/ui/jp/vegas-title.webp`: gold "VEGAS JACKPOT" with a ruby crown; `assets/ui/jp/bell-title.webp`: gold "VEGAS GOLDEN BELL" with a bell), cut out of their black background, framed at the bottom of each card's picture on a dark band and never cut off (the card picture is 16:10 now). If the admin renames a jackpot, the new name is written in text instead.
 - Image cache version bumped (`vg-img-v20`).
+
+## r36.75 — live Blackjack: dealing from the shoe, cards on each seat, a table that keeps its size, table chat
+
+- **Dealing:** every card now flies from the shoe at the top left to its place, one after another in the real deal order (560 ms each, 340 ms apart). The dealer's hole card turns over in place. Cards are hidden until they land. Opening a table mid-round does not replay the deal. The server gives the deal its time: `bjDeal` adds `dealMs = (hands×2+2)×340+600` to the insurance clock and to the first player's turn, so nobody's time runs while cards are still flying.
+- **Cards on the seats:** the small total bubble at the top right of each player is replaced by that player's cards (mini cards) with the total beside them, above the avatar.
+- **Steady table:** the status bar stays on one line, and the hand area and the controls keep the same height in every phase. The table no longer resizes between betting, dealing, playing and the result (measured on 398×770, 375×600 and 360×740).
+- **Table chat** (`mpChat`):
+  - 💬 button next to the reactions, with an unread count;
+  - panel with 8 quick phrases and a text box (up to 120 characters);
+  - new messages also appear for 5 s as a bubble over the writer's seat.
+- **Chat rules on the server** (`chatClean`): links, e-mail addresses and phone numbers become `***`, and rude words in English and Romanian are hidden. A message is limited to one every 2.5 s and 8 a minute. The table keeps its last 40 messages; players get the last 30, with display names only.
+- **Admin → Table games → Live now → Table chat:** the last messages from all live tables with the user, and Remove (support role, audited as `chat_delete`). Players then see "message removed".
+- **Tests:**
+  - new: `chat-r36-75` (22, engine), `ui-r36-75` (25, browser emulation at 398×770 and 375×600 + admin);
+  - updated timing in `ins-r36-69` and `mp-engine` (the first clock now includes the deal).

@@ -96,6 +96,8 @@ const T = {
   'ins.paid': ['Insurance paid {x}', 'Asigurarea a plătit {x}'], 'ins.lost': ['Insurance {x} lost', 'Asigurare {x} pierdută'],
   'ins.ask1': ['The dealer shows an Ace. Insure your hand?', 'Dealerul are un As. Îți asiguri mâna?'],
   'insure': ['Insurance', 'Asigurare'], 'noinsure': ['No insurance', 'Fără asigurare'],
+  'ch.open': ['Table chat', 'Chat la masă'], 'ch.title': ['Table chat', 'Chat la masă'], 'ch.close': ['Close chat', 'Închide chatul'], 'ch.ph': ['Write a message…', 'Scrie un mesaj…'], 'ch.send': ['Send', 'Trimite'],
+  'ch.del': ['message removed', 'mesaj șters'], 'ch.empty': ['No messages yet. Say hi to the table!', 'Niciun mesaj încă. Salută masa!'],
   'net.lost': ['Connection lost. Reconnecting…', 'Conexiune pierdută. Se reconectează…'], 'net.back': ['Back online', 'Conectat din nou'],
   'lb.back': ['Welcome back. You are on your seat again', 'Bine ai revenit. Ești din nou pe locul tău'], 'lb.freed': ['Your seat was freed while you were away. Tap a + seat to sit again', 'Locul tău a fost eliberat cât ai lipsit. Atinge un loc + ca să te așezi din nou'],
   'lb.fullt': ['This table is full. You can Bet Behind a player, or sit at another table', 'Masa e plină. Poți paria în spatele unui jucător sau te poți așeza la altă masă'], 'lb.goto': ['Sit at {n}', 'Așază-te la {n}'], 'lb.moved': ['{a} is full, so you are at {b}', '{a} e plină, așa că ești la {b}'], 'lb.split': ['split', 'împărțită'], 'lb.soft': ['soft', 'cu As'], 'lb.pick': ['Tap a + seat to sit. Or tap a player to Bet Behind', 'Atinge un loc + ca să te așezi. Sau atinge un jucător ca să pariezi în spatele lui'],

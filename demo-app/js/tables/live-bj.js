@@ -38,12 +38,15 @@ export async function mount(ctx) {
   ctx.rulesHtml = () => rulesHtml('blackjack', ctx.rules) + rulesLive('blackjack');
   const nextSide = (cur, main) => { const i = SIDE_STEPS.indexOf(cur); const n = SIDE_STEPS[(i + 1) % SIDE_STEPS.length]; return n > main ? 0 : n; };
   const cards = (cs, cls = '') => cs.map(c => cardHtml(c, { cls })).join('');
+  const SU = { s: '♠', h: '♥', d: '♦', c: '♣' };
+  const mini = (c, k) => `<b class="lb-mcc${c[1] === 'h' || c[1] === 'd' ? ' red' : ''}" data-ck="${k}">${c[0] === 'T' ? '10' : c[0]}<i>${SU[c[1]] || ''}</i></b>`;
   const resTxt = r => ({ bust: tt('l.bust'), blackjack: tt('l.bjk'), win: tt('l.win'), lose: tt('l.lose'), push: tt('l.push'), surrender: tt('l.surr') }[r] || '');
 
   function paintSeats() {
     const s = JSON.stringify([V.phase, V.roundId, V.seats, V.dealer, V.behind, V.myBehind, V.me]);
     if (s === sig) return; sig = s;
     q('[data-dealer]').innerHTML = V.dealer.length ? cards(V.dealer, 'md') : `<div class="pc md ghost"></div><div class="pc md ghost"></div>`;
+    q('[data-dealer]').querySelectorAll('.pc:not(.ghost)').forEach((e, i) => { e.dataset.ck = V.dealer[i] ? 'd' + i : 'd' + i + 'b'; });
     q('[data-dtot]').textContent = V.dealer.length ? V.dealerTotal : '';
     q('[data-dtot]').hidden = !V.dealer.length;
     const step = V.me < 0 ? 1 : V.phase === 'bet' ? 2 : V.phase === 'play' ? 3 : 4;
@@ -59,10 +62,11 @@ export async function mount(ctx) {
       const h = x.hands[0], tot = x.hands.filter(y => y.cards.length).map(y => y.total).join(' / '), res = x.hands.map(y => y.res).filter(Boolean)[0];
       const bh = V.behind?.[i], canBh = V.phase === 'bet' && !x.me && V.me < 0;
       const net = x.result ? x.result.back - x.result.staked : 0;
-      return `<div class="lb-st${x.me ? ' me' : ''}${x.turn ? ' turn' : ''}${x.away ? ' away' : ''}" style="${pos}">
-        <button ${canBh ? `data-bh="${i}"` : 'disabled'} aria-label="${x.me ? tt('you') : esc(x.name)}${canBh ? ' · ' + tt('bh.h') : ''}"><i style="background:${AVC[(x.av || 0) % AVC.length]}">${esc((x.name || '?').slice(0, 1).toUpperCase())}</i>${tot ? `<b class="lb-stt${res ? ' r-' + res : ''}">${tot}</b>` : ''}</button>
+      return `<div class="lb-st${x.me ? ' me' : ''}${x.turn ? ' turn' : ''}${x.away ? ' away' : ''}" data-s="${i}" style="${pos}">
+        <button ${canBh ? `data-bh="${i}"` : 'disabled'} aria-label="${x.me ? tt('you') : esc(x.name)}${canBh ? ' · ' + tt('bh.h') : ''}"><i style="background:${AVC[(x.av || 0) % AVC.length]}">${esc((x.name || '?').slice(0, 1).toUpperCase())}</i></button>
+        ${tot ? `<span class="lb-mc${res ? ' r-' + res : ''}" aria-label="${esc(tot)}">${x.hands.map((y, k) => y.cards.map((c, j) => mini(c, `s${i}h${k}c${j}`)).join('')).join('<i class="lb-mcs"></i>')}<em>${tot}</em></span>` : ''}
         <small>${x.me ? tt('you') : esc(x.name)}</small>${x.bet ? `<em>${eur(x.bet)}</em>` : ''}${bh ? `<span class="lb-bh${V.myBehind?.s === i ? ' mine' : ''}">⤴ ${eur(bh)}</span>` : ''}
-        ${net ? `<span class="lb-net ${net > 0 ? 'up' : 'down'}">${net > 0 ? '+' : ''}${eur(net)}</span>` : ''}${h && h.cards.length && !x.me ? `<span class="lb-mini">${h.cards.length} ${tt('lb.cards')}</span>` : ''}</div>`;
+        ${net ? `<span class="lb-net ${net > 0 ? 'up' : 'down'}">${net > 0 ? '+' : ''}${eur(net)}</span>` : ''}</div>`;
     }).join('');
     // the big hand: yours, or the player whose turn it is, or a hint how to start
     const me = V.me >= 0 ? V.seats[V.me] : null, who = me && me.hands.some(y => y.cards.length) ? me : V.seats.find(x => x && x.turn) || (V.myBehind ? V.seats[V.myBehind.s] : null);
@@ -71,11 +75,97 @@ export async function mount(ctx) {
       const act = who.hands.findIndex(y => !y.done && !y.res);
       mine.innerHTML = `<small class="lb-who">${who.me ? tt('lb.yours') : esc(who.name)}${who.hands.length > 1 ? ' · ' + tt('lb.split') : ''}</small><div class="lb-hands">${who.hands.map((y, k) => `<div class="lb-hh${who.hands.length > 1 && k === act && V.phase === 'play' ? ' cur' : ''}"><div class="lb-cards">${cards(y.cards, 'md')}</div>
         <div class="lb-tr"><b class="lb-tt${y.res ? ' r-' + y.res : ''}">${y.total}${y.soft && y.total < 21 && !y.res ? ` <small>${tt('lb.soft')}</small>` : ''}${y.doubled ? ' · ×2' : ''}</b>${y.res ? `<span class="lb-res r-${y.res}">${resTxt(y.res)}</span>` : ''}</div></div>`).join('')}</div>`;
+      const ws = V.seats.indexOf(who);
+      mine.querySelectorAll('.lb-hh').forEach((hh, k) => hh.querySelectorAll('.pc').forEach((e, j) => { e.dataset.ck = `s${ws}h${k}c${j}`; }));
     } else mine.innerHTML = `<p class="lb-help">${tt(V.me < 0 ? (V.seats.every(Boolean) ? 'lb.help0' : 'lb.help1') : V.phase === 'bet' ? 'lb.help2' : 'lb.help3')}</p>`;
+    FX.after();   // r36.75: new cards fly in from the shoe
+    CH?.bubbles();
     stage.querySelectorAll('[data-sit]').forEach(b => b.onclick = () => act('mpBjSit', { seat: +b.dataset.sit }));
     stage.querySelectorAll('[data-bh]').forEach(b => b.onclick = () => { const s2 = +b.dataset.bh, cur = V.myBehind?.s === s2 ? V.myBehind.c : 0; sfx.coin(); act('mpBjBehind', { seat: s2, bet: Math.min(V.max, cur + Math.max(V.min, 500)), rid: uid() }); });
   }
   const topChip = c => [...BJ.chips].reverse().find(x => x <= c) || BJ.chips[0];
+  // ---------- r36.75 table chat: quick phrases and short messages; a new message also shows over its player's seat ----------
+  const CH = (() => {
+    const PH = ['Good luck!', 'Nice hand!', 'GG', 'Wow!', 'Thanks!', 'Unlucky…', "Let's go!", 'Hi all!'];
+    const box = document.createElement('div'); box.className = 'lb-chat';
+    box.innerHTML = `<button type="button" class="lb-chatb" data-chato aria-label="${tt('ch.open')}" aria-expanded="false">💬<span class="lb-chn" data-chn hidden></span></button>
+      <section class="lb-chatp" data-chatp hidden role="dialog" aria-label="${tt('ch.title')}"><header><b>${tt('ch.title')}</b><button type="button" data-chatx aria-label="${tt('ch.close')}">✕</button></header>
+        <ol class="lb-chatl" data-chatl aria-live="polite"></ol>
+        <div class="lb-chatq">${PH.map((t, i) => `<button type="button" data-p="${i}">${esc(t)}</button>`).join('')}</div>
+        <form class="lb-chatf" data-chatf><input data-chati maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="${tt('ch.ph')}" aria-label="${tt('ch.ph')}"><button class="tg-btn gold sm">${tt('ch.send')}</button></form></section>`;
+    stage.querySelector('.lb2').append(box);
+    const panel = box.querySelector('[data-chatp]'), list = box.querySelector('[data-chatl]'), badge = box.querySelector('[data-chn]'), ob = box.querySelector('[data-chato]');
+    let open = false, seenId = null, unread = 0, sig2 = '', busy2 = false;
+    const setOpen = v => { open = v; panel.hidden = !v; ob.setAttribute('aria-expanded', v); if (v) { unread = 0; badge.hidden = true; list.scrollTop = list.scrollHeight; } };
+    ob.onclick = () => setOpen(!open); box.querySelector('[data-chatx]').onclick = () => setOpen(false);
+    const send = async b => {
+      if (busy2) return; busy2 = true;
+      try { const r = await tapi('mpChat', { table: id, ...b }); ctx.setBal(r.demo); apply(r.table); box.querySelector('[data-chati]').value = ''; }
+      catch (e) { toast(e.message, 'red'); } finally { busy2 = false; }
+    };
+    box.querySelector('.lb-chatq').onclick = e => { const b = e.target.closest('[data-p]'); if (b) send({ p: +b.dataset.p }); };
+    box.querySelector('[data-chatf]').onsubmit = e => { e.preventDefault(); const t = box.querySelector('[data-chati]').value.trim(); if (t) send({ text: t }); };
+    return {
+      feed(T) {
+        const msgs = T.chat || [], k = msgs.map(m => m.id + (m.del ? 'x' : '')).join();
+        if (k === sig2) return; sig2 = k;
+        list.innerHTML = msgs.length ? msgs.map(m => `<li class="${m.me ? 'me' : ''}${m.del ? ' del' : ''}"><b>${m.me ? tt('you') : esc(m.name)}</b> ${m.del ? `<i>${tt('ch.del')}</i>` : esc(m.t)}</li>`).join('') : `<li class="lb-chat0">${tt('ch.empty')}</li>`;
+        if (seenId === null) seenId = msgs.length ? msgs[msgs.length - 1].id : '';
+        else { const i = msgs.findIndex(m => m.id === seenId), fresh = msgs.slice(i + 1).filter(m => !m.me && !m.del); if (msgs.length) seenId = msgs[msgs.length - 1].id; if (!open && fresh.length) { unread += fresh.length; badge.textContent = unread > 9 ? '9+' : unread; badge.hidden = false; } }
+        if (open) list.scrollTop = list.scrollHeight;
+        this.bubbles();
+      },
+      // the newest message of each player, for 5 seconds, over the seat (messages there when the table opened are not shown)
+      bubbles() {
+        const now2 = Date.now(), first = !this.t; this.t = this.t || {}; const last = {};
+        for (const m of V?.chat || []) { if (!(m.id in this.t)) this.t[m.id] = first ? 0 : now2; if (!m.del && m.s >= 0 && this.t[m.id] && now2 - this.t[m.id] < 5000) last[m.s] = m; }
+        stage.querySelectorAll('.lb-say').forEach(e => e.remove());
+        for (const [si, m] of Object.entries(last)) {
+          const seat = stage.querySelector(`.lb-st[data-s="${si}"]`); if (!seat) continue;
+          const sb = document.createElement('span'); sb.className = 'lb-say'; sb.textContent = m.t; seat.append(sb);
+          setTimeout(() => sb.remove(), 5000 - (now2 - this.t[m.id]));
+        }
+      }
+    };
+  })();
+  // ---------- r36.75 dealing: every new card leaves the shoe (top left), slides to its place and turns face up ----------
+  const FX = (() => {
+    const done = new Set(), queued = new Map(); let round = '', lastAt = 0, first = true;
+    const order = k => { const m = k.match(/^s(\d+)h(\d+)c(\d+)$/), d = k.match(/^d(\d+)/); return m ? +m[3] * 100 + +m[1] + +m[2] * 10 : d ? +d[1] * 100 + 99 : 9999; };
+    const els = k => [...stage.querySelectorAll(`[data-ck="${k}"]`)];
+    function land(k) {
+      queued.delete(k); done.add(k);
+      for (const e of els(k)) { e.classList.remove('lb-wait'); if (!reduced()) e.animate([{ transform: 'rotateY(90deg)' }, { transform: 'rotateY(0)' }], { duration: 220, easing: 'ease-out' }); }
+    }
+    function fly(k) {
+      const shoe = q('.bj-shoe'), list = els(k), t = list.find(e => e.classList.contains('pc')) || list[0];
+      if (!shoe || !t || reduced() || document.hidden) return land(k);
+      const a = shoe.getBoundingClientRect(), b = t.getBoundingClientRect(), f = document.createElement('div');
+      f.className = 'lb-fly'; f.innerHTML = cardHtml(null, { cls: 'md' }); stage.append(f);
+      const w = b.width || 40, sx = a.left + a.width / 2 - w / 2, sy = a.top + a.height / 2 - w * .7;
+      Object.assign(f.style, { width: w + 'px', left: sx + 'px', top: sy + 'px' });
+      sfx.deal();
+      f.animate([{ transform: 'translate(0,0) rotate(-14deg) scale(.7)', opacity: .9 }, { transform: `translate(${b.left - sx}px,${b.top - sy}px) rotate(0) scale(1)`, opacity: 1 }],
+        { duration: 560, easing: 'cubic-bezier(.22,.8,.3,1)' }).onfinish = () => { f.remove(); land(k); };
+    }
+    return {
+      after() {
+        if (V.roundId !== round) { round = V.roundId; done.clear(); queued.clear(); }
+        const keys = [...new Set([...stage.querySelectorAll('[data-ck]')].map(e => e.dataset.ck))];
+        if (first) { first = false; keys.forEach(k => done.add(k)); return; }        // opened mid-round: no replay
+        const fresh = keys.filter(k => !done.has(k) && !queued.has(k));
+        for (const k of fresh) {
+          const back = k.match(/^d(\d+)$/) && done.has(k + 'b');
+          if (back) { done.add(k); land(k); sfx.flip(); continue; }                   // the dealer's hidden card turns over where it lies
+        }
+        const go2 = fresh.filter(k => !done.has(k)).sort((x, y) => order(x) - order(y));
+        let t = Math.max(performance.now(), lastAt);
+        for (const k of go2) { queued.set(k, t); const at = t; setTimeout(() => { if (queued.get(k) === at) fly(k); }, at - performance.now()); t += 340; }
+        lastAt = t;
+        for (const k of queued.keys()) els(k).forEach(e => e.classList.add('lb-wait'));   // not landed yet: hidden in its place
+      }
+    };
+  })();
   function paintCtl() {
     const sec = Math.ceil(V.left / 1000), me = V.me >= 0 ? V.seats[V.me] : null;
     const mine = me ? me.hands : [];
@@ -119,6 +209,9 @@ export async function mount(ctx) {
     q('[data-info]').textContent = info;
     const tp = q('[data-tip]'); tp.hidden = !tip; tp.textContent = tip;
     if (V.phase === 'bet' && V.myBehind) ctl += `<div class="lb-btns"><button class="tg-btn ghost sm" data-bhclear>${tt('bh.clear')}</button></div>`;
+    // r36.75: the controls area keeps the tallest height it has had on this screen, so the table above never
+    // grows or shrinks between phases (it looked like the screen zoomed in and out)
+    requestAnimationFrame(() => { const c = q('.lb-ctrl'); if (!c) return; const h = c.offsetHeight; if (h > ctlMax) { ctlMax = h; c.style.minHeight = h + 'px'; } });
     const k = ctl + V.phase + V.me + (V.options || '') + V.myBet + target + undo.length;
     if (k === ctlSig) return; ctlSig = k;
     q('[data-ctrl]').innerHTML = ctl;
@@ -159,6 +252,7 @@ export async function mount(ctx) {
       <use href="#lbf4" class="lbf-line"/>${t(1, tt('lb.felt1'), 'lbf-big')}${t(2, tt('lb.felt2'), 'lbf-small')}${t(3, tt('lb.felt3'), 'lbf-mid')}`;
   }
   const feltRO = new ResizeObserver(paintFelt); feltRO.observe(feltSvg); ctx.onDestroy.push(() => feltRO.disconnect());
+  let ctlMax = 0; const onRs = () => { ctlMax = 0; const c = q('.lb-ctrl'); if (c) c.style.minHeight = ''; }; addEventListener('resize', onRs); ctx.onDestroy.push(() => removeEventListener('resize', onRs));
   let cardsSeen = 0, turnAlert = '', target = 'main', rpQueued = false, last = null;
   try { last = JSON.parse(localStorage.getItem('vg-lbj-last-' + id) || 'null'); } catch {}
   const lastTxt = () => eur(last.bet + last.pair + last.p3);
@@ -168,9 +262,9 @@ export async function mount(ctx) {
   const setBet = (x, push = true) => { if (sending) return; if (push) { if (undoRound !== V.roundId) { undo = []; undoRound = V.roundId; } undo.push(snap()); } return act('mpBjBet', { bet: x.bet, side: { pair: x.bet ? x.pair : 0, p3: x.bet ? x.p3 : 0 }, rid: uid() }); };
   function repeatBet() { if (!last || !V || V.phase !== 'bet' || V.me < 0) return; sfx.coin(); setBet(last); }
   function apply(T) {
-    RX.feed(T);
+    RX.feed(T); CH.feed(T);
     const n = T.dealer.length + T.seats.reduce((t, x) => t + (x ? x.hands.reduce((a, h) => a + h.cards.length, 0) : 0), 0);
-    if (n > cardsSeen && V && V.roundId === T.roundId) sfx.deal(); if (V && V.dealer.length === 2 && V.dealer[1] === null && T.dealer[1]) sfx.flip();
+    // r36.75: the deal and flip sounds now play with each card's flight (FX)
     cardsSeen = n;
     if (T.options && turnAlert !== T.roundId + ':' + T.turnNo) { turnAlert = T.roundId + ':' + T.turnNo; sfx.turn(); }
     if (T.ins?.ask && turnAlert !== T.roundId + ':ins') { turnAlert = T.roundId + ':ins'; sfx.turn(); }   // r36.69: insurance is offered to you

@@ -68,6 +68,7 @@ export async function adminLive() {
     const staked = !R ? 0 : (R.hands && Object.keys(R.hands).length ? Object.values(R.hands).reduce((t, hs) => t + sum(hs), 0) : Object.values(R.bets || {}).reduce((t, v) => t + sum(v), 0))
       + Object.values(R.side || {}).reduce((t, v) => t + sum(v), 0) + sum(R.ins || {}) + Object.values(R.behind || {}).reduce((t, v) => t + (Number(v?.c) || 0), 0);
     return { staked, bettors: R ? Object.keys(R.hands && Object.keys(R.hands).length ? R.hands : R.bets || {}).length : 0, seats: b.game === 'blackjack' ? (T?.seats?.length || c.seats || null) : null, left: R && R.end > at ? R.end - at : 0, roundId: R?.id || null,
+      chat: (T?.chat || []).slice(-20).map(m => ({ id: m.id, at: m.at, u: m.u, name: m.name, t: m.t, del: !!m.del })),
       id: b.id, game: b.game, name: b.name, on: c.on, min: c.min, max: b.game === 'roulette' ? c.maxTotal : c.max, round: T?.lastNo || 0, phase: T?.round?.phase || null,
       players: !T ? [] : b.game !== 'blackjack' ? Object.entries(T.players || {}).filter(([, p]) => at - p.seen <= AWAY_MS).map(([u]) => u) : T.seats.filter(Boolean).map(x => x.u) };
   }));
@@ -187,10 +188,14 @@ function bjDeal(T, at, o) {
   for (const [u, x] of Object.entries(R.behind || {})) if (!R.hands[x.s]) { o.pay.push({ u, c: x.c, tid: `BHR-${R.id}-${u}`, why: 'unbet' }); delete R.behind[u]; }
   // r36.69 insurance: the dealer shows an Ace, so every seat is first asked (INS_MS) whether it insures: half its bet,
   // paid 2:1 if the dealer has Blackjack. The dealer's second card is looked at only after the answers.
-  if (up[0] === 'A') { R.phase = 'ins'; R.ins = {}; R.insRes = {}; R.end = at + INS_MS; return; }
+  // r36.75: the cards are dealt one by one on the screens (about a third of a second each), so the first clock
+  // (insurance or the first player's turn) starts when the last card has landed
+  const dealMs = (seats.length * 2 + 2) * 340 + 600;
+  if (up[0] === 'A') { R.phase = 'ins'; R.ins = {}; R.insRes = {}; R.end = at + INS_MS + dealMs; return; }
   R.phase = 'play'; R.peeked = up[0] === 'A' || tenValue(up);
   if (R.peeked && dNat) { for (const s of seats) R.hands[s].forEach(h => { h.done = true; }); }
   bjAdvance(T, at, o);
+  if (R.phase === 'play' && R.turn >= 0) R.deadline += dealMs;
 }
 const INS_MS = 10000;
 // insurance closes: the dealer looks at the hidden card. Blackjack: insurance gets its stake back plus 2:1 and the round
@@ -294,7 +299,7 @@ function bjView(T, u, at) {
     dealer: hidden ? [R.dealer[0], null] : R.dealer, dealerTotal: R.dealer.length ? bjValue(hidden ? [R.dealer[0]] : R.dealer).total : 0, seats, me, options: me >= 0 ? bjOptions(T, me) : null,
     myBet: me >= 0 && R.phase === 'bet' ? R.bets[me] || 0 : 0, mySide: me >= 0 ? R.side?.[me] || {} : {}, sideRes: me >= 0 ? R.sideRes?.[me] || null : null,
     behind: Object.values(R.behind || {}).reduce((m, x) => { m[x.s] = (m[x.s] || 0) + x.c; return m; }, {}), myBehind: R.behind?.[u] ? { s: R.behind[u].s, c: R.behind[u].c, back: R.behind[u].back ?? null, res: R.phase === 'result' ? R.behind[u].res : null } : null,
-    log: T.log.slice(-8) };
+    log: T.log.slice(-8), chat: chatView(T, u) };
 }
 const seatOf = (T, u) => T.seats.findIndex(s => s && s.u === u);
 export async function bjSit(u, prof, id, b) {
@@ -475,6 +480,45 @@ export async function react(u, prof, id, emoji) {
   });
   return pack(u, r);
 }
+// ================= r36.75 table chat =================
+// Quick phrases and short typed messages, seen by everyone at the table. Words from the blocked list, links, e-mail
+// addresses and phone numbers are hidden with ***. One message every 2.5 s and at most 8 a minute per player.
+// The admin sees every table's chat (Table games → Live now) and can remove a message.
+export const CHAT_PHRASES = ['Good luck!', 'Nice hand!', 'GG', 'Wow!', 'Thanks!', 'Unlucky…', "Let's go!", 'Hi all!'];
+const BAD = ['fuck', 'fucking', 'fucked', 'fucker', 'fck', 'shitty', 'shit', 'bitch', 'cunt', 'dick', 'pussy', 'whore', 'slut', 'nigger', 'nigga', 'faggot', 'retard', 'bastard', 'asshole', 'motherfucker',
+  'pula', 'pizda', 'muie', 'futu', 'fut', 'futut', 'futui', 'futuți', 'futu-ti', 'curva', 'curve', 'coaie', 'cacat', 'căcat', 'sugi', 'sugeti', 'bulangiu', 'poponar', 'handicapat', 'idiot', 'prost', 'proasta', 'tarfa', 'târfă', 'jeg', 'jegos', 'labagiu', 'mortii', 'morții', 'mata', 'măta'];
+const fold = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[@4]/g, 'a').replace(/[3]/g, 'e').replace(/[1!|]/g, 'i').replace(/[0]/g, 'o').replace(/[$5]/g, 's');
+const BADF = BAD.map(fold).map(w => w.replace(/[^a-z]/g, '')), SAFE = new Set(['prost', 'proasta', 'idiot']);   // short or common words: whole word only
+export function chatClean(raw) {
+  let t = String(raw || '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+  t = t.replace(/\b[\w.+-]+@[\w-]+\.[\w.]+\b/g, '***')   // e-mails first, so the domain part is not left half-hidden
+    .replace(/\b(?:https?:\/\/|www\.)\S+|\b[\w.-]+\.(?:com|ro|net|org|io|gg|xyz|me|ly|bet|casino|link)\b\S*/gi, '***').replace(/(?:\+?\d[\s.-]?){7,}/g, '***');
+  t = t.split(/(\s+)/).map(w => { const f = fold(w).replace(/[^a-z]/g, ''); return f && BADF.some(b => f === b || (b.length >= 5 && !SAFE.has(b) && f.includes(b))) ? '*'.repeat(Math.min(w.length, 6)) : w; }).join('');
+  return t;
+}
+export async function chat(u, prof, id, b) {
+  const cfg = await effCfg(id); if (!cfg) throw new Fail('This table does not exist.', 404);
+  const ph = Number.isInteger(b.p) ? CHAT_PHRASES[b.p] : null, txt = ph || chatClean(b.text);
+  if (!txt || !txt.replace(/[*\s.]/g, '')) throw new Fail('Write a message first.', 400, { code: 'empty' });
+  const r = await mutate(id, cfg.game, (T, at) => {
+    T.chat = T.chat || [];
+    const mine = T.chat.filter(m => m.u === u && at - m.at < 60000);
+    if (mine.length && at - mine[mine.length - 1].at < 2500) throw new Fail('Wait a moment before your next message.', 429, { code: 'slow' });
+    if (mine.length >= 8) throw new Fail('Too many messages. Wait a minute.', 429, { code: 'slow' });
+    T.chat = [...T.chat, { id: randHex(4), at, u, name: prof.name, t: txt, q: !!ph, s: Array.isArray(T.seats) ? T.seats.findIndex(x => x && x.u === u) : -1 }].slice(-40);
+    return { changed: true };
+  }, { view: true });
+  return pack(u, r);
+}
+export async function chatDelete(id, mid) {
+  const cfg = await effCfg(id); if (!cfg) throw new Fail('This table does not exist.', 404);
+  let found = null;
+  await mutate(id, cfg.game, T => { const m = (T.chat || []).find(x => x.id === mid); if (!m || m.del) return; found = { ...m }; m.del = true; m.t = ''; return { changed: true }; }, { view: true });
+  return found;
+}
+// what a player sees: the last 30 messages, removed ones as "removed", without user names
+const chatView = (T, u) => (T.chat || []).slice(-30).map(m => ({ id: m.id, at: m.at, name: m.name, t: m.del ? '' : m.t, del: !!m.del, me: m.u === u, q: !!m.q, s: m.s ?? -1 }));
+
 // r36: one entry point for the actions of the new tables (bet, decide, pick, act) — see _mp2.js
 export async function mpAct(u, prof, id, act, b) {
   const cfg = await effCfg(id); const G = cfg && GAMES2[cfg.game]; const fn = G?.acts?.[act];

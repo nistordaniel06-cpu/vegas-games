@@ -36,7 +36,7 @@ await MP.bjSitPack('a', prof('a'), id, { seat: 0 }); await MP.bjSitPack('b', pro
   ok(await bal('a') === a0 - 1500, 'live: answering twice changes nothing');
   await MP.bjInsPack('b', id, { take: false, round: T.roundId, rid: 'i2' });
   ok((await st('a', id)).phase === 'ins', 'live: the dealer waits for the last seat');
-  adv(10500); T = await st('a', id);
+  adv(T.left + 300); T = await st('a', id);
   ok(T.phase === 'result' && T.dealer[1] === 'Ks', 'live: time is up → the dealer looks: Blackjack, the round ends', T.phase);
   ok(await bal('a') === a0 && T.ins.back === 1500, 'live: insured → the money comes back (lost €10 bet, insurance returns €15)', String(await bal('a') - a0));
   ok(await bal('b') === b0 - 1000 && await bal('c') === c0 - 1000, 'live: not insured → the bet is lost');

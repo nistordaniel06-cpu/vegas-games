@@ -682,3 +682,48 @@
 .lb2 .lb-mine{flex:0 0 auto}
 @media (max-height:700px){.lb2 .lb-table{max-height:215px;min-height:140px}}
 @media (min-width:700px){.lb2 .lb-table{max-height:360px}}
+
+/* ===== r36.75 live Blackjack: cards on each seat, dealing from the shoe, steady table, table chat ===== */
+.lb2 .lb-ctrl{min-height:244px}
+@media (max-height:700px){.lb2 .lb-ctrl{min-height:218px}}
+.lb2 .lb-mc{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);display:flex;align-items:center;gap:1px;pointer-events:none;z-index:2;white-space:nowrap}
+.lb2 .lb-mcc{display:inline-grid;place-items:center;width:17px;height:23px;border-radius:3px;background:#fffdf6;color:#151515;border:1px solid #0004;box-shadow:0 1px 3px #0009;font:800 9.5px/1 Manrope,system-ui,sans-serif;letter-spacing:-.04em}
+.lb2 .lb-mcc+.lb-mcc{margin-left:-5px}
+.lb2 .lb-mcc i{font-style:normal;font-size:8.5px;line-height:1;margin-top:-1px}
+.lb2 .lb-mcc.red{color:#c01818}
+.lb2 .lb-mcs{width:4px}
+.lb2 .lb-mc em{margin-left:3px;padding:1px 5px;border-radius:999px;background:#0b0604e6;border:1px solid #e2b45a;color:#fff1cc;font:800 10px/1.3 Manrope,system-ui,sans-serif;font-style:normal}
+.lb2 .lb-mc.r-bust em{background:#7a0d14;color:#fff;border-color:#ff8a8a}
+.lb2 .lb-mc.r-blackjack em{background:#ffe58f;color:#3a1a00}
+.lb2 .lb-st{overflow:visible}
+.lb-wait{visibility:hidden}
+.lb-fly{position:fixed;z-index:60;pointer-events:none;will-change:transform}
+.lb-fly .pc{--cw:100%;width:100%;margin:0;box-shadow:0 8px 18px #000a}
+.lb2 .lb-mine .pc,.lb2 .lb-dealer .pc{transform-style:preserve-3d;backface-visibility:hidden}
+/* chat */
+.lb2{position:relative}
+.lb-chat{position:absolute;inset:0;pointer-events:none;z-index:40}
+.lb-chatb{pointer-events:auto;position:absolute;top:42px;right:48px;width:34px;height:34px;border-radius:50%;border:2px solid #e2b45a;background:#0b0604e6;font-size:16px;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 8px #0009}
+.lb-chn{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#e11d2e;color:#fff;font:800 11px/18px Manrope,system-ui,sans-serif}
+.lb-chatp{pointer-events:auto;position:absolute;left:8px;right:8px;bottom:8px;max-height:min(62%,420px);display:flex;flex-direction:column;border-radius:16px;border:1.5px solid #e2b45a;background:#0b0705f5;box-shadow:0 12px 40px #000c;overflow:hidden}
+.lb-chatp[hidden]{display:none}
+.lb-chatp header{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #e2b45a44;color:#f2cf7a;font:800 14px/1.2 Manrope,system-ui,sans-serif}
+.lb-chatp header button{background:none;border:0;color:#f3dca8;font-size:18px;min-width:44px;min-height:36px;cursor:pointer}
+.lb-chatl{list-style:none;margin:0;padding:8px 12px;overflow-y:auto;flex:1;min-height:80px;display:grid;gap:5px;align-content:start;font:500 13.5px/1.35 Manrope,system-ui,sans-serif;color:#f4efd8}
+.lb-chatl li b{color:#f2cf7a}.lb-chatl li.me b{color:#7fd8a6}.lb-chatl li.del i{color:#9b8f78}.lb-chatl .lb-chat0{color:#bfb393}
+.lb-chatq{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;border-top:1px solid #e2b45a33;scrollbar-width:none}
+.lb-chatq button{flex:none;min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid #e2b45a99;background:#1a120a;color:#fff1cc;font:700 13px/1 Manrope,system-ui,sans-serif;cursor:pointer}
+.lb-chatf{display:flex;gap:8px;padding:8px 10px 10px}
+.lb-chatf input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1px solid #e2b45a88;background:#120c08;color:#fff;padding:0 12px;font:500 15px Manrope,system-ui,sans-serif}
+.lb-chatf .tg-btn{min-height:44px;padding:0 16px}
+.lb-say{position:absolute;left:50%;bottom:calc(100% + 26px);transform:translateX(-50%);max-width:140px;padding:4px 9px;border-radius:12px;background:#fffdf6;color:#1a1208;font:700 11.5px/1.25 Manrope,system-ui,sans-serif;box-shadow:0 4px 12px #000a;z-index:5;white-space:normal;text-align:center;animation:lbsay .25s ease-out;pointer-events:none}
+.lb-say::after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-top-color:#fffdf6;border-bottom:0}
+@keyframes lbsay{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){.lb-say{animation:none}}
+/* r36.75: the player's hand area keeps one height in every phase, so the table never resizes */
+.lb2 .lb-mine{flex:0 0 auto;height:clamp(128px,19vh,156px);min-height:0}
+@media (max-height:700px){.lb2 .lb-mine{height:clamp(96px,16vh,112px)}}
+.lb2 .lv-bar{flex-wrap:nowrap;min-height:35px;white-space:nowrap}
+.lb2 .lv-bar b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lb2 .lv-bar [data-timer]{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lb2 .lv-bar .lv-n{flex:none}

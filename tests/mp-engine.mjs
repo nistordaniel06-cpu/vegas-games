@@ -75,7 +75,7 @@ const rejects = async (p, code) => { try { await p; return false; } catch (e) { 
     const ti = s.seats.findIndex(x => x && x.turn), u = USERS[ti];
     const other = USERS[(ti + 1) % 7]; await MP.bjActPack(other, id, { act: 'stand', round: s.roundId, turn: s.turnNo, rid: 'w' + guard });
     const v = (await MP.state(u, prof(u), id)).table, h = v.seats[ti].hands[v.seats[ti].hi];
-    if (guard === 1) { adv(16000); const t2 = (await MP.state(u, prof(u), id)).table; ok(t2.seats[ti].hands[0].done || t2.seats[ti].turn === false, 'blackjack: a player who does not act in time is stood automatically'); continue; }
+    if (guard === 1) { adv((v.left || 15000) + 600); const t2 = (await MP.state(u, prof(u), id)).table; ok(t2.seats[ti].hands[0].done || t2.seats[ti].turn === false, 'blackjack: a player who does not act in time is stood automatically'); continue; }
     const opts = v.options; if (!opts) continue;
     const act = h.total < 17 && opts.includes('hit') ? 'hit' : 'stand';
     await MP.bjActPack(u, id, { act, round: v.roundId, turn: v.turnNo, rid: 'a' + guard });

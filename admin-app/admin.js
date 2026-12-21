@@ -1174,6 +1174,7 @@ async function tablesPage(tab) {
     // Below it, the rounds whose answer was slow (timings only), to find out why a spin sometimes takes seconds.
     const PH = { ins: L('insurance', 'asigurare'), bet: L('betting', 'pariuri'), play: L('playing', 'în joc'), spin: L('spinning', 'se învârte'), deal: L('dealing', 'se împart cărți'), result: L('result', 'rezultat') };
     box.innerHTML = `<div class="card"><div class="row"><h2 class="grow">${L('Live tables now', 'Mesele live acum')}</h2><span class="muted" data-nowat></span></div><div data-now><div class="empty">Loading…</div></div></div>
+      <div class="card" style="margin-top:12px"><h2>${L('Table chat', 'Chat la mese')}</h2><p class="muted">${L('The last messages at each live table. Links, e-mails, phone numbers and rude words are hidden automatically; Remove takes a message off the table for everyone.', 'Ultimele mesaje de la fiecare masă live. Linkurile, adresele de e-mail, numerele de telefon și cuvintele urâte sunt ascunse automat; Șterge scoate mesajul de pe masă pentru toți.')}</p><div data-chat><div class="empty">Loading…</div></div></div>
       <div class="card" style="margin-top:12px"><h2>${L('Slow rounds', 'Runde lente')}</h2><p class="muted">${L('A slot round is listed here when the server needed more than 1.2 s for it, or when the player’s phone waited 2.5 s or more for the answer. Only timings are kept (the last 80). “Phone” minus “Server” is the network or a cold start.', 'O rundă de slot apare aici când serverul a avut nevoie de peste 1,2 s, sau când telefonul jucătorului a așteptat răspunsul 2,5 s sau mai mult. Se păstrează doar timpii (ultimele 80). „Telefon” minus „Server” înseamnă rețeaua sau o pornire la rece.')}</p><div data-slow><div class="empty">Loading…</div></div></div>`;
     const paintNow = async () => {
       const { tables } = await api('liveTables'); if (!document.contains(box)) return;
@@ -1184,7 +1185,20 @@ async function tablesPage(tab) {
           <td>${esc(PH[t.phase] || t.phase || '—')}${t.left ? ` · ${Math.ceil(t.left / 1000)}s` : ''}</td>
           <td>${t.seats ? `<b>${t.players.length}/${t.seats}</b> ` : t.players.length ? `<b>${t.players.length}</b> ` : ''}${t.players.length ? t.players.map(u => `<a href="#/players/${encodeURIComponent(u)}">${esc(u)}</a>`).join(', ') : '—'}</td>
           <td>${t.bettors || '—'}</td><td>${t.staked ? cents(t.staked) : '—'}</td></tr>`).join('')}</tbody></table></div>`;
+      // r36.75 table chat, newest first, with Remove
+      const msgs = tables.flatMap(t => (t.chat || []).map(m => ({ ...m, table: t.id, tname: t.name }))).sort((x, y) => y.at - x.at).slice(0, 40);
+      const cbox = $('[data-chat]', box);
+      cbox.innerHTML = msgs.length ? `<div class="tblwrap"><table><thead><tr><th>${L('When', 'Când')}</th><th>${L('Table', 'Masă')}</th><th>${L('Player', 'Jucător')}</th><th>${L('Message', 'Mesaj')}</th><th></th></tr></thead><tbody>
+        ${msgs.map(m => `<tr${m.del ? ' class="muted"' : ''}><td>${when(m.at)}</td><td>${esc(m.tname)}</td><td><a href="#/players/${encodeURIComponent(m.u)}">${esc(m.u)}</a></td><td>${m.del ? `<i>${L('removed', 'șters')}</i>` : esc(m.t)}</td>
+          <td>${m.del ? '' : `<button class="btn btn-red btn-sm" data-chatdel="${esc(m.id)}" data-chattbl="${esc(m.table)}">${L('Remove', 'Șterge')}</button>`}</td></tr>`).join('')}</tbody></table></div>`
+        : `<div class="empty">${L('No messages at the live tables yet.', 'Niciun mesaj la mesele live încă.')}</div>`;
     };
+    box.addEventListener('click', async e => {
+      const d = e.target.closest('[data-chatdel]'); if (!d) return;
+      d.disabled = true;
+      try { await api('chatDelete', { table: d.dataset.chattbl, id: d.dataset.chatdel }); toast(L('Message removed.', 'Mesaj șters.')); await paintNow(); }
+      catch (err) { d.disabled = false; toast(err.message); }
+    });
     const paintSlow = async () => {
       const { rows } = await api('slowRounds'); if (!document.contains(box)) return;
       const sec = v => v == null ? '—' : (v / 1000).toFixed(1) + ' s';
