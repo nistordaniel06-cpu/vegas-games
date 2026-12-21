@@ -86,6 +86,7 @@ export async function mount(ctx) {
       const spot = (k, lab, v, off) => `<button class="lb-spot${target === k ? ' on' : ''}${v ? ' has' : ''}" data-spot="${k}" ${off ? 'disabled' : ''} aria-pressed="${target === k}"><small>${lab}</small><b>${eur(v || 0)}</b></button>`;
       ctl = `<div class="lb-spots" role="group" aria-label="${tt('bet')}">${spot('main', tt('sb.main'), V.myBet, false)}${spot('pair', tt('sb.pair'), sd.pair, !V.myBet)}${spot('p3', tt('sb.p3'), sd.p3, !V.myBet)}</div>
         <div class="tg-chips" role="group">${BJ.chips.map(c => `<button class="chipbtn" data-add="${c}" aria-label="${eur(c)}">${chipHtml(c)}</button>`).join('')}</div>
+        ${!V.myBet && last ? `<div class="lb-btns" style="grid-template-columns:1fr"><button class="tg-btn gold lb-rep" data-repeat>${tt('lb.repeat', { x: lastTxt() })}</button></div>` : ''}
         <div class="lb-btns"><button class="tg-btn lb-clear" data-clear ${(target === 'main' ? V.myBet : sd[target]) ? '' : 'disabled'}>${target === 'main' ? tt('lb.clearbet') : tt('lb.clearside', { k: tt('sb.' + target) })}</button><button class="tg-btn ghost" data-leave>${tt('l.leave')}</button></div>`;
     } else if (V.phase === 'ins') {
       // r36.69: the dealer shows an Ace. Insurance costs half the bet and pays 2:1 if the dealer has Blackjack.
@@ -104,7 +105,8 @@ export async function mount(ctx) {
       }
       else info = t ? tt('l.turnof', { name: t.me ? tt('you') : t.name, s: sec }) : tt('l.dealerplays');
       if (!mine.length) info = tt('l.nobet');
-    } else { info = tt('l.nextround', { s: sec }); if (!mine.length) info += ' · ' + tt('l.nobet'); ctl = `<div class="lb-btns"><button class="tg-btn ghost" data-leave>${tt('l.leave')}</button></div>`; }
+    } else { info = tt('l.nextround', { s: sec }); if (!mine.length) info += ' · ' + tt('l.nobet');
+      ctl = `${me && last ? `<div class="lb-btns" style="grid-template-columns:1fr"><button class="tg-btn ${rpQueued ? 'ghost' : 'gold'} lb-rep" data-repeat>${rpQueued ? tt('lb.repeaton', { x: lastTxt() }) : tt('lb.repeat', { x: lastTxt() })}</button></div>` : ''}<div class="lb-btns" style="grid-template-columns:1fr"><button class="tg-btn ghost" data-leave>${tt('l.leave')}</button></div>`; }
     if (V.sideRes && (V.phase === 'play' || V.phase === 'result')) { const r = V.sideRes, w = []; if (r.pair) w.push(tt('sb.won', { k: tt('sb.pair'), x: eur(r.pair) })); if (r.p3) w.push(tt('sb.won', { k: tt('sb.p3'), x: eur(r.p3) })); if (w.length) info += ' · ' + w.join(' · '); }
     if (V.ins?.bet && (V.phase === 'play' || V.phase === 'result')) info += ' · ' + (V.ins.back ? tt('ins.paid', { x: eur(V.ins.back) }) : tt('ins.lost', { x: eur(V.ins.bet) }));
     if (me && V.myBehind) info += ' · ' + tt('bh.on', { n: V.myBehind.s + 1, x: eur(V.myBehind.c) });
@@ -124,6 +126,7 @@ export async function mount(ctx) {
       sd[target] = v; sideSend(sd);
     });
     stage.querySelector('[data-clear]')?.addEventListener('click', () => { if (target === 'main') return act('mpBjBet', { bet: 0, rid: uid() }); const sd = { ...(V.mySide || {}) }; sd[target] = 0; sideSend(sd); });
+    stage.querySelector('[data-repeat]')?.addEventListener('click', () => { if (V.phase === 'bet') return repeatBet(); rpQueued = !rpQueued; sfx.click(); ctlSig = ''; paintCtl(); });
     stage.querySelectorAll('[data-ins]').forEach(b => b.onclick = () => { sfx.click(); act('mpBjIns', { take: b.dataset.ins === '1', round: V.roundId, rid: uid() }); });
     stage.querySelector('[data-bhclear]')?.addEventListener('click', () => act('mpBjBehind', { seat: V.myBehind.s, bet: 0, rid: uid() }));
     stage.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => { leftMine = true; act('mpBjLeave', {}); });
@@ -137,7 +140,10 @@ export async function mount(ctx) {
     finally { sending = false; }
   }
   let lastPhase = '';
-  let cardsSeen = 0, turnAlert = '', target = 'main';
+  let cardsSeen = 0, turnAlert = '', target = 'main', rpQueued = false, last = null;
+  try { last = JSON.parse(localStorage.getItem('vg-lbj-last-' + id) || 'null'); } catch {}
+  const lastTxt = () => eur(last.bet + last.pair + last.p3);
+  function repeatBet() { if (!last || !V || V.phase !== 'bet' || V.me < 0) return; sfx.coin(); act('mpBjBet', { bet: last.bet, side: { pair: last.pair, p3: last.p3 }, rid: uid() }); }
   function apply(T) {
     RX.feed(T);
     const n = T.dealer.length + T.seats.reduce((t, x) => t + (x ? x.hands.reduce((a, h) => a + h.cards.length, 0) : 0), 0);
@@ -147,6 +153,11 @@ export async function mount(ctx) {
     if (T.ins?.ask && turnAlert !== T.roundId + ':ins') { turnAlert = T.roundId + ':ins'; sfx.turn(); }   // r36.69: insurance is offered to you
     if (T.options && Math.ceil(T.left / 1000) <= 3 && V?.left !== T.left) sfx.timer();
     if (V && T.me >= 0 && T.seats[T.me].hands.some(h => h.res === 'bust') && !V.seats[T.me].hands.some(h => h.res === 'bust')) sfx.bust();
+    // r36.71 Repeat bet: the last bet (main + side bets) is remembered when the betting closes with my bet on the table
+    if (V && V.phase === 'bet' && T.phase !== 'bet' && V.myBet > 0 && V.roundId === T.roundId) { last = { bet: V.myBet, pair: V.mySide?.pair || 0, p3: V.mySide?.p3 || 0 }; try { localStorage.setItem('vg-lbj-last-' + id, JSON.stringify(last)); } catch {} }
+    // asked for during the result: placed as soon as the next betting opens
+    if (rpQueued && T.phase === 'bet' && T.me >= 0 && !T.myBet && !sending && T.left > 1500) { rpQueued = false; setTimeout(repeatBet, 0); }
+    if (T.phase === 'bet' && T.myBet) rpQueued = false;
     V = T; ctx.rev = T.rev;
     q('[data-name]').textContent = T.name; stage.querySelector('.lb2').dataset.tid = id;
     q('[data-n]').textContent = tt('l.seats', { n: T.seats.filter(Boolean).length, m: T.seats.length });

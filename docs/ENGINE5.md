@@ -755,3 +755,9 @@ Tests: `tests/ins-r36-69.mjs` (28, engines, balances to the cent), `tests/bj-r36
 Seen by the owner right after r36.69 went live: the live Blackjack table showed raw keys ("sb.main", "lb.clearbet") and unstyled bet spots. Cause: the app had stayed open across the publish. `tt.js` and `tables2.css` load with the app, but a table's own code loads only when the table opens, so the new `live-bj.js` ran with the old texts and styles. Closing and reopening the app fixed it.
 - `js/tables/shell.js` `newerBuild()`: before a table's code is loaded, `/js/build.js` is fetched (no-store, at most every 30 s); if the published BUILD differs, the app reloads itself on the same table, once per version (sessionStorage), never in a loop.
 - Test: `tests/build-r36-70.mjs` (5; changes `build.js` for a moment and restores it).
+
+## r36.71 — Blackjack "Repeat bet"
+
+- Live Blackjack (`js/tables/live-bj.js`): when the betting closes with my bet on the table, the bet is remembered (main + Pair + Poker 3, per table, in localStorage). After the round a gold "Repeat bet €x" button shows; tapped during the result it waits ("✓ €x will be placed next round", tap again to cancel) and is placed as soon as the next betting opens. In the betting phase, while I have no bet, the same button places it at once. It is one ordinary `mpBjBet` call: the server's limits and balance check apply as for chips.
+- Single-player: after a hand the Deal button reads "Repeat bet" with the amount (it already dealt the same stake).
+- Test: `tests/rep-r36-71.mjs` (11).

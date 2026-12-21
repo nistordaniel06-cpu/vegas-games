@@ -136,7 +136,7 @@ export async function mount(ctx) {
     if (box.dataset.sig === sig) return;
     box.dataset.sig = sig;
     box.innerHTML = `<div class="tg-chips" role="group" aria-label="${tt('bet')}">${BJ.chips.filter(c => c <= L.max).map(c => `<button class="chipbtn" data-chip="${c}" aria-label="+${eur(c)}">${chipHtml(c)}</button>`).join('')}</div>
-      <div class="tg-acts n2"><button class="tg-btn lb-clear" data-clear ${bet ? '' : 'disabled'}>${tt('lb.clearbet')}</button><button class="tg-btn gold two" data-deal ${bet < L.min || busy ? 'disabled' : ''}><span>${tt('deal')}</span><small>${eur(bet || 0)}</small></button></div>`;
+      <div class="tg-acts n2"><button class="tg-btn lb-clear" data-clear ${bet ? '' : 'disabled'}>${tt('lb.clearbet')}</button><button class="tg-btn gold two" data-deal ${bet < L.min || busy ? 'disabled' : ''}><span>${round?.status === 'done' && bet ? tt('rebet') : tt('deal')}</span><small>${eur(bet || 0)}</small></button></div>`;
     box.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => { const c = +b.dataset.chip; clearTable(); bet = Math.min(L.max, (bet || 0) + c); sfx.coin(); controls(); });
     box.querySelector('[data-clear]').onclick = () => { bet = 0; clearTable(); controls(); };
     box.querySelector('[data-deal]').onclick = deal;
