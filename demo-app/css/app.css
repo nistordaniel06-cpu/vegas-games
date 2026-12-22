@@ -2085,3 +2085,6 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .bellrain img{position:absolute;top:-22%;animation-name:bellfall;animation-timing-function:cubic-bezier(.35,.05,.65,1);animation-fill-mode:both;filter:drop-shadow(0 4px 6px #000b)}
 @keyframes bellfall{0%{transform:translateY(0) rotate(-18deg)}50%{transform:translateY(300%) rotate(14deg)}100%{transform:translateY(620%) rotate(-10deg)}}
 @media (prefers-reduced-motion:reduce){.bellrain img{animation:none}}
+/* ===== r36.82 Vegas Golden Bells 40: black and gold (background, reel window, gold Bell cells in the bonus); full frame as big as the screen ===== */
+.game[data-gid="vegas-golden-bells-40"] .holdboard.onreels .hb.on.k-cash{background:radial-gradient(circle,#3a2c10,#0b0804);box-shadow:inset 0 0 0 2px #ffd34a,0 0 14px #ffcf5c88}
+.game[data-gid="vegas-golden-bells-40"] .sym.bellc.k-cash .bellv{background:#120c04e6}

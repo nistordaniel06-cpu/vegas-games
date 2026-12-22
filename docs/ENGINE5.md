@@ -916,3 +916,9 @@ The owner asked for the game to be identical to his video. The original's art, l
 - **Client**: labels on the landed Bells (`bellLabels`), level colours by CSS filter on the jackpot Bell, a golden bell rain (`bellRain`) before the bonus banner at 5+ Bells.
 - **Layout**: `bigReels` removed; new 5×4 frame built from the Burning Vegas frame (gold with rubies, grid lines), reels transparent over it, so the whole frame fits the screen like Burning Vegas 5. This is the standard for the next Golden Bells games.
 - **RTP**: Bell weight 84.85; 1M calibration 95.94%, 4×1M checks averaged 96.27% (about 96.2%). MAJOR and GRAND come on top from the meters.
+
+## r36.82 — Vegas Golden Bells 40: black and gold, bigger on the phone
+
+- New Canva background (black with gold art deco and gold lights); the frame's reel window recoloured from red velvet to black with the gold grid; gold Bell cells in the bonus in black and gold.
+- `fullFrame` (data.js) in `fit()`: the reel window is as wide as the screen allows with the whole frame visible (`(body width - 4) / (1 + side borders)`), and the frame's top and bottom ornaments overlap the title and panel (ov .15). On a 398 px wide phone the reel window went from about 270 px to 328 px.
+- `vg-img-v21` so phones load the new images.

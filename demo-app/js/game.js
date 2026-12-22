@@ -1139,11 +1139,14 @@ function mount(g, opts) {
     const ov = root.classList.contains('compact') ? .62 : 1;   // frame top/bottom ornaments may overlap a little
     // r36.80 g.bigReels (Vegas Golden Bells 40): the reel window takes the whole width; the frame's sides go off the screen
     // and its top and bottom ornaments may overlap the title and the panel a little, so the symbols are as big as possible
-    const ovB = g.bigReels ? .15 : ov;
-    if (FR) { const vt = 1 + ovB * (FR.it + FR.ib) / (1 - FR.it - FR.ib); w = Math.min(innerW - (g.bigReels ? 6 : 22), 560, availH * asp / vt); }
+    // r36.82 g.fullFrame (Vegas Golden Bells 40): the whole frame just fits the screen width and its top and bottom
+    // ornaments overlap the title and the panel, so the reels are as big as the phone allows with the frame still all visible
+    const ovB = g.bigReels || g.fullFrame ? .15 : ov;
+    if (FR) { const vt = 1 + ovB * (FR.it + FR.ib) / (1 - FR.it - FR.ib), side = 1 + (FR.il + FR.ir) / (1 - FR.il - FR.ir);
+      w = Math.min(g.fullFrame ? (body.clientWidth - 4) / side : innerW - (g.bigReels ? 6 : 22), 560, availH * asp / vt); }
     else w = Math.min(innerW - 10, 560, (availH - 12) * asp);
     w = Math.max(150, Math.floor(w));
-    if (!root.classList.contains('compact') && w < (innerW - (FR ? (g.bigReels ? 6 : 22) : 10)) * .93 && innerW < 700) {
+    if (!root.classList.contains('compact') && w < (g.fullFrame && FR ? (body.clientWidth - 4) / (1 + (FR.il + FR.ir) / (1 - FR.il - FR.ir)) : innerW - (FR ? (g.bigReels ? 6 : 22) : 10)) * .93 && innerW < 700) {
       root.classList.add('compact'); fitW = 0; return requestAnimationFrame(fit);
     }
     if (Math.abs(w - fitW) < 2) return;
