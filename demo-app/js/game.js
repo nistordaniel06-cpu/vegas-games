@@ -492,12 +492,21 @@ function mount(g, opts) {
   // r36.81 Vegas Golden Bells 40: what a Bell shows (amount, jackpot level or BOOST) and its colour class
   const bellTag = (v, kind, stake, k) => kind === 'mult' ? `BOOST x${v}` : String(kind || '').startsWith('jp:') ? kind.slice(3) : st.fmt(Math.round(v * stake * k * 100) / 100);
   const bellCls = kind => kind === 'mult' ? 'k-boost' : String(kind || '').startsWith('jp:') ? 'k-jp k-' + kind.slice(3).toLowerCase() : 'k-cash';
+  // r36.83: the labels sit in the reel cells, and the cells travel with the strip when the reels spin, so every
+  // label (and a jackpot Bell's picture) is taken off before the reels move; otherwise fruits showed amounts
+  function clearBells() {
+    const R = q('[data-reels]'); if (!R) return;
+    R.querySelectorAll('.bellv').forEach(e => e.remove());
+    R.querySelectorAll('.bellc').forEach(c => { c.classList.remove('bellc', 'k-cash', 'k-jp', 'k-mini', 'k-minor', 'k-major', 'k-grand', 'k-boost'); const im = c.querySelector('img'); if (im && c.dataset.bsrc) { im.src = c.dataset.bsrc; delete c.dataset.bsrc; } });
+  }
+  { const st0 = ctl.start.bind(ctl); ctl.start = (...a) => { clearBells(); return st0(...a); }; }
   function bellLabels(stp, stake, k) {   // every Bell that lands shows its prize on the reels (as it will start the bonus)
-    q('[data-reels]').querySelectorAll('.bellv').forEach(e => e.remove());
+    clearBells();
     for (const [kk, v] of Object.entries(stp.bells || {})) {
       const [r, row] = kk.split(',').map(Number), c = cellEl(r, row); if (!c) continue;
       const jp = typeof v === 'string', kind = jp ? v : 'cash';
-      if (jp && def.tokenJp) c.firstChild.src = symSrc(def.tokenJp);
+      if (jp && def.tokenJp) { const im = c.querySelector('img'); if (im) { c.dataset.bsrc = im.getAttribute('src'); im.src = symSrc(def.tokenJp); } }
+      if (!c.querySelector('img')?.getAttribute('src')?.includes('goldbell')) continue;   // only a Bell carries a label
       c.classList.add('bellc', ...bellCls(kind).split(' '));
       const b = document.createElement('b'); b.className = 'bellv'; b.textContent = bellTag(jp ? 0 : v, kind, stake, k); c.append(b);
     }
@@ -706,7 +715,7 @@ function mount(g, opts) {
         await wait(set.speed === 3 ? 200 : 500); reelEl?.classList.remove('boost');
         if (!alive) return;
       } else {
-        q('[data-reels]').querySelectorAll('.bellc').forEach(c => c.classList.remove('bellc', 'k-cash', 'k-jp', 'k-mini', 'k-minor', 'k-major', 'k-grand', 'k-boost'));
+        clearBells();
         await ctl.land(stp.grid);
         if (!alive) return;
         if (stp.bells) bellLabels(stp, stake, k);
@@ -714,7 +723,7 @@ function mount(g, opts) {
       grid = stp.grid;
       if (!i && !stp.total) { const nm = nearMiss(g.id, stp.grid, stp.trigger); if (nm) { q('[data-msg]').textContent = nm; q('[data-msg]').dataset.near = '1'; } }
       const fresh = (stp.expanded || []).filter(r => !(stp.heldReels || []).includes(r));
-      if (fresh.length) { q('[data-msg]').textContent = 'WILD REEL!'; await expand(fresh, def.wild, stp.raw || stp.grid); }
+      if (fresh.length) { q('[data-msg]').textContent = 'WILD REEL!'; fresh.forEach(r => q(`[data-strip="${r}"]`)?.querySelectorAll('.bellv').forEach(e => e.remove())); await expand(fresh, def.wild, stp.raw || stp.grid); }
       const wheelAmt = stp.wheel?.amount || 0, lineTotal = Math.round((stp.total - wheelAmt) * 100) / 100;
       shownTotal = Math.round((shownTotal + lineTotal) * 100) / 100;
       if (lineTotal > 0) { sfx.win(lineTotal >= stake * 10, lineTotal / stake); showWins({ wins: stp.wins.filter(w => w.kind !== 'wheel') }); q('[data-win]').textContent = st.fmt(shownTotal); }

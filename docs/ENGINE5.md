@@ -922,3 +922,9 @@ The owner asked for the game to be identical to his video. The original's art, l
 - New Canva background (black with gold art deco and gold lights); the frame's reel window recoloured from red velvet to black with the gold grid; gold Bell cells in the bonus in black and gold.
 - `fullFrame` (data.js) in `fit()`: the reel window is as wide as the screen allows with the whole frame visible (`(body width - 4) / (1 + side borders)`), and the frame's top and bottom ornaments overlap the title and panel (ov .15). On a 398 px wide phone the reel window went from about 270 px to 328 px.
 - `vg-img-v21` so phones load the new images.
+
+## r36.83 — Vegas Golden Bells 40: amounts only on Bells
+
+- Bug: the prize labels sit inside the reel cells and the cells travel with the strip, so after a spin the amounts showed on fruits while the reels moved (and could stay on a cell a Crown later filled).
+- Fix: `clearBells()` takes every label (and a jackpot Bell's picture) off before the reels start (wrapped around `ctl.start`) and when a new board lands; labels on a reel the Crown fills are removed before the flames; a label is only put on a cell that shows a Bell.
+- Checked by playing 150 spins in an iPhone emulator: no label ever on a non-Bell cell, none while the reels spin; a full bonus with MINI and BOOST x2 played through to the coin shower.
