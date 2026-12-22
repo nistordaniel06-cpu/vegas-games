@@ -8,6 +8,7 @@ import { reactions } from './live-react.js';
 import { netWatch } from './live-net.js';
 import { go } from '../ui.js';
 import { rulesHtml, rulesLive } from './tt.js';
+import { feltTexts } from './bj-felt.js';
 const SIDE_STEPS = [0, 100, 500, 1000, 2500];
 
 const AVC = ['#8a0f14', '#7a4a00', '#0f5132', '#1e3a8a', '#5b21b6', '#7c2d12', '#155e75', '#86198f'];
@@ -245,28 +246,9 @@ export async function mount(ctx) {
   }
   let lastPhase = '';
   // r36.72: the writing on the felt follows the table's curve (drawn to its real size, so the letters never stretch)
-  const feltSvg = q('[data-feltsvg]');
-  function paintFelt() {
-    const W = feltSvg.clientWidth, H = feltSvg.clientHeight; if (!W || !H) return;
-    // r36.76: the felt texts sit in the band between the dealer's cards and the players' seats and are sized to that band,
-    // so on a short table they get smaller instead of covering the cards and the seats
-    const fr = feltSvg.getBoundingClientRect(), kids = [...stage.querySelectorAll('.lb-table .lb-dealer > *')].map(e => e.getBoundingClientRect()).filter(r => r.width);
-    const dl = kids.length ? { left: Math.min(...kids.map(r => r.left)), right: Math.max(...kids.map(r => r.right)), bottom: Math.max(...kids.map(r => r.bottom)), height: Math.max(...kids.map(r => r.height)), width: 1 } : null;   // what is drawn in the dealer's row
-    const top = Math.max(H * 0.3, dl && dl.height > 20 ? dl.bottom - fr.top : H * 0.36), bottom = H * 0.88 - 22;   // 88 % = lowest seat centre
-    const cx = W / 2, RX = W * 0.47, half = dl && dl.width ? Math.min(RX * 0.9, Math.max(Math.abs(dl.left - fr.left - cx), Math.abs(dl.right - fr.left - cx)) + 6) : W * 0.2;
-    const k = 1 / Math.sqrt(1 - (half / RX) ** 2);   // how much deeper the middle of the arc must be so its sides pass under the dealer's row
-    let three = true, big = (bottom - k * (top + 2) - 8) / (1.15 * k + 1.48);
-    if (big < 10) { three = false; big = (bottom - k * (top + 2) - 4) / (1.15 * k + 0.8); }   // short table: the small middle line is left out
-    big = Math.max(three ? 10 : 9, Math.min(17, W * 0.04, big)); const mid = Math.max(8, big * 0.8), small = Math.max(8, big * 0.68);
-    const y1 = k * (top + big * 1.15 + 2), y2 = y1 + small + 4, y3 = (three ? y2 : y1) + mid + 4, y4 = y3 + 6;
-    const arc = (n, ry) => `<path id="lbf${n}" d="M ${cx - RX} 0 A ${RX} ${ry} 0 0 0 ${cx + RX} 0" fill="none"/>`;
-    const t = (n, txt, cls, fs) => `<text class="${cls}" style="font-size:${fs.toFixed(1)}px"><textPath href="#lbf${n}" startOffset="50%" text-anchor="middle">${esc(txt)}</textPath></text>`;
-    feltSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    feltSvg.innerHTML = `<defs>${arc(1, y1)}${arc(2, y2)}${arc(3, y3)}${arc(4, y4)}</defs>
-      <use href="#lbf4" class="lbf-line"/>${t(1, tt('lb.felt1'), 'lbf-big', big)}${three ? t(2, tt('lb.felt2'), 'lbf-small', small) : ''}${t(3, tt('lb.felt3'), 'lbf-mid', mid)}`;
-  }
-  const feltRO = new ResizeObserver(paintFelt); feltRO.observe(feltSvg); ctx.onDestroy.push(() => feltRO.disconnect());
-  let feltDl = null; const feltWatch = () => { const d = stage.querySelector('.lb-table .lb-dealer'); if (d && d !== feltDl) { feltDl = d; feltRO.observe(d); } };   // r36.76: repaint when the dealer row gets its size
+  // r36.77: the felt and its rule texts are shared by every Blackjack table (bj-felt.js)
+  const FELT = feltTexts(ctx, stage, [tt('lb.felt1'), tt('lb.felt2'), tt('lb.felt3')]);
+  const feltWatch = () => FELT.watch();
   let ctlMax = 0; const onRs = () => { ctlMax = 0; const c = q('.lb-ctrl'); if (c) c.style.minHeight = ''; }; addEventListener('resize', onRs); ctx.onDestroy.push(() => removeEventListener('resize', onRs));
   let cardsSeen = 0, turnAlert = '', target = 'main', rpQueued = false, last = null;
   try { last = JSON.parse(localStorage.getItem('vg-lbj-last-' + id) || 'null'); } catch {}

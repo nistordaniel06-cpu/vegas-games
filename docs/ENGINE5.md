@@ -823,3 +823,28 @@ Asked for by the owner (screen recording of the old Jackpots page with three gro
 - **Tests:**
   - new: `felt-r36-76` (17), browser emulation at 398×800, 375×600 and 360×740; it checks each letter against the dealer's row and the seats;
   - all live, solo and table suites rerun and passing.
+
+## r36.77 — every Blackjack table on the same studio table
+
+- **Shared module** `js/tables/bj-felt.js`:
+  - `feltTexts()`: the curved rule texts on the half-oval felt. They are sized to the band between the dealer's row and the seats. Each seat under the texts limits how deep the lowest arc may go at that seat's place. The arc's width comes from the narrowest dealer row seen, so the texts stay put while cards are added.
+  - `cardFlights()`: cards fly from the shoe in deal order (560 ms each, 340 ms apart). The hole card turns over in place, and opening a table mid-round replays nothing.
+  - Live Vegas 21 / High Stakes 21 now use `feltTexts()` too.
+- **Blackjack solo** ("Play solo"):
+  - same studio table: room, felt, shoe, the dealer's row on the felt, your seat on the rim with your stake, and "Your hand" below;
+  - its rules on the felt: 3:2, dealer stands on 17, insurance 2:1;
+  - cards still slide from the shoe, now with the live timing;
+  - action buttons are styled like the live table (dark, with the gold one for the tip);
+  - the controls keep one height, so the table does not resize.
+- **Vegas 21 Unlimited:**
+  - same studio table. There are no seats (any number of players), so the rim shows "N playing";
+  - its own rules on the felt: 3:2, dealer stands on 17, "Same cards for every player"; there is no insurance at this table;
+  - the cards fly from the shoe;
+  - your hand (or the shared first two cards when you did not bet) is shown below the table, with the total and the result;
+  - Main bet, Pair and Poker 3 sit in one row, as at Vegas 21;
+  - the controls keep one height.
+- **Chips** keep a 44 px tap area on the solo and Unlimited tables.
+- **Tests:**
+  - new: `bj-all-r36-77` (33), browser emulation at 398×800 and 375×600;
+  - updated to the new layout: `bj-r36-60`, `bj-r36-67`;
+  - all Blackjack, live and table suites pass.

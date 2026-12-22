@@ -16,11 +16,11 @@ for (const [tbl, w, h] of [['bj1', 398, 800], ['bj2', 375, 600], ['bj1', 360, 74
     const seats = [...document.querySelectorAll('.lb-st button')].map(R), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
     const sizes = [...document.querySelectorAll('.lb-feltsvg text')].map(t => parseFloat(t.style.fontSize));
     const rep = document.querySelector('[data-repeat]'), lv = document.querySelector('[data-leave]');
-    const bad = texts.flatMap(t => dk.filter(s => hit(t, s)).map(s => [Math.round(t.left), Math.round(t.top), Math.round(s.left), Math.round(s.top), Math.round(s.right), Math.round(s.bottom)].join(','))); return { bad: bad.slice(0, 3).join(' | '), below: !bad.length, seatHits: texts.reduce((n, t) => n + seats.filter(s => hit(t, s)).length, 0), sizes,
+    const bad = texts.flatMap(t => dk.filter(s => hit(t, s)).map(s => [Math.round(t.left), Math.round(t.top), Math.round(s.left), Math.round(s.top), Math.round(s.right), Math.round(s.bottom)].join(','))); return { dbg: [...document.querySelectorAll('.lb-feltsvg path')].map(p => p.getAttribute('d').split(' ').slice(-4).join(' ')).join(' ; ') + ' dealer ' + dk.map(r => Math.round(r.width) + 'x' + Math.round(r.height) + '@' + Math.round(r.bottom)).join(','), bad: bad.slice(0, 3).join(' | '), below: !bad.length, seatHits: texts.reduce((n, t) => n + seats.filter(s => hit(t, s)).length, 0), sizes,
       sameRow: rep && lv && Math.abs(R(rep).top - R(lv).top) < 2, clear: !!document.querySelector('[data-clear]'), table: Math.round(R(document.querySelector('.lb-table')).height) };
   });
   ok(r.below, tag + ' the felt texts do not touch the dealer\'s cards or label', r.bad);
-  ok(r.seatHits === 0, tag + ' the felt texts do not touch any seat', String(r.seatHits));
+  ok(r.seatHits === 0, tag + ' the felt texts do not touch any seat', String(r.seatHits) + ' sizes ' + r.sizes.join(',') + ' table ' + r.table + ' ' + r.dbg);
   ok(r.sizes.every(s => s >= 8) && r.sizes[0] >= 9 && r.sizes[0] <= 17, tag + ' text sizes fit the table (8–17 px)', r.sizes.join(','));
   ok(r.sameRow && !r.clear, tag + ' with nothing bet, Repeat bet sits in the row with Leave seat (no extra row)');
   if (h >= 780) ok(r.table >= 240, tag + ' the table has room (≥ 240 px tall)', String(r.table));

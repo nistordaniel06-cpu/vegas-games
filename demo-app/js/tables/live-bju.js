@@ -4,15 +4,18 @@ import { cardHtml, eur, tt, sfx } from './shell.js';
 import { xTable } from './live-x.js';
 import { rulesLive, rulesHtml } from './tt.js';
 import { bjHint } from './core2.js';
+import { feltTexts, cardFlights } from './bj-felt.js';
 
 const RES = r => ({ bust: tt('l.bust'), blackjack: tt('l.bjk'), win: tt('l.win'), lose: tt('l.lose'), push: tt('l.push') }[r] || '');
 export async function mount(ctx) {
-  let turnSeen = '';
+  let turnSeen = '', lastSig = '', FELT = null;
+  // deal order: your first card, the dealer's, your second, the dealer's (face down), then the next cards
+  const FX = cardFlights(ctx.stage, k => { const n = +k.match(/\d+/)[0]; return n < 2 ? n * 100 + (k[0] === 'd' ? 50 : 0) : 1000 + n * 10 + (k[0] === 'd' ? 5 : 0); });
   const X = xTable(ctx, {
     game: 'bju',
     phaseText: (T, s) => T.phase === 'play' ? tt('bu.wait', { n: T.waiting, s }) : tt('l.nextround', { s }),
-    spots: (T, A) => `<div class="bx-main">${A.spot('main', tt('bu.main'), '1:1 · BJ 3:2', 'p')}</div><div class="bx-side">${A.spot('pair', tt('sb.pair'), '6–26:1', 'b')}${A.spot('p3', tt('sb.p3'), '5–100:1', 'b')}</div>`,
-    onPhase: (T) => { if (T.phase === 'play') sfx.deal(); },
+    // r36.77: the three bet spots in one row, like Vegas 21 (main bet, then the side bets Pair and Poker 3)
+    spots: (T, A) => T.phase === 'bet' ? `<div class="lb-spots">${A.spot('main', tt('bu.main'), '1:1 · BJ 3:2')}${A.spot('pair', tt('sb.pair'), '6–26:1')}${A.spot('p3', tt('sb.p3'), '5–100:1')}</div>` : '',
     info(T, A, s) {
       const m = T.me;
       if (T.phase === 'bet') return A.total() ? '' : tt('bu.same');
@@ -23,21 +26,39 @@ export async function mount(ctx) {
     },
     paint(T, A) {
       ctx.rulesHtml = () => rulesHtml('blackjack', { min: T.min, max: T.max }) + rulesLive('bju', { min: T.min, max: T.max });
-      // r36.60: on the Canva felt like the other tables: the steps, the dealer and your hand in big cards with totals,
-      // the basic-strategy tip and buttons that say what they do
-      const m = T.me, cs = a => a.length ? a.map(c => cardHtml(c, { cls: 'bc' })).join('') : '<div class="pc bc ghost"></div><div class="pc bc ghost"></div>';
-      const step = T.phase === 'bet' ? 1 : T.phase === 'play' ? 2 : 3;
+      // r36.77: the same studio table as Vegas 21 / High Stakes 21: the half-oval felt with this table's rules, the shoe,
+      // the dealer's row on the felt and the cards flying in from the shoe. No seats (any number of players): the rim
+      // shows how many play. Your hand (or the shared first two cards when you did not bet) is the big one below.
+      const m = T.me, area = A.q('[data-area]');
+      if (!area.dataset.studio) {
+        area.dataset.studio = '1'; area.classList.add('lb-area', 'bu-area2'); A.q('.lx').classList.add('lb', 'lb2');
+        area.innerHTML = `<div class="bj-shoe" aria-hidden="true"></div>
+          <div class="lb-table"><div class="lb-felt" aria-hidden="true"><svg class="lb-feltsvg"></svg></div>
+            <div class="lb-dealer"><small>${tt('l.dealer')}</small><div class="lb-cards" data-dealer></div><b class="lb-dt" data-dtot hidden></b></div>
+            <div class="bu-rim" data-rim></div></div>
+          <div class="lb-mine" data-mine></div>`;
+        FELT = feltTexts(ctx, area, [tt('lb.felt1'), tt('lb.felt2'), tt('bu.felt3')], { low: 0.86 });
+      }
+      const cs = (a, pre) => a.length ? a.map((c, i) => cardHtml(c, { cls: 'md' }).replace('class="pc', `data-ck="${pre}${i}${c ? '' : 'b'}" class="pc`)).join('') : '<div class="pc md ghost"></div><div class="pc md ghost"></div>';
       const hint = m?.options ? bjHint(m.cards, T.dealer[0], m.options) : null;
-      const area = A.q('[data-area]'); area.classList.add('ch-area', 'bu-area');
-      area.innerHTML = `<ol class="ch-steps">${['lb.s2', 'lb.s3', 'lb.s4'].map((k, i) => `<li class="${i + 1 === step ? 'on' : i + 1 < step ? 'done' : ''}"><i>${i + 1}</i>${tt(k)}</li>`).join('')}</ol>
-        <div class="ch-tab bu-tab">
-        <div class="ch-row"><small>${tt('l.dealer')}${T.dealer.length ? `<em>${T.dealerTotal}</em>` : ''}</small><div class="bx-cards">${cs(T.dealer)}</div></div>
-        <div class="ch-row me${m?.res ? ' r-' + m.res : ''}"><small>${m || !T.row.length ? tt('ch.you') : tt('bu.shared')}${m?.doubled ? ' · ×2' : ''}${m && m.cards.length ? `<em>${m.total}${m.res ? ' · ' + RES(m.res) : ''}</em>` : ''}</small><div class="bx-cards">${cs(m ? m.cards : T.row)}</div></div></div>
-        ${hint ? `<p class="ch-tip call">${tt('lb.tip', { m: tt('l.' + hint) })}</p>` : `<p class="ch-pays">${tt('l.players', { n: T.inPlay })} · ${tt('bu.same')}</p>`}`;
+      const sig = JSON.stringify([T.roundId, T.phase, T.dealer, T.dealerTotal, m && [m.cards, m.total, m.res, m.doubled, m.back], m ? null : T.row, T.inPlay]);
+      if (sig !== lastSig) {
+        lastSig = sig;
+        A.q('[data-dealer]').innerHTML = cs(T.dealer, 'd');
+        const dt = A.q('[data-dtot]'); dt.hidden = !T.dealer.length; dt.textContent = T.dealer.length ? T.dealerTotal : '';
+        A.q('[data-rim]').innerHTML = `<span class="bu-n"><b>${T.inPlay || 0}</b>${tt('bu.playing')}</span>`;
+        const cards = m ? m.cards : T.row, mine = A.q('[data-mine]');
+        mine.innerHTML = cards.length ? `<small class="lb-who">${m ? tt('lb.yours') : tt('bu.shared')}${m?.doubled ? ' · ×2' : ''}</small>
+            <div class="lb-cards">${cs(cards, 'p')}</div>
+            <div class="lb-tr"><b class="lb-tt${m?.res ? ' r-' + m.res : ''}">${m ? m.total : ''}${m && m.soft && m.total < 21 && !m.res ? ` <small>${tt('lb.soft')}</small>` : ''}</b>${m?.res ? `<span class="lb-res r-${m.res}">${RES(m.res)}</span>` : ''}</div>`
+          : `<p class="lb-help">${tt('bu.help')}</p>`;
+        if (!m) mine.querySelector('.lb-tt')?.remove();
+        FX.after(T.roundId); FELT.watch();
+      }
       const act = A.q('[data-act]');
       if (m?.options) {
         const k = T.roundId + ':' + T.step; if (turnSeen !== k) { turnSeen = k; sfx.turn?.(); }
-        act.innerHTML = m.options.map(o => `<button class="tg-btn ${o === hint ? 'gold' : 'ghost'} lb-a" data-a="${o}"><b>${tt('l.' + o)}</b><small>${tt('lb.h.' + o)}</small></button>`).join('');
+        act.innerHTML = (hint ? `<p class="lb-tip">${tt('lb.tip', { m: tt('l.' + hint) })}</p>` : '') + `<div class="lb-acts">` + m.options.map(o => `<button class="tg-btn ${o === hint ? 'gold' : 'ghost'} lb-a" data-a="${o}"><b>${tt('l.' + o)}</b><small>${tt('lb.h.' + o)}</small></button>`).join('') + '</div>';
         act.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { sfx.click(); A.send('act', { act: b.dataset.a, round: T.roundId, step: T.step }); });
       } else act.innerHTML = '';
     }

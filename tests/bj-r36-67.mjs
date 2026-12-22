@@ -26,8 +26,8 @@ await P.screenshot({ path: '/tmp/s60/r67-seated.png' });
 await P.goto(BASE + '/#/casino'); await P.waitForSelector('a.tg-card[href="#/table/blackjack"]'); await P.click('a.tg-card[href="#/table/blackjack"]');
 await P.waitForSelector('.lb2 .lb-st.me', { timeout: 10000 }); ok(P.url().includes('live=' + busiest), 'reopening goes back to the table you sit at');
 // Play solo
-await P.click('.lb-solo'); await P.waitForSelector('.bj .bj-table', { timeout: 10000 });
-ok(await P.locator('.lb2').count() === 0 && P.url().includes('solo'), '"Play solo" opens the single-player Blackjack');
+await P.click('.lb-solo'); await P.waitForSelector('.bj .lb-table', { timeout: 10000 });   // r36.77: solo on the studio table
+ok(await P.locator('.bjs').count() === 1 && await P.locator('.lb-arc .lb-st').count() === 1 && P.url().includes('solo'), '"Play solo" opens the single-player Blackjack (r36.77: on the studio table, one seat)');
 await post('/api/table', { a: 'mpBjLeave', table: busiest }, tok);
 ok(!errs.length, 'no page errors', errs.join(' | '));
 console.log(`${pass} passed, ${fail} failed`); await br.close(); process.exit(fail ? 1 : 0);

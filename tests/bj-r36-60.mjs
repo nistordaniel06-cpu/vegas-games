@@ -38,10 +38,10 @@ for (const vp of [{ width: 398, height: 770 }, { width: 375, height: 600 }]) {
   ok(await P.locator('.bx-v').count() >= 4 && /=\s*\d/.test(await P.textContent('.bx-hand.p .bx-how')) && await P.locator('.bx-last .lr').count() >= 1 && await ns(), `${tag} baccarat: each card shows its value, the total is explained, last results row`);
   await P.goto(BASE + '/#/table/baccarat?live=ba3'); await P.waitForSelector('.bx-hand'); await P.waitForTimeout(800);
   ok(await P.evaluate(() => getComputedStyle(document.querySelector('.lx-baccarat')).backgroundImage.includes('bac-lightning')), `${tag} Lightning Baccarat: its own background`);
-  await P.goto(BASE + '/#/table/bju?live=bu1'); await P.waitForSelector('.bu-area'); await P.waitForTimeout(800);
+  await P.goto(BASE + '/#/table/bju?live=bu1'); await P.waitForSelector('.bu-area2'); await P.waitForTimeout(800);
   await P.waitForFunction(() => document.querySelector('[data-timer]')?.dataset.ph === 'bet', null, { timeout: 40000 });
   await P.click('[data-spot=main]'); await P.waitForFunction(() => document.querySelector('[data-a]'), null, { timeout: 40000 }).catch(() => {}); await P.waitForTimeout(600);
-  ok(await P.locator('.bu-area .ch-steps li').count() === 3 && (await P.locator('[data-a]').count() === 0 || await P.locator('.ch-tip').count() === 1) && await ns(), `${tag} unlimited: felt, steps, tip at the decision, nothing scrolls`);
+  ok(await P.locator('.bu-area2 .lb-feltsvg text').count() >= 2 && (await P.locator('[data-a]').count() === 0 || await P.locator('.lx-act .lb-tip').count() === 1) && await ns(), `${tag} unlimited: studio felt (r36.77), tip at the decision, nothing scrolls`);
   await P.goto(BASE + '/#/table/roulette?live=rl1'); await P.waitForSelector('.rl-last'); await P.waitForTimeout(1500);
   ok(await P.evaluate(() => { const b = document.querySelector('.rl-last').getBoundingClientRect(); return [...document.querySelectorAll('.rl-last span')].filter(s => s.getBoundingClientRect().right <= b.right + .5).every(s => { const r = s.getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom && Math.abs(r.width - r.height) < 1; }); }), `${tag} roulette: last-number circles are whole and round`);
   await ctx.close();

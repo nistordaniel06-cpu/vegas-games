@@ -4,21 +4,30 @@
 // The server deals, keeps the shoe and the hole card, and settles; this file draws what it returns. Cards already
 // on the table are never redrawn: new ones slide in from the shoe and stop in their place, the hole card turns over
 // in place, so the last frame of every animation is the card's resting place.
-import { tapi, uid, cardHtml, chipHtml, chipImg, eur, sfx, toast, tt, reduced, onVisible } from './shell.js';
+import { tapi, uid, cardHtml, chipHtml, chipImg, eur, sfx, toast, tt, reduced, onVisible, esc } from './shell.js';
+import { feltTexts } from './bj-felt.js';
+import { me } from '../store.js';
 import { BJ } from './core.js';
 import { bjHint } from './core2.js';
 
 export async function mount(ctx) {
   const { stage } = ctx;
-  stage.innerHTML = `<div class="bj">
-    <div class="bj-table">
-      <div class="bj-sub">${tt('bj.sub')} · 3:2</div>
+  // r36.77: the same studio table as the live Blackjack tables: the half-oval felt with the rule texts, the shoe,
+  // the dealer's row on the felt, your seat on the rim and your hand below; the action zone is unchanged
+  const nm = me()?.display || me()?.username || '?';
+  stage.innerHTML = `<div class="bj lb lb2 bjs">
+    <div class="lb-area">
       <div class="bj-shoe" aria-hidden="true"></div>
-      <div class="bj-dealer" aria-label="${tt('dealer')}"><div class="bj-cards" data-dealer></div><span class="bj-tot" data-dtot hidden></span></div>
-      <div class="bj-player"><div class="bj-hands" data-hands></div></div>
+      <div class="lb-table">
+        <div class="lb-felt" aria-hidden="true"><svg class="lb-feltsvg"></svg></div>
+        <div class="lb-dealer bj-dealer" aria-label="${tt('dealer')}"><small>${tt('dealer')}</small><div class="bj-cards" data-dealer></div><b class="lb-dt" data-dtot hidden></b></div>
+        <div class="lb-arc"><div class="lb-st me" style="left:50%;top:88%"><button disabled aria-label="${tt('you')}"><i style="background:#8a0f14">${esc(nm.slice(0, 1).toUpperCase())}</i></button><small>${tt('you')}</small><em data-sbet hidden></em></div></div>
+      </div>
+      <div class="lb-mine bj-player"><p class="lb-help" data-help>${tt('bj.help')}</p><small class="lb-who" data-who hidden>${tt('lb.yours')}</small><div class="bj-hands" data-hands></div></div>
     </div>
     <div class="bj-ctrl"><div class="bj-info" data-info role="status" aria-live="polite"></div><div class="bj-main" data-ctrl></div></div>
   </div>`;
+  const FELT = feltTexts(ctx, stage, [tt('lb.felt1'), tt('lb.felt2'), tt('lb.felt3')]);
   const q = s => stage.querySelector(s);
   let S = null, round = null, busy = false, bet = Number(localStorage.getItem('vg-bj-bet')) || 1000, queue = Promise.resolve();
   const lim = () => S?.settings?.blackjack || { min: BJ.min, max: BJ.max };
@@ -32,8 +41,8 @@ export async function mount(ctx) {
     el.style.opacity = '0';
     return new Promise(ok => ctx.later(() => {
       el.style.opacity = '';
-      const a = el.animate([{ transform: `translate(${dx}px,${dy}px) rotate(-14deg) scale(.7)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.25,1)' });
-      sfx.deal(); a.onfinish = a.oncancel = () => ok();
+      const a = el.animate([{ transform: `translate(${dx}px,${dy}px) rotate(-14deg) scale(.7)` }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.22,.8,.3,1)' });
+      sfx.deal(); let o2 = false; const fin = () => { if (!o2) { o2 = true; ok(); } }; a.onfinish = a.oncancel = fin; ctx.later(fin, 340);   // r36.77: the next card leaves the shoe 340 ms later, as at the live table
     }, delay));
   }
   // one card slot (stable key: its position in the hand); it turns over when its face becomes known
@@ -105,6 +114,9 @@ export async function mount(ctx) {
   // ---------- the action zone (same size in every phase) ----------
   function controls() {
     const info = q('[data-info]'), box = q('[data-ctrl]'), playing = round && round.status === 'play';
+    // r36.77: your stake shows under your seat on the felt; "Your hand" over the cards while a hand is on the table
+    const sb = q('[data-sbet]'), stake = round ? round.staked : bet; sb.hidden = !stake; sb.textContent = stake ? eur(stake) : '';
+    q('[data-who]').hidden = !round; q('[data-help]').hidden = !!round; FELT.watch();
     if (playing) {
       const o = round.options, two = round.hands.length > 1;
       info.innerHTML = `${chipImg(round.staked)}<span>${tt('bet')} <b>${eur(round.staked)}</b>${two ? ` · ${tt('hand', { n: round.active + 1 })} / 2` : ''}</span>`;
@@ -116,14 +128,14 @@ export async function mount(ctx) {
         info.innerHTML = `<span>${tt('ins.ask1')}</span>`;
         if (box.dataset.sig !== sig + busy) {
           box.dataset.sig = sig + busy;
-          box.innerHTML = `<div class="bj-acts n2 lb-insb"><button class="tg-btn gold lb-a" data-act="insure" ${busy ? 'disabled' : ''}><b>${tt('ins.yes', { x: eur(round.insCost) })}</b><small>${tt('ins.yes2', { x: eur(round.insCost * 3) })}</small></button><button class="tg-btn lb-a" data-act="noinsure" ${busy ? 'disabled' : ''}><b>${tt('ins.no')}</b><small>${tt('ins.no2')}</small></button></div>`;
+          box.innerHTML = `<div class="bj-acts n2 lb-insb"><button class="tg-btn gold lb-a" data-act="insure" ${busy ? 'disabled' : ''}><b>${tt('ins.yes', { x: eur(round.insCost) })}</b><small>${tt('ins.yes2', { x: eur(round.insCost * 3) })}</small></button><button class="tg-btn ghost lb-a" data-act="noinsure" ${busy ? 'disabled' : ''}><b>${tt('ins.no')}</b><small>${tt('ins.no2')}</small></button></div>`;
           box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
         }
         return;
       }
       if (box.dataset.sig !== sig) {
         box.dataset.sig = sig;
-        box.innerHTML = `${hint ? `<p class="lb-tip bj-tip">${tt('lbtip', { m: tt(hint) })}</p>` : ''}<div class="bj-acts">${['hit', 'stand', 'double', 'split', ...(o.includes('surrender') ? ['surrender'] : [])].map(a => `<button class="tg-btn${o.includes(a) ? '' : ' off'}${a === hint ? ' gold' : ''} lb-a${a === 'surrender' ? ' lb-surr' : ''}" data-act="${a}" ${o.includes(a) ? (busy ? 'disabled' : '') : 'disabled aria-hidden="true" tabindex="-1"'}><b>${tt(a)}</b><small>${tt('h.' + a)}</small></button>`).join('')}</div>`;
+        box.innerHTML = `${hint ? `<p class="lb-tip bj-tip">${tt('lbtip', { m: tt(hint) })}</p>` : ''}<div class="bj-acts">${['hit', 'stand', 'double', 'split', ...(o.includes('surrender') ? ['surrender'] : [])].map(a => `<button class="tg-btn${o.includes(a) ? '' : ' off'}${a === hint ? ' gold' : ' ghost'} lb-a${a === 'surrender' ? ' lb-surr' : ''}" data-act="${a}" ${o.includes(a) ? (busy ? 'disabled' : '') : 'disabled aria-hidden="true" tabindex="-1"'}><b>${tt(a)}</b><small>${tt('h.' + a)}</small></button>`).join('')}</div>`;
         box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
       } else box.querySelectorAll('[data-act]').forEach(b => { if (o.includes(b.dataset.act)) b.disabled = busy; });
       return;
