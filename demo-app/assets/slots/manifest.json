@@ -351,7 +351,29 @@
   "assets/slots/vegas-golden-bells-40/symbols/bar.webp",
   "assets/slots/vegas-golden-bells-40/symbols/goldbell-jp.webp",
   "assets/slots/vegas-golden-bells-40/coin.webp",
-  "assets/slots/vegas-golden-bells-40/bonus-banner.webp"
+  "assets/slots/vegas-golden-bells-40/bonus-banner.webp",
+  "assets/slots/vegas-golden-clover-40/background.webp",
+  "assets/slots/vegas-golden-clover-40/bonus-banner.webp",
+  "assets/slots/vegas-golden-clover-40/coin.webp",
+  "assets/slots/vegas-golden-clover-40/cover.webp",
+  "assets/slots/vegas-golden-clover-40/frame.webp",
+  "assets/slots/vegas-golden-clover-40/symbols/bar.webp",
+  "assets/slots/vegas-golden-clover-40/symbols/cherry.webp",
+  "assets/slots/vegas-golden-clover-40/symbols/crown.webp",
+  "assets/slots/vegas-golden-clover-40/symbols/dollar.webp",
+  "assets/slots/vegas-golden-clover-40/symbols/goldclover-jp.webp",
+  "assets/slots/vegas-golden-clover-40/symbols/goldclover.webp",
+  "assets/slots/vegas-golden-clover-40/symbols/grape.webp",
+  "assets/slots/vegas-golden-clover-40/symbols/lemon.webp",
+  "assets/slots/vegas-golden-clover-40/symbols/orange.webp",
+  "assets/slots/vegas-golden-clover-40/symbols/plum.webp",
+  "assets/slots/vegas-golden-clover-40/symbols/seven.webp",
+  "assets/slots/vegas-golden-clover-40/symbols/star.webp",
+  "assets/slots/vegas-golden-clover-40/symbols/watermelon.webp",
+  "assets/slots/vegas-golden-bells-20/background.webp",
+  "assets/slots/vegas-golden-bells-20/cover.webp",
+  "assets/slots/vegas-golden-bells-100/background.webp",
+  "assets/slots/vegas-golden-bells-100/cover.webp"
  ],
  "frames": {
   "royal-crown-40": {
@@ -523,6 +545,18 @@
    "ir": 0.1182
   },
   "vegas-golden-bells-40": {
+   "aspect": 1.1494,
+   "win": 1.2291,
+   "pl": 0.0833,
+   "pr": 0.0822,
+   "pt": 0.1098,
+   "pb": 0.1098,
+   "it": 0.1098,
+   "ib": 0.1098,
+   "il": 0.0833,
+   "ir": 0.0822
+  },
+  "vegas-golden-clover-40": {
    "aspect": 1.1494,
    "win": 1.2291,
    "pl": 0.0833,

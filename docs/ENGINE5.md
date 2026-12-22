@@ -950,3 +950,14 @@ The owner asked for the game to be identical to his video. The original's art, l
 - **What's new** (`news.js`, Canva card `img/news/card.webp`): shown once per update, also in Menu and Notifications. New entry at the top of `NEWS` for every release players should hear about.
 - **Terms** (`legal.js`): 18+ and Terms accepted on one screen, asked again when `TERMS_V` is raised; the version and time are noted on the account (`termsV`, `termsAt`). The operator's company data and licence still have to be filled in (section 2) and the text checked by a lawyer.
 - Tests: `visit-r36-86.mjs` (24 checks, `ALL=1` = every slot in full screen).
+
+## r36.87 — START of a bonus, Collector, three new slots, trophy panel, replay, "drops by" jackpot
+
+- **START** (`startGate` in `game.js`): a bonus (Bells, Clovers, other hold bonuses, free spins) waits for START or the big Spin button; it starts alone after 30 s. The round is already decided and stored, so waiting or leaving changes nothing. Automated browsers go on by themselves unless `window.__vgGate` is set (a number > 1 = milliseconds).
+- **New slots**: `vegas-golden-bells-20` (20 lines, rarer and bigger bonus), `vegas-golden-bells-100` (100 lines, from €1, more frequent and smaller bonus), `vegas-golden-clover-40` (the math of Golden Bells 40, own Clover art from Canva, Vegas Jackpot). They share `bells()` in `v2/engine5.js` and the looks `.gbells` / `.gclover`.
+- **Collector** (`hold-and-spin.js`, kind `collect`): only in the respins; pays the cash of all Bells on the board when it lands, at most 200×; the Bells keep their own prizes.
+- **Math**: calibrated with `tools/engine5/csim` (a C copy of the rules, `calibrate.py <id> [rounds] [--write]`). With the old rules it gives 96.4%, against 96.2% measured in JS. Measured on 100 M rounds (one standard error 0.06–0.1 points): Bells 40 and Clover 40 96.0% (bonus 1 in 129, 50× on average), Bells 20 95.9% (1 in 192, 72×), Bells 100 96.0% (1 in 66, 27×). MAJOR and GRAND come on top, from the meters.
+- **Suspense**: with 4 Bells the remaining reels stop slower and glow. **Winners** move as copies in `.wlayer` (never the reel's own picture: that flickered on iPhone). **Sound**: the bonus loop gains a layer with every Bell.
+- **Trophy button** (`ingame.js`): Stats (kept on the phone, per account), Replay of the biggest win (no stake, no balance change), Missions of the game, Tournament board. New missions `bells3` and `bells-spin` (type `bonus`, `games[]`).
+- **"Drops by" jackpot** (`mustdrop.js`, admin → Jackpots, off by default): MINI or MINOR of a group surely falls once a day; decided inside the atomic update of the meters. It costs the value of that meter every day.
+- Tests: `r36-87.mjs` (39), `must-admin-r36-87.mjs` (5). `engine5-step3.mjs` still looks for old slots on the Home page and fails there, as before this release.

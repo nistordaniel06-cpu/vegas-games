@@ -119,7 +119,15 @@ export function syncMusic() {
 export const activeTheme = () => gid;
 
 let loopT = null, endT = null, stopIx = 0;
+// r36.87 the Bell bonus: a soft pulse in A minor under the respins that gets faster and higher with every locked Bell, and
+// a struck bell one step up the scale each time one locks (made here with Web Audio, original)
+const SCALE = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24]; let hT = null, hN = 0, hI = 0;
+const hStep = () => { clearTimeout(hT); if (hT === null) return; try { if (on() && !document.hidden) { const lift = Math.min(12, Math.max(0, hN - 5)), root = 110 * 2 ** (Math.floor(lift / 4) * 2 / 12), b = [0, 7, 12, 7, 3, 7, 10, 7][hI % 8]; osc(root * 2 ** (b / 12), { type: 'triangle', dur: .22, vol: .07 }); if (hI % 4 === 0) osc(root / 2, { type: 'sine', dur: .4, vol: .12, slide: .8 }); if (lift > 3 && hI % 2) noise({ dur: .03, vol: .03, f: 6000, q: 3 }); } } catch {} hI++; hT = setTimeout(hStep, 330 - Math.min(170, Math.max(0, hN - 5) * 14)); };
+export const holdMusic = { start(n) { hN = n; hI = 0; clearTimeout(hT); hT = 0; duck(1200); hStep(); }, level(n) { hN = n; }, stop() { clearTimeout(hT); hT = null; }, get on() { return hT !== null; } };
 export const sfx = {
+  bellLock: safe(n => { const s = SCALE[Math.min(SCALE.length - 1, Math.max(0, n - 5))]; bell(523.25 * 2 ** (s / 12), 0, .16, 1.1); bell(784 * 2 ** (s / 12), .06, .07, .9); haptic('win'); }),
+  tease: safe(() => { osc(220, { type: 'sawtooth', dur: 1, vol: .035, slide: 2.2, attack: .2 }); noise({ dur: 1, vol: .05, f: 400, f2: 5000, q: 1.2 }); }),
+  collectAll: safe(() => { [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => bell(587.33 * 2 ** (s / 12), i * .07, .11, .8)); }),
   click: safe(() => { osc(1800, { type: 'triangle', dur: .035, vol: .06 }); }),
   // lever pull: a short whoosh plus a rising chord, then a soft reel rattle until the reels stop
   spin: safe(() => {

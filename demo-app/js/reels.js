@@ -135,7 +135,8 @@ export function createReels(container, { strips, rows = 3, symbol, onStop, reduc
       loop();
     },
     // Settle on an authoritative grid (or on the previous grid after an error).
-    land(grid) {
+    // r36.87 tease = { from, ms }: reels from `from` on stop later, one by one (4 Bells are already on the screen)
+    land(grid, tease = null) {
       const now = performance.now();
       // r36.57: when the answer came late (slow connection), the player has already watched the reels travel: stop
       // them with short gaps instead of adding the full staggered stop on top of the wait
@@ -144,7 +145,7 @@ export function createReels(container, { strips, rows = 3, symbol, onStop, reduc
       const first = Math.max(now, hurried ? now : startAt + profile.minTravel);
       const moving = R.filter(x => !held.has(x.r));
       plan = { grid, at: R.map(() => 0) };
-      moving.forEach((x, i) => { plan.at[x.r] = first + i * pr.gap; });
+      moving.forEach((x, i) => { plan.at[x.r] = first + i * pr.gap + (tease && !hurried && x.r >= tease.from ? (x.r - tease.from + 1) * tease.ms : 0); });
       const all = moving.map(x => new Promise(res => { x.done = res; }));
       moving.forEach(x => { if (x.mode === 'idle') { x.mode = 'run'; x.v = profile.v * .45; x.to = null; } target(x, plan.at[x.r], pr.decel); });
       loop();

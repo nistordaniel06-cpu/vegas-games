@@ -11,6 +11,7 @@ import { CASHBACK, CASHBACK_CAP } from '../js/data.js';
 import { LANG_IDS } from '../js/i18n.js';
 import * as PR from './_promo.js';
 import * as DB from './_db.js';
+import { mustOn, mustState, mustChance } from '../js/mustdrop.js';
 
 const reelCache = new Map();
 const reelsOf = g => { if (!reelCache.has(g.id)) reelCache.set(g.id, buildReels(g)); return reelCache.get(g.id); };
@@ -48,7 +49,7 @@ function settleGamble(a) {
   a.gamble = null; a.pendingWin = null;
 }
 
-function trackSpin(s, a, game, bet, win, freeSpin) {
+function trackSpin(s, a, game, bet, win, freeSpin, bonus) {
   const day = dayKey();
   if (!a.days.includes(day)) a.days = [...a.days, day].slice(-60);
   if (!a.jpGames.includes(game.id)) a.jpGames.push(game.id);
@@ -57,7 +58,8 @@ function trackSpin(s, a, game, bet, win, freeSpin) {
   for (const m of s.missions) {
     const st = a.missions[m.id];
     if (!st || st.claimed || st.progress >= m.goal || now() > st.started + m.hours * 36e5) continue;
-    if (m.game && m.game !== game.id) continue;
+    if (m.game && m.game !== game.id || m.games && !m.games.includes(game.id)) continue;
+    if (m.type === 'bonus' && bonus && !freeSpin) st.progress++;   // r36.87: bonuses started
     if (m.type === 'spins' && (!m.min || bet >= m.min)) st.progress++;
     if (m.type === 'wager' && !freeSpin) st.progress = round2(Math.min(m.goal, st.progress + bet));
     if (m.type === 'bigwin' && win >= bet * 10) st.progress = 1;
@@ -194,7 +196,7 @@ A.spin = async (req, b) => {
     }
     if (a.feature && a.feature.left <= 0) { featureEnd = a.feature.win; a.feature = null; }
     a.pendingWin = win > 0 && kind !== 'feature' && !res.freeSpins && (!def || def.features.gamble) ? { amount: win, game: g.id, rid: nonce || ('r' + now().toString(36) + Math.random().toString(36).slice(2, 8)), share } : null;
-    const done = trackSpin(s, a, g, cost ?? stake, win, kind !== 'paid');
+    const done = trackSpin(s, a, g, cost ?? stake, win, kind !== 'paid', !!round?.feature);
     // r36.46 invite a friend: after the friend's paid rounds both get Bonus (amounts set by the owner, off by default)
     if (kind === 'paid' && a.refBy && !a.refDone) {
       a.refN = (a.refN || 0) + 1; const R = s.refer || {};
@@ -243,21 +245,26 @@ A.spin = async (req, b) => {
   }
   if (info.kind === 'paid') {
     // jackpot meters: contribution, and the drop if one hit (only then does the answer wait for the meters)
+    // r36.87 jackpot with an hour: the chosen level surely falls every day by that hour (js/mustdrop.js). Decided inside the
+    // same atomic update of the meters, so it can fall once a day for one player only
+    const must = !info.jp && mustOn(s.jackpots[g.jackpot]);
     const meters = poolUpdate(p => {
+      if (must) jackpot = null;
         const q = p[g.jackpot]; if (!q) return;
         q.grand = round2(q.grand + info.stake * .004); q.major = round2(q.major + info.stake * .003); q.minor = round2(q.minor + info.stake * .002); q.mini = round2(q.mini + info.stake * .001);
         if (info.jp) { jackpot = { tier: info.jp, amount: q[info.jp] }; q[info.jp] = s.jackpots[g.jackpot].seed[info.jp]; }
+        else if (must) { const M = s.jackpots[g.jackpot].must, d = mustState(M, q, now()); if (d.open && info.stake >= (M.min || 0) && rand() < mustChance(d.left)) { jackpot = { tier: M.tier, amount: q[M.tier], must: true }; q[M.tier] = s.jackpots[g.jackpot].seed[M.tier]; q.mustDay = d.day; } }
       }).catch(() => null).then(async () => {
         if (!jackpot) return;
         await update('player', ses.u, x => { creditWin(x, jackpot.amount, info.share); rgTrack(x, 0, jackpot.amount); note(x, `You won the ${jackpot.tier.toUpperCase()} jackpot: €${jackpot.amount.toFixed(2)}!`); const rr = nonce && (x.rounds || []).find(y => y.nonce === nonce); if (rr) rr.res.jackpot = jackpot; });
-        ev.push({ kind: 'jackpot', username: ses.u, game: g.id, amount: jackpot.amount, meta: { tier: jackpot.tier, group: g.jackpot } });
+        ev.push({ kind: 'jackpot', username: ses.u, game: g.id, amount: jackpot.amount, meta: { tier: jackpot.tier, group: g.jackpot, ...(jackpot.must ? { must: true } : {}) } });
       });
     later.push(import('./_tour.js').then(m => m.recordSlot(ses.u, a.display, info.stake, info.win, now(), g.id)).catch(() => {}),
       // r36: event tournaments and the daily surprise drops (paid spins only)
       PR.recordEventSlot(s, ses.u, a.display, g.id, info.stake, info.win).catch(() => {}));
-    if (!info.jp) later.push(meters);
+    if (!info.jp && !must) later.push(meters);
     await Promise.all([
-      info.jp ? meters : null,
+      info.jp || must ? meters : null,
       PR.tryDrop(s, ses.u, a.display, g.id, info.stake, payBonus).catch(() => null).then(d => { drop = d; })
     ]);
     if (jackpot || drop) Object.assign(a, (await getDoc('player', ses.u)).data);   // the account with the jackpot / drop paid in

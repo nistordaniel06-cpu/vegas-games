@@ -1,13 +1,10 @@
 {
  "id": "vegas-golden-bells-40",
- "version": 1,
+ "version": 2,
  "evaluator": "hold-and-spin",
  "family": "hold",
  "title": "Vegas Golden Bells 40",
- "board": {
-  "reels": 5,
-  "rows": 4
- },
+ "board": { "reels": 5, "rows": 4 },
  "lines": 40,
  "lineShapes": [
   [
@@ -307,115 +304,22 @@
  },
  "weights": {
   "base": [
-   {
-    "cherry": 200,
-    "lemon": 190,
-    "orange": 190,
-    "plum": 190,
-    "grape": 110,
-    "watermelon": 110,
-    "seven": 55,
-    "dollar": 22,
-    "goldbell": 84.85,
-    "star": 24,
-    "bar": 100
-   },
-   {
-    "cherry": 200,
-    "lemon": 190,
-    "orange": 190,
-    "plum": 190,
-    "grape": 110,
-    "watermelon": 110,
-    "seven": 55,
-    "dollar": 22,
-    "goldbell": 84.85,
-    "crown": 22,
-    "bar": 100
-   },
-   {
-    "cherry": 200,
-    "lemon": 190,
-    "orange": 190,
-    "plum": 190,
-    "grape": 110,
-    "watermelon": 110,
-    "seven": 55,
-    "dollar": 22,
-    "goldbell": 84.85,
-    "star": 24,
-    "crown": 22,
-    "bar": 100
-   },
-   {
-    "cherry": 200,
-    "lemon": 190,
-    "orange": 190,
-    "plum": 190,
-    "grape": 110,
-    "watermelon": 110,
-    "seven": 55,
-    "dollar": 22,
-    "goldbell": 84.85,
-    "crown": 22,
-    "bar": 100
-   },
-   {
-    "cherry": 200,
-    "lemon": 190,
-    "orange": 190,
-    "plum": 190,
-    "grape": 110,
-    "watermelon": 110,
-    "seven": 55,
-    "dollar": 22,
-    "goldbell": 84.85,
-    "star": 24,
-    "bar": 100
-   }
+   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 22, "goldbell": 82.73, "star": 24, "bar": 100 },
+   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 22, "goldbell": 82.73, "crown": 22, "bar": 100 },
+   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 22, "goldbell": 82.73, "star": 24, "crown": 22, "bar": 100 },
+   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 22, "goldbell": 82.73, "crown": 22, "bar": 100 },
+   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 22, "goldbell": 82.73, "star": 24, "bar": 100 }
   ]
  },
  "paytable": {
-  "cherry": {
-   "3": 8,
-   "4": 22,
-   "5": 90
-  },
-  "lemon": {
-   "3": 8,
-   "4": 22,
-   "5": 90
-  },
-  "orange": {
-   "3": 8,
-   "4": 22,
-   "5": 90
-  },
-  "plum": {
-   "3": 8,
-   "4": 22,
-   "5": 90
-  },
-  "grape": {
-   "3": 18,
-   "4": 55,
-   "5": 220
-  },
-  "watermelon": {
-   "3": 18,
-   "4": 55,
-   "5": 220
-  },
-  "bar": {
-   "3": 18,
-   "4": 55,
-   "5": 220
-  },
-  "seven": {
-   "3": 50,
-   "4": 180,
-   "5": 900
-  }
+  "cherry": { "3": 8, "4": 22, "5": 90 },
+  "lemon": { "3": 8, "4": 22, "5": 90 },
+  "orange": { "3": 8, "4": 22, "5": 90 },
+  "plum": { "3": 8, "4": 22, "5": 90 },
+  "grape": { "3": 18, "4": 55, "5": 220 },
+  "watermelon": { "3": 18, "4": 55, "5": 220 },
+  "bar": { "3": 18, "4": 55, "5": 220 },
+  "seven": { "3": 50, "4": 180, "5": 900 }
  },
  "wild": {
   "sym": "crown",
@@ -436,17 +340,11 @@
  "scatters": [
   {
    "sym": "star",
-   "pays": {
-    "3": 20
-   }
+   "pays": { "3": 20 }
   },
   {
    "sym": "dollar",
-   "pays": {
-    "3": 5,
-    "4": 20,
-    "5": 100
-   }
+   "pays": { "3": 5, "4": 20, "5": 100 }
   }
  ],
  "hold": {
@@ -552,19 +450,25 @@
     "label": "BOOST",
     "only": "respin",
     "w": 1
+   },
+   {
+    "kind": "collect",
+    "value": 0,
+    "label": "COLLECT",
+    "only": "respin",
+    "w": 2.5
    }
   ],
   "bellsOnReels": true,
-  "need": {
-   "grand": 3
-  }
+  "need": { "grand": 3 },
+  "collectCap": 200
  },
  "gamble": true,
  "rtp": {
   "target": 0.96,
   "scale": 1,
-  "measured": 0.9594,
-  "simRounds": 1000000,
-  "note": "r36.81: the Crown fills its reel only when that pays more (ifHelps); no Reels Booster; every Bell carries its prize from landing (cash 1-100x, MINI 10x, MINOR 50x, MAJOR/GRAND from the meters, GRAND needs 3); BOOST x2 only in respins. Calibrated on 1M (95.94%), then 4x1M checks averaged 96.27%: about 96.2% overall (heavy-tailed bonus). MAJOR and GRAND pay from the Vegas Golden Bell meters on top of this return (chance grows with the stake up to jpFullStake)."
+  "measured": 0.9602,
+  "simRounds": 100000000,
+  "note": "r36.87: Collector added; Bell weight calibrated with tools/engine5/csim (exact C copy of the rules). MAJOR and GRAND pay from the jackpot meters on top of this return."
  }
 }

@@ -4,11 +4,11 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
-  { id: '2026-12-22', date: '22 December 2026', title: 'Bells, full screen and more', cta: ['Play Vegas Golden Bells 40', '#/game/vegas-golden-bells-40'], items: [
-    ['/assets/slots/vegas-golden-bells-40/symbols/goldbell.webp', 'New slot: Vegas Golden Bells 40', '5 Bells start the bonus. Every new Bell locks and gives 3 more spins.'],
-    ['/img/news/full.svg', 'Full screen', 'Tap the corners button under a slot. Back returns to the normal view.'],
-    ['/img/news/back.svg', 'Right where you left off', 'Back takes you to the same place, and games open as you left them.'],
-    ['/img/news/fast.svg', 'Faster spins', 'No more long waits for the reels.']
+  { id: '2026-12-22b', date: '22 December 2026', title: 'Three new slots and more', cta: ['Play Vegas Golden Clover 40', '#/game/vegas-golden-clover-40'], items: [
+    ['/assets/slots/vegas-golden-clover-40/symbols/goldclover.webp', '3 new slots', 'Vegas Golden Clover 40, Golden Bells 20 and Golden Bells 100.'],
+    ['/img/news/bell.webp', 'You start the bonus', 'It waits for your START. New COLLECT Bells take every prize.'],
+    ['/img/news/trophy.webp', 'Trophy button', 'Stats, missions, tournaments and a replay of your best win.'],
+    ['/img/news/full.svg', 'Full screen', 'Tap the corners button under a slot.']
   ] }
 ];
 const seen = () => { try { return localStorage.getItem(K) || ''; } catch { return ''; } }, mark = () => { try { localStorage.setItem(K, NEWS[0].id); } catch {} };

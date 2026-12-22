@@ -24,7 +24,7 @@ class RandRNG extends RNGService {
 const NAMES = {
   book: 'Golden Book', explorer: 'Explorer', pharaoh: 'Pharaoh', scarab: 'Scarab', ankh: 'Ankh', A: 'Ace', K: 'King', Q: 'Queen', J: 'Jack', ten: 'Ten',
   cherry: 'Cherry', lemon: 'Lemon', orange: 'Orange', plum: 'Plum', grape: 'Grapes', watermelon: 'Watermelon', seven: 'Red 7', star: 'Gold Star',
-  apple: 'Apple', bell: 'Golden Bell', clover: 'Clover', crown: 'Crown', bellcoin: 'Bell Coin', dollar: 'Dollar', goldbell: 'Golden Bell', bar: 'BAR',
+  apple: 'Apple', bell: 'Golden Bell', clover: 'Clover', crown: 'Crown', bellcoin: 'Bell Coin', dollar: 'Dollar', goldbell: 'Golden Bell', goldclover: 'Golden Clover', bar: 'BAR',
   banana: 'Banana', blue: 'Blue Candy', green: 'Green Candy', purple: 'Purple Candy', heart: 'Heart Candy', lollipop: 'Lollipop', bomb: 'Multiplier Bomb'
 };
 const symbolsOf = m => Object.fromEntries(Object.keys(m.symbols).map(s => [s, NAMES[s] || s]));
@@ -142,6 +142,17 @@ const line = (id, text) => ({
   wild: MATH[id].wild?.sym, expandWild: !!MATH[id].wild?.expand, weights: MATH[id].weights.base, engine5: true, ...text
 });
 
+// r36.87: the Golden Bells family (same rules; lines, prizes and the bonus symbol differ)
+const bells = (id, { one = 'Bell', many = 'Bells', name = 'Bell bonus', pool = 'Vegas Golden Bell' } = {}) => {
+  const m = MATH[id], h = m.hold, tok = h.sym, cash = h.prizes.filter(p => p.kind === 'cash').map(p => p.value), lo = Math.min(...cash), hi = Math.max(...cash), n = m.lines;
+  return { ...line(id, {
+      howWin: `Fruits and sevens pay on ${n} fixed lines on 5 reels and 4 rows, from the first reel to the right; every fruit pays from 3 in a row. Your stake is shared equally by the ${n} lines. The Crown is wild on reels 2, 3 and 4 and stands in for every symbol except Stars, Dollars and Golden ${many}; when a Crown links a win it bursts into flames and fills its whole reel (only then). On one line only the highest win is paid; wins on different lines are added.`,
+      feature: `${h.trigger} or more Golden ${many} anywhere start the ${name}: the ${many} lock with their prizes and you get ${h.respins} respins, started when you press START; every new ${one} locks too and sets the respins back to ${h.respins}. Every ${one} shows its prize as soon as it lands: gold ${many} pay ${lo}× to ${hi}× your total stake; a purple MINI ${one} pays 10× and a blue MINOR ${one} 50× your stake (each one, as often as they come); a green MAJOR ${one} pays the ${pool} MAJOR jackpot and ${h.need.grand} red GRAND ${many} in one bonus pay the GRAND jackpot. The higher your stake, up to €${h.jpFullStake}, the more often MAJOR and GRAND ${many} come. In the respins a COLLECT ${one} takes the sum of all gold ${many} on the board (at most ${h.collectCap}× your stake) and they keep their own prizes. Fill all 20 places and the gold and COLLECT prizes are doubled; a BOOST ${one} in the respins doubles them too (both: ×4). Stars land on reels 1, 3 and 5: 3 Stars pay 20× your total stake. Dollars land on every reel: 3, 4 or 5 or more pay 5×, 20× or 100× your total stake.`,
+      ending: 'The bonus ends when the respins run out or the board is full; its total is paid once. After a win you can gamble it on the colour of a card.' }),
+    lineShapes: m.lineShapes, features: { gamble: true, jackpot: true, gambleAfterFeature: true }, names: { crown: 'Crown', star: 'Star', dollar: 'Dollar' },
+    token: tok, tokenJp: tok + '-jp', holdOnReels: true, bonusName: name.toUpperCase(), bonusOne: one, trigger: h.trigger, play: playHold };   // r36.79: bonus on the reels, purple jackpot Bells
+};
+
 export const ENGINE5 = [
   { ...line('golden-book', {
       howWin: 'Matching symbols on a payline, from the first reel to the right, win. The Golden Book is wild and also scatter: 3 or more anywhere pay a multiple of your total stake.',
@@ -178,12 +189,8 @@ export const ENGINE5 = [
   // r36.78: Vegas Golden Bells 40 — 5x4, 40 lines, Crown wild on reels 2-4, Stars and Dollars, Golden Bell hold & respin with
   // the Vegas Golden Bell jackpots, Reels Booster. Mechanics inspired by a game the owner showed; own name (chosen by the
   // owner; to verify legally before a commercial launch), own paylines, paytable, Canva art and synthesized sounds.
-  { ...line('vegas-golden-bells-40', {
-      howWin: 'Fruits and sevens pay on 40 fixed lines on 5 reels and 4 rows, from the first reel to the right; every fruit pays from 3 in a row. Your stake is shared equally by the 40 lines. The Crown is wild on reels 2, 3 and 4 and stands in for every symbol except Stars, Dollars and Golden Bells; when a Crown links a win it bursts into flames and fills its whole reel (only then). On one line only the highest win is paid; wins on different lines are added.',
-      feature: '5 or more Golden Bells anywhere start the Bell bonus: the Bells lock with their prizes and you get 3 respins; every new Bell locks too and sets the respins back to 3. Every Bell shows its prize as soon as it lands: gold Bells pay 1× to 100× your total stake; a purple MINI Bell pays 10× and a blue MINOR Bell 50× your stake (each one, as often as they come); a green MAJOR Bell pays the Vegas Golden Bell MAJOR jackpot and 3 red GRAND Bells in one bonus pay the GRAND jackpot. The higher your stake, up to €2, the more often MAJOR and GRAND Bells come. Fill all 20 places and the gold Bell prizes are doubled; a BOOST Bell in the respins doubles them too (both: ×4). Stars land on reels 1, 3 and 5: 3 Stars pay 20× your total stake. Dollars land on every reel: 3, 4 or 5 or more pay 5×, 20× or 100× your total stake.',
-      ending: 'The bonus ends when the respins run out or the board is full; its total is paid once. After a win you can gamble it on the colour of a card.' }),
-    lineShapes: MATH['vegas-golden-bells-40'].lineShapes, features: { gamble: true, jackpot: true, gambleAfterFeature: true }, names: { crown: 'Crown', star: 'Star', dollar: 'Dollar' },
-    token: 'goldbell', tokenJp: 'goldbell-jp', holdOnReels: true, play: playHold },   // r36.79: bonus on the reels, purple jackpot Bells
+  bells('vegas-golden-bells-40'), bells('vegas-golden-bells-20'), bells('vegas-golden-bells-100'),
+  bells('vegas-golden-clover-40', { one: 'Clover', many: 'Clovers', name: 'Clover bonus', pool: 'Vegas Jackpot' }),
   { ...base, id: 'sweet-tumble', family: 'grid', board: MATH['sweet-tumble'].board, lines: 0, label: '6×5 · PAY ANYWHERE', title: MATH['sweet-tumble'].title,
     symbols: symbolsOf(MATH['sweet-tumble']), entries: entriesOf(MATH['sweet-tumble']), scatters: [{ sym: 'lollipop', name: 'Lollipop' }], orb: 'bomb', engine5: true,
     weights: MATH['sweet-tumble'].weights.base, fill: MATH['sweet-tumble'].weights.base, minCount: MATH['sweet-tumble'].minCluster,

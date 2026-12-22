@@ -671,7 +671,7 @@ function missions() {
     $('[data-list]').innerHTML = rows.length ? rows.map(({ m, s }) => {
       const pct = Math.min(100, s.progress / m.goal * 100), end = s.started ? s.started + m.hours * 36e5 : 0;
       const btn = s.status === 'available' ? `<button class="btn btn-gold" data-opt="${m.id}">Opt in</button>`
-        : s.status === 'active' ? `<a class="btn btn-red" href="${m.game ? '#/game/' + m.game : '#/slots'}">Play</a>`
+        : s.status === 'active' ? `<a class="btn btn-red" href="${m.game || m.games ? '#/game/' + (m.game || m.games[0]) : '#/slots'}">Play</a>`
         : s.status === 'complete' ? `<button class="btn btn-gold" data-claim="${m.id}">Claim</button>` : '';
       return `<article class="mcard"><div class="mtop"><img src="${art(m.icon)}" alt=""><div><h3>${esc(m.title)}</h3><p>${esc(m.text)}</p></div>
         <div class="reward"><b class="goldtext">${m.reward.kind === 'fs' ? m.reward.value : '€' + m.reward.value}</b><small>${m.reward.kind === 'fs' ? 'FREE SPINS' : 'BONUS'}</small></div></div>

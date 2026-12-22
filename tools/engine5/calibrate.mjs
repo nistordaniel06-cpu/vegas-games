@@ -15,7 +15,7 @@ const KNOB = {
   'burning-hot-vegas': ['seven', 'grape', 'watermelon'],
   'burning-vegas-20': ['seven', 'grape', 'watermelon'], 'burning-vegas-40': ['seven', 'grape', 'watermelon'], 'burning-vegas-100': ['seven', 'grape', 'watermelon'],
   'shining-vegas-10': ['crown'],
-  'vegas-golden-bells-40': ['goldbell'],
+  'vegas-golden-bells-40': ['goldbell'], 'vegas-golden-bells-20': ['goldbell'], 'vegas-golden-bells-100': ['goldbell'], 'vegas-golden-clover-40': ['goldclover'],
 };
 // Sweet Tumble has two stages: (1) the Buy Bonus return is set with the valuable symbols of the free-spin weights,
 // (2) the overall return is set with the scatter weight of the base game (how often free spins arrive).

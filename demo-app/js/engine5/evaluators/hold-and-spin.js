@@ -49,11 +49,14 @@ export class HoldAndSpinEvaluator extends PaylineEvaluator {
         if (locked.has(r + ',' + row)) continue;
         if (rng.next() < this.hold.land) { const p = this.prize(rng, jpScale); locked.set(r + ',' + row, p); landed.push({ cell: [r, row], ...p }); }
       }
+      // r36.87 COLLECT: a Collector that lands takes the sum of all the cash prizes on the board at that moment (this respin's
+      // included, other Collectors not), at most hold.collectCap; the Bells it counted keep their own prizes
+      for (const l of landed) if (l.kind === 'collect') { const v = Math.min(this.hold.collectCap || Infinity, [...locked.values()].filter(p => p.kind === 'cash').reduce((a, p) => a + p.value, 0)); l.value = v; locked.get(l.cell.join()).value = v; }
       if (landed.length) left = this.hold.respins;
       log.push({ left, landed });
     }
     const all = [...locked.values()];
-    const cash = all.filter(p => p.kind === 'cash').reduce((a, p) => a + p.value, 0);
+    const cash = all.filter(p => p.kind === 'cash' || p.kind === 'collect').reduce((a, p) => a + p.value, 0);
     const jackpots = all.filter(p => p.kind === 'jackpot').reduce((a, p) => a + p.value, 0);
     const mult = Math.min(this.hold.maxMult, 1 + all.filter(p => p.kind === 'mult').reduce((a, p) => a + (p.value - 1), 0));
     const full = locked.size === this.cells;
