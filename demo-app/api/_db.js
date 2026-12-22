@@ -24,8 +24,21 @@ const refused = msg => { const m = /vg:([a-z_]+)(?::(.*))?/.exec(msg || ''); ret
 export const CALLS = [];
 async function remote(op, args) {
   const t0 = Date.now();
-  try { return await remote0(op, args); }
+  try { return await (canRepeat(op, args) ? hedged(() => remote0(op, args), canRepeat(op, args)) : remote0(op, args)); }
   finally { CALLS.push({ at: t0, ms: Date.now() - t0, op: op + (args?.col ? ':' + args.col : '') }); if (CALLS.length > 80) CALLS.splice(0, CALLS.length - 80); }
+}
+// r36.85: the data service normally answers in a few ms but now and then one call hangs for a second or more. A call that
+// has not answered after a moment is sent a second time and the first good answer wins. Only for reads (they change
+// nothing) and for writes that name the version they replace: the service accepts each version once, so the second copy
+// can never write twice, it is refused. Such a refusal only counts when the other copy was refused too; when the other
+// copy's answer was lost, that error is passed on, exactly as with a single call.
+const canRepeat = (op, a) => op === 'get' ? 350 : op === 'put' && a?.if_version != null ? 600 : 0;
+function hedged(fn, after) {
+  return new Promise((res, rej) => {
+    let open = 1, tmo = null, err = null;
+    const bad = e => { if (!err || err instanceof Conflict) err = e; if (!--open) { clearTimeout(tmo); rej(err); } }, ok = v => { clearTimeout(tmo); res(v); };
+    fn().then(ok, bad); tmo = setTimeout(() => { open++; fn().then(ok, bad); }, after);
+  });
 }
 async function remote0(op, args) {
   const r = await fetch(BASE.replace(/\/$/, '') + '/rest/v1/rpc/' + RPC, {
@@ -192,9 +205,10 @@ export async function updateMany(keys, fn) {
   throw new Error('Busy, please try again.');
 }
 // Read-modify-write with optimistic concurrency. fn(data) mutates and may return a value.
-export async function update(col, id, fn, { create } = {}) {
+// first: a read of the same document already on its way (used for the first try; the version check still guards the write)
+export async function update(col, id, fn, { create, first } = {}) {
   for (let i = 0; i < 6; i++) {
-    const d = await getDoc(col, id);
+    const d = await ((!i && first) || getDoc(col, id));
     if (!d && !create) return { missing: true };
     const data = d ? d.data : create();
     const out = await fn(data);

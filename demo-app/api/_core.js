@@ -40,10 +40,21 @@ export async function newSession(kind, user, hours, meta = null) {
   if (Math.random() < .05) call('expire_sessions').catch(() => {});
   return token;
 }
+// r36.85: which account a session belonged to the last time it was read on this server. Only a hint, to start reading the
+// account while the session is being checked; nothing is used or written before the check has passed.
+const lastUser = new Map();
+export const userHint = req => { const m = /^Bearer\s+([a-f0-9]{64})$/i.exec(req.headers.authorization || ''); return m ? lastUser.get(sha(m[1])) || null : null; };
+// work that may finish after the answer has been sent (Vercel keeps the function alive for it); without that support it is awaited
+export async function afterAnswer(p) {
+  let w = null; try { w = globalThis[Symbol.for('@vercel/request-context')]?.get?.()?.waitUntil; } catch {}
+  if (typeof w === 'function') { try { w(p); return; } catch {} }
+  await p;
+}
 export async function readSession(req, kind) {
   const m = /^Bearer\s+([a-f0-9]{64})$/i.exec(req.headers.authorization || '');
   if (!m) return null;
   const d = await getDoc('sess', sha(m[1]));
+  if (d?.data?.u) { if (lastUser.size > 500) lastUser.clear(); lastUser.set(sha(m[1]), d.data.u); }
   if (!d || d.data.kind !== kind || d.data.exp < now()) return null;
   return { id: sha(m[1]), ...d.data };
 }

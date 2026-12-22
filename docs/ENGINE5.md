@@ -935,3 +935,9 @@ The owner asked for the game to be identical to his video. The original's art, l
 - GRAND, MAJOR and MINOR Bells have their colour on the base reels too (the reel's shadow filter used to hide it).
 - **Tests**: the screen checks of the bonus were silently skipped since r36.81 (they looked for a round paying a meter jackpot); they now always run and compare every respin with the server's round.
 - **Admin**: Canva icons (`img/ic`), one plain sentence per page (`HINT`), bottom bar and full-screen tile menu on phones, first page with what is waiting and shortcuts, Games as a searchable list with covers (tap to open), bulk changes folded away, search also finds games (`openGame`). Fixed "≈ 9550% return" (was 100× too big, display only).
+
+## r36.85 — spins no longer wait for a hanging storage call
+
+- **Cause** (from the slow-round log): the data service answers in ~3 ms on average, but now and then a call hangs 1–3 s (example 22 Dec 19:21: 4.6 s, of which saving the account 2.8 s). A spin waited for 7–10 calls, so one hang kept the reels spinning.
+- **Fix** (`api/play.js`, `_core.js`, `_db.js`): the account is read while the session is checked (`userHint`, a hint only); the answer leaves as soon as the round and the balance are stored; history rows, the meters' contribution (when no jackpot hit) and the tournaments are finished after it (`afterAnswer`, Vercel `waitUntil`; awaited where that is missing). A hanging read (350 ms) or versioned write (600 ms) is sent a second time; the version check lets only one copy write.
+- **Measured** (`tests/spin-latency-r36-85.mjs`, fake service, 2% of calls hang 1.5 s): spins over 1 s went from 31 of 250 to 5 of 600, median 144 → 63 ms; every balance right, every spin in the history exactly once.
