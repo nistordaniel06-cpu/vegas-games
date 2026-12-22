@@ -2088,3 +2088,13 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 /* ===== r36.82 Vegas Golden Bells 40: black and gold (background, reel window, gold Bell cells in the bonus); full frame as big as the screen ===== */
 .game[data-gid="vegas-golden-bells-40"] .holdboard.onreels .hb.on.k-cash{background:radial-gradient(circle,#3a2c10,#0b0804);box-shadow:inset 0 0 0 2px #ffd34a,0 0 14px #ffcf5c88}
 .game[data-gid="vegas-golden-bells-40"] .sym.bellc.k-cash .bellv{background:#120c04e6}
+/* ===== r36.84 Vegas Golden Bells 40: in the Bell bonus the real reels spin (dimmed) behind the locked Bells ===== */
+[data-reels].hbon .reel .sym{opacity:.42}
+[data-reels].hbon .reel .sym[data-s^="goldbell"]{opacity:1}
+.holdboard.onreels .hb.on{margin:1px}
+.hbleft.bump{animation:hbbump .6s ease-out}
+@keyframes hbbump{0%{box-shadow:0 0 0 0 #8fb8ff}40%{filter:brightness(1.6);box-shadow:0 0 0 7px #8fb8ff66}100%{box-shadow:0 3px 10px #000a}}
+/* the jackpot colours also on the reels of the base game (the reel's own shadow filter hid them: GRAND looked purple) */
+.game[data-gid="vegas-golden-bells-40"] .reel .sym.k-minor img{filter:hue-rotate(-55deg) saturate(1.3) drop-shadow(0 4px 5px #000c)}
+.game[data-gid="vegas-golden-bells-40"] .reel .sym.k-major img{filter:hue-rotate(-160deg) saturate(1.2) drop-shadow(0 4px 5px #000c)}
+.game[data-gid="vegas-golden-bells-40"] .reel .sym.k-grand img{filter:hue-rotate(75deg) saturate(1.6) brightness(1.05) drop-shadow(0 4px 5px #000c)}

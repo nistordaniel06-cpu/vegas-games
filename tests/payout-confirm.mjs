@@ -11,7 +11,7 @@ const ctx = await br.newContext(devices['Pixel 7']); await ctx.addInitScript(t =
 const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
 const pubPct = async () => Object.values((await post('/api/play', { a: 'pub' })).games).map(g => g.payout);
 // 1) cancel: nothing changes
-await p.goto(ADM + '/#/games'); await p.waitForSelector('[data-applyall]', { timeout: 20000 });
+await p.goto(ADM + '/#/games'); await p.waitForSelector('[data-bulk]', { timeout: 20000 }); await p.click('[data-bulk] summary');
 await p.click('[data-preset="120"]'); await p.click('[data-applyall]'); await p.click('[data-save]');
 await p.waitForSelector('.modal [data-yes]', { timeout: 30000 });
 const vis = await p.evaluate(() => { const y = document.querySelector('.modal [data-yes]').getBoundingClientRect(), n = document.querySelector('.modal [data-no]').getBoundingClientRect(); return y.top >= 0 && y.bottom <= innerHeight && n.bottom <= innerHeight; });
@@ -27,7 +27,7 @@ ok((await pubPct()).every(v => v === 100), 'after Cancel the slots stay at 100%'
 await p.click('[data-save]'); await p.waitForSelector('.modal [data-yes]', { timeout: 30000 }); await p.click('.modal [data-yes]'); await p.waitForTimeout(2500);
 const after = await pubPct(); ok(after.length === 35 && after.every(v => v === 120), 'after Confirm every slot is at 120% for players', JSON.stringify(after));
 // 3) one slot only, 50 %
-await p.goto(ADM + '/#/games'); await p.waitForSelector('[data-applyall]');
+await p.goto(ADM + '/#/games'); await p.waitForSelector('[data-bulk]'); await p.click('tr[data-id="royal-crown-40"] [data-more]');
 await p.fill('tr[data-id="royal-crown-40"] [data-p]', '50'); await p.click('[data-save]');
 await p.waitForSelector('.modal [data-yes]', { timeout: 30000 });
 const one = await p.evaluate(() => document.querySelector('.modal .bd').textContent);

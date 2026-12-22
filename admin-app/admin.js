@@ -111,21 +111,40 @@ const navName = id => t('nav.' + id);
 function shell(title) {
   const page = (location.hash.slice(2).split('/')[0]) || 'dashboard';
   app.innerHTML = `<div class="shell"><nav class="side" aria-label="Admin">
-    <a href="${CASINO}" target="_blank" rel="noopener" style="min-height:auto;padding:0;display:block"><img class="logo" src="img/logo-sm.webp" alt="Vegas Games"></a><div class="tag">ADMIN PANEL</div>${PV || LOCAL ? `<div class="pvtag">${t('shell.preview')}</div>` : ''}
-    <button class="side-search" data-find>🔍 ${LR('Find a setting…', 'Caută o setare…')}</button>
-    ${NAV_GROUPS.map(([gt, ids]) => { const items = NAV.filter(n => ids.includes(n[0]) && can(n[3])); return items.length ? `<div class="navg">${esc(gt())}</div>` + items.map(([id, , ic]) => `<a href="#/${id}" ${page === id ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span>${navName(id)}${id === 'support' || id === 'alerts' || id === 'cashier' ? `<span class="navn" data-navn="${id}" hidden></span>` : ''}</a>`).join('') : ''; }).join('')}
+    <a href="${CASINO}" target="_blank" rel="noopener" style="min-height:auto;padding:0;display:block"><img class="logo" src="img/logo-sm.webp" alt="Vegas Games"></a><div class="tag">ADMIN PANEL</div><button class="side-x" data-menux aria-label="${LR('Close menu', 'Închide meniul')}">×</button>${PV || LOCAL ? `<div class="pvtag">${t('shell.preview')}</div>` : ''}
+    <button class="side-search" data-find>🔍 ${LR('Find anything…', 'Caută orice…')}</button>
+    ${NAV_GROUPS.map(([gt, ids]) => { const items = NAV.filter(n => ids.includes(n[0]) && can(n[3])); return items.length ? `<div class="navg">${esc(gt())}</div>` + items.map(([id, , ic]) => `<a href="#/${id}" ${page === id ? 'aria-current="page"' : ''}>${navIcon(id, ic)}<span class="nl">${navName(id)}<small>${esc(hint(id))}</small></span>${id === 'support' || id === 'alerts' || id === 'cashier' ? `<span class="navn" data-navn="${id}" hidden></span>` : ''}</a>`).join('') : ''; }).join('')}
     <div class="sp"></div><div class="me">${t('shell.signed')} <b>${esc(me.username)}</b><br><span class="badge b-gold">${me.role.toUpperCase()}</span> <button class="btn btn-sm btn-dark" data-out style="margin-left:6px">${t('shell.logout')}</button></div></nav>
     <div class="main"><header class="topbar"><button class="menu-btn" data-menu aria-label="Menu">☰</button><h1>${esc(title)}</h1><span class="grow"></span><button class="btn btn-sm btn-dark find-btn" data-find aria-label="${LR('Find a setting', 'Caută o setare')}">🔍</button><a class="btn btn-sm btn-ghost" href="${CASINO}" target="_blank" rel="noopener">${t('shell.open')}</a></header>
-    <div class="content" id="c"><div class="empty">Loading…</div></div></div></div>`;
+    ${hint(page) ? `<p class="pghint">${esc(hint(page))}</p>` : ''}
+    <div class="content" id="c"><div class="empty">Loading…</div></div></div>
+    <nav class="tabbar" aria-label="${LR('Main', 'Principal')}">${TABS.filter(([id]) => can(NAV.find(n => n[0] === id)[3])).map(([id, en, ro]) => `<a href="#/${id}" ${page === id ? 'aria-current="page"' : ''}>${navIcon(id)}<span>${LR(en, ro)}</span><i class="navn" data-tabn="${id}" hidden></i></a>`).join('')}<button data-menu2>${'<span class="ic tmenu" aria-hidden="true">☰</span>'}<span>${LR('All', 'Toate')}</span><i class="navn" data-tabn="more" hidden></i></button></nav></div>`;
   $('[data-out]').onclick = logout;
-  $('[data-menu]').onclick = () => $('.side').classList.toggle('open');
+  $('[data-menu]').onclick = $('[data-menu2]').onclick = () => { const o = $('.side').classList.toggle('open'); document.body.classList.toggle('menu-open', o); };
+  $('[data-menux]').onclick = () => { $('.side').classList.remove('open'); document.body.classList.remove('menu-open'); };
+  document.body.classList.remove('menu-open');
   $$('[data-find]').forEach(b => b.onclick = () => { $('.side').classList.remove('open'); finder(); });
-  $$('.side a').forEach(a => a.addEventListener('click', () => $('.side').classList.remove('open')));
+  $$('.side a').forEach(a => a.addEventListener('click', () => { $('.side').classList.remove('open'); document.body.classList.remove('menu-open'); }));
+  paintCounts();
   return $('#c');
 }
 
 // ---------------- r36.55 easier to use: grouped menu, "find a setting", jump bar, Save always in reach ----------------
 const LR = (en, ro) => lang() === 'ro' ? ro : en;
+// r36.84: a picture (Canva) and one plain sentence for every page; the five pages used most sit in a bar at the bottom on phones
+const PIC = { dashboard: 'chart', support: 'chat', alerts: 'alert', players: 'player', cashier: 'cashier', reports: 'chart', games: 'slot', lobby: 'banner', promos: 'gift', wheel: 'wheel', events: 'trophy', jackpots: 'crown', settings: 'gear' };
+const navIcon = (id, ic) => PIC[id] ? `<img class="ic icp" src="img/ic/${PIC[id]}.webp" alt="" width="30" height="30">` : `<span class="ic" aria-hidden="true">${ic || NAV.find(n => n[0] === id)?.[2] || ''}</span>`;
+const TABS = [['dashboard', 'Home', 'Acasă'], ['players', 'Players', 'Jucători'], ['cashier', 'Cashier', 'Casierie'], ['games', 'Games', 'Jocuri']];
+const HINT = {
+  dashboard: ['What needs you now and how the casino is doing', 'Ce ai de făcut acum și cum merge cazinoul'], support: ['Answer players in chat', 'Răspunzi jucătorilor pe chat'], alerts: ['Things to check: unusual wins, errors', 'De verificat: câștiguri neobișnuite, erori'],
+  notifications: ['Everything sent to you', 'Tot ce ai primit'], players: ['Find a player, change balance, block', 'Cauți un jucător, modifici soldul, blochezi'], p360: ['One player: money, games, limits', 'Un jucător: bani, jocuri, limite'],
+  cashier: ['Approve deposits and withdrawals', 'Aprobi depuneri și retrageri'], activity: ['Live list of what players do', 'Ce fac jucătorii, în direct'], reports: ['Stakes, wins and result per period', 'Mize, câștiguri și rezultat pe perioade'], daily: ['One day: every game and its return', 'O zi: fiecare joc și cât a plătit'],
+  games: ['Tap a game to change its name, stakes or payout', 'Apasă pe un joc ca să-i schimbi numele, mizele sau plata'], lobby: ['Home page: banners, top 10, rows, footer', 'Prima pagină: bannere, top 10, rânduri, subsol'], tables: ['Roulette, blackjack, poker, instant games', 'Ruletă, blackjack, poker, jocuri instant'],
+  promos: ['Welcome bonus, promo codes, invites', 'Bonus de bun venit, coduri, invitații'], wheel: ['Prizes on the wheel', 'Premiile de pe roată'], events: ['Tournaments and surprise prizes', 'Turnee și premii surpriză'], missions: ['Tasks that give players rewards', 'Sarcini cu recompense pentru jucători'],
+  jackpots: ['Meters, chance and which games feed them', 'Contoare, șansă și ce jocuri le alimentează'], vip: ['Levels, points and cashback', 'Niveluri, puncte și cashback'], messages: ['Write to one player or to everyone', 'Scrii unui jucător sau tuturor'], audit: ['Who changed what and when', 'Cine ce a schimbat și când'],
+  admins: ['Staff accounts and roles', 'Conturi de personal și roluri'], settings: ['Password, language, maintenance', 'Parolă, limbă, mentenanță']
+};
+const hint = id => HINT[id] ? LR(...HINT[id]) : '';
 const NAV_GROUPS = [
   [() => LR('Every day', 'Zi de zi'), ['dashboard', 'support', 'alerts', 'notifications', 'cashier', 'activity', 'reports', 'daily']],
   [() => LR('Players', 'Jucători'), ['players', 'p360', 'messages']],
@@ -160,20 +179,28 @@ const FIND = [
 const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function finder() {
   const w = document.createElement('div'); w.className = 'find-w';
-  w.innerHTML = `<div class="find" role="dialog" aria-modal="true" aria-label="${LR('Find a setting', 'Caută o setare')}"><div class="find-h"><input class="inp" data-q placeholder="${LR('Find a setting… (footer, banners, wheel)', 'Caută… (subsol, bannere, roată)')}" autocomplete="off"><button class="btn btn-dark btn-sm" data-x aria-label="Close">×</button></div><div class="find-r" data-r></div></div>`;
+  w.innerHTML = `<div class="find" role="dialog" aria-modal="true" aria-label="${LR('Find a setting', 'Caută o setare')}"><div class="find-h"><input class="inp" data-q placeholder="${LR('Game or setting… (golden bells, footer)', 'Joc sau setare… (golden bells, subsol)')}" autocomplete="off"><button class="btn btn-dark btn-sm" data-x aria-label="Close">×</button></div><div class="find-r" data-r></div></div>`;
   document.body.appendChild(w);
   const close = () => w.remove(), q = $('[data-q]', w), r = $('[data-r]', w);
   const paint = () => {
     const words = norm(q.value).split(/\s+/).filter(Boolean);
     const hits = FIND.filter(f => { const need = NAV.find(n => '#/' + n[0] === f[0].split('/').slice(0, 2).join('/'))?.[3] || 'support'; return can(need) && words.every(x => norm(f[2] + ' ' + f[3] + ' ' + navName(f[0].split('/')[1])).includes(x)); });
-    r.innerHTML = hits.slice(0, 30).map((f, i) => `<button class="find-i" data-i="${FIND.indexOf(f)}"><b>${esc(f[2])}</b><small>${esc(navName(f[0].split('/')[1]))}</small></button>`).join('') || `<p class="muted" style="padding:10px">${LR('Nothing found.', 'Nimic găsit.')}</p>`;
+    const gm = words.length && can('admin') ? catalog.filter(g => { const h = norm(gameTitle(g.id) + ' ' + g.id); return words.every(x => h.includes(x)); }).slice(0, 8) : [];
+    r.innerHTML = (gm.map(g => `<button class="find-i find-g" data-g="${g.id}"><img src="${coverOf(g.id)}" alt="" loading="lazy"><span><b>${esc(gameTitle(g.id))}</b><small>${esc(navName('games'))}</small></span></button>`).join('') + hits.slice(0, 30).map((f, i) => `<button class="find-i" data-i="${FIND.indexOf(f)}"><b>${esc(f[2])}</b><small>${esc(navName(f[0].split('/')[1]))}</small></button>`).join('')) || `<p class="muted" style="padding:10px">${LR('Nothing found.', 'Nimic găsit.')}</p>`;
   };
-  q.oninput = paint; paint(); setTimeout(() => q.focus(), 50);
-  w.onclick = e => { if (e.target === w || e.target.closest('[data-x]')) return close(); const b = e.target.closest('[data-i]'); if (b) { close(); goTo(FIND[+b.dataset.i]); } };
-  w.onkeydown = e => { if (e.key === 'Escape') close(); if (e.key === 'Enter') r.querySelector('[data-i]')?.click(); };
+  q.oninput = paint; paint(); setTimeout(() => q.focus(), 50); if (can('admin') && !catalog.length) loadSettings().then(paint).catch(() => {});
+  w.onclick = e => { if (e.target === w || e.target.closest('[data-x]')) return close(); const gb = e.target.closest('[data-g]'); if (gb) { close(); return openGame(gb.dataset.g); } const b = e.target.closest('[data-i]'); if (b) { close(); goTo(FIND[+b.dataset.i]); } };
+  w.onkeydown = e => { if (e.key === 'Escape') close(); if (e.key === 'Enter') r.querySelector('.find-i')?.click(); };
+}
+const coverOf = id => `${CASINO}assets/slots/${id}/cover.webp`;
+// open Games on one slot (from the search)
+function openGame(id) {
+  const show = () => { const r = $(`tr[data-id="${id}"]`); if (!r) return false; r.hidden = false; r.classList.add('open'); r.scrollIntoView({ block: 'center' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 1800); return true; };
+  if (location.hash === '#/games' && show()) return;
+  location.hash = '#/games'; let n = 0; const iv = setInterval(() => { if (show() || ++n > 60) clearInterval(iv); }, 150);
 }
 function goTo([hash, head]) {
-  const find = () => { if (!head) { scrollTo({ top: 0 }); return true; } const h = [...document.querySelectorAll('#c h2, #c h3')].find(x => norm(x.textContent).includes(norm(head))); if (!h) return false; const card = h.closest('.card') || h; card.scrollIntoView({ behavior: 'smooth', block: 'start' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 2000); return true; };
+  const find = () => { if (!head) { scrollTo({ top: 0 }); return true; } const h = [...document.querySelectorAll('#c h2, #c h3')].find(x => norm(x.textContent).includes(norm(head))); if (!h) return false; const card = h.closest('.card') || h; if (h.closest('details')) h.closest('details').open = true; card.scrollIntoView({ behavior: 'smooth', block: 'start' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 2000); return true; };
   if (location.hash === hash) { find(); return; }
   location.hash = hash; let n = 0; const iv = setInterval(() => { if (find() || ++n > 40) clearInterval(iv); }, 150);
 }
@@ -185,12 +212,12 @@ function helpers() {
     // Save buttons: the row that holds them sticks to the bottom of the screen while its card is in view
     $$('.card button', c).forEach(b => { if (/^(save|salveaz)/i.test(b.textContent.trim()) && !b.closest('.modal,.sheet')) { const row = b.parentElement; if (row && !row.classList.contains('stick') && !row.classList.contains('card') && !row.closest('table') && row.offsetHeight < 140) row.classList.add('stick'); } });
     // jump bar on pages with many sections
-    const heads = $$(':scope .card > h2, :scope .card > h3, :scope > .card h2:first-child', c).filter((h, i, a) => a.indexOf(h) === i && h.textContent.trim().length > 1 && !h.closest('[data-bi]'));
+    const heads = $$(':scope .card > h2, :scope .card > h3, :scope > .card h2:first-child', c).filter((h, i, a) => a.indexOf(h) === i && h.textContent.trim().length > 1 && !h.closest('[data-bi],details'));
     const old = $('.jumpbar', c);
     if (heads.length >= 4 && !old) {
       const bar = document.createElement('nav'); bar.className = 'jumpbar'; bar.setAttribute('aria-label', LR('Sections on this page', 'Secțiunile paginii'));
       bar.innerHTML = heads.map((h, i) => `<button data-j="${i}">${esc(h.textContent.trim().replace(/\s+/g, ' ').slice(0, 34))}</button>`).join('');
-      bar.onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; const card = heads[+b.dataset.j].closest('.card') || heads[+b.dataset.j]; card.scrollIntoView({ behavior: 'smooth', block: 'start' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1600); };
+      bar.onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; const card = heads[+b.dataset.j].closest('.card') || heads[+b.dataset.j]; const dt = heads[+b.dataset.j].closest('details'); if (dt) dt.open = true; card.scrollIntoView({ behavior: 'smooth', block: 'start' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1600); };
       c.prepend(bar);
     }
   };
@@ -228,7 +255,10 @@ async function dashboard() {
   const [d] = await Promise.all([api('dashboard'), loadSettings()]);
   const t = d.report.totals, td = d.today, ggr = t.stake - t.win;
   const days = d.report.days, max = Math.max(1, ...days.map(x => Math.max(x.stake, x.win)));
-  c.innerHTML = `<div class="kpis">
+  const quick = [['games', 'Games', 'Jocuri'], ['lobby', 'Home page & banners', 'Prima pagină și bannere'], ['promos', 'Promotions', 'Promoții'], ['jackpots', 'Jackpots', 'Jackpoturi'], ['players', 'Players', 'Jucători'], ['cashier', 'Cashier', 'Casierie'], ['support', 'Chat', 'Chat'], ['wheel', 'Wheel', 'Roata']].filter(([id]) => can(NAV.find(n => n[0] === id)[3]));
+  c.innerHTML = `<div class="todo" data-todo></div>
+  <div class="quick">${quick.map(([id, en, ro]) => `<a href="#/${id}">${navIcon(id)}<b>${LR(en, ro)}</b></a>`).join('')}</div>
+  <h2 class="sect">${LR('How the casino is doing', 'Cum merge cazinoul')}</h2><div class="kpis">
     <div class="kpi"><small>Players</small><b class="num">${int(d.players)}</b><span class="muted">${int(d.online)} online now</span></div>
     <div class="kpi"><small>Today · spins</small><b class="num">${int(td.spins)}</b><span class="muted">${int(td.players)} players</span></div>
     <div class="kpi"><small>Today · staked</small><b class="num">${eur(td.stake)}</b><span class="muted">won ${eur(td.win)}</span></div>
@@ -241,6 +271,7 @@ async function dashboard() {
     ${days.length ? `<div class="chart">${days.map(x => `<div class="col" title="${x.day}: staked ${eur(x.stake)}, won ${eur(x.win)}, ${x.spins} spins"><div class="bars"><i class="s" style="height:${x.stake / max * 100}%"></i><i class="w" style="height:${x.win / max * 100}%"></i></div><small>${x.day.slice(5)}</small></div>`).join('')}</div>` : '<div class="empty">No play yet.</div>'}</div>
     <div class="card"><h2>Jackpot meters</h2>${Object.entries(d.pools).map(([k, p]) => `<p style="margin:8px 0 6px;font-weight:800">${esc(cache.settings.jackpots[k]?.name || k)}</p><div class="meters">${['grand', 'major', 'minor', 'mini'].map(t => `<div class="meter"><small>${t.toUpperCase()}</small><b class="num">${eur(p[t])}</b></div>`).join('')}</div>`).join('')}</div></div>
   <div class="grid2"><div class="card"><h2>Top games (14 days)</h2>${gamesTable(d.report.games.slice(0, 10))}</div><div class="card"><h2>Top players (14 days)</h2>${topPlayers(d.report.top_players.slice(0, 10))}</div></div>`;
+  paintCounts();
 }
 const gamesTable = rows => rows.length ? `<div class="tblwrap"><table><thead><tr><th>Game</th><th class="r">Spins</th><th class="r">Players</th><th class="r">Staked</th><th class="r">Won</th><th class="r">Return</th></tr></thead><tbody>${rows.map(g => `<tr><td>${esc(gameTitle(g.game))}</td><td class="r num">${int(g.spins)}</td><td class="r num">${int(g.players)}</td><td class="r num">${eur(g.stake)}</td><td class="r num">${eur(g.win)}</td><td class="r num">${g.stake ? (g.win / g.stake * 100).toFixed(1) + '%' : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No data.</div>';
 const topPlayers = rows => rows.length ? `<div class="tblwrap"><table><thead><tr><th>Player</th><th class="r">Spins</th><th class="r">Staked</th><th class="r">Won</th></tr></thead><tbody>${rows.map(p => `<tr class="link" data-go="#/players/${encodeURIComponent(p.username)}"><td>${esc(p.username)}</td><td class="r num">${int(p.spins)}</td><td class="r num">${eur(p.stake)}</td><td class="r num">${eur(p.win)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No data.</div>';
@@ -474,14 +505,26 @@ async function games() {
   const c = shell(navName('games'));
   const s = await loadSettings(true), st = cache.stakes;
   const opt = (v, cur) => st.map(x => `<option value="${x}" ${x === cur ? 'selected' : ''}>€${x.toFixed(2)}</option>`).join('');
-  c.innerHTML = `<div class="notice" style="margin-bottom:12px">${t('g.notice')}</div>
-  <div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 6px">Make every slot pay more or less</h3><div class="muted" style="margin-bottom:8px">Sets the payout factor of all slots at once (50–120%). 100% = the calibrated maths (return about 95.5%). Above about 105% the return goes over 100%: players win more than they stake on average and the house loses money. Players never see these numbers. Check the table, then Save (you will see the effect before it applies).</div>
+  const list = [...catalog].sort((a, b) => (s.games[a.id].order ?? 0) - (s.games[b.id].order ?? 0));
+  const L = { o: LR('Place in the lobby', 'Locul în lobby'), t: LR('Name', 'Nume'), k: LR('Type', 'Tip'), b: LR('Badge', 'Etichetă'), mn: LR('Min stake', 'Miza minimă'), mx: LR('Max stake', 'Miza maximă') };
+  c.innerHTML = `<div class="gtools"><input class="inp" type="search" data-gq placeholder="${LR('Search a game…', 'Caută un joc…')}" aria-label="${LR('Search a game', 'Caută un joc')}">
+    <div class="sup-tabs" data-gf>${[['all', LR('All', 'Toate')], ['on', LR('On', 'Pornite')], ['off', LR('Off', 'Oprite')], ['new', 'NEW'], ['bell', 'Golden Bell'], ['pay', LR('Payout changed', 'Plată modificată')]].map(([k, l], i) => `<button data-k="${k}" aria-selected="${!i}">${l}</button>`).join('')}</div></div>
+  <details class="card bulk" data-bulk><summary><h2>${LR('Change all games at once', 'Schimbă toate jocurile deodată')}</h2><span class="muted">${LR('Payout and highest stake', 'Plata și miza maximă')}</span></summary><div class="notice" style="margin:10px 0">${t('g.notice')}</div><h3 style="margin:0 0 6px">Make every slot pay more or less</h3><div class="muted" style="margin-bottom:8px">Sets the payout factor of all slots at once (50–120%). 100% = the calibrated maths (return about 95.5%). Above about 105% the return goes over 100%: players win more than they stake on average and the house loses money. Players never see these numbers. Check the table, then Save (you will see the effect before it applies).</div>
     <div class="row" style="flex-wrap:wrap;gap:8px"><input class="inp" data-allp type="number" min="50" max="120" step="1" value="100" style="width:90px" aria-label="Payout factor for all slots">${[90, 100, 103, 105, 110, 120].map(v => `<button class="btn btn-dark btn-sm" data-preset="${v}">${v}%</button>`).join('')}<button class="btn btn-gold btn-sm" data-applyall>Apply to all slots</button><span class="muted" data-allrx></span></div>
     <h3 style="margin:14px 0 6px">Highest stake on every slot</h3><div class="muted" style="margin-bottom:8px">Players can pick stakes up to this amount (the list goes €100, €150, €200, €250, €300, €400, €500). Each slot can still be changed in the table below. Press Save to apply.</div>
-    <div class="row" style="flex-wrap:wrap;gap:8px"><select class="inp" data-allmax style="width:120px">${st.filter(x => x >= 1).map(x => `<option value="${x}" ${x === 100 ? 'selected' : ''}>€${x.toFixed(2)}</option>`).join('')}</select><button class="btn btn-gold btn-sm" data-applymax>Set max stake on all slots</button></div></div>
-  <div class="card"><div class="tblwrap"><table><thead><tr><th>On</th><th>Order</th><th>Title</th><th>Type</th><th>Badge</th><th>Min stake</th><th>Max stake</th><th>${t('g.payout')}</th></tr></thead><tbody>
-  ${catalog.map(g => { const x = s.games[g.id]; return `<tr data-id="${g.id}"><td><button class="switch" role="switch" data-en aria-checked="${x.enabled}" aria-label="Enabled"></button></td><td><input class="inp sm" style="width:64px" data-o type="number" min="0" value="${x.order}"></td><td><input class="inp sm" data-t value="${esc(x.title)}" maxlength="40"><div class="muted" style="font-size:11px">${esc(g.studio)} · ${g.id}</div></td><td class="muted" style="font-size:12px">${g.mode === 'ways' ? '243 ways' : g.lines + ' lines'} · ${g.vol}${g.buy ? ' · buy' : ''}<br>${g.jackpot} jackpot</td><td><select class="inp sm" data-b>${['', 'HOT', 'NEW'].map(b => `<option value="${b}" ${x.badge === b ? 'selected' : ''}>${b || '—'}</option>`).join('')}</select></td><td><select class="inp sm" data-min>${opt(0, x.minBet)}</select></td><td><select class="inp sm" data-max>${opt(0, x.maxBet)}</select></td><td><input class="inp sm" style="width:80px" data-p type="number" min="50" max="120" step="1" value="${x.payout}" data-was="${x.payout}" aria-label="${esc(t('g.payout') + ' · ' + x.title)}"><span class="muted rtpx" data-rx="${g.target || 0.955}" style="display:block;font-size:11px;white-space:nowrap"></span> %${x.payoutRev ? `<div class="muted" style="font-size:11px">${t('g.version')} ${x.payoutRev}</div>` : ''}</td></tr>`; }).join('')}
-  </tbody></table></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-dark" data-reset>Reset to defaults</button><button class="btn btn-gold btn-ic" data-save><img src="img/btn/save-games.webp" alt="">${t('g.save')}</button></div></div>`;
+    <div class="row" style="flex-wrap:wrap;gap:8px"><select class="inp" data-allmax style="width:120px">${st.filter(x => x >= 1).map(x => `<option value="${x}" ${x === 100 ? 'selected' : ''}>€${x.toFixed(2)}</option>`).join('')}</select><button class="btn btn-gold btn-sm" data-applymax>Set max stake on all slots</button></div></details>
+  <div class="card gcard"><table class="gtable"><thead><tr><th>${LR('Game', 'Joc')}</th><th>${LR('On', 'Pornit')}</th><th>${L.o}</th><th>${L.t}</th><th>${L.k}</th><th>${L.b}</th><th>${L.mn}</th><th>${L.mx}</th><th>${t('g.payout')}</th></tr></thead><tbody>
+  ${list.map(g => { const x = s.games[g.id]; return `<tr data-id="${g.id}" data-jp="${esc(x.jackpot || '')}"><td class="g-head"><button data-more aria-expanded="false"><img src="${coverOf(g.id)}" alt="" loading="lazy" decoding="async" width="56" height="56"><span><b data-nm>${esc(x.title)}</b><small data-sum></small></span><i class="chev" aria-hidden="true">›</i></button></td><td class="g-on"><button class="switch" role="switch" data-en aria-checked="${x.enabled}" aria-label="${esc(x.title)}"></button></td><td data-l="${L.o}"><input class="inp sm" style="width:64px" data-o type="number" min="0" value="${x.order}"></td><td data-l="${L.t}"><input class="inp sm" data-t value="${esc(x.title)}" maxlength="40"><div class="muted" style="font-size:11px">${esc(g.studio)} · ${g.id}</div></td><td data-l="${L.k}" class="muted" style="font-size:12px"><span>${g.mode === 'ways' ? '243 ways' : g.lines + ' lines'} · ${g.vol}${g.buy ? ' · buy' : ''}<br>${esc(x.jackpot || g.jackpot)} jackpot</span></td><td data-l="${L.b}"><select class="inp sm" data-b>${['', 'HOT', 'NEW'].map(b => `<option value="${b}" ${x.badge === b ? 'selected' : ''}>${b || '—'}</option>`).join('')}</select></td><td data-l="${L.mn}"><select class="inp sm" data-min>${opt(0, x.minBet)}</select></td><td data-l="${L.mx}"><select class="inp sm" data-max>${opt(0, x.maxBet)}</select></td><td data-l="${t('g.payout')}"><span class="payw"><input class="inp sm" style="width:80px" data-p type="number" min="50" max="120" step="1" value="${x.payout}" data-was="${x.payout}" aria-label="${esc(t('g.payout') + ' · ' + x.title)}"> %<span class="muted rtpx" data-rx="${g.target || 0.955}" style="display:block;font-size:11px;white-space:nowrap"></span>${x.payoutRev ? `<div class="muted" style="font-size:11px">${t('g.version')} ${x.payoutRev}</div>` : ''}</span></td></tr>`; }).join('')}
+  </tbody></table><div class="empty" data-gnone hidden>${LR('No game matches.', 'Niciun joc găsit.')}</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-dark" data-reset>${LR('Reset', 'Resetează')}</button><button class="btn btn-gold btn-ic" data-save><img src="img/btn/save-games.webp" alt="">${t('g.save')}</button></div></div>`;
+  // one line under every name, kept in step with the fields; tap a game to open its settings
+  const sum = r => { const v = q => $(q, r).value; $('[data-nm]', r).textContent = v('[data-t]') || r.dataset.id; $('[data-sum]', r).textContent = `€${(+v('[data-min]')).toFixed(2)} – €${(+v('[data-max]')).toFixed(0)} · ${LR('pays', 'plătește')} ${v('[data-p]')}%${v('[data-b]') ? ' · ' + v('[data-b]') : ''}`; r.classList.toggle('isoff', $('[data-en]', r).getAttribute('aria-checked') !== 'true'); };
+  const grows = $$('tr[data-id]', c); grows.forEach(r => { sum(r); r.addEventListener('input', () => sum(r)); r.addEventListener('change', () => sum(r)); });
+  $$('[data-more]', c).forEach(b => b.onclick = () => { const r = b.closest('tr'), o = r.classList.toggle('open'); b.setAttribute('aria-expanded', String(o)); if (o && innerWidth <= 1250) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  let gf = 'all';
+  const filt = () => { const w = norm($('[data-gq]').value).split(/\s+/).filter(Boolean); let n = 0; grows.forEach(r => { const on = $('[data-en]', r).getAttribute('aria-checked') === 'true', h = norm($('[data-t]', r).value + ' ' + r.dataset.id);
+    const ok = w.every(x => h.includes(x)) && ({ all: true, on, off: !on, new: $('[data-b]', r).value === 'NEW', bell: r.dataset.jp === 'bell', pay: +$('[data-p]', r).value !== 100 })[gf]; r.hidden = !ok; if (ok) n++; }); $('[data-gnone]').hidden = !!n; };
+  $('[data-gq]').oninput = filt;
+  $$('[data-gf] button').forEach(b => b.onclick = () => { gf = b.dataset.k; $$('[data-gf] button').forEach(x => x.setAttribute('aria-selected', String(x === b))); filt(); });
   const mech = catalog.filter(g => g.mech);
   if (mech.length) {                             // r33: bonus features per slot. Off = scatters still pay, no free spins; the slot gets its own pay factor so the return stays on target.
     const card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '12px';
@@ -496,14 +539,14 @@ async function games() {
     $('[data-msave]', card).onclick = e => { const off = {}; $$('tr[data-mech]', card).forEach(r => { if ($('[data-mon]', r).getAttribute('aria-checked') !== 'true') off[r.dataset.mech] = true; }); save('mechOff', off, e.target); };
   }
   // approximate return per slot (admin only): the slot's design return × the payout factor
-  const rx = inp => { const sp = inp.parentElement.querySelector('[data-rx]'); if (!sp) return; const r = +sp.dataset.rx * (+inp.value || 0); sp.textContent = `≈ ${(r * 100).toFixed(1)}% return`; sp.style.color = r > 1 ? '#e5484d' : ''; };
+  const rx = inp => { const sp = inp.parentElement.querySelector('[data-rx]'); if (!sp) return; const r = +sp.dataset.rx * (+inp.value || 0) / 100; sp.textContent = `≈ ${(r * 100).toFixed(1)}% return`; sp.style.color = r > 1 ? '#e5484d' : ''; };
   $$('[data-p]').forEach(i => { rx(i); i.addEventListener('input', () => rx(i)); });
   const allrx = () => { const v = +$('[data-allp]').value || 0; $('[data-allrx]').textContent = `≈ ${(0.955 * v).toFixed(1)}% return on most slots`; $('[data-allrx]').style.color = 0.955 * v > 100 ? '#e5484d' : ''; };
   allrx(); $('[data-allp]').addEventListener('input', allrx);
   $$('[data-preset]').forEach(b => b.onclick = () => { $('[data-allp]').value = b.dataset.preset; allrx(); });
-  $('[data-applymax]').onclick = () => { const v = +$('[data-allmax]').value; $$('tr[data-id]').forEach(r => { const mx = $('[data-max]', r), mn = $('[data-min]', r); if (mx) mx.value = String(v); if (mn && +mn.value > v) mn.value = String(v); }); toast(`Max stake €${v.toFixed(2)} set on every slot. Press Save to apply.`); };
-  $('[data-applyall]').onclick = () => { const v = Math.max(50, Math.min(120, Math.round(+$('[data-allp]').value || 100))); $$('[data-p]').forEach(i => { i.value = v; rx(i); }); toast(`Payout factor ${v}% set on every slot. Press Save to apply.`); };
-  $$('[data-en]').forEach(b => b.onclick = () => b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')));
+  $('[data-applymax]').onclick = () => { const v = +$('[data-allmax]').value; $$('tr[data-id]').forEach(r => { const mx = $('[data-max]', r), mn = $('[data-min]', r); if (mx) mx.value = String(v); if (mn && +mn.value > v) mn.value = String(v); }); grows.forEach(sum); toast(`Max stake €${v.toFixed(2)} set on every slot. Press Save to apply.`); };
+  $('[data-applyall]').onclick = () => { const v = Math.max(50, Math.min(120, Math.round(+$('[data-allp]').value || 100))); $$('[data-p]').forEach(i => { i.value = v; rx(i); }); grows.forEach(sum); toast(`Payout factor ${v}% set on every slot. Press Save to apply.`); };
+  $$('[data-en]').forEach(b => b.onclick = () => { b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')); const r = b.closest('tr[data-id]'); if (r) sum(r); });
   $('[data-save]').onclick = e => {
     const v = {}; $$('tr[data-id]').forEach(r => { v[r.dataset.id] = { enabled: $('[data-en]', r).getAttribute('aria-checked') === 'true', order: +$('[data-o]', r).value, title: $('[data-t]', r).value, badge: $('[data-b]', r).value, minBet: +$('[data-min]', r).value, maxBet: +$('[data-max]', r).value, payout: +$('[data-p]', r).value }; });
     saveGames(v, e.currentTarget);
@@ -984,12 +1027,23 @@ async function cashierCard(box) {
 // ---------------- live polling & nav badges ----------------
 let liveT = 0, navT = 0;
 const stopLive = () => { clearInterval(liveT); liveT = 0; };
+// what waits for you: red numbers in the menu and in the bottom bar, and the "to do" list on the first page
+let counts = null;
+function paintCounts() {
+  if (!counts) return;
+  const set = (sel, n) => { const e = $(sel); if (e) { e.hidden = !n; e.textContent = n > 99 ? '99+' : n; } };
+  for (const [id, n] of Object.entries(counts)) set(`[data-navn="${id}"]`, n);
+  const rest = counts.support + counts.alerts, all = rest + counts.cashier;
+  set('[data-tabn="cashier"]', counts.cashier); set('[data-tabn="more"]', rest); $('[data-menu]')?.classList.toggle('dot', !!all);
+  const box = $('[data-todo]'); if (!box) return;
+  const items = [['cashier', counts.cashier, LR('to approve in Cashier', 'de aprobat în Casierie')], ['support', counts.support, LR('unread chat messages', 'mesaje necitite pe chat')], ['alerts', counts.alerts, LR('new alerts', 'alerte noi')]].filter(x => x[1]);
+  box.innerHTML = items.length ? items.map(([id, n, l]) => `<a href="#/${id}">${navIcon(id)}<span><b>${n}</b> ${esc(l)}</span><i>›</i></a>`).join('') : `<div class="done">✓ ${LR('Nothing is waiting for you.', 'Nu ai nimic de rezolvat acum.')}</div>`;
+}
 async function paintNav() {
   clearTimeout(navT); if (!token || !me) return;
   try {
     const [ib, al, dc] = await Promise.all([api('inbox', { filter: 'all' }), api('alerts'), api('depCount').catch(() => ({ review: 0 }))]);
-    const set = (id, n) => { const e = $(`[data-navn="${id}"]`); if (e) { e.hidden = !n; e.textContent = n; } };
-    const na = al.rows.filter(a => a.status === 'new').length; set('support', ib.counts.unread); set('alerts', na); set('cashier', dc.review); $('[data-menu]')?.classList.toggle('dot', !!(ib.counts.unread + na + dc.review));
+        counts = { support: ib.counts.unread, alerts: al.rows.filter(a => a.status === 'new').length, cashier: dc.review }; paintCounts();
   } catch {}
   navT = setTimeout(paintNav, 20000);
 }

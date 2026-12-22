@@ -44,6 +44,6 @@ ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 
 const d = await page({ viewport: { width: 1366, height: 900 } }); await d.goto(ADM + '/#/promos'); await d.waitForTimeout(2500);
 ok(await d.isVisible('.side .side-search') && await d.$$eval('.jumpbar button', x => x.length) >= 4, 'desktop: search in the menu, jump bar on Promotions');
 await p.goto(ADM + '/#/lobby'); await p.waitForSelector('[data-footcard]'); await p.waitForTimeout(800); await p.screenshot({ path: '/tmp/out/adm-lobby.png' });
-await p.click('[data-menu]'); await p.waitForTimeout(400); await p.screenshot({ path: '/tmp/out/adm-menu.png' });
+await p.click('[data-menu2]'); await p.waitForTimeout(400); await p.screenshot({ path: '/tmp/out/adm-menu.png' });
 ok(!errs.length, 'no page errors', errs.join(' | '));
 await br.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

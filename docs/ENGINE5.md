@@ -928,3 +928,10 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Bug: the prize labels sit inside the reel cells and the cells travel with the strip, so after a spin the amounts showed on fruits while the reels moved (and could stay on a cell a Crown later filled).
 - Fix: `clearBells()` takes every label (and a jackpot Bell's picture) off before the reels start (wrapped around `ctl.start`) and when a new board lands; labels on a reel the Crown fills are removed before the flames; a label is only put on a cell that shows a Bell.
 - Checked by playing 150 spins in an iPhone emulator: no label ever on a non-Bell cell, none while the reels spin; a full bonus with MINI and BOOST x2 played through to the coin shower.
+
+## r36.84 — Vegas Golden Bells 40: the reels really spin in the Bell bonus; easier admin panel
+
+- **Bonus**: on every respin the real reels spin (dimmed) behind the locked Bells and stop left to right (`holdRespin` in `game.js`, reel controller `reels.js`, always at normal speed; Stop shortens a respin). A Bell locks with its prize the moment its reel stops. The band drops by one when the reels start and goes back to 3 when a new Bell landed; at 0 it says LAST SPIN. A reel full of Bells stays still. The results are the server's, unchanged; no math change. After the bonus the screen that started it comes back.
+- GRAND, MAJOR and MINOR Bells have their colour on the base reels too (the reel's shadow filter used to hide it).
+- **Tests**: the screen checks of the bonus were silently skipped since r36.81 (they looked for a round paying a meter jackpot); they now always run and compare every respin with the server's round.
+- **Admin**: Canva icons (`img/ic`), one plain sentence per page (`HINT`), bottom bar and full-screen tile menu on phones, first page with what is waiting and shortcuts, Games as a searchable list with covers (tap to open), bulk changes folded away, search also finds games (`openGame`). Fixed "≈ 9550% return" (was 100× too big, display only).

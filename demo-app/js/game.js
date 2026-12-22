@@ -156,10 +156,11 @@ function mount(g, opts) {
   // ---------- reels ----------
   const reduced = () => st.isReduced();
   window.__reelLog = [];
+  let holdStop = null;   // r36.84: the Bell bonus locks the Bells of a reel the moment that reel stops
   const ctl = createReels(q('[data-reels]'), {
     strips: def ? stripsOf(def) : reels, rows: ROWS, reduced,
     symbol: s => { const tags = [def?.wild === s || (!def && g.wild && s === 'clover') ? 'wild' : '', (def?.scatters || []).some(x => (x.sym || x.id) === s) || (!def && g.scatter === s) ? 'scatter' : ''].filter(Boolean); return { src: symSrc(s), alt: symName(s) + (tags.length ? ` (${tags.join(', ')})` : '') }; },
-    onStop: () => sfx.stop(),
+    onStop: r => { sfx.stop(); holdStop?.(r); },
     log: (type, r, col) => window.__reelLog.push({ t: Math.round(performance.now()), type, r, col })
   });
   const drawStatic = () => ctl.draw(grid);
@@ -449,28 +450,46 @@ function mount(g, opts) {
   // Hold & Respin board drawn over the reels
   let board = null;
   // r36.79 (def.holdOnReels, Vegas Golden Bells 40): the bonus is played on the reels: locked Bells stay with their prizes
-  // (gold with an amount, purple with a jackpot), the other places show ordinary symbols that spin again on every respin
+  // (gold with an amount, purple with a jackpot), the reels spin again behind them on every respin
   // (only a picture: the server decides where Bells land), and a band under the reels counts the spins left
-  const fillers = {}, fillSyms = () => (def?.symbols ? Object.keys(def.symbols) : []).filter(x => ![tokenOf(), def?.wild, 'star', 'dollar', def?.tokenJp].includes(x));
+  const fillSyms = () => (def?.symbols ? Object.keys(def.symbols) : []).filter(x => ![tokenOf(), def?.wild, 'star', 'dollar', def?.tokenJp].includes(x));
   const tokenOf = () => def?.token || 'gbell';
-  const fillerAt = (kk, fresh) => { const list = fillSyms(); if (!fillers[kk] || fresh) fillers[kk] = list[Math.floor(Math.random() * list.length)]; return fillers[kk]; };
+  function lockBell(kk, stp, stake, k, tokenSym, pop) {
+    if (board.querySelector(`[data-k="${kk}"]`)) return;
+    const [r, row] = kk.split(',').map(Number), kind = stp.kinds?.[kk] || '', jp = kind.startsWith('jp:'), d = document.createElement('div');
+    d.className = `hb on ${bellCls(kind)}${pop ? ' pop' : ''}`; d.dataset.k = kk; d.style.gridColumn = r + 1; d.style.gridRow = row + 1;
+    d.innerHTML = `<img src="${symSrc(jp && def.tokenJp ? def.tokenJp : tokenSym)}" alt=""><b>${bellTag(stp.board[kk], kind, stake, k)}</b>`;
+    board.append(d);
+  }
+  // the band on the frame under the reels: spins left (outside the reel window, so it covers no Bell)
+  function spinsBand(left, bump) {
+    const mach = q('.machine'); let band = mach.querySelector('.hbleft');
+    if (left == null) { band?.remove(); return; }
+    if (!band) { band = document.createElement('div'); band.className = 'hbleft'; mach.append(band); }
+    band.textContent = left ? `${left} ${left === 1 ? 'SPIN' : 'SPINS'} REMAINING` : 'LAST SPIN';
+    if (bump) { band.classList.remove('bump'); void band.offsetWidth; band.classList.add('bump'); }
+  }
+  // r36.84 one respin: the count goes down by one, every reel that still has a free place spins behind the locked Bells and
+  // stops from left to right; a Bell locks where its reel stops; any new Bell puts the count back to 3 (decided by the server)
+  async function holdRespin(stp, leftBefore, stake, k, tokenSym) {
+    const fresh = new Set((stp.fresh || []).map(c => c.join())), locked = new Set(Object.keys(stp.board).filter(kk => !fresh.has(kk)));
+    const fill = fillSyms(), pick = () => fill[Math.floor(Math.random() * fill.length)];
+    const next = Array.from({ length: COLS }, (_, r) => Array.from({ length: ROWS }, (_, row) => { const kk = r + ',' + row; return !fresh.has(kk) ? pick() : String(stp.kinds?.[kk]).startsWith('jp:') && def.tokenJp ? def.tokenJp : tokenSym; }));
+    const held = next.map((_, r) => r).filter(r => next[r].every((_, row) => locked.has(r + ',' + row)));
+    spinsBand(Math.max(0, leftBefore - 1)); q('[data-msg]').textContent = `RESPINS LEFT ${Math.max(0, leftBefore - 1)}`;
+    holdStop = r => { let hit = false; fresh.forEach(kk => { if (+kk.split(',')[0] === r && board) { lockBell(kk, stp, stake, k, tokenSym, true); hit = true; } }); if (hit) sfx.coin(); };
+    ctl.start(1, held); sfx.spin();
+    try { await ctl.land(next); } finally { holdStop = null; }
+    if (!alive) return;
+    if (fresh.size) { await wait(350); if (!alive) return; spinsBand(stp.left, true); q('[data-msg]').textContent = `RESPINS LEFT ${stp.left}`; }
+    await wait(fresh.size ? 750 : 450);
+  }
   function holdBoard(stp, stake, k, tokenSym) {
     if (!board) { board = document.createElement('div'); board.className = 'holdboard' + (def?.holdOnReels ? ' onreels' : ''); q('[data-reels]').append(board); if (def?.holdOnReels) q('[data-reels]').classList.add('hbon'); }
-    if (def?.holdOnReels) {
+    if (def?.holdOnReels) {   // r36.84: only the locked Bells are drawn here; behind them the real reels keep spinning
       board.style.gridTemplateRows = `repeat(${ROWS},1fr)`; board.style.gridTemplateColumns = `repeat(${COLS},1fr)`;
-      const fresh = new Set((stp.fresh || []).map(c => c.join()));
-      let html = '';
-      for (let row = 0; row < ROWS; row++) for (let r = 0; r < COLS; r++) {
-        const kk = r + ',' + row, v = stp.board[kk], kind = stp.kinds?.[kk] || '', jp = kind.startsWith('jp:');
-        const tag = bellTag(v, kind, stake, k);
-        html += v != null ? `<div class="hb on ${bellCls(kind)} ${fresh.has(kk) ? 'pop' : ''}" style="grid-column:${r + 1};grid-row:${row + 1}"><img src="${symSrc(jp && def.tokenJp ? def.tokenJp : tokenSym)}" alt=""><b>${tag}</b></div>`
-          : `<div class="hb empty" style="grid-column:${r + 1};grid-row:${row + 1}"><img src="${symSrc(fillerAt(kk, stp.reroll))}" alt=""></div>`;
-      }
-      board.innerHTML = html;
-      // the spins band sits on the frame under the reels (outside the reel window, so it covers no Bell)
-      const mach = q('.machine'); let band = mach.querySelector('.hbleft');
-      if (stp.left != null && !stp.done) { if (!band) { band = document.createElement('div'); band.className = 'hbleft'; mach.append(band); } band.textContent = `${stp.left} ${stp.left === 1 ? 'SPIN' : 'SPINS'} REMAINING`; }
-      else band?.remove();
+      for (const kk of Object.keys(stp.board)) lockBell(kk, stp, stake, k, tokenSym);
+      spinsBand(stp.done ? null : stp.left);
       return;
     }
     const fresh = new Set((stp.fresh || []).map(c => c.join())), lost = new Set((stp.lost || []).map(c => c.join()));
@@ -598,16 +617,18 @@ function mount(g, opts) {
     const k = round.k ?? kOf(def) * (g.payout ?? 100) / 100;
     let labels = [];
     const tokenSym = def?.token || (g.id === 'lucky-clover-link' ? 'clover-coin' : 'gbell');
-    let shownTotal = 0, flames = [];
+    let shownTotal = 0, flames = [], holdLeft = 0;
     const label = { respin: 'RESPIN', replay: 'FREE REPLAY' };
     for (let i = 0; i < round.steps.length && alive; i++) {
       const stp = round.steps[i];
       labels.forEach(l => l.remove()); labels = [];
       if (stp.type === 'hold') {
         clearLines();
+        if (board && def?.holdOnReels) { await holdRespin(stp, holdLeft, stake, k, tokenSym); holdLeft = stp.left; if (!alive) return; continue; }
+        holdLeft = stp.left;
         if (!board) { q('[data-msg]').textContent = g.id === 'lucky-clover-link' ? 'CLOVER LINK!' : def?.holdOnReels ? 'BELL BONUS!' : 'HOLD & RESPIN!'; sfx.bonus(); if (def?.holdOnReels) { await bellRain(); if (!alive) return; await bonusIntro(); } if (!alive) return; }
-        else { board.querySelectorAll('.hb.empty').forEach(e => e.classList.add('shuffle')); sfx.spin(); await wait(set.speed === 3 ? 250 : def?.holdOnReels ? 750 : 550); }
-        holdBoard(def?.holdOnReels && board ? { ...stp, reroll: true } : stp, stake, k, tokenSym);
+        else { board.querySelectorAll('.hb.empty').forEach(e => e.classList.add('shuffle')); sfx.spin(); await wait(set.speed === 3 ? 250 : 550); }
+        holdBoard(stp, stake, k, tokenSym);
         if (stp.fresh?.length) sfx.coin();
         q('[data-msg]').textContent = `RESPINS LEFT ${stp.left}`;
         await wait(stp.lost?.length ? 900 : 650);
@@ -621,6 +642,7 @@ function mount(g, opts) {
         q('[data-msg]').textContent = `${stp.full ? (stp.fullMult ? `FULL BOARD x${stp.fullMult}! ` : 'FULL BOARD! ') : ''}BONUS WIN ${st.fmt(stp.total)}${stp.pools?.length ? ' + ' + stp.pools.map(l => l.toUpperCase()).join(' + ') : ''}`; q('[data-win]').textContent = st.fmt(shownTotal);
         sfx.win(true); await wait(1800);
         board.remove(); board = null; q('[data-reels]').classList.remove('hbon'); q('.machine .hbleft')?.remove();
+        if (def?.holdOnReels) { ctl.draw(grid); const base = round.steps.findLast ? round.steps.findLast(x => x.bells) : round.steps.find(x => x.bells); if (base) bellLabels(base, stake, k); }   // back to the screen that started the bonus
         continue;
       }
       if (stp.type === 'tumble') {

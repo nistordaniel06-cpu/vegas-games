@@ -78,7 +78,8 @@ const files = [...Object.keys(M.symbols).map(s => `assets/slots/${id}/symbols/${
 ok(files.every(f => man.files.includes(f) && fs.existsSync(new URL('../demo-app/' + f, import.meta.url))) && man.frames[id]?.il > 0, 'its art: 12 symbols (Golden Bell and BAR new from Canva), frame, background and cover', files.filter(f => !man.files.includes(f)).join(' '));
 const URL0 = 'http://localhost:8765';
 let bonusR = null; a = 5; b = 0x9e3779b9;
-for (let i = 0; i < 300000 && !bonusR; i++) { const x = playRound(id, 2, rand, { paid: true }); if (x.feature && x.pools && x.steps.length >= 6) bonusR = x; }   // a real bonus round for the Practice screen
+for (let i = 0; i < 600000 && !bonusR; i++) { const x = playRound(id, 2, rand, { paid: true }); if (!x.feature) continue; const h = x.steps.filter(y => y.type === 'hold'); if (h.length >= 6 && h.length <= 11 && h.some((y, n) => n && y.fresh.length >= 2) && h.some((y, n) => n && y.fresh.length && h[n - 1].left <= 2) && Object.values(h.at(-1).kinds).some(k => k.startsWith('jp:'))) bonusR = x; }   // a real bonus: a miss, two Bells at once, a reset to 3, a jackpot Bell
+ok(bonusR, 'a full bonus round was found for the screen checks (they are never skipped)');
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const errs = [];
 const ctx = await br.newContext(devices['Pixel 7']);
 await ctx.addInitScript(([r0, gid]) => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-bet', '2'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); if (r0) window.__vgRound = { [gid]: r0 }; }, [bonusR, id]);
@@ -90,14 +91,24 @@ await p.goto(URL0 + `/#/game/${id}?demo`); await p.waitForSelector('[data-spin]'
 const v = await p.evaluate(() => ({ cells: document.querySelectorAll('[data-reels] .reel').length, rows: getComputedStyle(document.querySelector('.game')).getPropertyValue('--rows').trim(), imgs: [...document.querySelectorAll('[data-reels] img')].map(i => i.getAttribute('src')), framed: !!document.querySelector('.machine.framed') }));
 ok(v.cells === 5 && v.rows === '4' && v.framed && v.imgs.every(s => s.includes(`${id}/symbols/`)), 'the game opens on 5 reels × 4 rows in its frame, with its own symbols', JSON.stringify({ cells: v.cells, rows: v.rows, framed: v.framed }));
 if (bonusR) {
-  await p.tap('[data-spin]'); let board = 0, rows4 = false, labels = false, intro = false, onreels = false, band = false, fillers = false, shower = false, jpPurple = !bonusR.pools;
-  for (let i = 0; i < 260 && !shower; i++) { await p.waitForTimeout(120); const s = await p.evaluate(() => { const b2 = document.querySelector('.holdboard'); return { intro: !!document.querySelector('.bbintro img'), shower: !!document.querySelector('.coinrain img') && /BONUS WIN/.test(document.querySelector('.cr-t')?.textContent || ''), b: b2 ? { n: b2.querySelectorAll('.hb').length, rows: b2.style.gridTemplateRows, on: b2.classList.contains('onreels'), band: /SPINS? REMAINING/.test(document.querySelector('.machine .hbleft')?.textContent || ''), fill: [...b2.querySelectorAll('.hb.empty img')].length > 0, jp: !!b2.querySelector('.hb.k-jp img[src*="goldbell-jp"]'), lab: [...b2.querySelectorAll('.hb.on b')].some(x => /€|MINI|MINOR|MAJOR|GRAND/.test(x.textContent)) } : null }; });
-    intro ||= s.intro; shower ||= s.shower; if (s.b) { board = s.b.n; rows4 = s.b.rows.includes('4'); labels ||= s.b.lab; onreels ||= s.b.on; band ||= s.b.band; fillers ||= s.b.fill; jpPurple ||= s.b.jp; } }
-  ok(intro, 'r36.79: a banner opens the Bell bonus');
-  ok(onreels && fillers && band, 'r36.79: the bonus is played on the reels: other places show ordinary symbols and a band counts the spins left', JSON.stringify({ onreels, fillers, band }));
-  ok(jpPurple, 'r36.79: a jackpot Bell is purple, with its level');
-  ok(shower, 'r36.79: at the end gold coins rain with the bonus win');
-  ok(board === 20 && rows4 && labels, 'the Bell bonus board has 20 places (5×4) and the Bells show their prizes', JSON.stringify({ board, rows4, labels }));
+  // r36.84: sampled on every frame: the spins band, the locked Bells, which reels move, and any Bell resting unlocked
+  await p.evaluate(() => { const L = window.__bb = { ev: [], intro: false, rain: false, shower: false, stray: 0, purple: false, labels: true, rows4: false }; let last = null, k0 = '';
+    const f = () => { const bd = document.querySelector('.holdboard.onreels'); L.intro ||= !!document.querySelector('.bbintro img'); L.rain ||= !!document.querySelector('.bellrain img'); L.shower ||= /BONUS WIN/.test(document.querySelector('.coinrain .cr-t')?.textContent || '');
+      if (bd && !document.querySelector('.coinrain')) { const tr = [...document.querySelectorAll('[data-strip]')].map(e => e.style.transform), mv = last ? tr.map((x, i) => x !== last[i]) : tr.map(() => false); last = tr; const on = [...bd.querySelectorAll('.hb.on')], band = document.querySelector('.machine .hbleft')?.textContent || '';
+        L.rows4 ||= bd.style.gridTemplateRows.includes('4'); L.purple ||= !!bd.querySelector('.hb.k-jp img[src*="goldbell-jp"]'); if (on.some(x => !/€|MINI|MINOR|MAJOR|GRAND|BOOST/.test(x.textContent))) L.labels = false;
+        if (!mv.includes(true)) L.stray += [...document.querySelectorAll('[data-strip]')].flatMap((e, r) => [...e.children].slice(1).filter((c, row) => (c.dataset.s || '').startsWith('goldbell') && !bd.querySelector(`[data-k="${r},${row}"]`))).length;
+        const e = { left: band === 'LAST SPIN' ? 0 : band ? +band[0] : null, n: on.length, spin: mv.filter(Boolean).length }, k = [e.left, e.n, e.spin > 0].join(); if (k !== k0) { k0 = k; L.ev.push(e); } else L.ev.at(-1).spin = Math.max(L.ev.at(-1).spin, e.spin); }
+      requestAnimationFrame(f); }; f(); });
+  await p.tap('[data-spin]'); await p.waitForFunction(() => window.__bb.shower, null, { timeout: 90000 });
+  const B = await p.evaluate(() => window.__bb), H = bonusR.steps.filter(y => y.type === 'hold');
+  ok(B.intro && B.rain, 'golden Bells rain, then a banner opens the Bell bonus');
+  // what the band and the locked Bells must show, respin by respin, from the server's round
+  const want = [], got = B.ev.filter(e => e.left != null); let nBells = H[0].fresh.length; want.push(`3:${nBells}`);
+  for (let i = 1; i < H.length; i++) { const during = H[i - 1].left - 1; want.push(`${during}:${nBells}*`); nBells += H[i].fresh.length; if (H[i].fresh.length) want.push(`${H[i].left}:${nBells}`); }
+  const seen = []; for (const e of got) { const s = `${e.left}:${e.n}${e.spin ? '*' : ''}`; if (want[seen.length] === s) seen.push(s); }
+  ok(seen.length === want.length, `every respin spins the reels: the count drops by one, new Bells lock, a new Bell puts it back to 3 (${want.join(' ')})`, seen.join(' '));
+  ok(B.stray === 0, 'no Bell ever rests on the reels without being locked');
+  ok(B.purple && B.labels && B.rows4, 'locked Bells show their amount or jackpot level on the 5×4 board');
   await p.screenshot({ path: '/tmp/s60/vgb-bonus.png' }).catch(() => {});
 }
 ok(!errs.length, 'no page errors', errs.join(' | '));
