@@ -684,8 +684,8 @@
 @media (min-width:700px){.lb2 .lb-table{max-height:360px}}
 
 /* ===== r36.75 live Blackjack: cards on each seat, dealing from the shoe, steady table, table chat ===== */
-.lb2 .lb-ctrl{min-height:244px}
-@media (max-height:700px){.lb2 .lb-ctrl{min-height:218px}}
+.lb2 .lb-ctrl.lb-res{min-height:236px}
+@media (max-height:700px){.lb2 .lb-ctrl.lb-res{min-height:216px}}
 .lb2 .lb-mc{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);display:flex;align-items:center;gap:1px;pointer-events:none;z-index:2;white-space:nowrap}
 .lb2 .lb-mcc{display:inline-grid;place-items:center;width:17px;height:23px;border-radius:3px;background:#fffdf6;color:#151515;border:1px solid #0004;box-shadow:0 1px 3px #0009;font:800 9.5px/1 Manrope,system-ui,sans-serif;letter-spacing:-.04em}
 .lb2 .lb-mcc+.lb-mcc{margin-left:-5px}
@@ -727,3 +727,5 @@
 .lb2 .lv-bar b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .lb2 .lv-bar [data-timer]{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .lb2 .lv-bar .lv-n{flex:none}
+/* r36.76: Repeat bet shares the row with Leave seat */
+.lb2 .lb-btns .lb-rep{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(13px,3.9vw,16px);padding-inline:8px}

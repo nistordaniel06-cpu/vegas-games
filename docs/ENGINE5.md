@@ -807,3 +807,19 @@ Asked for by the owner (screen recording of the old Jackpots page with three gro
 - **Tests:**
   - new: `chat-r36-75` (22, engine), `ui-r36-75` (25, browser emulation at 398×770 and 375×600 + admin);
   - updated timing in `ins-r36-69` and `mp-engine` (the first clock now includes the deal).
+
+## r36.76 — live Blackjack: felt texts no longer cover the cards and seats, more room for the table
+
+- **Felt texts sized to the free band:** "Blackjack pays 3 to 2", "Dealer must stand…" and "Insurance pays 2 to 1" are placed between the dealer's row and the players' seats. Their arcs are computed so that their sides pass under the dealer's cards, and the font size comes from the room available (main line 10–17 px).
+- **Short tables:** the small middle line is left out and the text can go down to 9 px, so nothing lands on the dealer's cards or on a seat.
+- **One row less of buttons:**
+  - with nothing bet, **Repeat bet** takes the place of the disabled Clear bet, beside Leave seat; once a bet is placed, Clear bet comes back;
+  - in the result, Repeat bet sits beside Leave seat;
+  - the queued label is shorter ("✓ €10.00 next round").
+  
+  The table gains about 60 px on phones.
+- **Watching a table (not seated):** the controls no longer keep a reserved height, so the table is bigger. The steady height (r36.75) applies only while you have a seat.
+- **Fix:** when a table's chat was empty on opening, the first new message did not show as unread on the 💬 button.
+- **Tests:**
+  - new: `felt-r36-76` (17), browser emulation at 398×800, 375×600 and 360×740; it checks each letter against the dealer's row and the seats;
+  - all live, solo and table suites rerun and passing.

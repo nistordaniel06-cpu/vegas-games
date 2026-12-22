@@ -95,7 +95,7 @@ export async function mount(ctx) {
         <form class="lb-chatf" data-chatf><input data-chati maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="${tt('ch.ph')}" aria-label="${tt('ch.ph')}"><button class="tg-btn gold sm">${tt('ch.send')}</button></form></section>`;
     stage.querySelector('.lb2').append(box);
     const panel = box.querySelector('[data-chatp]'), list = box.querySelector('[data-chatl]'), badge = box.querySelector('[data-chn]'), ob = box.querySelector('[data-chato]');
-    let open = false, seenId = null, unread = 0, sig2 = '', busy2 = false;
+    let open = false, seenId = null, unread = 0, sig2 = null, busy2 = false;
     const setOpen = v => { open = v; panel.hidden = !v; ob.setAttribute('aria-expanded', v); if (v) { unread = 0; badge.hidden = true; list.scrollTop = list.scrollHeight; } };
     ob.onclick = () => setOpen(!open); box.querySelector('[data-chatx]').onclick = () => setOpen(false);
     const send = async b => {
@@ -182,8 +182,8 @@ export async function mount(ctx) {
         <div class="lb-chiprow"><button class="lb-round" data-undo ${undoRound === V.roundId && undo.length ? '' : 'disabled'} aria-label="${tt('lb.undo')}"><i aria-hidden="true">↶</i><small>${tt('lb.undo')}</small></button>
           <div class="tg-chips" role="group">${BJ.chips.map(c => `<button class="chipbtn" data-add="${c}" aria-label="${eur(c)}">${chipHtml(c)}</button>`).join('')}</div>
           <button class="lb-round" data-x2 ${V.myBet ? '' : 'disabled'} aria-label="${tt('lb.x2')}"><i aria-hidden="true">2x</i><small>${tt('lb.x2')}</small></button></div>
-        ${!V.myBet && last ? `<div class="lb-btns" style="grid-template-columns:1fr"><button class="tg-btn gold lb-rep" data-repeat>${tt('lb.repeat', { x: lastTxt() })}</button></div>` : ''}
-        <div class="lb-btns"><button class="tg-btn lb-clear" data-clear ${(target === 'main' ? V.myBet : sd[target]) ? '' : 'disabled'}>${target === 'main' ? tt('lb.clearbet') : tt('lb.clearside', { k: tt('sb.' + target) })}</button><button class="tg-btn ghost" data-leave>${tt('l.leave')}</button></div>`;
+        <div class="lb-btns">${!V.myBet && last ? `<button class="tg-btn gold lb-rep" data-repeat>${tt('lb.repeat', { x: lastTxt() })}</button>`   // r36.76: Repeat sits where Clear is while nothing is bet, one row less
+          : `<button class="tg-btn lb-clear" data-clear ${(target === 'main' ? V.myBet : sd[target]) ? '' : 'disabled'}>${target === 'main' ? tt('lb.clearbet') : tt('lb.clearside', { k: tt('sb.' + target) })}</button>`}<button class="tg-btn ghost" data-leave>${tt('l.leave')}</button></div>`;
     } else if (V.phase === 'ins') {
       // r36.69: the dealer shows an Ace. Insurance costs half the bet and pays 2:1 if the dealer has Blackjack.
       const I = V.ins;
@@ -202,7 +202,7 @@ export async function mount(ctx) {
       else info = t ? tt('l.turnof', { name: t.me ? tt('you') : t.name, s: sec }) : tt('l.dealerplays');
       if (!mine.length) info = tt('l.nobet');
     } else { info = tt('l.nextround', { s: sec }); if (!mine.length) info += ' · ' + tt('l.nobet');
-      ctl = `${me && last ? `<div class="lb-btns" style="grid-template-columns:1fr"><button class="tg-btn ${rpQueued ? 'ghost' : 'gold'} lb-rep" data-repeat>${rpQueued ? tt('lb.repeaton', { x: lastTxt() }) : tt('lb.repeat', { x: lastTxt() })}</button></div>` : ''}<div class="lb-btns" style="grid-template-columns:1fr"><button class="tg-btn ghost" data-leave>${tt('l.leave')}</button></div>`; }
+      ctl = `<div class="lb-btns"${me && last ? '' : ' style="grid-template-columns:1fr"'}>${me && last ? `<button class="tg-btn ${rpQueued ? 'ghost' : 'gold'} lb-rep" data-repeat>${rpQueued ? tt('lb.repeaton', { x: lastTxt() }) : tt('lb.repeat', { x: lastTxt() })}</button>` : ''}<button class="tg-btn ghost" data-leave>${tt('l.leave')}</button></div>`; }
     if (V.sideRes && (V.phase === 'play' || V.phase === 'result')) { const r = V.sideRes, w = []; if (r.pair) w.push(tt('sb.won', { k: tt('sb.pair'), x: eur(r.pair) })); if (r.p3) w.push(tt('sb.won', { k: tt('sb.p3'), x: eur(r.p3) })); if (w.length) info += ' · ' + w.join(' · '); }
     if (V.ins?.bet && (V.phase === 'play' || V.phase === 'result')) info += ' · ' + (V.ins.back ? tt('ins.paid', { x: eur(V.ins.back) }) : tt('ins.lost', { x: eur(V.ins.bet) }));
     if (me && V.myBehind) info += ' · ' + tt('bh.on', { n: V.myBehind.s + 1, x: eur(V.myBehind.c) });
@@ -211,7 +211,10 @@ export async function mount(ctx) {
     if (V.phase === 'bet' && V.myBehind) ctl += `<div class="lb-btns"><button class="tg-btn ghost sm" data-bhclear>${tt('bh.clear')}</button></div>`;
     // r36.75: the controls area keeps the tallest height it has had on this screen, so the table above never
     // grows or shrinks between phases (it looked like the screen zoomed in and out)
-    requestAnimationFrame(() => { const c = q('.lb-ctrl'); if (!c) return; const h = c.offsetHeight; if (h > ctlMax) { ctlMax = h; c.style.minHeight = h + 'px'; } });
+    requestAnimationFrame(() => { const c = q('.lb-ctrl'); if (!c) return;
+      // r36.76: the steady height is kept only while you have a seat; watching, the table gets the room
+      const seated = V?.me >= 0; c.classList.toggle('lb-res', seated); if (!seated) { ctlMax = 0; c.style.minHeight = ''; return; }
+      const h = c.offsetHeight; if (h > ctlMax) { ctlMax = h; c.style.minHeight = h + 'px'; } });
     const k = ctl + V.phase + V.me + (V.options || '') + V.myBet + target + undo.length;
     if (k === ctlSig) return; ctlSig = k;
     q('[data-ctrl]').innerHTML = ctl;
@@ -245,13 +248,25 @@ export async function mount(ctx) {
   const feltSvg = q('[data-feltsvg]');
   function paintFelt() {
     const W = feltSvg.clientWidth, H = feltSvg.clientHeight; if (!W || !H) return;
-    const cx = W / 2, arc = (k, f) => { const ry = H * f, rx = Math.min(W * 0.47, ry * 1.55); return `<path id="lbf${k}" d="M ${cx - rx} 0 A ${rx} ${ry} 0 0 0 ${cx + rx} 0" fill="none"/>`; };
-    const t = (k, txt, cls) => `<text class="${cls}"><textPath href="#lbf${k}" startOffset="50%" text-anchor="middle">${esc(txt)}</textPath></text>`;
+    // r36.76: the felt texts sit in the band between the dealer's cards and the players' seats and are sized to that band,
+    // so on a short table they get smaller instead of covering the cards and the seats
+    const fr = feltSvg.getBoundingClientRect(), kids = [...stage.querySelectorAll('.lb-table .lb-dealer > *')].map(e => e.getBoundingClientRect()).filter(r => r.width);
+    const dl = kids.length ? { left: Math.min(...kids.map(r => r.left)), right: Math.max(...kids.map(r => r.right)), bottom: Math.max(...kids.map(r => r.bottom)), height: Math.max(...kids.map(r => r.height)), width: 1 } : null;   // what is drawn in the dealer's row
+    const top = Math.max(H * 0.3, dl && dl.height > 20 ? dl.bottom - fr.top : H * 0.36), bottom = H * 0.88 - 22;   // 88 % = lowest seat centre
+    const cx = W / 2, RX = W * 0.47, half = dl && dl.width ? Math.min(RX * 0.9, Math.max(Math.abs(dl.left - fr.left - cx), Math.abs(dl.right - fr.left - cx)) + 6) : W * 0.2;
+    const k = 1 / Math.sqrt(1 - (half / RX) ** 2);   // how much deeper the middle of the arc must be so its sides pass under the dealer's row
+    let three = true, big = (bottom - k * (top + 2) - 8) / (1.15 * k + 1.48);
+    if (big < 10) { three = false; big = (bottom - k * (top + 2) - 4) / (1.15 * k + 0.8); }   // short table: the small middle line is left out
+    big = Math.max(three ? 10 : 9, Math.min(17, W * 0.04, big)); const mid = Math.max(8, big * 0.8), small = Math.max(8, big * 0.68);
+    const y1 = k * (top + big * 1.15 + 2), y2 = y1 + small + 4, y3 = (three ? y2 : y1) + mid + 4, y4 = y3 + 6;
+    const arc = (n, ry) => `<path id="lbf${n}" d="M ${cx - RX} 0 A ${RX} ${ry} 0 0 0 ${cx + RX} 0" fill="none"/>`;
+    const t = (n, txt, cls, fs) => `<text class="${cls}" style="font-size:${fs.toFixed(1)}px"><textPath href="#lbf${n}" startOffset="50%" text-anchor="middle">${esc(txt)}</textPath></text>`;
     feltSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    feltSvg.innerHTML = `<defs>${arc(1, .47)}${arc(2, .555)}${arc(3, .64)}${arc(4, .69)}</defs>
-      <use href="#lbf4" class="lbf-line"/>${t(1, tt('lb.felt1'), 'lbf-big')}${t(2, tt('lb.felt2'), 'lbf-small')}${t(3, tt('lb.felt3'), 'lbf-mid')}`;
+    feltSvg.innerHTML = `<defs>${arc(1, y1)}${arc(2, y2)}${arc(3, y3)}${arc(4, y4)}</defs>
+      <use href="#lbf4" class="lbf-line"/>${t(1, tt('lb.felt1'), 'lbf-big', big)}${three ? t(2, tt('lb.felt2'), 'lbf-small', small) : ''}${t(3, tt('lb.felt3'), 'lbf-mid', mid)}`;
   }
   const feltRO = new ResizeObserver(paintFelt); feltRO.observe(feltSvg); ctx.onDestroy.push(() => feltRO.disconnect());
+  let feltDl = null; const feltWatch = () => { const d = stage.querySelector('.lb-table .lb-dealer'); if (d && d !== feltDl) { feltDl = d; feltRO.observe(d); } };   // r36.76: repaint when the dealer row gets its size
   let ctlMax = 0; const onRs = () => { ctlMax = 0; const c = q('.lb-ctrl'); if (c) c.style.minHeight = ''; }; addEventListener('resize', onRs); ctx.onDestroy.push(() => removeEventListener('resize', onRs));
   let cardsSeen = 0, turnAlert = '', target = 'main', rpQueued = false, last = null;
   try { last = JSON.parse(localStorage.getItem('vg-lbj-last-' + id) || 'null'); } catch {}
@@ -280,7 +295,7 @@ export async function mount(ctx) {
     q('[data-n]').textContent = tt('l.seats', { n: T.seats.filter(Boolean).length, m: T.seats.length });
     q('[data-timer]').textContent = ({ bet: tt('l.bets', { s: Math.ceil(T.left / 1000) }), ins: tt('ins.timer', { s: Math.ceil(T.left / 1000) }), play: tt('l.round', { s: Math.ceil(T.left / 1000) }), result: tt('l.nextround', { s: Math.ceil(T.left / 1000) }) })[T.phase];
     if (T.phase !== lastPhase) { if (T.phase === 'result' && T.me >= 0) { const r = T.seats[T.me].result; if (r && r.back > r.staked) { T.seats[T.me].hands.some(h => h.res === 'blackjack') ? sfx.blackjack() : sfx.win(false); } else if (r && r.staked) sfx.lose(); } lastPhase = T.phase; }
-    paintSeats(); paintCtl();
+    paintSeats(); paintCtl(); feltWatch();
     // r36.68: back from the background or from a lost connection and the seat was freed meanwhile (the server frees a
     // seat after a minute away): sit back on the same seat when it is still free, else say what happened
     if (T.me >= 0) { mySeat = T.me; if (document.visibilityState === 'visible' && !NET.down) NET.wasAway(); }

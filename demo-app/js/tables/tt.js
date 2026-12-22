@@ -88,7 +88,7 @@ const T = {
   'bu.shared': ['First two cards (you did not bet)', 'Primele două cărți (nu ai pariat)'],
   'lb.help0': ['Get closer to 21 than the dealer without going over. Every seat is taken right now', 'Ajunge mai aproape de 21 decât dealerul, fără să treci peste. Toate locurile sunt ocupate acum'],
   'sb.main': ['Main bet', 'Pariu principal'], 'sb.add': ['Chips now go on {k} (up to {x})', 'Fisele merg acum pe {k} (până la {x})'], 'sb.cap': ['A side bet can be at most your main bet ({x})', 'Un pariu lateral poate fi cel mult cât pariul principal ({x})'],
-  'rebet': ['Repeat bet', 'Repetă pariul'], 'lb.repeat': ['Repeat bet {x}', 'Repetă pariul {x}'], 'lb.repeaton': ['✓ {x} will be placed next round (tap to cancel)', '✓ {x} se pune runda următoare (atinge ca să anulezi)'],
+  'rebet': ['Repeat bet', 'Repetă pariul'], 'lb.repeat': ['Repeat bet {x}', 'Repetă pariul {x}'], 'lb.repeaton': ['✓ {x} next round', '✓ {x} runda următoare'],
   'lb.clearbet': ['Clear bet', 'Șterge pariul'], 'lb.clearside': ['Clear {k}', 'Șterge {k}'],
   'ins.timer': ['Insurance? · {s}s', 'Asigurare? · {s}s'], 'ins.ask': ['The dealer shows an Ace. Insure your hand? ({s}s)', 'Dealerul are un As. Îți asiguri mâna? ({s}s)'],
   'ins.yes': ['Insurance {x}', 'Asigurare {x}'], 'ins.yes2': ['returns {x} on a dealer Blackjack', 'primești {x} la Blackjack-ul dealerului'], 'ins.no': ['No insurance', 'Fără asigurare'], 'ins.no2': ['play the hand as it is', 'joci mâna așa cum e'],
