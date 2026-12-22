@@ -89,7 +89,7 @@ export const SHOP_ITEMS = [
 let coinRate = 0;   // coins per €1 staked, from the last settings read (0 while the shop is off)
 export function defaultSettings() {
   return {
-    games: Object.fromEntries(GAMES.map((g, i) => [g.id, { enabled: true, badge: g.badge, order: i, minBet: g.minBet ?? STAKES[0], maxBet: 100, payout: 100, title: g.title, jackpot: 'vegas' }])),
+    games: Object.fromEntries(GAMES.map((g, i) => [g.id, { enabled: true, badge: g.badge, order: i, minBet: g.minBet ?? STAKES[0], maxBet: 100, payout: 100, title: g.title, jackpot: g.jpHome || 'vegas' }])),
     promos: PROMOS.map(p => ({ ...p, enabled: true })),
     wheel: { cooldownHours: 24, extraAfter: 100, segments: WHEEL.map(w => ({ ...w })) },
     events: [],                                               // r36: event tournaments (admin), see _promo.js

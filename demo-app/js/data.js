@@ -48,6 +48,10 @@ export const GAMES = [
   // line, Stars and Dollars). Inspired by a classic format the owner showed; own name (chosen by the owner; to verify
   // legally before a commercial launch), own paytable, own Canva art and synthesized sounds.
   G('shining-vegas-10', 'Shining Vegas 10', 'Vegas Games Studio', { lines: 10, set: ['cherry', 'lemon', 'orange', 'plum', 'bell', 'grape', 'watermelon', 'seven'], wild: true, expand: true, wildCount: 3, icon: 'crown', colors: ['#f59e0b', '#4a0a05'], jackpot: 'cards', badge: 'NEW', vol: 'low', tags: ['classic'], fx: 'crownfire', skin: 'crown' }),
+  // r36.78: Vegas Golden Bells 40 — 5x4, 40 lines, Crown wild on reels 2-4, Stars and Dollars, Golden Bell hold & respin paying
+  // the Vegas Golden Bell jackpots, Reels Booster. Mechanics inspired by a game the owner showed; own name (chosen by the owner;
+  // to verify legally before a commercial launch), own lines, paytable, Canva art and sounds. Starts in Vegas Golden Bell (jpHome).
+  G('vegas-golden-bells-40', 'Vegas Golden Bells 40', 'Vegas Games Studio', { lines: 40, set: ['cherry', 'lemon', 'orange', 'plum', 'grape', 'watermelon', 'seven'], wild: true, expand: false, wildCount: 3, icon: 'bell', colors: ['#f59e0b', '#4a0a05'], jackpot: 'bells', jpHome: 'bell', badge: 'NEW', vol: 'high', tags: ['classic', 'high'], skin: 'crown' }),
   ...[[20, 0.2], [40, 0.4], [100, 1]].map(([n, min]) => G(`burning-vegas-${n}`, `Burning Vegas ${n}`, 'Vegas Games Studio', { lines: n, set: BV_SET, wild: true, expand: true, wildCount: 3, icon: 'seven', colors: ['#dc2626', '#3b0505'], jackpot: 'bells', badge: 'NEW', vol: 'low', tags: ['classic'], fx: 'fire', skin: 'fire', art: 'burning-hot-vegas', minBet: min })),
   G('blazing-sevens', 'Blazing Sevens', 'Vegas Games Studio', { lines: 5, set: CLASSIC, wild: true, expand: true, wildCount: 2, icon: 'seven', colors: ['#15803d', '#052e12'], jackpot: 'clover', badge: 'HOT', tags: ['classic'] }),
   G('candy-cascade', 'Candy Cascade', 'Golden Arcade', { mode: 'ways', set: FULL, icon: 'diamond', colors: ['#db2777', '#3b0322'], jackpot: 'cards', scatter: 'dollar', freeSpins: true, buy: true, vol: 'high', badge: 'NEW', tags: ['buy', 'ways', 'high'] }),
@@ -92,7 +96,7 @@ for (const g of GAMES) {
 }
 
 // r36.73: every slot starts in Vegas Jackpot; `jpOld` keeps the earlier group only for the lobby rails that used it
-for (const g of GAMES) { g.jpOld = g.jackpot; g.jackpot = 'vegas'; }
+for (const g of GAMES) { g.jpOld = g.jackpot; g.jackpot = g.jpHome || 'vegas'; }   // r36.78: a game can start in another jackpot (jpHome)
 
 // Most played order for the Top 10 rail.
 export const TOP10 = ['royal-crown-40', 'blazing-sevens', 'candy-cascade', 'thunder-peak', '40-golden-bells', 'lucky-clover-link', 'desert-scroll', 'big-catch-reels', 'ruby-classic-15', 'cherry-inferno'];

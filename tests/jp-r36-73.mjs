@@ -18,7 +18,7 @@ try {
   const pub = await post('/api/play', { a: 'pub' });
   ok(JSON.stringify(Object.keys(pub.jackpots)) === '["vegas","bell"]' && pub.jackpots.vegas.name === 'Vegas Jackpot' && pub.jackpots.bell.name === 'Vegas Golden Bell', 'two jackpots: Vegas Jackpot and Vegas Golden Bell', JSON.stringify(Object.keys(pub.jackpots)));
   ok(pub.jackpots.vegas.enabled === true && pub.jackpots.bell.enabled === true, 'switched on (Crown Cards was on)');
-  ok(Object.values(pub.games).every(g => g.jackpot === 'vegas'), 'every slot starts in Vegas Jackpot');
+  ok(Object.entries(pub.games).every(([k, g]) => g.jackpot === (k === 'vegas-golden-bells-40' ? 'bell' : 'vegas')), 'every slot starts in Vegas Jackpot (r36.78: Vegas Golden Bells 40 in Vegas Golden Bell)');
   const P = (await post('/api/play', { a: 'pools' })).pools;
   ok(P.vegas.grand === 354127.11 && P.vegas.major === 59587.74 && P.vegas.minor === 5852.95 && P.vegas.mini === 573.1, 'Vegas Jackpot = Lucky Clover + Crown Cards, tier by tier, to the cent', JSON.stringify(P.vegas));
   ok(P.bell.grand === 90670.08 && P.bell.mini === 161.5, 'Vegas Golden Bell = Golden Bells', JSON.stringify(P.bell));

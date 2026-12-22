@@ -24,7 +24,7 @@ class RandRNG extends RNGService {
 const NAMES = {
   book: 'Golden Book', explorer: 'Explorer', pharaoh: 'Pharaoh', scarab: 'Scarab', ankh: 'Ankh', A: 'Ace', K: 'King', Q: 'Queen', J: 'Jack', ten: 'Ten',
   cherry: 'Cherry', lemon: 'Lemon', orange: 'Orange', plum: 'Plum', grape: 'Grapes', watermelon: 'Watermelon', seven: 'Red 7', star: 'Gold Star',
-  apple: 'Apple', bell: 'Golden Bell', clover: 'Clover', crown: 'Crown', bellcoin: 'Bell Coin', dollar: 'Dollar',
+  apple: 'Apple', bell: 'Golden Bell', clover: 'Clover', crown: 'Crown', bellcoin: 'Bell Coin', dollar: 'Dollar', goldbell: 'Golden Bell',
   banana: 'Banana', blue: 'Blue Candy', green: 'Green Candy', purple: 'Purple Candy', heart: 'Heart Candy', lollipop: 'Lollipop', bomb: 'Multiplier Bomb'
 };
 const symbolsOf = m => Object.fromEntries(Object.keys(m.symbols).map(s => [s, NAMES[s] || s]));
@@ -70,9 +70,10 @@ function playLines(def, ctx) {
 
 // ---------- hold & spin (crown-bell-link-40) ----------
 function playHold(def, ctx) {
-  const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake);
-  const m = MATH[def.id], key = c => c[0] + ',' + c[1];
-  const steps = r.steps.filter(s => s.type === 'spin').map(s => ({ type: 'spin', grid: s.grid, stops: null, wins: s.wins.map(w => ({ ...w, entry: w.sym })), total: s.total }));
+  // r36.78 (hold.pool): the chance of a jackpot Bell grows with the stake, full from hold.jpFullStake
+  const m = MATH[def.id], jpScale = m.hold.pool ? Math.min(1, ctx.stake / (m.hold.jpFullStake || 1)) : 1;
+  const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake, { jpScale }), key = c => c[0] + ',' + c[1];
+  const steps = r.steps.filter(s => s.type === 'spin').map(s => ({ type: 'spin', grid: s.grid, stops: null, wins: s.wins.map(w => ({ ...w, entry: w.sym })), total: s.total, ...(s.booster ? { booster: s.booster.reel, boostFrom: s.booster.before } : {}) }));
   const h = r.steps.find(s => s.type === 'hold');
   if (h) {
     steps[0].trigger = true; steps[0].triggerCells = ev.bonusCells(h.grid);
@@ -80,9 +81,10 @@ function playHold(def, ctx) {
     add(b.start);
     steps.push({ type: 'hold', board: { ...board }, kinds: { ...kinds }, fresh: b.start.map(p => p.cell), left: m.hold.respins, start: null, wins: [], total: 0 });
     for (const l of b.log) { add(l.landed); steps.push({ type: 'hold', board: { ...board }, kinds: { ...kinds }, fresh: l.landed.map(p => p.cell), left: l.left, wins: [], total: 0 }); }
-    steps.push({ type: 'collect', board: { ...board }, kinds: { ...kinds }, full: b.full, mult: b.mult, wins: [{ kind: 'collect', count: b.locked.length, amount: b.total, mult: b.cashMult }], total: b.total });
+    steps.push({ type: 'collect', board: { ...board }, kinds: { ...kinds }, full: b.full, mult: b.mult, ...(b.fullMult ? { fullMult: b.fullMult } : {}), ...(b.pools ? { pools: b.pools } : {}), wins: [{ kind: 'collect', count: b.locked.length, amount: b.total, mult: b.cashMult }], total: b.total });
   }
-  return { game: def.id, v: def.version, stake: ctx.stake, steps, total: round2(steps.reduce((a, x) => a + x.total, 0)), done: true, feature: !!h };
+  const pools = h?.bonus.pools;   // jackpot levels won in the bonus: the server pays them from the jackpot meters
+  return { game: def.id, v: def.version, stake: ctx.stake, steps, total: round2(steps.reduce((a, x) => a + x.total, 0)), done: true, feature: !!h, ...(pools ? { pools } : {}) };
 }
 
 // ---------- tumble (sweet-tumble) ----------
@@ -171,6 +173,15 @@ export const ENGINE5 = [
       feature: '5 or more Bell Coins anywhere start Hold & Spin: the coins lock with their prizes (cash, MINI, MINOR, MAJOR or GRAND, or a multiplier) and you get 3 respins. Each new coin resets the respins to 3.',
       ending: 'The bonus ends when the respins run out or the board is full. The total is paid once.' }),
     token: 'bellcoin', play: playHold },
+  // r36.78: Vegas Golden Bells 40 — 5x4, 40 lines, Crown wild on reels 2-4, Stars and Dollars, Golden Bell hold & respin with
+  // the Vegas Golden Bell jackpots, Reels Booster. Mechanics inspired by a game the owner showed; own name (chosen by the
+  // owner; to verify legally before a commercial launch), own paylines, paytable, Canva art and synthesized sounds.
+  { ...line('vegas-golden-bells-40', {
+      howWin: 'Fruits and sevens pay on 40 fixed lines on 5 reels and 4 rows, from the first reel to the right; every fruit pays from 3 in a row. Your stake is shared equally by the 40 lines. The Crown is wild on reels 2, 3 and 4 and stands in for every symbol except Stars, Dollars and Golden Bells. On one line only the highest win is paid; wins on different lines are added.',
+      feature: '5 or more Golden Bells anywhere start the Bell bonus: the Bells lock with their prizes and you get 3 respins; every new Bell locks too and sets the respins back to 3. A Bell shows a cash prize (a multiple of your total stake) or one of the four Vegas Golden Bell jackpots: MINI, MINOR, MAJOR or GRAND, paid from the jackpot meters; the higher your stake, up to €2, the more often a Bell shows a jackpot. Fill all 20 places and the cash prizes are doubled. Stars land on reels 1, 3 and 5: 3 Stars pay 20× your total stake. Dollars land on every reel: 3, 4 or 5 or more pay 5×, 20× or 100× your total stake. Reels Booster: now and then reel 2, 3 or 4 turns into Crowns before the spin is paid.',
+      ending: 'The bonus ends when the respins run out or the board is full; its total is paid once. After a win you can gamble it on the colour of a card.' }),
+    lineShapes: MATH['vegas-golden-bells-40'].lineShapes, features: { gamble: true, jackpot: true, gambleAfterFeature: true }, names: { crown: 'Crown', star: 'Star', dollar: 'Dollar' },
+    token: 'goldbell', play: playHold },
   { ...base, id: 'sweet-tumble', family: 'grid', board: MATH['sweet-tumble'].board, lines: 0, label: '6×5 · PAY ANYWHERE', title: MATH['sweet-tumble'].title,
     symbols: symbolsOf(MATH['sweet-tumble']), entries: entriesOf(MATH['sweet-tumble']), scatters: [{ sym: 'lollipop', name: 'Lollipop' }], orb: 'bomb', engine5: true,
     weights: MATH['sweet-tumble'].weights.base, fill: MATH['sweet-tumble'].weights.base, minCount: MATH['sweet-tumble'].minCluster,

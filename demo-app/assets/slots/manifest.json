@@ -333,7 +333,21 @@
   "assets/slots/vegas-nights-40/symbols/orange.webp",
   "assets/slots/vegas-nights-40/symbols/plum.webp",
   "assets/slots/vegas-nights-40/symbols/seven.webp",
-  "assets/slots/vegas-nights-40/symbols/star.webp"
+  "assets/slots/vegas-nights-40/symbols/star.webp",
+  "assets/slots/vegas-golden-bells-40/background.webp",
+  "assets/slots/vegas-golden-bells-40/cover.webp",
+  "assets/slots/vegas-golden-bells-40/frame.webp",
+  "assets/slots/vegas-golden-bells-40/symbols/cherry.webp",
+  "assets/slots/vegas-golden-bells-40/symbols/lemon.webp",
+  "assets/slots/vegas-golden-bells-40/symbols/orange.webp",
+  "assets/slots/vegas-golden-bells-40/symbols/plum.webp",
+  "assets/slots/vegas-golden-bells-40/symbols/grape.webp",
+  "assets/slots/vegas-golden-bells-40/symbols/watermelon.webp",
+  "assets/slots/vegas-golden-bells-40/symbols/seven.webp",
+  "assets/slots/vegas-golden-bells-40/symbols/crown.webp",
+  "assets/slots/vegas-golden-bells-40/symbols/star.webp",
+  "assets/slots/vegas-golden-bells-40/symbols/dollar.webp",
+  "assets/slots/vegas-golden-bells-40/symbols/goldbell.webp"
  ],
  "frames": {
   "royal-crown-40": {
@@ -503,6 +517,18 @@
    "ib": 0.1414,
    "il": 0.1192,
    "ir": 0.1182
+  },
+  "vegas-golden-bells-40": {
+   "aspect": 1.0316,
+   "win": 1.2255,
+   "pl": 0.1262,
+   "pr": 0.1231,
+   "pt": 0.1676,
+   "pb": 0.2005,
+   "it": 0.1676,
+   "ib": 0.2005,
+   "il": 0.1262,
+   "ir": 0.1231
   }
  }
 }

@@ -192,7 +192,7 @@ function mount(g, opts) {
       $$('.sym', root).forEach(e => { const win = on.has(e); if (e.classList.contains('win') !== win) e.classList.toggle('win', win); if (e.classList.contains('dim') === win) e.classList.toggle('dim', !win); });
       $$('.sym.subst', root).forEach(e => e.classList.remove('subst'));
       (w.subs || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('subst'));
-      q('[data-lines]').innerHTML = w.line != null ? `<polyline vector-effect="non-scaling-stroke" points="${LINES[w.line].map((row, r) => `${(r + .5) * 100},${(row + .5) * 100}`).join(' ')}"/>` : '';
+      q('[data-lines]').innerHTML = w.line != null ? `<polyline vector-effect="non-scaling-stroke" points="${(def?.lineShapes || LINES)[w.line].map((row, r) => `${(r + .5) * 100},${(row + .5) * 100}`).join(' ')}"/>` : '';
       if (w.kind === 'meter') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-msg]').textContent = `METER x${w.mult} · ${st.fmt(w.base)} → ${st.fmt(Math.round((w.base + w.amount) * 100) / 100)}`; return; }
       if (w.kind === 'tour' || w.kind === 'chest' || w.kind === 'pair') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-msg]').textContent = `BONUS WIN ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'expand') { q('[data-msg]').textContent = `${symName(w.sym).toUpperCase()} on ${w.count} reels · all lines = ${st.fmt(w.amount)}`; return; }
@@ -451,7 +451,8 @@ function mount(g, opts) {
     if (!board) { board = document.createElement('div'); board.className = 'holdboard'; q('[data-reels]').append(board); }
     const fresh = new Set((stp.fresh || []).map(c => c.join())), lost = new Set((stp.lost || []).map(c => c.join()));
     let html = '';
-    for (let row = 0; row < 3; row++) for (let r = 0; r < 5; r++) {
+    board.style.gridTemplateRows = `repeat(${ROWS},1fr)`; board.style.gridTemplateColumns = `repeat(${COLS},1fr)`;   // r36.78: 5x4 boards too
+    for (let row = 0; row < ROWS; row++) for (let r = 0; r < COLS; r++) {
       const kk = r + ',' + row, v = stp.board[kk];
       const kind = stp.kinds?.[kk] || '', tag = kind === 'mult' ? `x${v}` : kind.startsWith('jp:') ? kind.slice(3) : st.fmt(Math.round(v * stake * k * 100) / 100);
       html += v != null ? `<div class="hb on ${kind ? 'k-' + kind.split(':')[0] : ''} ${fresh.has(kk) ? 'pop' : ''} ${stp.start && stp.start.join() === kk ? 'start' : ''}" style="grid-column:${r + 1};grid-row:${row + 1}"><img src="${symSrc(tokenSym)}" alt=""><b>${tag}</b></div>`
@@ -546,7 +547,7 @@ function mount(g, opts) {
         holdBoard({ ...stp, fresh: [] }, stake, k, tokenSym);
         board.classList.add('done');
         shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
-        q('[data-msg]').textContent = `${stp.full ? 'FULL BOARD! ' : ''}BONUS WIN ${st.fmt(stp.total)}`; q('[data-win]').textContent = st.fmt(shownTotal);
+        q('[data-msg]').textContent = `${stp.full ? (stp.fullMult ? `FULL BOARD x${stp.fullMult}! ` : 'FULL BOARD! ') : ''}BONUS WIN ${st.fmt(stp.total)}${stp.pools?.length ? ' + ' + stp.pools.map(l => l.toUpperCase()).join(' + ') : ''}`; q('[data-win]').textContent = st.fmt(shownTotal);
         sfx.win(true); await wait(1800);
         board.remove(); board = null;
         continue;
@@ -632,6 +633,16 @@ function mount(g, opts) {
         $$('.reel.held', root).forEach(e => e.classList.remove('held'));
         holds.forEach(h => h.remove());
         if (!alive) return;
+      } else if (stp.booster != null && stp.boostFrom) {
+        // r36.78 Reels Booster: the reel lands with its own symbols, then turns into Crowns before the spin is paid
+        await ctl.land(stp.grid.map((col, r) => r === stp.booster ? stp.boostFrom : col));
+        if (!alive) return;
+        q('[data-msg]').textContent = 'REELS BOOSTER!'; sfx.bonus();
+        const reelEl = q(`[data-strip="${stp.booster}"]`)?.parentElement; reelEl?.classList.add('boost');
+        await wait(set.speed === 3 ? 250 : 650);
+        [...q(`[data-strip="${stp.booster}"]`).children].forEach(c => { c.dataset.s = def.wild; c.firstChild.src = symSrc(def.wild); });
+        await wait(set.speed === 3 ? 200 : 500); reelEl?.classList.remove('boost');
+        if (!alive) return;
       } else {
         await ctl.land(stp.grid);
         if (!alive) return;
@@ -691,6 +702,8 @@ function mount(g, opts) {
           if (rd.nextState) { S.guest.vstate ||= {}; (S.guest.vstate[g.id] ||= {})[sk] = rd.nextState; }
           if (rd.done === false) { S.guest.pending ||= {}; S.guest.pending[g.id] = { round: rd, stake }; }
           res = { round: rd, grid: stp.grid, wins: stp.wins, scatter: null, expanded: [], total: rd.done === false ? 0 : rd.total, freeSpins: 0 };
+          // r36.78: Practice pays a jackpot Bell with the starting amount of the game's jackpot (no real meter is touched)
+          if (rd.pools?.length) { const sd = (JACKPOTS[g.jackpot] || JACKPOTS.bell).seed; res.jackpots = rd.pools.map(l => ({ tier: l, amount: sd[l], bell: true })); S.guest.demo = st.round2(S.guest.demo + jpAmt(res)); }
         } else res = localSpin(g, reels, stake, { mult: demoFeature ? FREE_SPINS.mult : 1 });
         S.guest.demo = st.round2(S.guest.demo + res.total);
         if (demoFeature) { demoFeature.done++; demoFeature.left--; demoFeature.win = st.round2(demoFeature.win + res.total); }
@@ -717,7 +730,7 @@ function mount(g, opts) {
         if (!alive) return;                     // left the game: nothing to show
         window.__reelLog.push({ t: Math.round(performance.now()), type: 'net', ms: Math.round(performance.now() - tq) });   // r36.57: how long the server took
         stake = res.round?.stake ?? res.stake; kind = res.kind; charged = kind === 'paid' ? res.stake : 0;
-        setBal(st.total(res.account) - res.total - (res.jackpot?.amount || 0) - (res.drop?.amount || 0));
+        setBal(st.total(res.account) - res.total - jpAmt(res) - (res.drop?.amount || 0));
       }
     } catch (e) {
       if (!alive) return;
@@ -757,12 +770,13 @@ function mount(g, opts) {
     if (kind !== 'feature') countPlay(g.id);
     if (kind !== 'feature') onRound(stake, res.total);
     noteRound(charged, res.total);
-    setBal(mode === 'demo' ? S.guest.demo : st.total(acct()) - (res.jackpot?.amount || 0) - (res.drop?.amount || 0));
+    setBal(mode === 'demo' ? S.guest.demo - jpAmt(res) : st.total(acct()) - jpAmt(res) - (res.drop?.amount || 0));
     if (res.total > 0) { if (isBigWin(res.total, stake) && alive) await celebrate(res.total, stake); }
     else if (!feature() && !q('[data-msg]').dataset.near) q('[data-msg]').textContent = 'PLACE YOUR STAKE';
     if (res.freeSpins) { sfx.bonus(); toast(`${res.freeSpins} free spins! Wins x${FREE_SPINS.mult}.`); }
     if (res.missionsDone?.length) toast('Mission complete! Claim your reward in Missions.');
-    if (res.jackpot) await jackpotWin(res.jackpot);
+    if (res.jackpots?.length) { for (const j of res.jackpots) if (alive) await jackpotWin(j); }   // r36.78 Golden Bell jackpots from the bonus
+    else if (res.jackpot) await jackpotWin(res.jackpot);
     if (res.drop && alive) { sfx.bonus(); confetti(); toast(`Daily Drop! +${st.fmt(res.drop.amount)} Bonus`); setBal(st.total(acct()) - (res.jackpot ? 0 : 0)); }   // r36: surprise drop, paid as Bonus
     if (res.featureEnd != null) { await wait(500); if (alive) await celebrate(res.featureEnd, stake, 'FREE SPINS WIN'); }
     render();
@@ -778,10 +792,11 @@ function mount(g, opts) {
     }
   }
 
+  const jpAmt = r => r.jackpots?.length ? Math.round(r.jackpots.reduce((t, j) => t + j.amount, 0) * 100) / 100 : (r.jackpot?.amount || 0);
   async function jackpotWin(jp) {
     auto = 0; sfx.jackpot(jp.tier); confetti();
-    setBal(st.total(acct()));
-    await new Promise(res => modal(`${jp.tier.toUpperCase()} JACKPOT!`, `<div style="text-align:center"><div class="jpbig">${SUIT[jp.tier]}</div><p style="font:800 40px/1.1 var(--fd)" class="goldtext num">${st.fmt(jp.amount)}</p><p class="muted">${esc(JACKPOTS[g.jackpot].name)} · added to your balance</p><button class="btn btn-gold btn-block" data-close>Collect</button></div>`, null, res));
+    setBal(mode === 'demo' ? S.guest.demo : st.total(acct()));
+    await new Promise(res => modal(`${jp.tier.toUpperCase()} JACKPOT!`, `<div style="text-align:center"><div class="jpbig">${SUIT[jp.tier]}</div><p style="font:800 40px/1.1 var(--fd)" class="goldtext num">${st.fmt(jp.amount)}</p><p class="muted">${esc((JACKPOTS[g.jackpot] || JACKPOTS.bell).name)} · added to your balance</p><button class="btn btn-gold btn-block" data-close>Collect</button></div>`, null, res));
   }
 
   // ---------- gamble x2 ----------

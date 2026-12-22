@@ -848,3 +848,31 @@ Asked for by the owner (screen recording of the old Jackpots page with three gro
   - new: `bj-all-r36-77` (33), browser emulation at 398×800 and 375×600;
   - updated to the new layout: `bj-r36-60`, `bj-r36-67`;
   - all Blackjack, live and table suites pass.
+
+## r36.78 — new slot: Vegas Golden Bells 40
+
+- **What it is:** the mechanics are inspired by a game the owner showed. The name is the owner's choice and should be checked legally before a commercial launch. The paylines, paytable, Golden Bell symbol, background, cover and frame are our own; the art was made in Canva. The fruit, Crown, Star and Dollar symbols are reused from Shining Vegas 10 (our own Canva art). Sounds are the synthesized Bell-bonus theme.
+- **Board:** 5 reels × 4 rows, 40 fixed lines with our own shapes (`lineShapes` in the math file; the line evaluator now accepts 5×4 boards that bring their own lines).
+- **Line wins:** fruits and sevens pay left to right from 3 in a row. Only the highest win is paid on a line; wins on different lines are added.
+- **Crown:** wild on reels 2, 3 and 4. It does not replace Stars, Dollars or Golden Bells.
+- **Scatters:**
+  - Star (reels 1, 3, 5): 3 pay 20× the total stake;
+  - Dollar (all reels): 3 / 4 / 5 or more pay 5× / 20× / 100× the total stake.
+- **Golden Bell bonus (hold & respin):**
+  - 5 or more Bells start it; the Bells lock and there are 3 respins;
+  - each new Bell resets the respins to 3;
+  - a Bell carries cash (1×–50× the total stake) or a Vegas Golden Bell jackpot level (MINI, MINOR, MAJOR or GRAND);
+  - a full board (20 places) doubles the cash (`hold.fullMult`).
+- **Bonus jackpots** (`hold.pool`):
+  - the evaluator only names the level; the server pays it from the game's jackpot meter (Vegas Golden Bell by default, via `jpHome`) and resets that meter to its seed;
+  - the chance of a jackpot Bell grows with the stake and is full from €2 (`jpFullStake`);
+  - if the game is moved to "no jackpot" or its group is switched off, it pays fixed amounts instead: MINI 20×, MINOR 50×, MAJOR 250×, GRAND 1000× the stake;
+  - Practice pays the jackpot's seed amount;
+  - the spin answer carries `jackpots: [{tier, amount}]`, and the screen shows one jackpot window per Bell.
+- **Reels Booster:** on about 3% of spins, reel 2, 3 or 4 turns into Crowns before the spin is paid. On screen the reel lands, glows and turns.
+- **Return:** 96.19% measured over 3 million rounds (target 96%); the jackpots come on top. The pays are unscaled, so the Bell labels show exactly what is paid. The admin pay factor works as for every slot, and players never see the RTP.
+- **Bonus statistics:** the bonus starts about once in 115 spins, with an average of about 39× the stake; the hit rate is 40.6%.
+- **Screen:** the hold board now follows the game's rows and columns (5×4).
+- **Tests:**
+  - new: `vegas-golden-bells-40` (rules simulation; the server paying a jackpot Bell from the meter, run in its own process with a test copy of the math; art; Practice screen in Chrome emulation);
+  - game lists updated in engine5-step3/4, lobby-r36-16, payout-confirm, sounds-all and jp-r36-73.

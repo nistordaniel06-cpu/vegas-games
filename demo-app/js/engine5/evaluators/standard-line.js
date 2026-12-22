@@ -11,9 +11,12 @@ import { LINES } from '../../v2/core.js';       // the 100 shared payline shapes
 export class StandardLineEvaluator extends PaylineEvaluator {
   constructor(def) {
     super(def);
-    if (def.lines > LINES.length) throw new Error(`Only ${LINES.length} paylines exist.`);
-    if (def.board.rows !== 3 || def.board.reels !== 5) throw new Error('StandardLineEvaluator supports 5x3 boards.');
-    this.lines = LINES.slice(0, def.lines);
+    // r36.78: a game can bring its own line shapes (Vegas Golden Bells 40: 40 lines on a 5x4 board)
+    const shapes = def.lineShapes || LINES;
+    if (def.lines > shapes.length) throw new Error(`Only ${shapes.length} paylines exist.`);
+    if (def.board.reels !== 5 || !(def.board.rows === 3 || (def.lineShapes && def.board.rows === 4))) throw new Error('StandardLineEvaluator supports 5x3 boards (5x4 with own line shapes).');
+    if (def.lineShapes && def.lineShapes.some(l => l.length !== 5 || l.some(r => r < 0 || r >= def.board.rows))) throw new Error('A line shape leaves the board.');
+    this.lines = shapes.slice(0, def.lines);
     this.paying = Object.keys(def.paytable);
   }
 
@@ -100,8 +103,12 @@ export class StandardLineEvaluator extends PaylineEvaluator {
   spin(rng, bet) {
     // r36.18: with mode 'always' (Burning Hot Vegas) every Clover fills its reel; the scatters are counted as they landed,
     // so a Star or a Dollar under a growing Clover still counts
-    const raw = this.draw(rng, 'base'), { grid, expanded } = this.expandWilds(raw, bet), r = this.evaluate(grid, bet, ['always', 'ifWins'].includes(this.def.wild?.expand?.mode) ? { scatterGrid: raw } : {});
-    return { type: 'spin', grid, ...(expanded.length ? { expanded, rawGrid: raw } : {}), wins: r.wins, total: r.total };
+    let raw = this.draw(rng, 'base'), booster = null;
+    // r36.78 Reels Booster (def.booster): now and then one of the listed reels turns into wilds before the spin is paid
+    const B = this.def.booster;
+    if (B && rng.next() < B.p) { const reel = B.reels[Math.floor(rng.next() * B.reels.length) % B.reels.length]; booster = { reel, before: raw[reel] }; raw = raw.map((col, r) => r === reel ? col.map(() => B.sym) : col); }
+    const { grid, expanded } = this.expandWilds(raw, bet), r = this.evaluate(grid, bet, ['always', 'ifWins'].includes(this.def.wild?.expand?.mode) ? { scatterGrid: raw } : {});
+    return { type: 'spin', grid, ...(expanded.length ? { expanded, rawGrid: raw } : {}), ...(booster ? { booster } : {}), wins: r.wins, total: r.total };
   }
 
   /** a whole round: the base spin and, when it triggers, the free spins (all decided here, on the server) */

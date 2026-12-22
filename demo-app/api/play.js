@@ -206,7 +206,7 @@ A.spin = async (req, b) => {
     const meta = { ...(kind === 'paid' ? {} : { free: kind }), ...(nonce ? { nonce } : {}), pf: gk.payout, prv: gk.payoutRev };   // payout factor and its version used by this round
     if (round) Object.assign(meta, { rv: round.v, ...(round.done === false ? { pending: true } : {}), ...(round.choice != null ? { pair: round.choice } : {}), steps: round.steps.map(x => ({ type: x.type, grid: x.grid, stops: x.stops, wins: x.wins.map(w => ({ kind: w.kind, line: w.line, sym: w.sym, entry: w.entry, count: w.count, amount: w.amount })), total: x.total })) });
     ev.push({ kind: 'spin', username: ses.u, game: g.id, stake: kind === 'paid' ? (cost ?? stake) : 0, win, meta: buy ? { ...meta, bought: true, bet: stake } : ante ? { ...meta, ante: true, bet: stake } : meta });
-    info = { stake: cost ?? stake, kind, win, jp, done, featureEnd, share };
+    info = { stake: cost ?? stake, kind, win, jp, done, featureEnd, share, pools: round?.pools || null, bet: stake };   // r36.78 pools: jackpot levels won by Bells in the bonus
     if (nonce) a.rounds = [{ nonce, res: { game: g.id, v2: !!round, round, grid: res.grid, wins: res.wins, scatter: res.scatter, expanded: res.expanded, total: res.total, freeSpins: res.freeSpins, stake, kind, featureEnd, jackpot: null, missionsDone: done } }, ...(a.rounds || [])].slice(0, 8);
   });
   if (r.replay) { const cur = await getDoc('player', ses.u); return { ...r.replay, replayed: true, account: publicAccount(cur.data) }; }
@@ -214,10 +214,25 @@ A.spin = async (req, b) => {
   // r36.57: after the round is stored, the jackpot meters, the weekly tournament, event tournaments and the daily drop
   // do not depend on each other, so they run at the same time (they used to run one after the other and each one
   // is a storage round trip or two: the reels kept spinning while the player waited for all of them)
-  let jackpot = null, drop = null;
+  let jackpot = null, drop = null, jackpots = null;
   // r36.68: the round's own history rows are written at the same time as the side work (one storage round trip less
   // before the answer); rows the side work adds (a jackpot, an invite bonus) follow after it
   const evP = ev.length ? events(ev.splice(0)) : null;
+  // r36.78 Vegas Golden Bells 40: jackpot Bells in the bonus pay the levels they show from the game's jackpot meters
+  // (Vegas Golden Bell by default), each meter going back to its seed. A game without a jackpot group, or with its
+  // group switched off, pays fixed multiples of the stake instead (MINI 20×, MINOR 50×, MAJOR 250×, GRAND 1000×).
+  if (info.pools?.length) {
+    const FIX = { mini: 20, minor: 50, major: 250, grand: 1000 }, grp = s.jackpots[g.jackpot], on = grp && grp.enabled !== false;
+    jackpots = [];
+    if (on) await poolUpdate(p => { const q = p[g.jackpot]; jackpots = []; for (const lv of info.pools) { const amt = q ? round2(q[lv]) : round2(FIX[lv] * info.bet); jackpots.push({ tier: lv, amount: amt, bell: true }); if (q) q[lv] = grp.seed[lv]; } });
+    else jackpots = info.pools.map(lv => ({ tier: lv, amount: round2(FIX[lv] * info.bet), bell: true }));
+    const sumJ = round2(jackpots.reduce((t, j) => t + j.amount, 0));
+    if (sumJ > 0) {
+      await update('player', ses.u, x => { creditWin(x, sumJ, info.share); rgTrack(x, 0, sumJ); for (const j of jackpots) note(x, `Golden Bell: you won the ${j.tier.toUpperCase()} jackpot: €${j.amount.toFixed(2)}!`); });
+      for (const j of jackpots) ev.push({ kind: 'jackpot', username: ses.u, game: g.id, amount: j.amount, meta: { tier: j.tier, group: on ? g.jackpot : 'fixed', bell: true } });
+      Object.assign(a, (await getDoc('player', ses.u)).data);
+    }
+  }
   if (info.kind === 'paid') {
     await Promise.all([
       // jackpot meters: contribution, and the drop if one hit
@@ -255,7 +270,7 @@ A.spin = async (req, b) => {
   // admin notice from an existing event source: a jackpot drop
   if (jackpot) await import('./_support.js').then(S => S.adminNotify('admin', { title: 'Jackpot won', body: `${ses.u} won the ${jackpot.tier.toUpperCase()} jackpot (€${jackpot.amount.toFixed(2)})`, url: `#/players/${encodeURIComponent(ses.u)}`, ref: 'jp-' + Date.now() })).catch(() => {});
   return { game: g.id, v2: !!round, round, grid: res.grid, wins: res.wins, scatter: res.scatter, expanded: res.expanded, total: res.total, freeSpins: res.freeSpins,
-    stake: info.stake, kind: info.kind, featureEnd: info.featureEnd, jackpot, drop, missionsDone: info.done, account: publicAccount(a), srvMs: tm.total };
+    stake: info.stake, kind: info.kind, featureEnd: info.featureEnd, jackpot, ...(jackpots?.length ? { jackpots } : {}), drop, missionsDone: info.done, account: publicAccount(a), srvMs: tm.total };
 };
 // r36.68: slow rounds kept for the admin panel (the last 80; nothing about the result, only the timings). Written after
 // the answer when the platform allows it, so the note itself never slows a round down.
