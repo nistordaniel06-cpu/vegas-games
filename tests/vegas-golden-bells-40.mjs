@@ -17,14 +17,16 @@ const L = M.lineShapes;
 ok(L.length === 40 && new Set(L.map(String)).size === 40 && L.every(l => l.length === 5 && l.every(r => r >= 0 && r <= 3) && l.every((r, i) => !i || Math.abs(r - l[i - 1]) <= 1)), '40 own line shapes over the 4 rows, all different, no jumps');
 const W = M.weights.base;
 ok(W.every((w, r) => ('crown' in w) === [1, 2, 3].includes(r) && ('star' in w) === [0, 2, 4].includes(r) && 'dollar' in w && 'goldbell' in w && 'bar' in w) && M.paytable.bar?.['3'] > 0, 'Crown on reels 2-4, Star on 1, 3 and 5, Dollar, Golden Bell and BAR on every reel (r36.79: BAR pays from 3)');
-ok(M.wild.expand?.mode === 'ifWins' && M.wild.expand.reels.join() === '1,2,3' && g.fx === 'crownfire' && g.bigReels, 'r36.80: a Crown in a winning line fills its reel in flames (as in Shining Vegas 10); big reels');
-ok(JSON.stringify(M.wild.notFor) === '["star","dollar","goldbell"]' && M.hold.trigger === 5 && M.hold.respins === 3 && M.hold.fullMult === 2 && M.hold.pool && M.booster.reels.join() === '1,2,3', 'the Crown does not replace Stars, Dollars or Bells; 5 Bells start 3 respins; full board ×2; jackpots from the meters; booster on reels 2-4');
+ok(M.wild.expand?.mode === 'ifHelps' && M.wild.expand.reels.join() === '1,2,3' && g.fx === 'crownfire' && !g.bigReels, 'r36.81: a Crown fills its reel in flames only when that pays more; the whole frame is on screen (no bigReels)');
+ok(JSON.stringify(M.wild.notFor) === '["star","dollar","goldbell"]' && M.hold.trigger === 5 && M.hold.respins === 3 && M.hold.fullMult === 2 && M.hold.pool && !M.booster && M.hold.bellsOnReels && M.hold.need?.grand === 3, 'the Crown does not replace Stars, Dollars or Bells; 5 Bells start 3 respins; full board ×2; jackpots from the meters; no Reels Booster; Bells carry their prizes on the reels; GRAND needs 3');
+const PZ = M.hold.prizes, lab = l => PZ.find(z => z.label === l);
+ok(lab('MINI')?.value === 10 && !lab('MINI').level && lab('MINOR')?.value === 50 && !lab('MINOR').level && lab('MAJOR')?.level === 'major' && lab('GRAND')?.level === 'grand' && lab('BOOST')?.kind === 'mult' && lab('BOOST').only === 'respin', 'MINI 10× and MINOR 50× fixed, MAJOR and GRAND from the meters, BOOST ×2 only in the respins');
 ok(g.jackpot === 'bell' && g.jpHome === 'bell', 'the game starts in Vegas Golden Bell');
 ok(M.rtp.target === 0.96, 'designed return 96%');
 
 // ---- rules: seeded rounds through the adapter (what the server runs) ----
 let a = 7, b = 0x9e3779b9; const rand = () => { let t = a ^ (a << 11); a = b; b = (b ^ (b >>> 19)) ^ (t ^ (t >>> 8)); return (b >>> 0) / 4294967296; };
-let exp = 0, idleExp = 0, paid = 0, sq = 0, bon = 0, boost = 0, badSum = 0, cents = 0, reset = 0, resetOk = 0, full = 0, fullOk = 0, pools = 0, starOnly = 0, crownBad = 0, trigBad = 0, sc = { star: 0, dollar: 0 };
+let exp = 0, idleExp = 0, paid = 0, sq = 0, bon = 0, boost = 0, badSum = 0, cents = 0, reset = 0, resetOk = 0, full = 0, fullOk = 0, pools = 0, startBad = 0, boostBase = 0, grandBad = 0, labelled = 0, noLine = 0, starOnly = 0, crownBad = 0, trigBad = 0, sc = { star: 0, dollar: 0 };
 const cash = (bd, kinds) => Object.entries(bd).filter(([k]) => !kinds[k]?.startsWith('jp:')).reduce((t, [, v]) => t + v, 0);
 for (let i = 0; i < N; i++) {
   const r = playRound(id, 1, rand, { paid: true }), s = r.steps[0], x = r.total; paid += x; sq += x * x;
@@ -33,13 +35,17 @@ for (let i = 0; i < N; i++) {
   if (s.grid.some((col, rr) => ![1, 2, 3].includes(rr) && col.includes('crown'))) crownBad++;
   if (s.grid.some((col, rr) => ![0, 2, 4].includes(rr) && col.includes('star'))) starOnly++;
   if (s.expanded) { exp++; if (!s.expanded.every(rr => s.wins.some(w => w.kind === 'line' && w.cells.some(c => c[0] === rr)))) idleExp++; }
-  if (s.booster != null) { boost++; if (!s.grid[s.booster].every(y => y === 'crown') || !s.boostFrom) crownBad++; }
+  if (s.expanded && !s.wins.some(w => w.kind === 'line')) noLine++;
+  const sb = s.bells || {}; if (Object.keys(sb).length !== s.grid.flat().filter(y => y === 'goldbell').length) startBad++; else labelled += Object.keys(sb).length;
+  if (Object.values(sb).some(v => v === 'jp:BOOST')) boostBase++;
   const bells = s.grid.flat().filter(y => y === 'goldbell').length;
   if ((bells >= 5) !== !!r.feature) trigBad++;
   if (r.feature) {
     bon++; const holds = r.steps.filter(y => y.type === 'hold'), col = r.steps.at(-1);
     for (let k = 1; k < holds.length; k++) { if (holds[k].fresh.length) { reset++; if (holds[k].left === 3) resetOk++; } }
-    if (col.full) { full++; if (Math.abs(col.total - Math.round(cash(col.board, col.kinds) * 2 * M.rtp.scale * 100) / 100) <= 0.02) fullOk++; }
+    const h0 = holds[0]; for (const [k, v] of Object.entries(s.bells)) { const kd = h0.kinds?.[k]; if (typeof v === 'string' ? kd !== v : h0.board[k] !== v) startBad++; }
+    const grands = Object.values(col.kinds || {}).filter(v => v === 'jp:GRAND').length; if ((r.pools || []).includes('grand') !== (grands >= 3)) grandBad++;
+    if (col.full) { full++; if (col.total + 0.02 >= Math.round(cash(col.board, col.kinds) * 2 * M.rtp.scale * 100) / 100) fullOk++; }
     if (r.pools) pools += r.pools.length;
   }
 }
@@ -49,14 +55,16 @@ ok(badSum === 0 && cents === 0, 'every round adds up and pays whole cents');
 ok(crownBad === 0 && starOnly === 0 && trigBad === 0, 'Crowns only on reels 2-4 (also after a boost), Stars only on 1, 3 and 5, the bonus starts exactly at 5 or more Bells');
 ok(bon > N / 250 && bon < N / 60, `the Bell bonus starts about once in ${Math.round(N / bon)} spins`, bon);
 ok(reset > 0 && reset === resetOk, `a new Bell sets the respins back to 3 (${reset} times)`);
-ok(boost / N > 0.02 && boost / N < 0.04, `Reels Booster on ${(boost / N * 100).toFixed(1)}% of spins`);
+ok(startBad === 0 && labelled > 0, `every Bell on the reels shows its prize and the bonus starts with exactly those (${labelled} Bells)`);
+ok(boostBase === 0 && grandBad === 0, 'BOOST never lands in the base game; the GRAND jackpot pays only with 3 red Bells');
 ok(full === fullOk, `a full board doubles the Bells' cash (${full} full boards)`, `${fullOk}/${full}`);
 ok(sc.star > 0 && sc.dollar > 0, 'both scatters pay');
-ok(exp > N / 200 && idleExp === 0, `a Crown fills its reel only in a winning line (${(exp / N * 100).toFixed(1)}% of spins)`, `${exp} ${idleExp}`);
+ok(exp > N / 400 && idleExp === 0 && noLine === 0, `a Crown fills its reel only in a winning line (${(exp / N * 100).toFixed(1)}% of spins)`, `${exp} ${idleExp}`);
 // the jackpot chance grows with the stake, full from €2
 let lowJ = 0, hiJ = 0; a = 99; b = 0x9e3779b9;
-for (let i = 0; i < 60000; i++) { lowJ += playRound(id, 0.1, rand, { paid: true }).pools?.length || 0; hiJ += playRound(id, 2, rand, { paid: true }).pools?.length || 0; }
-ok(hiJ > lowJ * 4, `jackpot Bells are rarer at small stakes (${lowJ} at €0.10, ${hiJ} at €2 in 60 000 rounds each)`);
+const bigJ = r => r.steps.reduce((t, y) => t + Object.values(y.bells || {}).concat(Object.entries(y.kinds || {}).filter(([k]) => y.fresh?.some(c => c.join() === k)).map(([, v]) => v)).filter(v => v === 'jp:MAJOR' || v === 'jp:GRAND').length, 0);
+for (let i = 0; i < 60000; i++) { lowJ += bigJ(playRound(id, 0.1, rand, { paid: true })); hiJ += bigJ(playRound(id, 2, rand, { paid: true })); }
+ok(hiJ > lowJ * 4, `MAJOR and GRAND Bells are rarer at small stakes (${lowJ} at €0.10, ${hiJ} at €2 in 60 000 rounds each)`);
 
 // ---- server: a jackpot Bell pays the Vegas Golden Bell meter, which goes back to its seed ----
 // run in its own process (vegas-golden-bells-40-server.mjs) with a test copy of the math: Bells only, every Bell a MINI

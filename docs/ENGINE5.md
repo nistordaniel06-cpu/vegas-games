@@ -907,3 +907,12 @@ The owner asked for the game to be identical to his video. The original's art, l
   - about 96.1% (6×1M rounds at Bell weight 84.58–84.75 averaged 96.27%, spread 95.4–97.0%; see the note in the math file); jackpots come on top;
   - a Crown fills its reel on about 12.7% of spins; bonus about once in 120 spins.
 - **Tests:** `vegas-golden-bells-40` now has 31 checks: the Crown fills only in a winning line, the fire effect, the big-reels flag.
+
+## r36.81 — Vegas Golden Bells 40: prizes on the Bells, coloured jackpots, bell rain, full frame
+
+- **Crown**: expand mode `ifHelps` (new in `standard-line.js`): a Crown fills its reel only if that reel raises the line pay; a Crown that links nothing stays a single symbol.
+- **Bells carry their prizes from landing** (`hold.bellsOnReels`): the spin step has `bells: {"r,row": value | "jp:LABEL"}`; the bonus starts with exactly those prizes (`bonus(..., startPrizes)`).
+- **Prizes**: cash 1–100× total stake; MINI (purple) 10× and MINOR (blue) 50× fixed; MAJOR (green) from the Vegas Golden Bell meter; GRAND (red) from the meter only with 3 red Bells in one bonus (`hold.need.grand = 3`); BOOST ×2 only in the respins (`only: 'respin'`), full board ×2 (both: ×4). The Reels Booster is removed.
+- **Client**: labels on the landed Bells (`bellLabels`), level colours by CSS filter on the jackpot Bell, a golden bell rain (`bellRain`) before the bonus banner at 5+ Bells.
+- **Layout**: `bigReels` removed; new 5×4 frame built from the Burning Vegas frame (gold with rubies, grid lines), reels transparent over it, so the whole frame fits the screen like Burning Vegas 5. This is the standard for the next Golden Bells games.
+- **RTP**: Bell weight 84.85; 1M calibration 95.94%, 4×1M checks averaged 96.27% (about 96.2%). MAJOR and GRAND come on top from the meters.

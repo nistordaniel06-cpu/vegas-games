@@ -24,16 +24,23 @@ export class HoldAndSpinEvaluator extends PaylineEvaluator {
   // r36.78 (hold.pool, Vegas Golden Bells 40): a jackpot Bell names a level of the casino's jackpot meters (paid by the
   // server from the meter, not by this evaluator); its chance grows with the stake up to hold.jpFullStake (jpScale 0..1):
   // a jackpot drawn above that chance is drawn again among the cash prizes
-  prize(rng, jpScale = 1) {
-    let p = this.hold.prizes[rng.pick(Object.fromEntries(this.hold.prizes.map((x, i) => [i, x.w])))];
-    if (p.kind === 'jackpot' && this.hold.pool && rng.next() >= jpScale) { const cash = this.hold.prizes.filter(x => x.kind === 'cash'); p = cash[rng.pick(Object.fromEntries(cash.map((x, i) => [i, x.w])))]; }
+  // r36.81: a prize marked only:'respin' (the BOOST Bell) is drawn only during the respins; the meter jackpots (level) are the
+  // ones whose chance grows with the stake; fixed jackpots (value > 0, MINI / MINOR) are paid by this evaluator
+  prize(rng, jpScale = 1, respin = true) {
+    const list = respin ? this.hold.prizes : this.hold.prizes.filter(x => x.only !== 'respin');
+    let p = list[rng.pick(Object.fromEntries(list.map((x, i) => [i, x.w])))];
+    if (p.kind === 'jackpot' && p.level && this.hold.pool && rng.next() >= jpScale) { const cash = this.hold.prizes.filter(x => x.kind === 'cash'); p = cash[rng.pick(Object.fromEntries(cash.map((x, i) => [i, x.w])))]; }
     return { kind: p.kind, value: p.value, ...(p.label ? { label: p.label } : {}), ...(p.level ? { level: p.level } : {}) };
+  }
+  /** r36.81 (hold.bellsOnReels): every Bell that lands carries its prize from the start; the bonus starts with exactly these */
+  bellPrizes(rng, grid, jpScale) {
+    const out = {}; for (const [r, row] of this.bonusCells(grid)) out[r + ',' + row] = this.prize(rng, jpScale, false); return out;
   }
 
   /** run the bonus from the screen that triggered it; returns the locked board, the respin log and the total win */
-  bonus(rng, bet, trigGrid, jpScale = 1) {
+  bonus(rng, bet, trigGrid, jpScale = 1, startPrizes = null) {
     const locked = new Map();      // "r,row" -> prize
-    for (const [r, row] of this.bonusCells(trigGrid)) locked.set(r + ',' + row, this.prize(rng, jpScale));
+    for (const [r, row] of this.bonusCells(trigGrid)) locked.set(r + ',' + row, startPrizes?.[r + ',' + row] || this.prize(rng, jpScale));
     const start = [...locked].map(([k, p]) => ({ cell: k.split(',').map(Number), ...p }));
     const log = []; let left = this.hold.respins, guard = 0;
     while (left > 0 && locked.size < this.cells && guard++ < 200) {
@@ -52,7 +59,9 @@ export class HoldAndSpinEvaluator extends PaylineEvaluator {
     const full = locked.size === this.cells;
     // r36.78 hold.fullMult: a full board multiplies the Bells' cash (Vegas Golden Bells 40: x2)
     const raw = (cash * mult * (full && this.hold.fullMult ? this.hold.fullMult : 1)) + jackpots + (full ? this.hold.grand : 0);
-    const pools = this.hold.pool ? all.filter(p => p.kind === 'jackpot' && p.level).map(p => p.level) : [];   // paid by the server from the jackpot meters
+    // paid by the server from the jackpot meters; a level with hold.need[level] (GRAND: 3 red Bells) is paid once when enough are collected
+    const need = this.hold.need || {}, lv = all.filter(p => p.kind === 'jackpot' && p.level).map(p => p.level);
+    const pools = !this.hold.pool ? [] : [...lv.filter(l => !need[l]), ...Object.keys(need).filter(l => lv.filter(x => x === l).length >= need[l])];
     return { start, log, locked: [...locked].map(([k, p]) => ({ cell: k.split(',').map(Number), ...p })), full, cashMult: cash, mult, ...(full && this.hold.fullMult ? { fullMult: this.hold.fullMult } : {}), ...(pools.length ? { pools } : {}), total: this.credit(bet, raw) };
   }
 
@@ -61,8 +70,10 @@ export class HoldAndSpinEvaluator extends PaylineEvaluator {
     let bonus = null;
     // r36.80: Bells are counted as they landed (a Crown that fills its reel does not cover them)
     const landed = spin.rawGrid || spin.grid;
+    const bells = this.hold.bellsOnReels && this.bonusCells(landed).length ? this.bellPrizes(rng, landed, opts.jpScale ?? 1) : null;
+    if (bells) spin.bells = bells;
     if (this.bonusCells(landed).length >= this.hold.trigger) {
-      bonus = this.bonus(rng, bet, landed, opts.jpScale ?? 1);
+      bonus = this.bonus(rng, bet, landed, opts.jpScale ?? 1, bells);
       steps.push({ type: 'hold', grid: landed, wins: [], total: bonus.total, bonus });
     }
     return { game: this.def.id, v: this.def.version, bet, steps, total: round2(steps.reduce((a, s) => a + s.total, 0)), freeSpins: { awarded: 0, special: null }, done: true };

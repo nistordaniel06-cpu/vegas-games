@@ -462,8 +462,8 @@ function mount(g, opts) {
       let html = '';
       for (let row = 0; row < ROWS; row++) for (let r = 0; r < COLS; r++) {
         const kk = r + ',' + row, v = stp.board[kk], kind = stp.kinds?.[kk] || '', jp = kind.startsWith('jp:');
-        const tag = kind === 'mult' ? `x${v}` : jp ? kind.slice(3) : st.fmt(Math.round(v * stake * k * 100) / 100);
-        html += v != null ? `<div class="hb on ${jp ? 'k-jp' : 'k-cash'} ${fresh.has(kk) ? 'pop' : ''}" style="grid-column:${r + 1};grid-row:${row + 1}"><img src="${symSrc(jp && def.tokenJp ? def.tokenJp : tokenSym)}" alt=""><b>${tag}</b></div>`
+        const tag = bellTag(v, kind, stake, k);
+        html += v != null ? `<div class="hb on ${bellCls(kind)} ${fresh.has(kk) ? 'pop' : ''}" style="grid-column:${r + 1};grid-row:${row + 1}"><img src="${symSrc(jp && def.tokenJp ? def.tokenJp : tokenSym)}" alt=""><b>${tag}</b></div>`
           : `<div class="hb empty" style="grid-column:${r + 1};grid-row:${row + 1}"><img src="${symSrc(fillerAt(kk, stp.reroll))}" alt=""></div>`;
       }
       board.innerHTML = html;
@@ -488,6 +488,26 @@ function mount(g, opts) {
       html += `<svg class="hblinks" viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>`;
     }
     board.innerHTML = html;
+  }
+  // r36.81 Vegas Golden Bells 40: what a Bell shows (amount, jackpot level or BOOST) and its colour class
+  const bellTag = (v, kind, stake, k) => kind === 'mult' ? `BOOST x${v}` : String(kind || '').startsWith('jp:') ? kind.slice(3) : st.fmt(Math.round(v * stake * k * 100) / 100);
+  const bellCls = kind => kind === 'mult' ? 'k-boost' : String(kind || '').startsWith('jp:') ? 'k-jp k-' + kind.slice(3).toLowerCase() : 'k-cash';
+  function bellLabels(stp, stake, k) {   // every Bell that lands shows its prize on the reels (as it will start the bonus)
+    q('[data-reels]').querySelectorAll('.bellv').forEach(e => e.remove());
+    for (const [kk, v] of Object.entries(stp.bells || {})) {
+      const [r, row] = kk.split(',').map(Number), c = cellEl(r, row); if (!c) continue;
+      const jp = typeof v === 'string', kind = jp ? v : 'cash';
+      if (jp && def.tokenJp) c.firstChild.src = symSrc(def.tokenJp);
+      c.classList.add('bellc', ...bellCls(kind).split(' '));
+      const b = document.createElement('b'); b.className = 'bellv'; b.textContent = bellTag(jp ? 0 : v, kind, stake, k); c.append(b);
+    }
+  }
+  // r36.81: 5 or more Bells: golden Bells rain over the reels before the bonus banner
+  async function bellRain() {
+    const o = document.createElement('div'); o.className = 'bellrain'; const n = reduced() ? 0 : 30;
+    o.innerHTML = Array.from({ length: n }, () => `<img src="${symSrc(tokenOf())}" alt="" style="left:${(Math.random() * 92).toFixed(1)}%;animation-delay:${(Math.random() * .9).toFixed(2)}s;animation-duration:${(1.1 + Math.random() * .8).toFixed(2)}s;width:${(10 + Math.random() * 9).toFixed(1)}%">`).join('');
+    q('[data-reels]').append(o); sfx.bonus();
+    await wait(set.speed === 3 ? 700 : 1900); o.remove();
   }
   // r36.79 Vegas Golden Bells 40: a banner opens the Bell bonus; at the end gold coins rain over the reels with the bonus win
   async function bonusIntro() {
@@ -576,7 +596,7 @@ function mount(g, opts) {
       labels.forEach(l => l.remove()); labels = [];
       if (stp.type === 'hold') {
         clearLines();
-        if (!board) { q('[data-msg]').textContent = g.id === 'lucky-clover-link' ? 'CLOVER LINK!' : def?.holdOnReels ? 'BELL BONUS!' : 'HOLD & RESPIN!'; sfx.bonus(); if (def?.holdOnReels) await bonusIntro(); if (!alive) return; }
+        if (!board) { q('[data-msg]').textContent = g.id === 'lucky-clover-link' ? 'CLOVER LINK!' : def?.holdOnReels ? 'BELL BONUS!' : 'HOLD & RESPIN!'; sfx.bonus(); if (def?.holdOnReels) { await bellRain(); if (!alive) return; await bonusIntro(); } if (!alive) return; }
         else { board.querySelectorAll('.hb.empty').forEach(e => e.classList.add('shuffle')); sfx.spin(); await wait(set.speed === 3 ? 250 : def?.holdOnReels ? 750 : 550); }
         holdBoard(def?.holdOnReels && board ? { ...stp, reroll: true } : stp, stake, k, tokenSym);
         if (stp.fresh?.length) sfx.coin();
@@ -686,8 +706,10 @@ function mount(g, opts) {
         await wait(set.speed === 3 ? 200 : 500); reelEl?.classList.remove('boost');
         if (!alive) return;
       } else {
+        q('[data-reels]').querySelectorAll('.bellc').forEach(c => c.classList.remove('bellc', 'k-cash', 'k-jp', 'k-mini', 'k-minor', 'k-major', 'k-grand', 'k-boost'));
         await ctl.land(stp.grid);
         if (!alive) return;
+        if (stp.bells) bellLabels(stp, stake, k);
       }
       grid = stp.grid;
       if (!i && !stp.total) { const nm = nearMiss(g.id, stp.grid, stp.trigger); if (nm) { q('[data-msg]').textContent = nm; q('[data-msg]').dataset.near = '1'; } }

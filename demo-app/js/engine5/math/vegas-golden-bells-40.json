@@ -316,7 +316,7 @@
     "watermelon": 110,
     "seven": 55,
     "dollar": 22,
-    "goldbell": 84.5,
+    "goldbell": 84.85,
     "star": 24,
     "bar": 100
    },
@@ -329,7 +329,7 @@
     "watermelon": 110,
     "seven": 55,
     "dollar": 22,
-    "goldbell": 84.5,
+    "goldbell": 84.85,
     "crown": 22,
     "bar": 100
    },
@@ -342,7 +342,7 @@
     "watermelon": 110,
     "seven": 55,
     "dollar": 22,
-    "goldbell": 84.5,
+    "goldbell": 84.85,
     "star": 24,
     "crown": 22,
     "bar": 100
@@ -356,7 +356,7 @@
     "watermelon": 110,
     "seven": 55,
     "dollar": 22,
-    "goldbell": 84.5,
+    "goldbell": 84.85,
     "crown": 22,
     "bar": 100
    },
@@ -369,7 +369,7 @@
     "watermelon": 110,
     "seven": 55,
     "dollar": 22,
-    "goldbell": 84.5,
+    "goldbell": 84.85,
     "star": 24,
     "bar": 100
    }
@@ -430,7 +430,7 @@
     2,
     3
    ],
-   "mode": "ifWins"
+   "mode": "ifHelps"
   }
  },
  "scatters": [
@@ -449,21 +449,12 @@
    }
   }
  ],
- "booster": {
-  "p": 0.03,
-  "reels": [
-   1,
-   2,
-   3
-  ],
-  "sym": "crown"
- },
  "hold": {
   "sym": "goldbell",
   "trigger": 5,
   "respins": 3,
   "land": 0.06,
-  "maxMult": 1,
+  "maxMult": 2,
   "grand": 0,
   "fullMult": 2,
   "pool": true,
@@ -525,41 +516,55 @@
     "w": 0.3
    },
    {
-    "kind": "jackpot",
-    "value": 0,
-    "label": "MINI",
-    "level": "mini",
+    "kind": "cash",
+    "value": 100,
     "w": 0.1
    },
    {
     "kind": "jackpot",
-    "value": 0,
+    "value": 10,
+    "label": "MINI",
+    "w": 2
+   },
+   {
+    "kind": "jackpot",
+    "value": 50,
     "label": "MINOR",
-    "level": "minor",
-    "w": 0.015
+    "w": 0.4
    },
    {
     "kind": "jackpot",
     "value": 0,
     "label": "MAJOR",
     "level": "major",
-    "w": 0.001
+    "w": 0.002
    },
    {
     "kind": "jackpot",
     "value": 0,
     "label": "GRAND",
     "level": "grand",
-    "w": 4e-05
+    "w": 0.7
+   },
+   {
+    "kind": "mult",
+    "value": 2,
+    "label": "BOOST",
+    "only": "respin",
+    "w": 1
    }
-  ]
+  ],
+  "bellsOnReels": true,
+  "need": {
+   "grand": 3
+  }
  },
  "gamble": true,
  "rtp": {
   "target": 0.96,
   "scale": 1,
-  "measured": 0.9615,
-  "simRounds": 6000000,
-  "note": "r36.80: the Crown fills its reel in a winning line (ifWins); line pays lowered, Crown 22. 6\u00d71M checks at Bell weight 84.58/84.75 averaged 96.27% (spread 95.4\u201397.0%, heavy-tailed bonus), so the Bell weight is set to 84.5 (about 96.15%). Jackpot Bells pay from the Vegas Golden Bell meters on top of this return (chance grows with the stake up to jpFullStake)"
+  "measured": 0.9594,
+  "simRounds": 1000000,
+  "note": "r36.81: the Crown fills its reel only when that pays more (ifHelps); no Reels Booster; every Bell carries its prize from landing (cash 1-100x, MINI 10x, MINOR 50x, MAJOR/GRAND from the meters, GRAND needs 3); BOOST x2 only in respins. Calibrated on 1M (95.94%), then 4x1M checks averaged 96.27%: about 96.2% overall (heavy-tailed bonus). MAJOR and GRAND pay from the Vegas Golden Bell meters on top of this return (chance grows with the stake up to jpFullStake)."
  }
 }
