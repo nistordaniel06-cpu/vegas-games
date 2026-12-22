@@ -2060,3 +2060,6 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .machine>.hbleft{bottom:0;transform:translate(-50%,135%)}
 .coinrain{background:radial-gradient(circle at 50% 50%,#000c 0,#0009 45%,#0005 100%)}
 .cr-t{z-index:2}
+/* r36.80 Vegas Golden Bells 40: dark red velvet behind the symbols (was red-orange), thin gold lines between the reels */
+.game[data-gid="vegas-golden-bells-40"] .reel{background:radial-gradient(130% 75% at 50% 50%,#5e0c15 0,#3b060d 52%,#1a0205 100%);box-shadow:inset 1.5px 0 0 #c99a3a88,inset -1.5px 0 0 #c99a3a88,inset 0 0 24px #000b}
+.game[data-gid="vegas-golden-bells-40"] .reel .sym img{filter:drop-shadow(0 4px 5px #000c)}

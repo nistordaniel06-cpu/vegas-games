@@ -316,7 +316,7 @@
     "watermelon": 110,
     "seven": 55,
     "dollar": 22,
-    "goldbell": 93.89,
+    "goldbell": 84.5,
     "star": 24,
     "bar": 100
    },
@@ -329,8 +329,8 @@
     "watermelon": 110,
     "seven": 55,
     "dollar": 22,
-    "goldbell": 93.89,
-    "crown": 30,
+    "goldbell": 84.5,
+    "crown": 22,
     "bar": 100
    },
    {
@@ -342,9 +342,9 @@
     "watermelon": 110,
     "seven": 55,
     "dollar": 22,
-    "goldbell": 93.89,
+    "goldbell": 84.5,
     "star": 24,
-    "crown": 30,
+    "crown": 22,
     "bar": 100
    },
    {
@@ -356,8 +356,8 @@
     "watermelon": 110,
     "seven": 55,
     "dollar": 22,
-    "goldbell": 93.89,
-    "crown": 30,
+    "goldbell": 84.5,
+    "crown": 22,
     "bar": 100
    },
    {
@@ -369,7 +369,7 @@
     "watermelon": 110,
     "seven": 55,
     "dollar": 22,
-    "goldbell": 93.89,
+    "goldbell": 84.5,
     "star": 24,
     "bar": 100
    }
@@ -377,44 +377,44 @@
  },
  "paytable": {
   "cherry": {
-   "3": 10,
-   "4": 30,
-   "5": 120
+   "3": 8,
+   "4": 22,
+   "5": 90
   },
   "lemon": {
-   "3": 10,
-   "4": 30,
-   "5": 120
+   "3": 8,
+   "4": 22,
+   "5": 90
   },
   "orange": {
-   "3": 10,
-   "4": 30,
-   "5": 120
+   "3": 8,
+   "4": 22,
+   "5": 90
   },
   "plum": {
-   "3": 10,
-   "4": 30,
-   "5": 120
+   "3": 8,
+   "4": 22,
+   "5": 90
   },
   "grape": {
-   "3": 25,
-   "4": 75,
-   "5": 300
+   "3": 18,
+   "4": 55,
+   "5": 220
   },
   "watermelon": {
-   "3": 25,
-   "4": 75,
-   "5": 300
+   "3": 18,
+   "4": 55,
+   "5": 220
   },
   "bar": {
-   "3": 20,
-   "4": 60,
-   "5": 250
+   "3": 18,
+   "4": 55,
+   "5": 220
   },
   "seven": {
-   "3": 60,
-   "4": 250,
-   "5": 1250
+   "3": 50,
+   "4": 180,
+   "5": 900
   }
  },
  "wild": {
@@ -423,7 +423,15 @@
    "star",
    "dollar",
    "goldbell"
-  ]
+  ],
+  "expand": {
+   "reels": [
+    1,
+    2,
+    3
+   ],
+   "mode": "ifWins"
+  }
  },
  "scatters": [
   {
@@ -550,8 +558,8 @@
  "rtp": {
   "target": 0.96,
   "scale": 1,
-  "measured": 0.9594,
-  "simRounds": 3000000,
-  "note": "r36.79: BAR added, Bell weight calibrated again; pays unscaled so the Bell labels show exactly what is paid. Jackpot Bells pay from the Vegas Golden Bell meters on top of this return (chance grows with the stake up to jpFullStake)"
+  "measured": 0.9615,
+  "simRounds": 6000000,
+  "note": "r36.80: the Crown fills its reel in a winning line (ifWins); line pays lowered, Crown 22. 6\u00d71M checks at Bell weight 84.58/84.75 averaged 96.27% (spread 95.4\u201397.0%, heavy-tailed bonus), so the Bell weight is set to 84.5 (about 96.15%). Jackpot Bells pay from the Vegas Golden Bell meters on top of this return (chance grows with the stake up to jpFullStake)"
  }
 }

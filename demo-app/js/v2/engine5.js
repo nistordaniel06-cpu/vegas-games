@@ -73,7 +73,8 @@ function playHold(def, ctx) {
   // r36.78 (hold.pool): the chance of a jackpot Bell grows with the stake, full from hold.jpFullStake
   const m = MATH[def.id], jpScale = m.hold.pool ? Math.min(1, ctx.stake / (m.hold.jpFullStake || 1)) : 1;
   const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake, { jpScale }), key = c => c[0] + ',' + c[1];
-  const steps = r.steps.filter(s => s.type === 'spin').map(s => ({ type: 'spin', grid: s.grid, stops: null, wins: s.wins.map(w => ({ ...w, entry: w.sym })), total: s.total, ...(s.booster ? { booster: s.booster.reel, boostFrom: s.booster.before } : {}) }));
+  // r36.80: the grid as it landed; a Crown that fills its reel in a winning line is listed in `expanded` (shown filling, in flames)
+  const steps = r.steps.filter(s => s.type === 'spin').map(s => ({ type: 'spin', grid: s.rawGrid || s.grid, stops: null, wins: s.wins.map(w => ({ ...w, entry: w.sym })), total: s.total, ...(s.expanded ? { expanded: s.expanded } : {}), ...(s.booster ? { booster: s.booster.reel, boostFrom: s.booster.before } : {}) }));
   const h = r.steps.find(s => s.type === 'hold');
   if (h) {
     steps[0].trigger = true; steps[0].triggerCells = ev.bonusCells(h.grid);
@@ -177,7 +178,7 @@ export const ENGINE5 = [
   // the Vegas Golden Bell jackpots, Reels Booster. Mechanics inspired by a game the owner showed; own name (chosen by the
   // owner; to verify legally before a commercial launch), own paylines, paytable, Canva art and synthesized sounds.
   { ...line('vegas-golden-bells-40', {
-      howWin: 'Fruits and sevens pay on 40 fixed lines on 5 reels and 4 rows, from the first reel to the right; every fruit pays from 3 in a row. Your stake is shared equally by the 40 lines. The Crown is wild on reels 2, 3 and 4 and stands in for every symbol except Stars, Dollars and Golden Bells. On one line only the highest win is paid; wins on different lines are added.',
+      howWin: 'Fruits and sevens pay on 40 fixed lines on 5 reels and 4 rows, from the first reel to the right; every fruit pays from 3 in a row. Your stake is shared equally by the 40 lines. The Crown is wild on reels 2, 3 and 4 and stands in for every symbol except Stars, Dollars and Golden Bells; when a Crown is part of a winning line it bursts into flames and fills its whole reel. On one line only the highest win is paid; wins on different lines are added.',
       feature: '5 or more Golden Bells anywhere start the Bell bonus: the Bells lock with their prizes and you get 3 respins; every new Bell locks too and sets the respins back to 3. A Bell shows a cash prize (a multiple of your total stake) or one of the four Vegas Golden Bell jackpots: MINI, MINOR, MAJOR or GRAND, paid from the jackpot meters; the higher your stake, up to €2, the more often a Bell shows a jackpot. Fill all 20 places and the cash prizes are doubled. Stars land on reels 1, 3 and 5: 3 Stars pay 20× your total stake. Dollars land on every reel: 3, 4 or 5 or more pay 5×, 20× or 100× your total stake. Reels Booster: now and then reel 2, 3 or 4 turns into Crowns before the spin is paid.',
       ending: 'The bonus ends when the respins run out or the board is full; its total is paid once. After a win you can gamble it on the colour of a card.' }),
     lineShapes: MATH['vegas-golden-bells-40'].lineShapes, features: { gamble: true, jackpot: true, gambleAfterFeature: true }, names: { crown: 'Crown', star: 'Star', dollar: 'Dollar' },

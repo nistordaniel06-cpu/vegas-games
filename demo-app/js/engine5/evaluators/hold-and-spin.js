@@ -59,9 +59,11 @@ export class HoldAndSpinEvaluator extends PaylineEvaluator {
   play(rng, bet, opts = {}) {
     const spin = this.base.spin(rng, bet), steps = [spin];
     let bonus = null;
-    if (this.bonusCells(spin.grid).length >= this.hold.trigger) {
-      bonus = this.bonus(rng, bet, spin.grid, opts.jpScale ?? 1);
-      steps.push({ type: 'hold', grid: spin.grid, wins: [], total: bonus.total, bonus });
+    // r36.80: Bells are counted as they landed (a Crown that fills its reel does not cover them)
+    const landed = spin.rawGrid || spin.grid;
+    if (this.bonusCells(landed).length >= this.hold.trigger) {
+      bonus = this.bonus(rng, bet, landed, opts.jpScale ?? 1);
+      steps.push({ type: 'hold', grid: landed, wins: [], total: bonus.total, bonus });
     }
     return { game: this.def.id, v: this.def.version, bet, steps, total: round2(steps.reduce((a, s) => a + s.total, 0)), freeSpins: { awarded: 0, special: null }, done: true };
   }

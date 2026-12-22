@@ -1115,15 +1115,18 @@ function mount(g, opts) {
     let w;
     // compact controls give tall boards (5–7 rows) back the height they need
     const ov = root.classList.contains('compact') ? .62 : 1;   // frame top/bottom ornaments may overlap a little
-    if (FR) { const vt = 1 + ov * (FR.it + FR.ib) / (1 - FR.it - FR.ib); w = Math.min(innerW - 22, 520, availH * asp / vt); }
+    // r36.80 g.bigReels (Vegas Golden Bells 40): the reel window takes the whole width; the frame's sides go off the screen
+    // and its top and bottom ornaments may overlap the title and the panel a little, so the symbols are as big as possible
+    const ovB = g.bigReels ? .15 : ov;
+    if (FR) { const vt = 1 + ovB * (FR.it + FR.ib) / (1 - FR.it - FR.ib); w = Math.min(innerW - (g.bigReels ? 6 : 22), 560, availH * asp / vt); }
     else w = Math.min(innerW - 10, 560, (availH - 12) * asp);
     w = Math.max(150, Math.floor(w));
-    if (!root.classList.contains('compact') && w < (innerW - (FR ? 22 : 10)) * .93 && innerW < 700) {
+    if (!root.classList.contains('compact') && w < (innerW - (FR ? (g.bigReels ? 6 : 22) : 10)) * .93 && innerW < 700) {
       root.classList.add('compact'); fitW = 0; return requestAnimationFrame(fit);
     }
     if (Math.abs(w - fitW) < 2) return;
     fitW = w;
-    if (FR) { m.style.setProperty('--mw', w + 'px'); m.style.setProperty('--ov', ov); }
+    if (FR) { m.style.setProperty('--mw', w + 'px'); m.style.setProperty('--ov', ovB); }
     else { reels.style.width = w + 'px'; reels.style.margin = '0 auto'; }
   }
   // Redraw the board only when the reel box really changed size; a redraw in the middle of a win would

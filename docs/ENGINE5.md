@@ -892,3 +892,18 @@ The owner asked for the game to be identical to his video. The original's art, l
 - **Math:** BAR added; Bell weight recalibrated (knob 1.196). Measured 95.94% over 3 million rounds (target 96%); jackpots come on top. Bonus about once in 105 spins; hit rate 34.7%.
 - **Registry:** `extraSyms` lets a game list pictures used only in a bonus.
 - **Tests:** `vegas-golden-bells-40` now has 29 checks: BAR, the banner, the bonus on the reels with filler symbols and the spins band, the purple jackpot Bell, and the coin shower.
+
+## r36.80 — Vegas Golden Bells 40: dark red velvet reels, the Crown fills its reel in flames, bigger reels
+
+- **Reel background:** dark red velvet, as at Shining Vegas 10, with thin gold lines between the reels. The red-orange of r36.79 is gone.
+- **Crown:**
+  - a Crown that is part of a winning line bursts into flames and fills its whole reel (`wild.expand: {reels: [1, 2, 3], mode: 'ifWins'}`, `fx: 'crownfire'`), as in Shining Vegas 10;
+  - Bells and scatters are counted as they landed: a filling Crown does not cover them (the hold evaluator uses `rawGrid`);
+  - the spin step now carries the landed grid plus `expanded`.
+- **Bigger reels** (`g.bigReels`): the reel window takes the whole width (the frame's sides go off the screen) and the frame's top and bottom overlap the title and the panel more. On a 412×839 screen the reels are 390 px wide (were 356). Short screens stay limited by height.
+- **Math:**
+  - line pays lowered (fruits 8/22/90, Grapes, Watermelon and BAR 18/55/220, Seven 50/180/900);
+  - Crown weight 22, Bell weight 84.5;
+  - about 96.1% (6×1M rounds at Bell weight 84.58–84.75 averaged 96.27%, spread 95.4–97.0%; see the note in the math file); jackpots come on top;
+  - a Crown fills its reel on about 12.7% of spins; bonus about once in 120 spins.
+- **Tests:** `vegas-golden-bells-40` now has 31 checks: the Crown fills only in a winning line, the fire effect, the big-reels flag.
