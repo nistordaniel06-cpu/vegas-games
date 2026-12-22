@@ -23,7 +23,7 @@ const tok = (await post({ a: 'register', username: 'lv' + Date.now() % 1e7, emai
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const errs = [];
 for (const vp of [{ width: 398, height: 770 }, { width: 375, height: 600 }, { width: 412, height: 839 }]) {
   const ctx = await br.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, tok);
+  await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, tok);
   const P = await ctx.newPage(); P.on('pageerror', e => errs.push(e.message)); const tag = vp.width + 'x' + vp.height;
   const noScroll = () => P.evaluate(() => { const a = document.querySelector('.lx-area'), st = document.querySelector('.tg-stage'); return a.scrollHeight <= a.clientHeight + 1 && st.scrollHeight <= st.clientHeight + 1 && document.documentElement.scrollHeight <= innerHeight + 1; });
   const imgsOk = sel => P.evaluate(sel => [...document.querySelectorAll(sel)].every(i => i.complete && i.naturalWidth > 0), sel);

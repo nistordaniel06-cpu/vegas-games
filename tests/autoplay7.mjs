@@ -22,7 +22,7 @@ const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args
 const today = new Date().toISOString().slice(0, 10), U = `http://localhost:${PORT}`, KEY = 'vegas-games-demo-v2';
 async function game(bet, cfg, fixture) {
   const c = await b.newContext({ ...devices['iPhone 13'] });
-  await c.addInitScript(([d, bet, cfg, fx, KEY]) => { localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', d); if (bet) localStorage.setItem('vg-bet', bet);
+  await c.addInitScript(([d, bet, cfg, fx, KEY]) => { localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', d); if (bet) localStorage.setItem('vg-bet', bet);
     localStorage.setItem(KEY, JSON.stringify({ settings: { sound: false, lang: 'en', motion: 'system', motionV: 2, speed: 3, autoCfg: cfg || undefined }, tut: 1, guest: { demo: 5000, favorites: [] } })); if (fx) window.__vgFixture = { 'golden-book': fx }; }, [today, bet, cfg, fixture, KEY]);
   const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
   await p.goto(U + '/#/game/golden-book?demo'); await p.waitForTimeout(2200);

@@ -7,7 +7,7 @@ const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args
 const loaded = p => p.evaluate(() => [...document.images].filter(i => i.src.includes('/skin/') && i.offsetParent).every(i => i.complete && i.naturalWidth > 0));
 for (const w of [360, 390, 430]) {
   const c = await b.newContext({ ...devices['iPhone 13'], viewport: { width: w, height: Math.round(w * 2.165) } });
-  await c.addInitScript(k => { localStorage.setItem(k, JSON.stringify({ settings: { motion: 'system', motionV: 2, speed: 1, sound: true }, tut: 1, guest: { demo: 5000, favorites: [] } })); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-daily-seen', new Date().toDateString()); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); localStorage.setItem('vg-age', 'true'); }, KEY);
+  await c.addInitScript(k => { localStorage.setItem(k, JSON.stringify({ settings: { motion: 'system', motionV: 2, speed: 1, sound: true }, tut: 1, guest: { demo: 5000, favorites: [] } })); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-daily-seen', new Date().toDateString()); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); }, KEY);
   const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   // lobby
   await p.goto(U + '/#/'); await p.waitForTimeout(1500);
@@ -72,7 +72,7 @@ for (const w of [360, 390, 430]) {
 {
   const tok = (await (await fetch(U + '/api/play', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'register', username: 'sk' + Date.now().toString(36).slice(-6), email: 'sk' + Date.now() + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true }) })).json()).token;
   const c = await b.newContext({ ...devices['iPhone 13'] });
-  await c.addInitScript(([k, t]) => { localStorage.setItem(k, JSON.stringify({ token: t, settings: { motionV: 2 }, tut: 1 })); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-daily-seen', new Date().toDateString()); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); localStorage.setItem('vg-age', 'true'); }, [KEY, tok]);
+  await c.addInitScript(([k, t]) => { localStorage.setItem(k, JSON.stringify({ token: t, settings: { motionV: 2 }, tut: 1 })); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-daily-seen', new Date().toDateString()); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); }, [KEY, tok]);
   const p = await c.newPage(); await p.goto(U + '/#/game/royal-crown-40?demo'); await p.waitForTimeout(1500);
   await p.evaluate(() => document.querySelectorAll('.modal [data-x], .modal .x').forEach(x => x.click()));
   await p.locator('[data-mode=real]').click(); await p.waitForTimeout(300);

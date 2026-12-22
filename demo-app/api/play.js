@@ -208,6 +208,9 @@ A.spin = async (req, b) => {
     if (round) Object.assign(meta, { rv: round.v, ...(round.done === false ? { pending: true } : {}), ...(round.choice != null ? { pair: round.choice } : {}), steps: round.steps.map(x => ({ type: x.type, grid: x.grid, stops: x.stops, wins: x.wins.map(w => ({ kind: w.kind, line: w.line, sym: w.sym, entry: w.entry, count: w.count, amount: w.amount })), total: x.total })) });
     ev.push({ kind: 'spin', username: ses.u, game: g.id, stake: kind === 'paid' ? (cost ?? stake) : 0, win, meta: buy ? { ...meta, bought: true, bet: stake } : ante ? { ...meta, ante: true, bet: stake } : meta });
     info = { stake: cost ?? stake, kind, win, jp, done, featureEnd, share, pools: round?.pools || null, bet: stake };   // r36.78 pools: jackpot levels won by Bells in the bonus
+    // r36.86: the last screen of this game (picture, stake, win), so the player finds the game as it was left, on any phone
+    { const sp = [...(round?.steps || [res])].reverse().find(x => x.grid); if (sp && round?.done !== false) { a.last = { ...(a.last || {}), [g.id]: { g: sp.grid, b: kind === 'reward' ? undefined : stake, w: win, t: now(), ...(sp.bells ? { bl: sp.bells, k: kOf(def, undefined, false, ante, buy) * (g.payout ?? 100) / 100, s: stake } : {}) } };
+      const ids = Object.keys(a.last); if (ids.length > 15) for (const x of ids.sort((m, n) => a.last[m].t - a.last[n].t).slice(0, ids.length - 15)) delete a.last[x]; } }
     if (nonce) a.rounds = [{ nonce, res: { game: g.id, v2: !!round, round, grid: res.grid, wins: res.wins, scatter: res.scatter, expanded: res.expanded, total: res.total, freeSpins: res.freeSpins, stake, kind, featureEnd, jackpot: null, missionsDone: done } }, ...(a.rounds || [])].slice(0, 8);
   }, { first: ahead && hint === ses.u ? ahead : null });
   if (r.replay) { const cur = await getDoc('player', ses.u); return { ...r.replay, replayed: true, account: publicAccount(cur.data) }; }
@@ -539,6 +542,10 @@ A.welcome = async req => {
   return { account: publicAccount(r.data) };
 };
 
+// r36.86: the last screen of one game on this account (picture only: nothing here can change a balance)
+A.lastGame = async (req, b) => { const ses = await me(req), d = await getDoc('player', ses.u); return { last: d?.data?.last?.[String(b.game || '')] || null }; };
+// r36.86: the Terms version this account accepted, and when
+A.terms = async (req, b) => { const ses = await me(req), v = String(b.v || ''); if (!/^\d{4}-\d\d-\d\d$/.test(v)) throw new Fail('Unknown version.'); const r = await update('player', ses.u, a => { if ((a.termsV || '') >= v) return { abort: true }; a.termsV = v; a.termsAt = now(); }); return r.data ? { account: publicAccount(r.data) } : { ok: true }; };
 A.profile = async (req, b) => {
   const ses = await me(req);
   const r = await update('player', ses.u, a => {

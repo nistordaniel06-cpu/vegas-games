@@ -15,10 +15,10 @@ ok(await p.locator('.rg-ov.age').count() === 0, 'yes lets the visitor in');
 await p.reload(); await p.waitForTimeout(1200); ok(await p.locator('.rg-ov.age').count() === 0, 'the answer is remembered');
 ok(p.errs.length === 0, 'no page errors', p.errs.join('|'));
 // 2) the daily time limit blocks the day once the minutes are used up
-p = await page(`localStorage.setItem('vg-age','true');sessionStorage.setItem('vg-daily','${today}');localStorage.setItem('vg-tlimit',JSON.stringify({cur:60,next:60,day:'${today}'}));localStorage.setItem('vg-play',JSON.stringify({day:'${today}',ms:3600000}))`);
+p = await page(`localStorage.setItem('vg-age','true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999');sessionStorage.setItem('vg-daily','${today}');localStorage.setItem('vg-tlimit',JSON.stringify({cur:60,next:60,day:'${today}'}));localStorage.setItem('vg-play',JSON.stringify({day:'${today}',ms:3600000}))`);
 await p.goto(BASE + '/#/'); await p.waitForSelector('.rg-ov.limit', { timeout: 5000 });
 ok((await p.textContent('.rg-ov.limit')).includes('60 minutes'), 'the daily limit screen names the limit');
 // 3) with no limit set nothing blocks
-p = await page(`localStorage.setItem('vg-age','true');sessionStorage.setItem('vg-daily','${today}');localStorage.setItem('vg-play',JSON.stringify({day:'${today}',ms:99999999}))`);
+p = await page(`localStorage.setItem('vg-age','true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999');sessionStorage.setItem('vg-daily','${today}');localStorage.setItem('vg-play',JSON.stringify({day:'${today}',ms:99999999}))`);
 await p.goto(BASE + '/#/'); await p.waitForTimeout(1500); ok(await p.locator('.rg-ov').count() === 0, 'no limit set: nothing blocks');
 await br.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

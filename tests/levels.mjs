@@ -8,7 +8,7 @@ const PORT = 8773; const srv = spawn('node', ['tests/serve.mjs', root + 'demo-ap
 await new Promise(r => setTimeout(r, 2500));
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const c = await b.newContext({ ...devices['iPhone 13'] });
-await c.addInitScript(() => { localStorage.setItem('vg-age', 'true'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
+await c.addInitScript(() => { localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
 const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
 const U = `http://localhost:${PORT}`;
 await p.goto(U + '/#/'); await p.waitForTimeout(1500);

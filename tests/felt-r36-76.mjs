@@ -7,7 +7,7 @@ const reg = async p => (await post('/api/play', { a: 'register', username: p + D
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const errs = [];
 for (const [tbl, w, h] of [['bj1', 398, 800], ['bj2', 375, 600], ['bj1', 360, 740]]) {
   const me = await reg('me'); const ctx = await br.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
-  await ctx.addInitScript(([t, tb]) => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-lbj-last-' + tb, JSON.stringify({ bet: 1000, pair: 0, p3: 0 })); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, [me, tbl]);
+  await ctx.addInitScript(([t, tb]) => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-lbj-last-' + tb, JSON.stringify({ bet: 1000, pair: 0, p3: 0 })); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, [me, tbl]);
   const P = await ctx.newPage(); P.on('pageerror', e => errs.push(e.message)); await P.goto(BASE + `/#/table/blackjack?live=${tbl}&auto=1`); await P.waitForSelector('.lb-st.me', { timeout: 15000 });
   await P.waitForFunction(() => /Place your bets/.test(document.querySelector('[data-timer]')?.textContent || ''), null, { timeout: 90000 }); await P.waitForTimeout(600);
   const tag = `${w}×${h}:`;

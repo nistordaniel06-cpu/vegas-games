@@ -14,7 +14,7 @@ ok(neighbours(0).join() === '3,26,0,32,15' && neighbours(26).join() === '35,3,26
 const post = async (path, b) => (await (await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json());
 const u = 'r11' + Date.now() % 1e6; const tok = (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
-const ctx = await br.newContext({ ...devices['Pixel 7'] }); await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' }, tut: 1 })); localStorage.setItem('vg-age', 'true'); }, tok);
+const ctx = await br.newContext({ ...devices['Pixel 7'] }); await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); }, tok);
 const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
 await p.goto(BASE + '/#/table/roulette'); await p.waitForTimeout(2000);
 ok(await p.locator('.rb [data-n]').count() === 37 && await p.locator('.rb [data-k]').count() === 12, 'one table: 0–36 and the 12 outside bets on screen at once');

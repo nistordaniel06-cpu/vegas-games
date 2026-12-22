@@ -13,7 +13,7 @@ const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
 async function phone(tok, w = 393) {
   const c = await br.newContext({ ...devices['iPhone 13'], viewport: { width: w, height: 800 } });
   await c.addInitScript(t => localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' } })), tok);
-  await c.addInitScript(() => { try { localStorage.setItem('vg-age', 'true'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); } catch {} });
+  await c.addInitScript(() => { try { localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); } catch {} });
   const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); return p;
 }
 const [ta, tb, tc] = await Promise.all(['mpa', 'mpb', 'mpc'].map(n => reg(n + tag)));

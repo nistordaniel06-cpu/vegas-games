@@ -8,7 +8,7 @@ const profiles = [['Pixel 7', devices['Pixel 7']], ['wide phone 720', { ...devic
 for (const [name, dev] of profiles) {
   for (const startBet of ['0.2', '50']) {
     const ctx = await br.newContext(dev); const errs = [];
-    await ctx.addInitScript(b => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-bet', b); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, startBet);
+    await ctx.addInitScript(b => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-bet', b); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, startBet);
     const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
     await p.goto(BASE + '/#/game/blazing-sevens'); await p.waitForSelector('[data-qbets] button', { timeout: 20000 }); await p.waitForTimeout(1200);
     const T = `${name}, start €${startBet}:`;

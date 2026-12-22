@@ -26,7 +26,7 @@ const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args
 async function visit(cfg, minutesList) {
   await save(cfg);
   const ctx = await b.newContext({ viewport: { width: 393, height: 800 } }), p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.addInitScript(() => { try { sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); localStorage.setItem('vg-age', '1'); } catch {} });
+  await p.addInitScript(() => { try { sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); localStorage.setItem('vg-age', '1'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); } catch {} });
   await p.clock.install({ time: new Date() });
   await p.goto(`${BASE}/#/game/lucky-lemons?demo`); await p.waitForTimeout(1500);
   const seen = [];

@@ -941,3 +941,12 @@ The owner asked for the game to be identical to his video. The original's art, l
 - **Cause** (from the slow-round log): the data service answers in ~3 ms on average, but now and then a call hangs 1–3 s (example 22 Dec 19:21: 4.6 s, of which saving the account 2.8 s). A spin waited for 7–10 calls, so one hang kept the reels spinning.
 - **Fix** (`api/play.js`, `_core.js`, `_db.js`): the account is read while the session is checked (`userHint`, a hint only); the answer leaves as soon as the round and the balance are stored; history rows, the meters' contribution (when no jackpot hit) and the tournaments are finished after it (`afterAnswer`, Vercel `waitUntil`; awaited where that is missing). A hanging read (350 ms) or versioned write (600 ms) is sent a second time; the version check lets only one copy write.
 - **Measured** (`tests/spin-latency-r36-85.mjs`, fake service, 2% of calls hang 1.5 s): spins over 1 s went from 31 of 250 to 5 of 600, median 144 → 63 ms; every balance right, every spin in the history exactly once.
+
+## r36.86 — full screen, the page kept under a game, games open as left, What's new, Terms on the first visit
+
+- **Full screen** (`openFull` in `game.js`): corners button in the game's bottom bar; only reels, balance, stake and spin stay. Uses the browser's full-screen function where there is one (Android, desktop) and the same view inside the page elsewhere (iPhone). Back, Esc or the corner button return to the normal view. A phone on its side gets the controls beside the reels.
+- **Page under a game** (`under` in `app.js`): the page a game was opened from is not rebuilt; leaving shows it again at the same place with its search and filters. If the phone reloaded the app inside the game, the place is still restored (`vg-ret`).
+- **Games open as left**: last symbols, stake and win per game, on the phone (`vg-last:*`) and on the account (`a.last`, 15 newest games, action `lastGame`; never sent with spins).
+- **What's new** (`news.js`, Canva card `img/news/card.webp`): shown once per update, also in Menu and Notifications. New entry at the top of `NEWS` for every release players should hear about.
+- **Terms** (`legal.js`): 18+ and Terms accepted on one screen, asked again when `TERMS_V` is raised; the version and time are noted on the account (`termsV`, `termsAt`). The operator's company data and licence still have to be filled in (section 2) and the text checked by a lawyer.
+- Tests: `visit-r36-86.mjs` (24 checks, `ALL=1` = every slot in full screen).

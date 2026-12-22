@@ -7,7 +7,7 @@ const mk = async n => { const u = n + Date.now() % 1e6; return (await post('/api
 const A = await mk('ra'), B = await mk('rb');
 const L = await post('/api/table', { a: 'mpLobby' }, A); const rl = L.tables.find(t => t.game === 'roulette');
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const c = await br.newContext({ ...devices['iPhone 13'] });
-await c.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' } })); localStorage.setItem('vg-age', 'true'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, A);
+await c.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' } })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, A);
 const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
 await p.goto(`${BASE}/#/table/roulette?live=${rl.id}`); await p.waitForSelector('.lv-rx-btn'); await p.waitForTimeout(1500);
 ok(await p.locator('.lv-rx-tray').isHidden(), 'the tray starts closed');

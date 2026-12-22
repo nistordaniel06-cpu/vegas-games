@@ -10,7 +10,7 @@ const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args
 const today = new Date().toISOString().slice(0, 10), U = `http://localhost:${PORT}`;
 async function open(remind, path = '/#/', extra = '') {
   const c = await b.newContext({ ...devices['iPhone 13'] });
-  await c.addInitScript(([d, r, x]) => { localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', d); if (r != null) localStorage.setItem('vg-remind', String(r)); if (!localStorage.getItem('vegas-games-demo-v2')) localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motion: 'system', motionV: 2 }, tut: 1, guest: { demo: 5000, favorites: [] } })); if (x) eval(x); }, [today, remind, extra]);
+  await c.addInitScript(([d, r, x]) => { localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', d); if (r != null) localStorage.setItem('vg-remind', String(r)); if (!localStorage.getItem('vegas-games-demo-v2')) localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motion: 'system', motionV: 2 }, tut: 1, guest: { demo: 5000, favorites: [] } })); if (x) eval(x); }, [today, remind, extra]);
   const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
   await p.clock.install({ time: new Date() }); await p.goto(U + path); await p.waitForTimeout(1500); return p;
 }

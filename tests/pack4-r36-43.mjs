@@ -13,7 +13,7 @@ const nonce = () => 'n' + Math.random().toString(36).slice(2, 12);
 const spin = (t, stake = 1, game = 'burning-hot-vegas') => play('spin', { game, bet: stake, useFree: false, nonce: nonce() }, t);
 for (const s of ['refer', 'promoCodes']) await adm('resetSection', { section: s });
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const errs = [];
-const page = async (tok, account) => { const ctx = await br.newContext(devices['Pixel 7']); await ctx.addInitScript(([t, a]) => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, account: a, settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1, guest: { demo: 5000, favorites: [] } })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, [tok || null, account || null]); const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); return p; };
+const page = async (tok, account) => { const ctx = await br.newContext(devices['Pixel 7']); await ctx.addInitScript(([t, a]) => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, account: a, settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1, guest: { demo: 5000, favorites: [] } })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, [tok || null, account || null]); const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); return p; };
 
 // ---- 1. wager and loss limits
 const W = await reg('wagerlim');

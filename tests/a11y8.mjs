@@ -16,7 +16,7 @@ const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args
 const today = new Date().toISOString().slice(0, 10), U = `http://localhost:${PORT}`, KEY = 'vegas-games-demo-v2';
 const mk = async (dev, settings = {}) => {
   const c = await b.newContext(dev === 'mobile' ? { ...devices['iPhone 13'] } : { viewport: { width: 1280, height: 800 } });
-  await c.addInitScript(([d, s, KEY]) => { localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', d); if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, JSON.stringify({ settings: { sound: true, lang: 'en', motion: 'reduced', motionV: 2, speed: 3, ...s }, tut: 1, guest: { demo: 5000, favorites: [] } })); }, [today, settings, KEY]);
+  await c.addInitScript(([d, s, KEY]) => { localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', d); if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, JSON.stringify({ settings: { sound: true, lang: 'en', motion: 'reduced', motionV: 2, speed: 3, ...s }, tut: 1, guest: { demo: 5000, favorites: [] } })); }, [today, settings, KEY]);
   return c;
 };
 const open = async (c, path) => { const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await p.goto(U + '/#' + path); await p.waitForTimeout(2200); await p.evaluate(() => document.querySelectorAll('.modal [data-x], .modal .x, .modal [data-close]').forEach(x => x.click())); return p; };

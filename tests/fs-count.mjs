@@ -18,7 +18,7 @@ ok(re.steps[0].freeSpins === 10, 'a round with a retrigger still announces 10 at
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
 async function play(round) {
   const ctx = await br.newContext(devices['Pixel 7']);
-  await ctx.addInitScript(r => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2, speed: 3 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); window.__vgRound = { 'golden-book': r }; }, round);
+  await ctx.addInitScript(r => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2, speed: 3 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); window.__vgRound = { 'golden-book': r }; }, round);
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(BASE + '/#/game/golden-book?demo'); await p.waitForSelector('[data-spin]'); await p.waitForTimeout(1500);
   await p.evaluate(() => { window.__m = []; window.__b = []; const m = document.querySelector('[data-msg]'), f = document.querySelector('[data-fsbar]');

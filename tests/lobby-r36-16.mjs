@@ -9,7 +9,7 @@ const u = 'l' + Date.now() % 1e6; const tok = (await post({ a: 'register', usern
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
 const { defaultBrowserType, ...dev } = devices['Pixel 7'];
 const ctx = await br.newContext(dev); const errs = [];
-await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, tok);
+await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, tok);
 const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
 await p.goto(BASE + '/#/'); await p.waitForSelector('[data-tabs] a'); await p.waitForTimeout(800);
 const tabs = await p.$$eval('[data-tabs] a', a => a.map(x => x.getAttribute('href')));

@@ -1,6 +1,7 @@
 // Responsible play: the 18+ entry check, the reality-check dialog and the self-set daily time limit.
 // Everything here is kept in this browser (localStorage); the account-level limits live in the server API.
 import * as st from './store.js';
+import { termsGate } from './legal.js';
 import { go, esc } from './ui.js';
 
 const K_AGE = 'vg-age', K_PLAY = 'vg-play', K_LIM = 'vg-tlimit';
@@ -13,18 +14,7 @@ function overlay(html, cls = '') {
   const o = document.createElement('div'); o.className = 'rg-ov ' + cls; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
   o.innerHTML = `<div class="rg-box">${html}</div>`; document.body.append(o); return o;
 }
-export function ageGate() {
-  if (st.me() || st.state().token || rd(K_AGE, false)) return;
-  const o = overlay(`<img src="img/logo-sm.webp" alt="Vegas Games" width="120"><h2>Are you 18 or older?</h2>
-    <p class="muted">Vegas Games is a play-money entertainment for adults. No real money can be won or lost.</p>
-    <button class="btn btn-gold btn-block" data-yes>Yes, I am 18 or older</button>
-    <button class="btn btn-dark btn-block" data-no>No, I am under 18</button>`, 'age');
-  o.querySelector('[data-yes]').onclick = () => { wr(K_AGE, true); o.remove(); };
-  o.querySelector('[data-no]').onclick = () => {
-    o.querySelector('.rg-box').innerHTML = `<h2>Sorry, this is for adults only</h2><p class="muted">You need to be 18 or older to use Vegas Games.</p>
-      <a class="btn btn-gold btn-block" href="https://www.begambleaware.org" rel="noopener">Leave this site</a>`;
-  };
-}
+export { termsGate as ageGate } from './legal.js';   // r36.86: 18+ and the Terms on one screen
 
 /* ---- daily time limit: counts the minutes this page is open and visible; lower applies now, higher from tomorrow ---- */
 // Signed-in players: the server holds the limit and counts the time (the heartbeat below); the browser copy is only for visitors.
@@ -115,4 +105,4 @@ function tick() {
   const every = reminderMin();
   if (every && now - lastRemind >= every * 6e4 && !document.querySelector('.rg-ov') && !probe?.()) remind(now);   // waits while a round is running
 }
-export function startRg() { ageGate(); setInterval(tick, 15000); tick(); }
+export function startRg() { termsGate(); setInterval(tick, 15000); tick(); }

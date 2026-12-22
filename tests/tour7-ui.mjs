@@ -6,7 +6,7 @@ let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; cons
 const u = 'tr' + Date.now() % 1e6;
 const r = await fetch(BASE + '/api/play', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true }) }).then(r => r.json());
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const c = await br.newContext({ ...devices['iPhone 13'], acceptDownloads: true }); const errs = [];
-await c.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' } })); localStorage.setItem('vg-age', 'true'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, r.token);
+await c.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' } })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, r.token);
 const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
 await p.goto(BASE + '/#/tournaments'); await p.waitForSelector('.tour-list'); await p.waitForTimeout(500);
 ok((await p.locator('.tour-list li').count()) > 0 && (await p.textContent('.tour-list')).length > 0, 'the board lists entries, or says that it has none');   // the local DB is shared with other tests, so the board may already have rows

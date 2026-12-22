@@ -17,7 +17,7 @@ const look = P => P.evaluate(() => {
 for (const [w, h] of [[398, 800], [375, 600]]) {
   const tag = `${w}×${h}`, me = await reg('al');
   const ctx = await br.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
-  await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-bj-bet', '1000'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, me);
+  await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-bj-bet', '1000'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, me);
   const P = await ctx.newPage(); P.on('pageerror', e => errs.push(e.message));
   // ---- solo ----
   await P.goto(BASE + '/#/table/blackjack?solo'); await P.waitForSelector('[data-deal]'); await P.waitForTimeout(700);

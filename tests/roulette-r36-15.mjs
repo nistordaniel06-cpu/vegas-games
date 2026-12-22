@@ -12,7 +12,7 @@ for (const [nm, bt, dev] of [['webkit', webkit, devices['iPhone 13']], ['chrome'
   const br = await bt.launch(nm === 'chrome' ? { executablePath: '/usr/bin/google-chrome' } : {});
   const { defaultBrowserType, ...d } = dev;
   const ctx = await br.newContext({ ...d, reducedMotion: 'no-preference' });
-  await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: true, lang: 'en' }, tut: 1 })); localStorage.setItem('vg-age', 'true'); }, tok);
+  await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: true, lang: 'en' }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); }, tok);
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(nm + ': ' + e.message));
   await p.goto(BASE + '/#/table/roulette'); await p.waitForSelector('.rb'); await p.waitForTimeout(1200);
   // clear all: ✕ and long press on Undo
@@ -46,7 +46,7 @@ ok(Math.abs(geo.webkit.ratio - geo.chrome.ratio) < .02 && Math.abs(geo.webkit.li
   const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
   const { defaultBrowserType, ...d } = devices['Pixel 7'];
   const ctx = await br.newContext({ ...d, reducedMotion: 'reduce' });
-  await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: true, lang: 'en' }, tut: 1 })); localStorage.setItem('vg-age', 'true'); sessionStorage.removeItem('vg-rl-bets'); }, tok);
+  await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: true, lang: 'en' }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); sessionStorage.removeItem('vg-rl-bets'); }, tok);
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push('win: ' + e.message));
   await p.goto(BASE + '/#/table/roulette'); await p.waitForSelector('.rb'); await p.waitForTimeout(800);
   let won = false, lost = 0;

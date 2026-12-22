@@ -90,6 +90,14 @@ function mount(g, opts) {
   let grid = (def ? stripsOf(def) : reels).map(strip => Array.from({ length: ROWS }, (_, k) => strip[k]));
   const symSrc = s => reg.symbolImages[s] || art(s);
 
+  // r36.86: the game opens as it was left: the last symbols, stake and win (this phone's copy at once, the account's if newer)
+  const lastKey = () => `vg-last:${mode === 'real' ? st.me()?.username || '' : 'guest'}:${g.id}`, known = new Set((def ? stripsOf(def) : reels).flat());
+  const okLast = l => l && Array.isArray(l.g) && l.g.length === COLS && l.g.every(c => Array.isArray(c) && c.length === ROWS && c.every(s => known.has(s)));
+  const readLast = () => { try { const l = JSON.parse(localStorage.getItem(lastKey())); return okLast(l) ? l : null; } catch { return null; } };
+  let last = readLast(), touched = false;
+  const useLast = l => { last = l; grid = l.g.map(c => [...c]); lastWin = l.w || 0; if (l.b && ladder.includes(l.b)) bet = l.b; };
+  const saveLast = (res, stake) => { try { const sp = [...(res.round?.steps || [res])].reverse().find(x => x.grid); if (!sp || res.round?.done === false) return; localStorage.setItem(lastKey(), JSON.stringify({ g: sp.grid, b: bet, w: lastWin, t: Date.now(), ...(sp.bells ? { bl: sp.bells, k: res.round.k ?? kOf(def) * (g.payout ?? 100) / 100, s: stake } : {}) })); } catch {} };
+
   const root = document.createElement('section');
   root.className = 'game theme-' + reg.themeId + (g.fx ? ' fx-' + g.fx : '');
   root.setAttribute('aria-label', g.title);
@@ -135,9 +143,11 @@ function mount(g, opts) {
   <footer class="util util2">
     <button data-home aria-label="Lobby">${SK('g-home')}</button>
     <button data-info aria-label="Paytable and rules">${SK('g-info')}</button>
+    <button data-full aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="url(#fgold)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><linearGradient id="fgold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff3c4"/><stop offset="1" stop-color="#e0a93a"/></linearGradient></defs><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg></button>
     <button data-sound aria-label="Sound"></button>
     <button data-settings aria-label="Settings">${SK('g-menu')}</button>
-  </footer>`;
+  </footer>
+  <button class="fullx" data-full hidden aria-label="Leave full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe9a8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h6V3M21 9h-6V3M3 15h6v6M21 15h-6v6"/></svg></button>`;
   const autoStopBtn = document.createElement('button'); autoStopBtn.type = 'button'; autoStopBtn.className = 'autostop'; autoStopBtn.dataset.autostop = ''; autoStopBtn.hidden = true;   // always on screen while autoplay runs, above the big-win screen
   autoStopBtn.addEventListener('click', e => { e.stopPropagation(); auto = 0; render(); });
   root.append(autoStopBtn);
@@ -774,7 +784,7 @@ function mount(g, opts) {
     if (busy) { ctl.hurry(); return; }        // a second press only shortens this round
     const a = acct();
     if (mode === 'real' && !a) { go('#/auth?next=' + encodeURIComponent(location.hash)); return; }
-    busy = true; clearLines();
+    busy = true; touched = true; clearLines();
     // what the player sees now (expanded wild reels included): an error lands back on exactly this
     const before = balance(), prev = [...root.querySelectorAll('[data-strip]')].map(el => [...el.children].slice(1).map(c => c.dataset.s));
     ctl.start(set.speed); sfx.spin();         // reels travel from the first frame
@@ -860,7 +870,7 @@ function mount(g, opts) {
     }
     if (!alive) return;
     busy = false;
-    lastWin = res.total;
+    lastWin = res.total; saveLast(res, stake);
     if (mode === 'demo') logRound(g.id, stake, res.total, kind === 'feature');
     if (kind !== 'feature') countPlay(g.id);
     if (kind !== 'feature') onRound(stake, res.total);
@@ -1060,6 +1070,18 @@ function mount(g, opts) {
   }
   // Leave the game: stop anything scheduled (autoplay, feature auto-spins) and go to the lobby page the
   // player came from. A round already accepted by the server still settles once (doSpin checks `alive`).
+  // r36.86 full screen: only the game (reels, balance, stake, spin). The phone's Back (or the corner button) returns to the
+  // normal view and the game goes on. Browsers without the full-screen function (iPhone) get the same view inside the page.
+  let full = false;
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function setFull(on) { full = on; root.classList.toggle('full', on); q('.fullx').hidden = !on; root.classList.remove('compact'); fitW = 0; requestAnimationFrame(() => alive && fit()); }
+  function openFull() {
+    if (full) return; history.pushState({ vgfull: 1 }, ''); setFull(true);
+    const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen; try { rq?.call(el, { navigationUI: 'hide' })?.catch?.(() => {}); } catch {}
+  }
+  const onPop = () => { if (!full) return; setFull(false); if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {}); };
+  const onFs = () => { if (full && !fsEl()) history.back(); };   // left with Esc or the system gesture
+  addEventListener('popstate', onPop); document.addEventListener('fullscreenchange', onFs);
   function leave(to) {
     auto = 0; clearInterval(cycleTimer);
     goReplace(to || lobbyTarget());
@@ -1123,6 +1145,7 @@ function mount(g, opts) {
   root.addEventListener('click', e => {
     syncMusic();                               // music starts with the first tap (browsers need a gesture)
     const t = e.target;
+    if (t.closest('[data-full]')) { sfx.click(); full ? history.back() : openFull(); return; }
     if (t.closest('[data-home]')) { leave(); return; }
     if (t.closest('[data-spin]')) { sfx.click(); if (auto > 0) { auto = 0; render(); if (!busy) return; } doSpin(); return; }
     if (t.closest('[data-auto]')) { sfx.click(); autoPick(); return; }
@@ -1163,7 +1186,7 @@ function mount(g, opts) {
     const cs = getComputedStyle(body), gap = parseFloat(cs.rowGap) || 8;
     const others = [...body.children].filter(e => e !== m && !e.hidden && e.offsetParent !== null);
     const used = others.reduce((a, e) => a + e.getBoundingClientRect().height, 0) + gap * others.length;
-    const availH = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used - 4;
+    let availH = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used - 4;
     const asp = COLS / (ROWS * 1.017), innerW = body.clientWidth - 16;
     let w;
     // compact controls give tall boards (5–7 rows) back the height they need
@@ -1172,10 +1195,12 @@ function mount(g, opts) {
     // and its top and bottom ornaments may overlap the title and the panel a little, so the symbols are as big as possible
     // r36.82 g.fullFrame (Vegas Golden Bells 40): the whole frame just fits the screen width and its top and bottom
     // ornaments overlap the title and the panel, so the reels are as big as the phone allows with the frame still all visible
-    const ovB = g.bigReels || g.fullFrame ? .15 : ov;
+    const side0 = root.classList.contains('full') && innerWidth > innerHeight && innerHeight < 600;   // a phone on its side: the controls stand beside the reels
+    if (side0) availH = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 4;
+    const ovB = g.bigReels || g.fullFrame ? .15 : full ? .6 : ov;
     if (FR) { const vt = 1 + ovB * (FR.it + FR.ib) / (1 - FR.it - FR.ib), side = 1 + (FR.il + FR.ir) / (1 - FR.il - FR.ir);
-      w = Math.min(g.fullFrame ? (body.clientWidth - 4) / side : innerW - (g.bigReels ? 6 : 22), 560, availH * asp / vt); }
-    else w = Math.min(innerW - 10, 560, (availH - 12) * asp);
+      w = side0 ? Math.min((body.clientWidth - 190) / side, availH * asp / vt) : Math.min(full ? body.clientWidth - 8 : g.fullFrame ? (body.clientWidth - 4) / side : innerW - (g.bigReels ? 6 : 22), full ? 900 : 560, availH * asp / vt); }
+    else w = side0 ? Math.min(body.clientWidth - 190, (availH - 12) * asp) : Math.min(innerW - (full ? 0 : 10), full ? 900 : 560, (availH - 12) * asp);
     w = Math.max(150, Math.floor(w));
     if (!root.classList.contains('compact') && w < (g.fullFrame && FR ? (body.clientWidth - 4) / (1 + (FR.il + FR.ir) / (1 - FR.il - FR.ir)) : innerW - (FR ? (g.bigReels ? 6 : 22) : 10)) * .93 && innerW < 700) {
       root.classList.add('compact'); fitW = 0; return requestAnimationFrame(fit);
@@ -1188,11 +1213,15 @@ function mount(g, opts) {
   // Redraw the board only when the reel box really changed size; a redraw in the middle of a win would
   // put expanded wild reels back to their single symbols.
   let roW = 0;
-  const ro = new ResizeObserver(() => { fit(); const w = Math.round(q('[data-reels]').getBoundingClientRect().width); if (w !== roW && !ctl.running && !busy) { roW = w; drawStatic(); } });
+  const ro = new ResizeObserver(() => { fit(); const w = Math.round(q('[data-reels]').getBoundingClientRect().width); if (w !== roW && !ctl.running && !busy) { roW = w; if (touched) drawStatic(); else paintLast(); } });
   ro.observe(q('[data-reels]')); ro.observe(q('.g-body'));
   fit();
 
-  drawStatic(); paintPools(); render();
+  if (last) useLast(last);
+  const paintLast = () => { drawStatic(); if (last?.bl && def?.token) bellLabels({ bells: last.bl }, last.s || bet, last.k || 1); };
+  paintLast(); paintPools(); render();
+  if (last && lastWin) q('[data-win]').textContent = st.fmt(lastWin);
+  if (mode === 'real') st.api('lastGame', { game: g.id }, { timeout: 8000 }).then(r => { if (!alive || touched || busy || !okLast(r.last) || r.last.t <= (last?.t || 0) - 3000 || (last && JSON.stringify(last.g) === JSON.stringify(r.last.g))) return; useLast(r.last); paintLast(); render(); if (lastWin) q('[data-win]').textContent = st.fmt(lastWin); }).catch(() => {});
   loadAndTeach();
 
   // ---------- loading screen (first visit of this game in a session) and first-time tutorial ----------
@@ -1267,7 +1296,7 @@ function mount(g, opts) {
   }
   setTimeout(resumeOpen, 400);
   root.__celebrate = celebrate;   // lets tests force a result of any size
-  return { destroy() { alive = false; auto = 0; window.removeEventListener('vg:pause', onPause); setBusyProbe(null); endGameTally(); useGameSound(null); clearInterval(cycleTimer); unsub(); ro.disconnect(); ctl.destroy(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
+  return { destroy() { alive = false; removeEventListener('popstate', onPop); document.removeEventListener('fullscreenchange', onFs); if (full && fsEl()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {}); auto = 0; window.removeEventListener('vg:pause', onPause); setBusyProbe(null); endGameTally(); useGameSound(null); clearInterval(cycleTimer); unsub(); ro.disconnect(); ctl.destroy(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
 }
 
 // Painted frame drawn around the reels (not the reels squeezed inside the frame), so every game gets

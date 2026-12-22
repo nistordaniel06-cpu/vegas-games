@@ -33,6 +33,8 @@ const openTable = (id, q) => import('./tables/shell.js').then(m => { tableMod = 
 const closeTable = () => tableMod?.closeTable();
 const openGame = (id, o) => import('./game.js').then(m => { gameMod = m; return m.openGame(id, o); });
 import { loadManifest, entry } from './registry.js';
+import { maybeNews as newsPopup, newsPage, newsUnread, newsCard } from './news.js';
+import { termsPending, TERMS_HTML } from './legal.js';
 import { startRg, resetReminder, timeLimit, setTimeLimit, playedMin } from './rg.js';
 import { initPWA, appCard, wireAppCard, relinkPush, enablePush, pushState } from './pwa.js';
 import { t, LANGS, dateTime, moneyCents, toCents, lang } from './i18n.js';
@@ -82,7 +84,7 @@ function shell() {
     <div class="sp"></div>
     ${a ? `<button data-logout>${I.logout}<span>${t('nav.logout')}</span></button>` : `<a class="btn btn-red" href="#/auth?tab=register" style="justify-content:center">${t('nav.register')}</a><a class="btn btn-ghost" href="#/auth" style="justify-content:center">${t('nav.signin')}</a>`}
     <p class="muted" style="font-size:12px;padding:8px 4px 0">EUR play balance. No real money. 18+</p>`;
-  $('[data-tabs]').innerHTML = TABS.map(([h, k, i]) => `<a href="${h}" ${cur(h)}><span class="tic"><img src="/img/skin/nav-${TABIMG[h]}.webp" alt="" draggable="false"></span><span>${t(k)}</span>${h === '#/menu' && n ? `<span class="dot">${n}</span>` : h === '#/menu' && rwN ? `<span class="dot rw" aria-label="${rwN} rewards to collect">${rwN}</span>` : ''}</a>`).join('');
+  $('[data-tabs]').innerHTML = TABS.map(([h, k, i]) => `<a href="${h}" ${cur(h)}><span class="tic"><img src="/img/skin/nav-${TABIMG[h]}.webp" alt="" draggable="false"></span><span>${t(k)}</span>${h === '#/menu' && (n || newsUnread()) ? `<span class="dot">${n + newsUnread()}</span>` : h === '#/menu' && rwN ? `<span class="dot rw" aria-label="${rwN} rewards to collect">${rwN}</span>` : ''}</a>`).join('');
   $('[data-top]').innerHTML = `<a href="#/" aria-label="Home" class="top-logo"><img class="logo" src="img/logo-sm.webp" alt="Vegas Games"></a>
     <form class="search" role="search" data-topsearch><label class="sr" for="tq">Search slots</label><input id="tq" name="q" placeholder="Search slots" autocomplete="off">${I.search}</form>
     <span class="grow"></span>
@@ -136,9 +138,19 @@ function applySeason(p0) {
   if (!g) { g = document.createElement('div'); g.className = 'season-fx'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<div class="season-fall"></div>'; app.appendChild(g); }
   g.dataset.season = s;
 }
+// r36.86: a game (or table) opens over the page; that page stays as it is underneath, and coming back shows it again at the
+// same place instead of building it anew. `under` = the page that is waiting: { hash, y }.
+let under = null;
+const saveRet = v => { try { v ? sessionStorage.setItem('vg-ret', JSON.stringify(v)) : sessionStorage.removeItem('vg-ret'); } catch {} };
+const toY = y => { let n = 0; const f = () => { scrollTo(0, y); if (Math.abs(scrollY - y) > 2 && ++n < 40) setTimeout(f, 50); }; f(); };
 function render() {
-  cleanup.forEach(f => f()); cleanup = [];
-  const { parts, q } = parse(), [p0, p1] = parts;
+  const { parts, q } = parse(), [p0, p1] = parts, over = p0 === 'game' || p0 === 'table';
+  if (!over && under && under.hash === (location.hash || '#/') && view.childElementCount) {
+    const y = under.y; under = null; saveRet(null); closeGame(); closeTable(); view.classList.remove('waiting'); shell(); applySeason(p0); maybeNews();
+    scrollTo(0, y); requestAnimationFrame(() => scrollTo(0, y)); return;
+  }
+  if (!over || !under) { cleanup.forEach(f => f()); cleanup = []; }
+  if (!over) { under = null; view.classList.remove('waiting'); }
   if (p0 !== 'game') closeGame();
   if (p0 !== 'table') closeTable();
   shell();
@@ -151,7 +163,7 @@ function render() {
     undefined: home, rounds, stats: () => need() || myStats(), slots: () => slots(q), casino, jackpots, wheel, missions, vip, tournaments: () => import('./tournaments.js').then(m => m.tournaments(view)), daily: () => import('./dailytour.js').then(m => m.dailyPage(view)), menu, notifications,
     auth: () => auth(q), wallet: () => need() || wallet(),
     account: () => p1 === 'language' ? languagePage() : need() || ({ details, verification, security, history: historyPage, limits }[p1] || menu)(),
-    page: () => p1 === 'faq' ? faqPage() : p1 === 'selftest' ? selfTest() : info(p1),
+    news: () => newsPage(view), page: () => p1 === 'faq' ? faqPage() : p1 === 'selftest' ? selfTest() : info(p1),
     invite: () => need() || invitePage(),
     instant: () => need() || import('./instant.js').then(m => { later(m.stopInstant); return m.instantPage(view, p1); }),   // r36.51
     shop: () => need() || shopPage(),   // r36.51 VG Coins shop
@@ -162,21 +174,30 @@ function render() {
     return;
   }
   if (p0 === 'table') {                                    // Blackjack, roulette, poker: full-screen table over the lobby
-    if (!view.querySelector('.grid,.hero')) home();
+    if (!under && !view.querySelector('.grid,.hero')) home();
     openTable(['blackjack', 'roulette', 'poker', 'live', 'baccarat', 'holdem', 'wheel'].includes(p1) ? p1 : 'blackjack', q);
     return;
   }
   if (p0 === 'game') {
-    if (!view.querySelector('.grid,.hero')) slots(new URLSearchParams());
+    if (!under && !view.querySelector('.grid,.hero')) slots(new URLSearchParams());
+    if (under) view.classList.add('waiting');
     openGame(p1, { demo: q.has('demo') });
     return;
   }
   (pages[p0] || home)();
-  wireAppCard(view); relinkPush(); maybeDaily(); maybeWelcome();
+  wireAppCard(view); relinkPush(); if (!maybeNews()) { maybeDaily(); maybeWelcome(); }
   view.focus({ preventScroll: true });
   scrollTo(0, 0);
+  // the phone reloaded the app inside a game: the page is new, but the place on it is kept
+  try { const r = JSON.parse(sessionStorage.getItem('vg-ret')); if (r && r.hash === (location.hash || '#/')) toY(r.y); saveRet(null); } catch {}
 }
-addEventListener('hashchange', () => { rememberLobby(location.hash); render(); });
+const OVER = /^#\/(game|table)\b/, KEEP = /^#\/(?!game|table|auth|instant)/;
+addEventListener('hashchange', e => {
+  const was = (() => { try { return new URL(e.oldURL).hash || '#/'; } catch { return '#/'; } })();
+  if (OVER.test(location.hash) && KEEP.test(was)) { under = { hash: was, y: scrollY }; saveRet(under); rememberLobby(was); }   // the exact page, search and filters included
+  else rememberLobby(location.hash);
+  render();
+});
 rememberLobby(location.hash);
 initPWA();
 
@@ -814,7 +835,7 @@ function shopPage() {
 
 function menu() {
   const a = st.me();
-  const infoLinks = `<a href="#/account/language"><img class="mic" src="/assets/ui/m/lang.webp" alt="" width="34" height="34" draggable="false">${t('menu.language')}<span class="muted mlang">${LANGS.find(l => l[0] === lang())[1]}</span><span class="chev">${I.chev}</span></a><a href="#/page/faq"><img class="mic" src="/assets/ui/m/help.webp" alt="" width="34" height="34" draggable="false">Help &amp; FAQ<span class="chev">${I.chev}</span></a><a href="#/page/responsible"><img class="mic" src="/assets/ui/m/rg.webp" alt="" width="34" height="34" draggable="false">${t('menu.rg')}<span class="chev">${I.chev}</span></a><a href="#/page/terms"><img class="mic" src="/assets/ui/m/terms.webp" alt="" width="34" height="34" draggable="false">Terms &amp; conditions<span class="chev">${I.chev}</span></a><a href="#/page/privacy"><img class="mic" src="/assets/ui/m/privacy.webp" alt="" width="34" height="34" draggable="false">Privacy policy<span class="chev">${I.chev}</span></a><button data-chat><img class="mic" src="/assets/ui/m/support.webp" alt="" width="34" height="34" draggable="false">Contact support<span class="chev">${I.chev}</span></button>`;
+  const infoLinks = newsCard() + `<a href="#/account/language"><img class="mic" src="/assets/ui/m/lang.webp" alt="" width="34" height="34" draggable="false">${t('menu.language')}<span class="muted mlang">${LANGS.find(l => l[0] === lang())[1]}</span><span class="chev">${I.chev}</span></a><a href="#/page/faq"><img class="mic" src="/assets/ui/m/help.webp" alt="" width="34" height="34" draggable="false">Help &amp; FAQ<span class="chev">${I.chev}</span></a><a href="#/page/responsible"><img class="mic" src="/assets/ui/m/rg.webp" alt="" width="34" height="34" draggable="false">${t('menu.rg')}<span class="chev">${I.chev}</span></a><a href="#/page/terms"><img class="mic" src="/assets/ui/m/terms.webp" alt="" width="34" height="34" draggable="false">Terms &amp; conditions<span class="chev">${I.chev}</span></a><a href="#/page/privacy"><img class="mic" src="/assets/ui/m/privacy.webp" alt="" width="34" height="34" draggable="false">Privacy policy<span class="chev">${I.chev}</span></a><button data-chat><img class="mic" src="/assets/ui/m/support.webp" alt="" width="34" height="34" draggable="false">Contact support<span class="chev">${I.chev}</span></button>`;
   if (!a) {
     view.innerHTML = `<div class="narrow"><div class="card" style="text-align:center"><img src="img/logo-sm.webp" alt="" class="m-logo"><h1 style="font-size:24px;margin-top:8px">Join Vegas Games</h1>
       <p class="muted">Register free and get EUR to play, daily wheel spins and missions.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><a class="btn btn-ghost" href="#/auth">Sign In</a><a class="btn btn-red" href="#/auth?tab=register">Create Account</a></div></div>
@@ -1255,14 +1276,14 @@ function limits() {
 function notifications() {
   const a = st.me();
   if (!a) return go('#/auth');
-  view.innerHTML = `<div class="narrow">${backHead('Notifications')}<div class="card">${a.notes?.length ? a.notes.map(n => `<div class="row" style="align-items:flex-start;padding:12px 0"><span>${n.read ? '' : '<span style="color:var(--red-1)">● </span>'}${esc(n.text)}</span><span class="muted" style="font-size:12px;white-space:nowrap">${when(n.at)}</span></div>`).join('') : '<div class="empty">No notifications.</div>'}</div></div>`;
+  view.innerHTML = `<div class="narrow">${backHead('Notifications')}<div class="card list mlist">${newsCard()}</div><div class="card">${a.notes?.length ? a.notes.map(n => `<div class="row" style="align-items:flex-start;padding:12px 0"><span>${n.read ? '' : '<span style="color:var(--red-1)">● </span>'}${esc(n.text)}</span><span class="muted" style="font-size:12px;white-space:nowrap">${when(n.at)}</span></div>`).join('') : '<div class="empty">No notifications.</div>'}</div></div>`;
   if (st.unread()) st.api('profile', { notesRead: true }).then(shell).catch(() => {});
 }
 
 // ---------------- static pages ----------------
 const PAGES = {
   about: ['About Vegas Games', `<p>Vegas Games is a slots entertainment product with original slot games from fictional studios, jackpots, a daily Champion Wheel, missions and a VIP club.</p><p>All balances are EUR for entertainment only.</p>`],
-  terms: ['Terms & conditions', `<ol><li>Vegas Games is for entertainment only and for adults aged 18 or older.</li><li>All balances are EUR for play only and can't be bought, sold, transferred or paid out.</li><li>Prizes from the wheel, missions and jackpots are EUR for play or free spins.</li><li>Game results are random. Malfunction voids all pays and plays.</li><li>Vegas Games may adjust, block or close accounts that misuse the service.</li><li>Game titles, studios and characters are fictional.</li></ol>`],
+  terms: ['Terms & conditions', TERMS_HTML],
   privacy: ['Privacy policy', `<p>We store your username, email, date of birth (if you add it), a hashed password and your play history so the service works. Passwords and PINs are stored as salted PBKDF2 hashes.</p><p>Vegas Games staff can see your account and play history to give support. Ask support to delete your account at any time.</p>`],
   responsible: ['Responsible play', `<p>Play for fun, set limits and take breaks. Use <a href="#/account/limits" style="color:var(--gold-1)">Responsible play</a> in your account to set top-up limits, reminders, breaks or a full self-exclusion.</p><p>Signs to watch: playing longer than planned, chasing losses, hiding play from others, feeling anxious when not playing.</p><p>Free, confidential help: <a href="https://www.begambleaware.org" target="_blank" rel="noopener" style="color:var(--gold-1)">BeGambleAware</a>, <a href="https://www.gamblingtherapy.org" target="_blank" rel="noopener" style="color:var(--gold-1)">Gambling Therapy</a>.</p>`]
 };
@@ -1456,8 +1477,10 @@ Promise.all([st.init(), loadManifest(), fontsReady]).finally(render);
 // ---------- daily login bonus (signed-in players; once per UTC day, 7-day ladder) ----------
 const DAILY_DEF = [{ kind: 'bonus', value: 0.5 }, { kind: 'bonus', value: 1 }, { kind: 'fs', value: 5 }, { kind: 'bonus', value: 2 }, { kind: 'bonus', value: 3 }, { kind: 'fs', value: 15 }, { kind: 'bonus', value: 10 }];
 let dailyShown = false;
+// r36.86: news first (once per update), then the daily and welcome gifts when it is closed
+const maybeNews = () => newsPopup(() => { if (!document.querySelector('.modal,.game')) { maybeDaily(); maybeWelcome(); } });
 function maybeDaily() {
-  const a = st.me(); if (!a || dailyShown || document.querySelector('.modal,.game')) return;
+  const a = st.me(); if (!a || dailyShown || termsPending() || document.querySelector('.modal,.game')) return;
   const today = new Date().toISOString().slice(0, 10), yday = new Date(Date.now() - 864e5).toISOString().slice(0, 10), d = a.daily || {};
   if (d.lastDay === today) return;
   try { if (sessionStorage.getItem('vg-daily') === today) return; sessionStorage.setItem('vg-daily', today); } catch {}

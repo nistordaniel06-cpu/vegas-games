@@ -21,7 +21,7 @@ r = await post('/api/play', { a: 'spin', game: 'blazing-sevens', bet: 600, nonce
 r = await post('/api/play', { a: 'spin', game: 'lucky-lemons', bet: 300, nonce: 'w' + Date.now() }, tok); ok(r._s >= 400, 'other slots keep their own max (€100)');
 // the game screen offers the stakes up to €500
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const errs = [];
-const ctx = await br.newContext(devices['Pixel 7']); await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-bet', '500'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, tok);
+const ctx = await br.newContext(devices['Pixel 7']); await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-bet', '500'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, tok);
 const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
 await p.goto(BASE + '/#/game/blazing-sevens'); await p.waitForSelector('[data-qbets] button', { timeout: 20000 }); await p.waitForTimeout(1500);
 const qb = await p.evaluate(() => [...document.querySelectorAll('[data-qbets] button')].map(b => b.textContent.trim()));

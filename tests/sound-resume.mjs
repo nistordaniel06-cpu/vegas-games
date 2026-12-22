@@ -7,7 +7,7 @@ let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; cons
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--autoplay-policy=no-user-gesture-required'] });
 async function open(sound) {
   const ctx = await br.newContext(devices['Pixel 7']);
-  await ctx.addInitScript(([k, snd]) => { localStorage.setItem(k, JSON.stringify({ settings: { sound: snd, music: true, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10));
+  await ctx.addInitScript(([k, snd]) => { localStorage.setItem(k, JSON.stringify({ settings: { sound: snd, music: true, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10));
     let hid = false; Object.defineProperty(document, 'hidden', { get: () => hid, configurable: true }); Object.defineProperty(document, 'visibilityState', { get: () => hid ? 'hidden' : 'visible', configurable: true });
     window.__setHidden = h => { hid = h; document.dispatchEvent(new Event('visibilitychange')); }; }, [KEY, sound]);
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));

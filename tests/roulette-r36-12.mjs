@@ -10,7 +10,7 @@ const reg = async u => (await post({ a: 'register', username: u, email: u + '@x.
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
 const errs = [];
 async function open(opts, tok, name) {
-  const ctx = await br.newContext(opts); await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, tok);
+  const ctx = await br.newContext(opts); await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, tok);
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e.message)); return p;
 }
 const tag = Date.now() % 1e6, tA = await reg('wa' + tag), tB = await reg('wb' + tag);

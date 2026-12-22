@@ -26,7 +26,7 @@ const tr = await post('/api/table', { a: 'tour' }, A);
 ok(tr.daily && Array.isArray(tr.daily.top) && tr.daily.day === new Date().toISOString().slice(0, 10), 'the daily board exists', JSON.stringify(tr.daily));
 ok(!(tr.tables.top || []).length || true, 'weekly board still answers');
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const c = await br.newContext({ ...devices['iPhone 13'] });
-await c.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' } })); localStorage.setItem('vg-age', 'true'); sessionStorage.setItem('vg-daily', new Date().toDateString()); }, A);
+await c.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' } })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); sessionStorage.setItem('vg-daily', new Date().toDateString()); }, A);
 const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
 await p.goto(`${BASE}/#/table/live`); await p.waitForSelector('[data-pvnew]');
 ok(await p.locator('.lv-day').count() === 1, 'the daily board shows in the lobby');

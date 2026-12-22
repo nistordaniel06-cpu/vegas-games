@@ -55,7 +55,7 @@ ok(pub.games?.['burning-hot-vegas']?.title === 'Burning Vegas 5' && FAM.slice(1)
   'the casino settings show the new names (an old saved "Burning Hot Vegas" title becomes "Burning Vegas 5") and the new games are on', JSON.stringify(FAM.map(([id]) => pub.games?.[id]?.title)));
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
 const ctx = await br.newContext(devices['Pixel 7']);
-await ctx.addInitScript(() => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
+await ctx.addInitScript(() => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
 const p = await ctx.newPage(); const errs = [], bad404 = []; p.on('pageerror', e => errs.push(e.message)); p.on('response', r => { if (r.status() >= 400 && /\.webp/.test(r.url())) bad404.push(r.url()); });
 await p.goto(URL0 + '/#/slots'); await p.waitForSelector('#sq'); await p.fill('#sq', 'burning'); await p.waitForTimeout(600);
 const tiles = await p.$$eval('.grid .tile', t => t.map(x => ({ text: x.textContent, img: x.querySelector('img')?.getAttribute('src') || '' })));
@@ -74,7 +74,7 @@ let a2 = 5, b2 = 0x9e3779b9; const rand2 = () => { let t = a2 ^ (a2 << 11); a2 =
 let sample = null; for (let i = 0; i < 200000 && !sample; i++) { const r = playRound('burning-vegas-100', 1, rand2, { paid: true }); if (r.steps[0].expanded && r.steps[0].wins.some(w => w.kind === 'line' && w.line >= 40)) sample = r; }
 ok(!!sample, 'a Burning Vegas 100 round with a Clover and a win on a line above 40 exists');
 const ctx2 = await br.newContext(devices['Pixel 7']);
-await ctx2.addInitScript(r => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-bet', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); window.__vgRound = { 'burning-vegas-100': r }; }, sample);
+await ctx2.addInitScript(r => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-bet', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); window.__vgRound = { 'burning-vegas-100': r }; }, sample);
 const p2 = await ctx2.newPage(); p2.on('pageerror', e => errs.push(e.message));
 await p2.goto(URL0 + '/#/game/burning-vegas-100?demo'); await p2.waitForSelector('[data-spin]'); await p2.waitForTimeout(1500);
 await p2.tap('[data-spin]'); let wild = false, line = false;

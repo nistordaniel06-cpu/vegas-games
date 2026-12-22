@@ -9,7 +9,7 @@ const atok = (await post('/api/admin', { a: 'login', username: 'e2eowner', passw
 const adm = (a, b) => post('/api/admin', { a, ...b }, atok);
 for (const s of ['gotm', 'home']) await adm('resetSection', { section: s });
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const errs = [];
-const page = async (dev = devices['Pixel 7']) => { const ctx = await br.newContext(dev); await ctx.addInitScript(() => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }); const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); return p; };
+const page = async (dev = devices['Pixel 7']) => { const ctx = await br.newContext(dev); await ctx.addInitScript(() => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }); const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); return p; };
 let p = await page(); await p.goto(BASE + '/#/'); await p.waitForTimeout(3500);
 const h = await p.evaluate(() => ({
   icons: [...document.querySelectorAll('.quick.qimg img')].map(i => i.getAttribute('src').split('/').pop()),

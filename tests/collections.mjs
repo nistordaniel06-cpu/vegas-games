@@ -19,7 +19,7 @@ const PORT = 8772; const srv = spawn('node', ['tests/serve.mjs', root + 'demo-ap
 await new Promise(r => setTimeout(r, 2500));
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const c = await b.newContext({ ...devices['iPhone 13'] });
-await c.addInitScript(() => { localStorage.setItem('vg-age', 'true'); if (!sessionStorage.getItem('vg-daily')) sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
+await c.addInitScript(() => { localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); if (!sessionStorage.getItem('vg-daily')) sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
 const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
 await p.goto(`http://localhost:${PORT}/#/`); await p.waitForTimeout(2000);
 T('lobby shows the Hot and Classic Fruit rows (r36.50: rows with fewer than 3 slots stay hidden: Bonus Buy, Hold & Spin)', (await p.locator('[data-col]').evaluateAll(a => a.map(x => x.dataset.col))).join() === 'hot,fruit');

@@ -16,7 +16,7 @@ const lum = ([r, g, bl]) => { const f = v => { v /= 255; return v <= .03928 ? v 
 const cr = (a, c) => (Math.max(a, c) + .05) / (Math.min(a, c) + .05);
 async function check(name, ctxOpts, route) {
   const c = await b.newContext(ctxOpts);
-  await c.addInitScript(() => { localStorage.setItem('vg-age', 'true'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
+  await c.addInitScript(() => { localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
   const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(`http://localhost:${PORT}/#${route}`); await p.waitForTimeout(2200);
   const hall = await p.evaluate(() => document.querySelector('.app')?.classList.contains('hall'));

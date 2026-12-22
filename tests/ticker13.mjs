@@ -5,7 +5,7 @@ let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; cons
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 for (const w of [360, 390, 430]) {
   const c = await b.newContext({ ...devices['iPhone 13'], viewport: { width: w, height: 900 } });
-  await c.addInitScript(() => { localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-age', 'true'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
+  await c.addInitScript(() => { localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
   const p = await c.newPage(); await p.goto(U + '/#/'); await p.waitForTimeout(1200); await p.evaluate(() => document.querySelectorAll('.modal .x').forEach(x => x.click()));
   const r = await p.evaluate(() => {
     const t = document.querySelector('.jtick'), v = t.querySelector('.jtick-v'), spans = [...t.querySelectorAll('.jtick-in>span')];

@@ -6,7 +6,7 @@ let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; cons
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const errs = [];
 for (const narrow of [false, true]) {
   const ctx = await br.newContext(devices['Pixel 7']);
-  await ctx.addInitScript(n => { localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10));
+  await ctx.addInitScript(n => { localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10));
     window.__vp = []; new MutationObserver(() => window.__vp.push(document.querySelector('meta[name=viewport]')?.content)).observe(document, { subtree: true, attributes: true, attributeFilter: ['content'] });
     if (n) Object.defineProperty(screen, 'width', { get: () => 300 }); }, narrow);
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));

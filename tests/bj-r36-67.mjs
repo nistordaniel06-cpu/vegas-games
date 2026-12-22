@@ -12,7 +12,7 @@ const busiest = (await post('/api/table', { a: 'mpLobby' }, await reg('lk'))).ta
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const errs = [];
 const tok = await reg('a67');
 const ctx = await br.newContext({ viewport: { width: 398, height: 770 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, tok);
+await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, tok);
 const P = await ctx.newPage(); P.on('pageerror', e => errs.push(e.message));
 await P.goto(BASE + '/#/casino'); await P.waitForSelector('a.tg-card[href="#/table/blackjack"]'); await P.click('a.tg-card[href="#/table/blackjack"]');
 await P.waitForSelector('.lb2 .lb-st', { timeout: 10000 });

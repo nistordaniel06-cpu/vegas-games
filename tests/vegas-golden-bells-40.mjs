@@ -82,7 +82,7 @@ for (let i = 0; i < 600000 && !bonusR; i++) { const x = playRound(id, 2, rand, {
 ok(bonusR, 'a full bonus round was found for the screen checks (they are never skipped)');
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const errs = [];
 const ctx = await br.newContext(devices['Pixel 7']);
-await ctx.addInitScript(([r0, gid]) => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-bet', '2'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); if (r0) window.__vgRound = { [gid]: r0 }; }, [bonusR, id]);
+await ctx.addInitScript(([r0, gid]) => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-bet', '2'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); if (r0) window.__vgRound = { [gid]: r0 }; }, [bonusR, id]);
 const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
 await p.goto(URL0 + '/#/slots'); await p.waitForSelector('#sq'); await p.fill('#sq', 'golden bells'); await p.waitForTimeout(600);
 const tiles = await p.$$eval('.grid .tile', t => t.map(x => ({ text: x.textContent, img: x.querySelector('img')?.getAttribute('src') || '' })));

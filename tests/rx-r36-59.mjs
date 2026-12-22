@@ -9,7 +9,7 @@ let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; cons
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const errs = [];
 for (const vp of [{ width: 398, height: 770 }, { width: 375, height: 600 }, { width: 1100, height: 760 }]) {
   const ctx = await br.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: vp.width < 800, hasTouch: vp.width < 800 });
-  await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, tok);
+  await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, tok);
   const P = await ctx.newPage(); P.on('pageerror', e => errs.push(e.message));
   for (const [g, id] of [['roulette', 'rl2'], ['blackjack', 'bj1'], ['wheel', 'wh1'], ['baccarat', 'ba3'], ['holdem', 'ch1']]) {
     await P.goto(`${BASE}/#/table/${g}?live=${id}`); await P.waitForSelector('.lv-rx-btn'); await P.waitForTimeout(1800);

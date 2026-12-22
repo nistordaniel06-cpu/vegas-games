@@ -12,7 +12,7 @@ const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
 const errs = [];
 const player = async () => {   // a new player (no history on this device)
   const ctx = await br.newContext(devices['Pixel 7']);
-  await ctx.addInitScript(() => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en' }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
+  await ctx.addInitScript(() => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en' }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); return p;
 };
 const lobby = async p => {

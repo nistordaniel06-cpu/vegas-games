@@ -16,7 +16,7 @@ const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
 const c = await br.newContext({ ...devices['iPhone 13'] }); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
 const bytes = { js: 0, css: 0, img: 0, other: 0 }; let n = 0;
 p.on('response', async r => { try { const b = (await r.body()).length, u = new URL(r.url()).pathname; n++; if (/\.js$/.test(u)) bytes.js += b; else if (/\.css$/.test(u)) bytes.css += b; else if (/\.(webp|png|jpg|svg)$/.test(u)) bytes.img += b; else bytes.other += b; } catch {} });
-await p.addInitScript(() => { try { localStorage.setItem('vg-age', 'true'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); } catch {} });
+await p.addInitScript(() => { try { localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); } catch {} });
 await p.goto(BASE + '/', { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
 console.log('lobby:', n, 'requests', Object.entries(bytes).map(([k, v]) => k + ' ' + Math.round(v / 1024) + ' KB').join(', '));
 ok(bytes.js < 900 * 1024, 'JS on the lobby under 900 KB (uncompressed, no build step)', Math.round(bytes.js / 1024) + ' KB');
@@ -38,7 +38,7 @@ ok(errs.length === 0, 'no page errors', errs.join('|'));
 const lcpRuns = [];
 for (let i = 0; i < 5; i++) {
   const cx = await br.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' }), pg = await cx.newPage();
-  await pg.addInitScript(() => { try { localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); } catch {} window.__lcp = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) window.__lcp = Math.round(e.startTime); }).observe({ type: 'largest-contentful-paint', buffered: true }); });
+  await pg.addInitScript(() => { try { localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); } catch {} window.__lcp = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) window.__lcp = Math.round(e.startTime); }).observe({ type: 'largest-contentful-paint', buffered: true }); });
   const cdp = await cx.newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await cdp.send('Network.enable');
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
   await pg.goto(BASE + '/', { waitUntil: 'load' }); await pg.waitForTimeout(3500); lcpRuns.push(await pg.evaluate(() => window.__lcp)); await cx.close();
@@ -61,7 +61,7 @@ ok(lcp > 0 && lcp <= 2500, 'LCP on the emulated slow phone is 2.5 s or less (med
 // ---- real offline start: visit once, go offline, close and open again ----
 {
   const cx = await br.newContext({ ...devices['iPhone 13'] }), pg = await cx.newPage(), er = []; pg.on('pageerror', e => er.push(e.message));
-  await pg.addInitScript(() => { try { localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); } catch {} });
+  await pg.addInitScript(() => { try { localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); } catch {} });
   await pg.goto(BASE + '/', { waitUntil: 'networkidle' }); await pg.evaluate(() => navigator.serviceWorker.ready);
   let warm = false; for (let i = 0; i < 40 && !warm; i++) { await pg.waitForTimeout(500); warm = await pg.evaluate(async () => !!(await caches.match('/img/promo/seven.webp')) && !!(await caches.match('/js/collections.js'))); }
   // wait until the stored picture count stops growing (the worker fills it in the background)
@@ -81,7 +81,7 @@ ok(lcp > 0 && lcp <= 2500, 'LCP on the emulated slow phone is 2.5 s or less (med
 // ---- install prompt ----
 {
   const cx = await br.newContext({ ...devices['Pixel 7'] }), pg = await cx.newPage();
-  await pg.addInitScript(() => { try { localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); localStorage.removeItem('vg-appcard'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); } catch {} });
+  await pg.addInitScript(() => { try { localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); localStorage.removeItem('vg-appcard'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); } catch {} });
   await pg.goto(BASE + '/', { waitUntil: 'networkidle' });
   await pg.evaluate(() => { window.__prompted = 0; const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.__prompted++; return Promise.resolve(); }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
   await pg.waitForSelector('[data-appinst]', { timeout: 5000 }).catch(() => {});

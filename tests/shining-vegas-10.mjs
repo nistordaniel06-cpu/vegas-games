@@ -58,7 +58,7 @@ ok(snd.high > 0.5, 'the win rings bright (most energy above 1 kHz)', snd.high);
 ok(snd.cut < 0.25, 'a new spin fades out the win music still playing', snd.cut);
 
 const ctx = await br.newContext(devices['Pixel 7']);
-await ctx.addInitScript(() => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
+await ctx.addInitScript(() => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
 const p = await ctx.newPage(); const errs = [], bad404 = []; p.on('pageerror', e => errs.push(e.message)); p.on('response', r => { if (r.status() >= 400 && /\.webp/.test(r.url())) bad404.push(r.url()); });
 await p.goto(URL0 + '/#/slots'); await p.waitForSelector('#sq'); await p.fill('#sq', 'shining'); await p.waitForTimeout(600);
 const tiles = await p.$$eval('.grid .tile', t => t.map(x => ({ text: x.textContent, img: x.querySelector('img')?.getAttribute('src') || '' })));
@@ -71,7 +71,7 @@ await p.screenshot({ path: '/tmp/out/sv10-idle.png' }).catch(() => {});
 let a2 = 21, b2 = 0x9e3779b9; const rand2 = () => { let t = a2 ^ (a2 << 11); a2 = b2; b2 = (b2 ^ (b2 >>> 19)) ^ (t ^ (t >>> 8)); return (b2 >>> 0) / 4294967296; };
 let sample = null; for (let i = 0; i < 200000 && !sample; i++) { const r = playRound(id, 1, rand2, { paid: true }); if (r.steps[0].expanded?.length >= 2 && r.total >= 3) sample = r; }
 const ctx2 = await br.newContext(devices['Pixel 7']);
-await ctx2.addInitScript(r => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-bet', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); window.__vgRound = { 'shining-vegas-10': r }; }, sample);
+await ctx2.addInitScript(r => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-bet', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); window.__vgRound = { 'shining-vegas-10': r }; }, sample);
 const p2 = await ctx2.newPage(); p2.on('pageerror', e => errs.push(e.message));
 await p2.goto(URL0 + `/#/game/${id}?demo`); await p2.waitForSelector('[data-spin]'); await p2.waitForTimeout(1500);
 await p2.tap('[data-spin]'); let lit = false, line = false;
@@ -81,7 +81,7 @@ const looks = await p2.evaluate(() => { const bg = e => getComputedStyle(e).back
 ok(looks.burn >= 3 && looks.burnFire && looks.crowns && !looks.plainFire, 'only the Crowns that fill a reel are in flames; other winning symbols are not', JSON.stringify(looks));
 // the title stays clear of the frame on a short iPhone screen (WebKit)
 const { webkit } = await import('playwright-core'); const wk = await webkit.launch(); const wc = await wk.newContext({ ...devices['iPhone 13'], viewport: { width: 430, height: 740 } });
-await wc.addInitScript(() => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
+await wc.addInitScript(() => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
 const wp = await wc.newPage(); await wp.goto(URL0 + `/#/game/${id}?demo`); await wp.waitForSelector('[data-spin]'); await wp.waitForTimeout(2000);
 const gap = await wp.evaluate(() => { const t = document.querySelector('.g-logo h1'), r = t.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * 0.7); return { text: t.textContent, onTop: !!hit && (hit === t || t.contains(hit) || hit.closest('.g-logo') !== null), backdrop: getComputedStyle(document.querySelector('.g-logo'), '::after').backgroundImage.includes('gradient') }; });
 await wp.screenshot({ path: '/tmp/out/sv10-iphone.png' }); await wk.close();

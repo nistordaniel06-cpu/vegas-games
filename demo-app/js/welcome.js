@@ -2,6 +2,7 @@
 // Play credits are not money. Everything lives in the player's own device storage (guest.welcome); nothing is sent to a server.
 import * as st from './store.js';
 import { modal, confetti } from './ui.js';
+import { termsPending } from './legal.js';
 export const WELCOME = [1000, 2000, 3000], BACK = 1500, BACK_AFTER = 3;
 const dayNo = d => Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5);
 /** what to offer today: { kind:'welcome', day, amount } | { kind:'back', away, amount } | null */
@@ -23,7 +24,7 @@ export function markSeen(g, today) { const w = (g.welcome ||= { day: 0, last: nu
 const cards = (cur, done) => `<div class="daily">${WELCOME.map((v, i) => `<div class="dd ${i + 1 < cur || (done && i + 1 === cur) ? 'got' : ''} ${i + 1 === cur ? 'cur' : ''}"><small>DAY ${i + 1}</small><img src="/img/daily/coins.png" alt="" draggable="false"><b>${st.fmt(v)}</b></div>`).join('')}</div>`;
 let shown = false;
 export function maybeWelcome() {
-  const g = st.state().guest; if (!g || st.me() || shown || document.querySelector('.modal,.game')) return;
+  const g = st.state().guest; if (!g || st.me() || shown || document.querySelector('.modal,.game') || termsPending()) return;
   const today = new Date().toISOString().slice(0, 10);
   try { if (sessionStorage.getItem('vg-daily') === today) return; } catch {}
   const offer = welcomeOffer(g, today);
