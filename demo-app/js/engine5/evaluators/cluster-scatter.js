@@ -73,7 +73,7 @@ export class ClusterScatterEvaluator extends PaylineEvaluator {
       });
     }
     const last = steps[steps.length - 1];
-    const bombSum = isFree && bomb ? last.bombs.reduce((a, b) => a + b.value, 0) : 0;
+    const bombSum = (isFree || this.def.bomb?.base) && bomb ?   /* r36.88 bomb.base: the multipliers also work in the base game */ last.bombs.reduce((a, b) => a + b.value, 0) : 0;
     const multiplier = raw > 0 && bombSum > 0 ? bombSum : 1;
     const total = round2(raw * multiplier + scatter.amount);
     return { steps, raw, bombSum, multiplier, scatter: { count: scatter.count, mult: scatter.mult, amount: scatter.amount, cells: scatter.cells }, total };

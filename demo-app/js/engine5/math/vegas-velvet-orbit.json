@@ -1,0 +1,88 @@
+{
+ "id": "vegas-velvet-orbit",
+ "version": 1,
+ "evaluator": "standard-line",
+ "family": "classic",
+ "title": "Vegas Velvet Orbit",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 20,
+ "symbols": {
+  "musicnote": "low",
+  "enamelfan": "low",
+  "moonpearl": "low",
+  "bluestar": "low",
+  "pinkheart": "low",
+  "lozenge": "high",
+  "headphones": "high",
+  "microphone": "high",
+  "cocktail": "high",
+  "vinyl": "high",
+  "discoball": "wild+scatter"
+ },
+ "weights": {
+  "base": [
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 },
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 },
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 },
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 },
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 }
+  ],
+  "free": [
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 },
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 },
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 },
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 },
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 }
+  ]
+ },
+ "paytable": {
+  "musicnote": { "3": 6, "4": 25, "5": 100 },
+  "enamelfan": { "3": 6, "4": 25, "5": 100 },
+  "moonpearl": { "3": 8, "4": 30, "5": 120 },
+  "bluestar": { "3": 8, "4": 30, "5": 120 },
+  "pinkheart": { "3": 10, "4": 40, "5": 150 },
+  "lozenge": { "3": 20, "4": 80, "5": 300 },
+  "headphones": { "3": 25, "4": 100, "5": 500 },
+  "microphone": { "3": 40, "4": 150, "5": 750 },
+  "cocktail": { "3": 50, "4": 250, "5": 1200 },
+  "vinyl": { "3": 100, "4": 600, "5": 3000 }
+ },
+ "wild": {
+  "sym": "discoball"
+ },
+ "scatter": {
+  "sym": "discoball",
+  "pays": { "3": 2, "4": 15, "5": 150 }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "discoball",
+   "count": 3
+  },
+  "spins": 10,
+  "retrigger": true,
+  "expanding": {
+   "weights": { "musicnote": 9, "enamelfan": 9, "moonpearl": 8, "bluestar": 8, "pinkheart": 8, "lozenge": 5, "headphones": 5, "microphone": 4, "cocktail": 3, "vinyl": 2 },
+   "pays": {
+    "musicnote": { "3": 6, "4": 25, "5": 100 },
+    "enamelfan": { "3": 6, "4": 25, "5": 100 },
+    "moonpearl": { "3": 8, "4": 30, "5": 120 },
+    "bluestar": { "3": 8, "4": 30, "5": 120 },
+    "pinkheart": { "3": 10, "4": 40, "5": 150 },
+    "lozenge": { "3": 20, "4": 80, "5": 300 },
+    "headphones": { "3": 25, "4": 100, "5": 500 },
+    "microphone": { "3": 40, "4": 150, "5": 750 },
+    "cocktail": { "3": 50, "4": 250, "5": 1200 },
+    "vinyl": { "3": 100, "4": 600, "5": 3000 }
+   }
+  }
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9596,
+  "simRounds": 60000000,
+  "note": "r36.88: calibrated with tools/engine5/csim (exact C copy of the rules)."
+ }
+}

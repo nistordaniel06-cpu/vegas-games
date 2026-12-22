@@ -159,7 +159,7 @@ const FIND = [
   ['#/lobby', 'Daily gift calendar', 'Daily gift calendar', 'cadou zilnic calendar'], ['#/lobby', 'Daily Tournament prizes', 'Daily Tournament prizes', 'turneu zilnic premii'],
   ['#/lobby', 'Footer', 'Footer (bottom of every page)', 'subsol jos linkuri copyright 18+ termeni'], ['#/lobby', 'VG Coins shop', 'VG Coins shop', 'magazin monede rame shop'],
   ['#/lobby', 'Game of the month', 'Game of the month', 'jocul lunii'], ['#/lobby', 'Home page sections', 'Home page sections (show / hide)', 'sectiuni home ascunde arata bare'],
-  ['#/lobby', 'Seasonal theme', 'Seasonal theme (Christmas, Easter)', 'tema craciun paste sarbatori'], ['#/lobby', 'Banners on the home page', 'Banners on the home page', 'bannere carusel slide poze'],
+  ['#/lobby', 'Seasonal theme', 'Seasonal theme (Christmas, New Year, Easter)', 'tema craciun paste revelion anul nou sarbatori'], ['#/lobby', 'Banners on the home page', 'Banners on the home page', 'bannere carusel slide poze'],
   ['#/games', '', 'Games: titles, badges, on/off', 'jocuri sloturi titlu insigna'], ['#/games', 'pay more or less', 'Slot payout (return)', 'plata rtp returnare'],
   ['#/games', 'Highest stake', 'Highest stake on every slot', 'miza maxima'], ['#/games', 'Bonus features', 'Bonus features', 'functii bonus rotiri'],
   ['#/tables/settings', 'Instant games', 'Instant games: Rocket Rush, Mine Field, Gold Drop', 'jocuri instant crash mines plinko racheta'],
@@ -172,7 +172,7 @@ const FIND = [
   ['#/missions', '', 'Missions', 'misiuni'], ['#/jackpots', '', 'Jackpots', 'jackpot'], ['#/vip', '', 'VIP tiers & cashback', 'vip niveluri cashback'],
   ['#/cashier', '', 'Cashier: deposits & withdrawals', 'casierie depuneri retrageri banca iban'], ['#/players', '', 'Players', 'jucatori cont blocare'],
   ['#/messages', 'Push notification', 'Push notification to everyone', 'notificare push'], ['#/messages', 'Message one player', 'Message one player', 'mesaj jucator'],
-  ['#/support', '', 'Support inbox (chat)', 'suport chat'], ['#/reports', '', 'Reports', 'rapoarte'], ['#/daily', 'Check a round receipt', 'Check a round receipt', 'verificare runda chitanta'],
+  ['#/support', '', 'Support inbox (chat)', 'suport chat'], ['#/reports', '', 'Reports', 'rapoarte'], ['#/reports', 'Report per game', 'Report per game', 'raport joc speciala bonus returnat'], ['#/daily', 'Check a round receipt', 'Check a round receipt', 'verificare runda chitanta'],
   ['#/settings', 'Maintenance mode', 'Maintenance mode', 'mentenanta inchis'], ['#/settings', 'My password', 'My password', 'parola'], ['#/settings', 'Notifications on this phone', 'Notifications on this phone', 'notificari telefon'],
   ['#/admins', '', 'Staff accounts & roles', 'admini personal roluri'], ['#/audit', '', 'Audit log', 'jurnal'], ['#/alerts', '', 'Alerts', 'alerte']
 ];
@@ -402,6 +402,7 @@ async function reports() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' })); a.download = `vegas-games-report-${from}-${to}.csv`; a.click();
   };
   await run();
+  await gamesReport(c);
 }
 
 // ---------------- Player 360 ----------------
@@ -461,6 +462,19 @@ const notesHtml = n => (n || []).length ? `<div class="kv"><table><tbody>${n.map
 // ---------------- daily report ----------------
 const pct = v => v == null ? '—' : (v * 100).toFixed(1) + '%';
 const RTP_BADGE = { ok: '<span class="badge b-gold">OK</span>', few: '<span class="badge b-dim">TOO FEW ROUNDS</span>', high: '<span class="badge b-bad">ABOVE TARGET</span>', low: '<span class="badge b-bad">BELOW TARGET</span>' };
+// r36.88: one table with every game: stakes, wins, return, and how often the bonus came (1, 7 or 30 days)
+async function gamesReport(host) {
+  const L = LR, box = document.createElement('div'); box.className = 'card'; box.dataset.grep = ''; box.style.marginBottom = '14px'; host.prepend(box); let days = 7, last = null, sort = 'stake', q = '';
+  const COLS = [['rounds', L('Rounds', 'Runde')], ['stake', L('Staked', 'Mizat')], ['win', L('Won', 'Câștigat')], ['result', L('House', 'Casa')], ['rtp', L('Return', 'Returnat')], ['every', L('Bonus once in', 'Specială la')], ['bonusAvg', L('Bonus average', 'Specială, medie')], ['bonusTop', L('Best bonus', 'Cea mai mare')]];
+  box.innerHTML = `<h2>${L('Report per game', 'Raport pe fiecare joc')}</h2><div class="toolbar"><div class="sup-tabs" data-gd>${[[1, L('Today', 'Azi')], [7, L('7 days', '7 zile')], [30, L('30 days', '30 zile')]].map(([d, l]) => `<button data-d="${d}" aria-selected="${d === days}">${l}</button>`).join('')}</div><input class="inp" type="search" data-gs placeholder="${L('Search a game…', 'Caută un joc…')}" aria-label="${L('Search a game', 'Caută un joc')}" style="max-width:220px"><button class="btn btn-dark btn-sm" data-gcsv>Export CSV</button></div><div data-gout><div class="empty">Loading…</div></div>`;
+  const x = v => v == null ? '—' : v + '×', cell = (g, k) => k === 'rounds' ? int(g[k]) : ['stake', 'win', 'result'].includes(k) ? eur(g[k]) : k === 'rtp' ? `${pct(g.rtp)}${g.status === 'few' ? '' : ' ' + RTP_BADGE[g.status]}` : k === 'every' ? (g.every ? `${int(g.every)} <small class="muted">(${int(g.bonuses)})</small>` : '—') : x(g[k]);
+  const paint = () => { const rows = last.games.filter(g => norm(g.title).includes(norm(q))).sort((a, b) => sort === 'every' ? (a.every ?? 1e9) - (b.every ?? 1e9) : (b[sort] ?? -1e9) - (a[sort] ?? -1e9));
+    $('[data-gout]', box).innerHTML = rows.length ? `<div class="tblwrap"><table><thead><tr><th>${L('Game', 'Joc')}</th>${COLS.map(([k, l]) => `<th class="r"><button class="linkb" data-so="${k}" aria-pressed="${k === sort}">${l}${k === sort ? ' ▾' : ''}</button></th>`).join('')}</tr></thead><tbody>${rows.map(g => `<tr><td>${esc(g.title)}</td>${COLS.map(([k]) => `<td class="r num">${cell(g, k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="muted" style="font-size:13px">${last.from} – ${last.to} (UTC). ${L('Bonus amounts are multiples of the stake. Bonuses are counted from release r36.88 on, so older days show none.', 'Sumele din specială sunt în mize. Specialele se numără de la versiunea r36.88, deci zilele mai vechi nu au.')}</p>` : `<div class="empty">${L('No rounds in this period.', 'Nicio rundă în perioada asta.')}</div>`; };
+  const load = async () => { last = await api('gamesReport', { days }); paint(); };
+  box.onclick = async e => { const d = e.target.closest('[data-d]'), so = e.target.closest('[data-so]'); if (d) { days = +d.dataset.d; $$('[data-d]', box).forEach(y => y.setAttribute('aria-selected', String(y === d))); busy(d, load); } else if (so) { sort = so.dataset.so; paint(); } else if (e.target.closest('[data-gcsv]') && last) csvDownload(`vegas-games-per-game-${last.from}-${last.to}.csv`, last.games.map(g => ({ game: g.game, title: g.title, rounds: g.rounds, players: g.players, staked_eur: g.stake, won_eur: g.win, house_eur: g.result, return: g.rtp, design_return: g.target, bonuses: g.bonuses, bonus_every: g.every, bonus_average_x: g.bonusAvg, best_bonus_x: g.bonusTop }))); };
+  $('[data-gs]', box).oninput = e => { q = e.target.value; if (last) paint(); };
+  try { await load(); } catch (e) { $('[data-gout]', box).innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
 async function dailyPage() {
   const c = shell(navName('daily'));
   const iso = d => d.toISOString().slice(0, 10);
@@ -681,7 +695,7 @@ async function lobbyPage() {
   // r36.42 seasonal theme
   const sea = s.season || 'none', CAS = CASINO.replace(/\/$/, '');
   more.insertAdjacentHTML('afterbegin', `<div class="card" style="margin-top:12px" data-seacard><h3 style="margin:0 0 6px">Seasonal theme</h3><div class="muted" style="margin-bottom:8px">Switch the whole casino into a Christmas or Easter look: backdrop, a garland under the top bar, light snow or petals and a greeting first in the home carousel. Games and tables stay as they are. Off = the casino as always.</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[['none', 'Off', ''], ['christmas', 'Christmas', '/assets/seasons/christmas/hero.webp'], ['easter', 'Easter', '/assets/seasons/easter/hero.webp']].map(([k, l, img]) => `<label class="card" style="padding:8px;cursor:pointer;margin:0;${k === sea ? 'border-color:#d9a441' : ''}"><input type="radio" name="season" value="${k}" ${k === sea ? 'checked' : ''}> <b>${l}</b>${img ? `<img src="${CAS}${img}" alt="" style="width:100%;border-radius:8px;margin-top:6px;aspect-ratio:16/9;object-fit:cover">` : '<div class="muted" style="font-size:12px;margin-top:6px">No theme</div>'}</label>`).join('')}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${[['none', 'Off', ''], ['christmas', 'Christmas', '/assets/seasons/christmas/hero.webp'], ['easter', 'Easter', '/assets/seasons/easter/hero.webp'], ['newyear', 'New Year', '/assets/seasons/newyear/hero.webp']].map(([k, l, img]) => `<label class="card" style="padding:8px;cursor:pointer;margin:0;${k === sea ? 'border-color:#d9a441' : ''}"><input type="radio" name="season" value="${k}" ${k === sea ? 'checked' : ''}> <b>${l}</b>${img ? `<img src="${CAS}${img}" alt="" style="width:100%;border-radius:8px;margin-top:6px;aspect-ratio:16/9;object-fit:cover">` : '<div class="muted" style="font-size:12px;margin-top:6px">No theme</div>'}</label>`).join('')}</div>
       <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn btn-gold btn-sm" data-seasave>Save theme</button></div></div>`);
   c.appendChild(more);
   $('[data-gotmsave]', more).onclick = e => save('gotm', { id: $('[data-gotm]', more).value, note: $('[data-gotmn]', more).value }, e.currentTarget);

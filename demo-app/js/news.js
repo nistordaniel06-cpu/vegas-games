@@ -4,11 +4,11 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
-  { id: '2026-12-22b', date: '22 December 2026', title: 'Three new slots and more', cta: ['Play Vegas Golden Clover 40', '#/game/vegas-golden-clover-40'], items: [
-    ['/assets/slots/vegas-golden-clover-40/symbols/goldclover.webp', '3 new slots', 'Vegas Golden Clover 40, Golden Bells 20 and Golden Bells 100.'],
-    ['/img/news/bell.webp', 'You start the bonus', 'It waits for your START. New COLLECT Bells take every prize.'],
-    ['/img/news/trophy.webp', 'Trophy button', 'Stats, missions, tournaments and a replay of your best win.'],
-    ['/img/news/full.svg', 'Full screen', 'Tap the corners button under a slot.']
+  { id: '2026-12-22c', date: '22 December 2026', title: 'Nine new slots', cta: ['Play Vegas Frost Vault', '#/game/vegas-frost-vault'], items: [
+    ['/assets/slots/vegas-frost-vault/symbols/glacier.webp', '4 new worlds', 'Frost Vault, Magma Grove, Final Whistle and Velvet Orbit.'],
+    ['/assets/slots/vegas-golden-clover-40/symbols/goldclover.webp', 'Golden Clover and Bells', 'Clover 20, 40, 100 and Bells 20, 100, with COLLECT and +1.'],
+    ['/img/news/bell.webp', 'You start the bonus', 'Every bonus waits for your START.'],
+    ['/img/news/trophy.webp', 'Trophy and full screen', 'Stats, missions and replay. Turn the phone for wide reels.']
   ] }
 ];
 const seen = () => { try { return localStorage.getItem(K) || ''; } catch { return ''; } }, mark = () => { try { localStorage.setItem(K, NEWS[0].id); } catch {} };

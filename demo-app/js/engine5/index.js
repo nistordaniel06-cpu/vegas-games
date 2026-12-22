@@ -4,11 +4,12 @@ import { PaylineEvaluator } from './evaluators/base.js';
 import { StandardLineEvaluator } from './evaluators/standard-line.js';
 import { ClusterScatterEvaluator } from './evaluators/cluster-scatter.js';
 import { HoldAndSpinEvaluator } from './evaluators/hold-and-spin.js';
+import { StickyWildEvaluator } from './evaluators/sticky-wild.js';
 
 export { RNGService, simulate, rtpScale, verifySeed, probabilities, PaylineEvaluator, StandardLineEvaluator, ClusterScatterEvaluator, HoldAndSpinEvaluator };
 
-export const GAME_IDS = ['golden-book', 'blazing-fruits', 'regal-crown', 'crown-bell-link-40', 'sweet-tumble', 'burning-hot-vegas', 'burning-vegas-20', 'burning-vegas-40', 'burning-vegas-100', 'shining-vegas-10', 'vegas-golden-bells-40', 'vegas-golden-bells-20', 'vegas-golden-bells-100', 'vegas-golden-clover-40'];
-const EVALUATORS = { 'standard-line': StandardLineEvaluator, 'cluster-scatter': ClusterScatterEvaluator, 'hold-and-spin': HoldAndSpinEvaluator };
+export const GAME_IDS = ['golden-book', 'blazing-fruits', 'regal-crown', 'crown-bell-link-40', 'sweet-tumble', 'burning-hot-vegas', 'burning-vegas-20', 'burning-vegas-40', 'burning-vegas-100', 'shining-vegas-10', 'vegas-golden-bells-40', 'vegas-golden-bells-20', 'vegas-golden-bells-100', 'vegas-golden-clover-40', 'vegas-golden-clover-20', 'vegas-golden-clover-100', 'vegas-frost-vault', 'vegas-magma-grove', 'vegas-final-whistle', 'vegas-velvet-orbit'];
+const EVALUATORS = { 'standard-line': StandardLineEvaluator, 'cluster-scatter': ClusterScatterEvaluator, 'hold-and-spin': HoldAndSpinEvaluator, 'sticky-wild': StickyWildEvaluator };
 
 export const createEvaluator = def => {
   const E = EVALUATORS[def.evaluator];

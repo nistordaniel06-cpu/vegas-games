@@ -106,7 +106,7 @@ function mount(g, opts) {
   if (def?.holdOnReels) root.classList.add('gbells', ...(def.token === 'goldclover' ? ['gclover'] : []));   // r36.87: the Golden Bells family shares its look
   root.dataset.gid = g.id;   // r36.79: per-game looks in CSS (Vegas Golden Bells 40 reels)
   root.style.cssText = `--cols:${COLS};--rows:${ROWS};--tbg:${reg.theme.bg};--treel:${reg.theme.reel};--tpat:${reg.theme.pattern};--tglow:${reg.theme.glow}`;
-  if (reg.background) { root.style.setProperty('--tbgimg', `url(${reg.background})`); root.classList.add('hasbg'); }
+  if (reg.background) { root.style.setProperty('--tbgimg', `url(${reg.background})`); root.classList.add('hasbg'); if (reg.backgroundWide) { root.style.setProperty('--tbgimgw', `url(${reg.backgroundWide})`); root.classList.add('haswide'); } }
   root.innerHTML = `<div class="fsban" data-fsban hidden role="status"><span class="fsb-ic">${PANEL_ICON.ticket}</span><span class="fsb-t"><b data-fsb1></b><small data-fsb2>Free spins will be used first.</small></span></div>
   <div class="g-bar">
     <button class="gb-ic bk2" data-home aria-label="Back to lobby"><img src="img/skin/back.webp" alt="" draggable="false"></button>
@@ -541,8 +541,8 @@ function mount(g, opts) {
   }
   // r36.81 Vegas Golden Bells 40: what a Bell shows (amount, jackpot level or BOOST) and its colour class
   const artDir = `/assets/slots/${g.art || g.id}/`;
-  const bellTag = (v, kind, stake, k) => kind === 'mult' ? `BOOST x${v}` : String(kind || '').startsWith('jp:') ? kind.slice(3) : st.fmt(Math.round(v * stake * k * 100) / 100);
-  const bellCls = kind => kind === 'mult' ? 'k-boost' : kind === 'collect' ? 'k-collect' : String(kind || '').startsWith('jp:') ? 'k-jp k-' + kind.slice(3).toLowerCase() : 'k-cash';
+  const bellTag = (v, kind, stake, k) => kind === 'mult' ? `BOOST x${v}` : kind === 'extra' ? '+1 SPIN' : String(kind || '').startsWith('jp:') ? kind.slice(3) : st.fmt(Math.round(v * stake * k * 100) / 100);
+  const bellCls = kind => kind === 'mult' ? 'k-boost' : kind === 'collect' ? 'k-collect' : kind === 'extra' ? 'k-extra' : String(kind || '').startsWith('jp:') ? 'k-jp k-' + kind.slice(3).toLowerCase() : 'k-cash';
   // r36.83: the labels sit in the reel cells, and the cells travel with the strip when the reels spin, so every
   // label (and a jackpot Bell's picture) is taken off before the reels move; otherwise fruits showed amounts
   function clearBells() {
@@ -572,7 +572,7 @@ function mount(g, opts) {
   // r36.79 Vegas Golden Bells 40: a banner opens the Bell bonus; at the end gold coins rain over the reels with the bonus win
   async function bonusIntro() {
     const o = document.createElement('div'); o.className = 'bbintro';
-    o.innerHTML = `<div class="bbi-in"><img src="${artDir}bonus-banner.webp" alt=""><div class="bbi-t"><b>${def.bonusName || 'BELL BONUS'}</b><small>3 RESPINS</small></div></div>`;
+    o.innerHTML = `<div class="bbi-in"><img src="${artDir}bonus-banner.webp" alt=""><div class="bbi-t"><b>${def.bonusName || 'BELL BONUS'}</b><small>${def.bonusSub || '3 RESPINS'}</small></div></div>`;
     q('[data-reels]').append(o); await startGate(o);
     o.classList.add('out'); await wait(250); o.remove();
   }
@@ -763,7 +763,7 @@ function mount(g, opts) {
         if (!alive) return;
         grid = stp.grid;
         if (stp.retrigger && !stp.heldReels) { q('[data-msg]').textContent = `+${stp.retrigger} FREE SPINS · ${stp.of} IN TOTAL`; sfx.bonus(); await wait(1100); }   // r36.6
-        if (stp.newly?.length) { q('[data-msg]').textContent = 'STACK LOCKED!'; await expand(stp.newly); }
+        if (stp.newly?.length) { q('[data-msg]').textContent = def.stickMsg || 'STACK LOCKED!'; await expand(stp.newly); }
         if (stp.expand?.length) { q('[data-msg]').textContent = `${symName(stp.pick).toUpperCase()} EXPANDS!`; await expand(stp.expand, stp.pick); }
         if (stp.mirrored?.length) {               // night spins: mirrored diamonds on the outer reels
           for (const [r, row] of stp.mirrored) { const e = cellEl(r, row); if (e) { e.dataset.s = 'm-diamond'; e.firstChild.src = symSrc('m-diamond'); e.classList.add('mirror'); } }
@@ -1132,12 +1132,17 @@ function mount(g, opts) {
   let full = false;
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
   function setFull(on) { full = on; root.classList.toggle('full', on); q('.fullx').hidden = !on; root.classList.remove('compact'); fitW = 0; requestAnimationFrame(() => alive && fit()); }
+  // r36.88: a phone turned on its side gets the wide layout by itself, and the normal one when it is turned back; the corner
+  // button still leaves it. Nothing is added to the history here.
+  const wideMq = matchMedia('(orientation:landscape) and (max-height:600px) and (pointer:coarse)'); let autoFull = false;
+  const onWide = () => { if (!alive) { wideMq.removeEventListener?.('change', onWide); return; } if (wideMq.matches && !full) { autoFull = true; setFull(true); } else if (!wideMq.matches && autoFull) { autoFull = false; setFull(false); } };
+  wideMq.addEventListener?.('change', onWide); setTimeout(onWide, 0);
   function openFull() {
     if (full) return; history.pushState({ vgfull: 1 }, ''); setFull(true);
     const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen; try { rq?.call(el, { navigationUI: 'hide' })?.catch?.(() => {}); } catch {}
   }
   const onPop = () => { if (!full) return; setFull(false); if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {}); };
-  const onFs = () => { if (full && !fsEl()) history.back(); };   // left with Esc or the system gesture
+  const onFs = () => { if (full && !autoFull && !fsEl()) history.back(); };   // left with Esc or the system gesture
   addEventListener('popstate', onPop); document.addEventListener('fullscreenchange', onFs);
   function leave(to) {
     auto = 0; clearInterval(cycleTimer);
@@ -1203,7 +1208,7 @@ function mount(g, opts) {
     syncMusic();                               // music starts with the first tap (browsers need a gesture)
     const t = e.target;
     if (t.closest('[data-goals]')) { sfx.click(); if (!busy) goalsPanel({ g, mode, replay }); else toast('Wait until this round is over.'); return; }
-    if (t.closest('[data-full]')) { sfx.click(); full ? history.back() : openFull(); return; }
+    if (t.closest('[data-full]')) { sfx.click(); if (autoFull && t.closest('.fullx')) { autoFull = false; setFull(false); return; } if (autoFull) { autoFull = false; full = false; } full ? history.back() : openFull(); return; }
     if (t.closest('[data-home]')) { leave(); return; }
     if (t.closest('[data-spin]')) { sfx.click(); if (auto > 0) { auto = 0; render(); if (!busy) return; } doSpin(); return; }
     if (t.closest('[data-auto]')) { sfx.click(); autoPick(); return; }

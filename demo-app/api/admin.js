@@ -111,6 +111,21 @@ A.dailyReport = async (req, b) => {
   } catch { rep.banners = rep.banners || []; rep.bonus = rep.bonus || []; }
   return rep;
 };
+// r36.88: every game over 1, 7 or 30 days: rounds, stakes, wins, measured return, and how often its bonus came and what it paid.
+// Stakes and wins come from the existing report; the bonuses from the 'feature' rows written since r36.88.
+A.gamesReport = async (req, b) => {
+  const adm = await who(req); need(adm, 'admin'); const days = [1, 7, 30].includes(+b.days) ? +b.days : 7, D = await DR(), s = await settings(), pay = await payouts();
+  const to = new Date(Date.parse(new Date(now()).toISOString().slice(0, 10) + 'T00:00:00Z') + 864e5), from = new Date(+to - days * 864e5), rep = await call('report', { from: from.toISOString(), to: to.toISOString() });
+  const by = {}; let before = null, whole = false, oldest = null;
+  for (let i = 0; i < 15; i++) {
+    const ev = await call('events', { kinds: ['feature'], limit: 1000, ...(before ? { before } : {}) });
+    for (const e of ev) { if (Date.parse(e.at) < +from) { whole = true; break; } oldest = e.at; const x = by[e.game] ||= { n: 0, paid: 0, bet: 0, top: 0 }, bet = Number(e.meta?.bet) || 0, w = Number(e.amount) || 0; x.n++; x.paid += w; x.bet += bet; if (bet > 0) x.top = Math.max(x.top, w / bet); }
+    if (whole || ev.length < 1000) { whole = true; break; } before = Number(ev[ev.length - 1].id);
+  }
+  const games = (rep.games || []).map(g => { const c = gameFor({ ...s, payouts: pay }, g.game), x = by[g.game], target = D.targetRtp(g.game, c?.payout ?? 100);
+    return { game: g.game, title: c?.title || g.game, rounds: g.spins, players: g.players, stake: round2(g.stake), win: round2(g.win), result: round2(g.stake - g.win), target, ...D.rtpStatus(g, target, c?.vol || 'med'), bonuses: x?.n || 0, every: x?.n ? Math.round(g.spins / x.n) : null, bonusAvg: x?.bet > 0 ? Math.round(x.paid / x.bet * 10) / 10 : null, bonusTop: x?.n ? Math.round(x.top * 10) / 10 : null }; }).sort((p, q) => q.stake - p.stake);
+  return { days, from: from.toISOString().slice(0, 10), to: new Date(+to - 864e5).toISOString().slice(0, 10), games, bonusSince: whole ? null : oldest, minSpins: D.MIN_SPINS };
+};
 // r36.40: support checks a round receipt the player sends (round number + code)
 A.checkReceipt = async (req, b) => {
   const adm = await who(req); need(adm, 'support'); const id = Math.floor(Number(b.id));
@@ -352,7 +367,7 @@ function cleanSection(section, v, s) {
     }
     case 'gotm': { const id = String(v?.id || ''); if (id && !GAMES.some(g => g.id === id)) throw new Fail('Choose a slot from the list.'); return { id, note: String(v?.note || '').trim().slice(0, 120) }; }   // r36.50
     case 'home': { const ids = HOME_SECTIONS.map(x => x[0]); return { hidden: [...new Set((Array.isArray(v?.hidden) ? v.hidden : []).map(String).filter(x => ids.includes(x)))] }; }   // r36.47
-    case 'season': return ['christmas', 'easter'].includes(v) ? v : 'none';   // r36.42
+    case 'season': return ['christmas', 'easter', 'newyear'].includes(v) ? v : 'none';   // r36.42
     case 'ticker': return { on: !!v?.on, min: round2(num(v?.min ?? 10, 1, 100000, 'Smallest win shown')) };   // r36.31
     case 'dtour': {   // r36.38: Daily Tournament prizes, Bonus EUR for places 1-3
       return { prizes: Array.from({ length: 3 }, (_, i) => round2(num(v?.prizes?.[i] ?? 0, 0, 10000, `Prize ${i + 1}`))) };

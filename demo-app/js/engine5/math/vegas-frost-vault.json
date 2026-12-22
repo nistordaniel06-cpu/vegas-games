@@ -1,0 +1,65 @@
+{
+ "id": "vegas-frost-vault",
+ "version": 1,
+ "evaluator": "cluster-scatter",
+ "family": "cluster",
+ "title": "Vegas Frost Vault",
+ "board": { "reels": 6, "rows": 5 },
+ "minCluster": 8,
+ "symbols": {
+  "icegem": "low",
+  "greengem": "low",
+  "ambergem": "low",
+  "rubygem": "low",
+  "topazgem": "low",
+  "icecrystal": "high",
+  "vaultkey": "high",
+  "icecrown": "high",
+  "glacier": "high",
+  "vaultdoor": "scatter",
+  "frostorb": "multiplier"
+ },
+ "weights": {
+  "base": { "icegem": 29, "greengem": 27, "ambergem": 25, "rubygem": 23, "topazgem": 21, "icecrystal": 17, "vaultkey": 15, "icecrown": 12, "glacier": 9, "vaultdoor": 5.111, "frostorb": 0.6 },
+  "free": { "icegem": 29, "greengem": 27, "ambergem": 25, "rubygem": 23, "topazgem": 21, "icecrystal": 45.9, "vaultkey": 40.5, "icecrown": 32.4, "glacier": 24.3, "vaultdoor": 3.4, "frostorb": 4.6 }
+ },
+ "paytable": {
+  "icegem": { "8": 0.5, "10": 1.4, "12": 7 },
+  "greengem": { "8": 0.6, "10": 1.8, "12": 9 },
+  "ambergem": { "8": 0.8, "10": 2.4, "12": 12 },
+  "rubygem": { "8": 1.2, "10": 3, "12": 15 },
+  "topazgem": { "8": 1.7, "10": 4, "12": 20 },
+  "icecrystal": { "8": 2.6, "10": 6, "12": 30 },
+  "vaultkey": { "8": 3.5, "10": 12, "12": 40 },
+  "icecrown": { "8": 5, "10": 18, "12": 60 },
+  "glacier": { "8": 15, "10": 40, "12": 120 }
+ },
+ "scatter": {
+  "sym": "vaultdoor",
+  "pays": { "4": 3, "5": 5, "6": 100 },
+  "countOn": "firstScreen"
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "vaultdoor",
+   "count": 4
+  },
+  "spins": 12,
+  "retrigger": { "count": 3, "spins": 5 }
+ },
+ "bomb": {
+  "sym": "frostorb",
+  "values": { "2": 40, "3": 25, "4": 14, "5": 10, "6": 6, "8": 4, "10": 3, "15": 1.5, "20": 1, "25": 0.6, "50": 0.2 },
+  "base": true
+ },
+ "buyBonus": { "costMult": 100 },
+ "tumble": { "maxSteps": 60 },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9597,
+  "simRounds": 60000000,
+  "note": "r36.88: calibrated with tools/engine5/csim (exact C copy of the rules)."
+ }
+}

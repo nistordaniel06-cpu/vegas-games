@@ -9,11 +9,12 @@ import { RNGService } from '../engine5/rng.js';
 import { StandardLineEvaluator } from '../engine5/evaluators/standard-line.js';
 import { ClusterScatterEvaluator } from '../engine5/evaluators/cluster-scatter.js';
 import { HoldAndSpinEvaluator } from '../engine5/evaluators/hold-and-spin.js';
+import { StickyWildEvaluator } from '../engine5/evaluators/sticky-wild.js';
 import { MATH } from '../engine5/math/packed.js';
 
 const round2 = v => Math.round(v * 100) / 100;
 const sum = a => round2(a.reduce((t, x) => t + x.amount, 0));
-const EVAL = { 'standard-line': StandardLineEvaluator, 'cluster-scatter': ClusterScatterEvaluator, 'hold-and-spin': HoldAndSpinEvaluator };
+const EVAL = { 'standard-line': StandardLineEvaluator, 'cluster-scatter': ClusterScatterEvaluator, 'hold-and-spin': HoldAndSpinEvaluator, 'sticky-wild': StickyWildEvaluator };
 
 // every random number of a round comes from ctx.rand (server RNG or the Practice RNG), never from a second source
 class RandRNG extends RNGService {
@@ -25,7 +26,12 @@ const NAMES = {
   book: 'Golden Book', explorer: 'Explorer', pharaoh: 'Pharaoh', scarab: 'Scarab', ankh: 'Ankh', A: 'Ace', K: 'King', Q: 'Queen', J: 'Jack', ten: 'Ten',
   cherry: 'Cherry', lemon: 'Lemon', orange: 'Orange', plum: 'Plum', grape: 'Grapes', watermelon: 'Watermelon', seven: 'Red 7', star: 'Gold Star',
   apple: 'Apple', bell: 'Golden Bell', clover: 'Clover', crown: 'Crown', bellcoin: 'Bell Coin', dollar: 'Dollar', goldbell: 'Golden Bell', goldclover: 'Golden Clover', bar: 'BAR',
-  banana: 'Banana', blue: 'Blue Candy', green: 'Green Candy', purple: 'Purple Candy', heart: 'Heart Candy', lollipop: 'Lollipop', bomb: 'Multiplier Bomb'
+  banana: 'Banana', blue: 'Blue Candy', green: 'Green Candy', purple: 'Purple Candy', heart: 'Heart Candy', lollipop: 'Lollipop', bomb: 'Multiplier Bomb',
+  // r36.88 pack 1
+  icegem: 'Sapphire', greengem: 'Emerald', ambergem: 'Amber', rubygem: 'Ruby', topazgem: 'Topaz', icecrystal: 'Ice Crystal', vaultkey: 'Vault Key', icecrown: 'Frozen Crown', glacier: 'Glacier Diamond', vaultdoor: 'Vault Door', frostorb: 'Frost Orb',
+  magmalemon: 'Lemon', magmalime: 'Lime', magmapeach: 'Peach', magmaplum: 'Plum', magmagrape: 'Grapes', amberseed: 'Amber Seed', basaltwedge: 'Basalt Wedge', lavacherry: 'Lava Cherries', pomegranate: 'Pomegranate', lavaorange: 'Lava Orange', volcano: 'Volcano', sunmedal: 'Sun Medallion',
+  cornerflag: 'Corner Flag', cards: 'Cards', scarf: 'Scarf', shirt: 'Shirt', stopwatch: 'Stopwatch', gloves: 'Gloves', whistle: 'Whistle', boot: 'Winged Boot', cup: 'Cup', medal: 'Medal', football: 'Football',
+  musicnote: 'Note', enamelfan: 'Fan', moonpearl: 'Pearl Moon', bluestar: 'Blue Star', pinkheart: 'Heart', lozenge: 'Ruby Lozenge', headphones: 'Headphones', microphone: 'Microphone', cocktail: 'Cocktail', vinyl: 'Vinyl Record', discoball: 'Disco Ball'
 };
 const symbolsOf = m => Object.fromEntries(Object.keys(m.symbols).map(s => [s, NAMES[s] || s]));
 const entriesOf = m => Object.entries(m.paytable || {}).map(([id, pays]) => ({ id, name: NAMES[id] || id, set: [id], pays: Object.fromEntries(Object.entries(pays).map(([c, v]) => [+c, v])) }));
@@ -68,6 +74,18 @@ function playLines(def, ctx) {
   return { game: def.id, v: def.version, stake: ctx.stake, steps, total: round2(steps.reduce((a, x) => a + x.total, 0)), done: true, feature: !!awarded };
 }
 
+// ---------- lines with wilds that stay (r36.88, vegas-magma-grove) ----------
+function playSticky(def, ctx) {
+  const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake), fs = r.freeSpins.awarded, sc = MATH[def.id].freeSpins.trigger.sym, steps = []; let n = 0;
+  for (const s of r.steps) {
+    const wins = s.wins.map(toWin);
+    if (s.type === 'spin') { const g = s.rawGrid || s.grid; steps.push({ type: 'spin', grid: g, stops: null, wins, total: s.total, ...(s.expanded ? { expanded: s.expanded } : {}), ...(fs ? { trigger: true, triggerCells: ev.scatterCells(g, sc), freeSpins: fs } : {}) }); continue; }
+    n++; const lock = s.held.length + s.newly.length;
+    steps.push({ type: 'feature', n, of: fs, bar: `FREE SPIN ${n}/${fs}${lock ? ` · ${lock} LAVA REEL${lock > 1 ? 'S' : ''}` : ''}`, grid: s.grid, stops: null, ...(s.held.length ? { heldReels: s.held } : {}), newly: s.newly, wins, total: s.total });
+  }
+  return { game: def.id, v: def.version, stake: ctx.stake, steps, total: round2(steps.reduce((a, x) => a + x.total, 0)), done: true, feature: !!fs };
+}
+
 // ---------- hold & spin (crown-bell-link-40) ----------
 function playHold(def, ctx) {
   // r36.78 (hold.pool): the chance of a jackpot Bell grows with the stake, full from hold.jpFullStake
@@ -92,7 +110,7 @@ function playHold(def, ctx) {
 // ---------- tumble (sweet-tumble) ----------
 function playTumble(def, ctx) {
   const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake, { buy: !!ctx.buy, ...(def.spinsBy ? { spinsBy: def.spinsBy } : {}) });
-  const awarded = r.freeSpins.awarded, steps = [];
+  const awarded = r.freeSpins.awarded, steps = [], orbBase = !!MATH[def.id].bomb?.base;   // r36.88: multipliers in the base game too
   let freeN = 0, freeOf = r.freeSpins.initial ?? awarded;   // r36.7: the bar starts at the spins of the trigger; a retrigger adds its own
   r.spins.forEach((sp, si) => {
     const free = sp.mode === 'free', seq = sp.steps;
@@ -104,7 +122,7 @@ function playTumble(def, ctx) {
       const wins = s.wins.map(w => ({ ...w, entry: w.sym }));
       let total = s.total;
       if (i === 0 && sp.scatter?.amount) { wins.push({ kind: 'scatter', sym: ev.def.scatter.sym, entry: ev.def.scatter.sym, count: sp.scatter.count, mult: sp.scatter.mult, cells: sp.scatter.cells, amount: sp.scatter.amount }); total = round2(total + sp.scatter.amount); }
-      const st = { grid: s.grid, wins, total, ...(free && Object.keys(values).length ? { values, meter: bombsHere } : {}) };
+      const st = { grid: s.grid, wins, total, ...((free || orbBase) && Object.keys(values).length ? { values, meter: bombsHere } : {}) };
       if (i === 0) {
         if (free) Object.assign(st, { type: 'feature', n: freeN, of: freeOf, bar: `FREE SPIN ${freeN}/${freeOf}${sp.retrigger ? ' · +' + sp.retrigger : ''}`, stops: null, ...(sp.retrigger ? { retrigger: sp.retrigger } : {}) });
         else Object.assign(st, { type: 'spin', stops: null });
@@ -116,7 +134,7 @@ function playTumble(def, ctx) {
       }
       steps.push(st);
     });
-    if (free && sp.multiplier > 1 && sp.raw > 0) {
+    if ((free || orbBase) && sp.multiplier > 1 && sp.raw > 0) {
       const last = steps[steps.length - 1], amount = round2(sp.raw * sp.multiplier) - sp.raw;
       steps.push({ type: 'meter', grid: last.grid, values: last.values || {}, meter: sp.multiplier, base: sp.raw, wins: [{ kind: 'meter', mult: sp.multiplier, base: sp.raw, amount: round2(amount) }], total: round2(amount) });
     }
@@ -147,7 +165,7 @@ const bells = (id, { one = 'Bell', many = 'Bells', name = 'Bell bonus', pool = '
   const m = MATH[id], h = m.hold, tok = h.sym, cash = h.prizes.filter(p => p.kind === 'cash').map(p => p.value), lo = Math.min(...cash), hi = Math.max(...cash), n = m.lines;
   return { ...line(id, {
       howWin: `Fruits and sevens pay on ${n} fixed lines on 5 reels and 4 rows, from the first reel to the right; every fruit pays from 3 in a row. Your stake is shared equally by the ${n} lines. The Crown is wild on reels 2, 3 and 4 and stands in for every symbol except Stars, Dollars and Golden ${many}; when a Crown links a win it bursts into flames and fills its whole reel (only then). On one line only the highest win is paid; wins on different lines are added.`,
-      feature: `${h.trigger} or more Golden ${many} anywhere start the ${name}: the ${many} lock with their prizes and you get ${h.respins} respins, started when you press START; every new ${one} locks too and sets the respins back to ${h.respins}. Every ${one} shows its prize as soon as it lands: gold ${many} pay ${lo}× to ${hi}× your total stake; a purple MINI ${one} pays 10× and a blue MINOR ${one} 50× your stake (each one, as often as they come); a green MAJOR ${one} pays the ${pool} MAJOR jackpot and ${h.need.grand} red GRAND ${many} in one bonus pay the GRAND jackpot. The higher your stake, up to €${h.jpFullStake}, the more often MAJOR and GRAND ${many} come. In the respins a COLLECT ${one} takes the sum of all gold ${many} on the board (at most ${h.collectCap}× your stake) and they keep their own prizes. Fill all 20 places and the gold and COLLECT prizes are doubled; a BOOST ${one} in the respins doubles them too (both: ×4). Stars land on reels 1, 3 and 5: 3 Stars pay 20× your total stake. Dollars land on every reel: 3, 4 or 5 or more pay 5×, 20× or 100× your total stake.`,
+      feature: `${h.trigger} or more Golden ${many} anywhere start the ${name}: the ${many} lock with their prizes and you get ${h.respins} respins, started when you press START; every new ${one} locks too and sets the respins back to ${h.respins}. Every ${one} shows its prize as soon as it lands: gold ${many} pay ${lo}× to ${hi}× your total stake; a purple MINI ${one} pays 10× and a blue MINOR ${one} 50× your stake (each one, as often as they come); a green MAJOR ${one} pays the ${pool} MAJOR jackpot and ${h.need.grand} red GRAND ${many} in one bonus pay the GRAND jackpot. The higher your stake, up to €${h.jpFullStake}, the more often MAJOR and GRAND ${many} come. In the respins a COLLECT ${one} takes the sum of all gold ${many} on the board (at most ${h.collectCap}× your stake) and they keep their own prizes.${h.prizes.some(p => p.kind === 'extra') ? ` A +1 ${one} carries no money: it gives one respin more than usual (${h.respins + 1} left).` : ''} Fill all 20 places and the gold and COLLECT prizes are doubled; a BOOST ${one} in the respins doubles them too (both: ×4). Stars land on reels 1, 3 and 5: 3 Stars pay 20× your total stake. Dollars land on every reel: 3, 4 or 5 or more pay 5×, 20× or 100× your total stake.`,
       ending: 'The bonus ends when the respins run out or the board is full; its total is paid once. After a win you can gamble it on the colour of a card.' }),
     lineShapes: m.lineShapes, features: { gamble: true, jackpot: true, gambleAfterFeature: true }, names: { crown: 'Crown', star: 'Star', dollar: 'Dollar' },
     token: tok, tokenJp: tok + '-jp', holdOnReels: true, bonusName: name.toUpperCase(), bonusOne: one, trigger: h.trigger, play: playHold };   // r36.79: bonus on the reels, purple jackpot Bells
@@ -191,6 +209,29 @@ export const ENGINE5 = [
   // owner; to verify legally before a commercial launch), own paylines, paytable, Canva art and synthesized sounds.
   bells('vegas-golden-bells-40'), bells('vegas-golden-bells-20'), bells('vegas-golden-bells-100'),
   bells('vegas-golden-clover-40', { one: 'Clover', many: 'Clovers', name: 'Clover bonus', pool: 'Vegas Jackpot' }),
+  ...['20', '100'].map(n => bells('vegas-golden-clover-' + n, { one: 'Clover', many: 'Clovers', name: 'Clover bonus', pool: 'Vegas Jackpot' })),   // r36.88
+  // ---- r36.88: the 27-slot collection, pack 1 ----
+  { ...base, id: 'vegas-frost-vault', family: 'grid', board: MATH['vegas-frost-vault'].board, lines: 0, label: '6×5 · PAY ANYWHERE', title: MATH['vegas-frost-vault'].title,
+    symbols: symbolsOf(MATH['vegas-frost-vault']), entries: entriesOf(MATH['vegas-frost-vault']), scatters: [{ sym: 'vaultdoor', name: 'Vault Door' }], orb: 'frostorb', engine5: true,
+    weights: MATH['vegas-frost-vault'].weights.base, fill: MATH['vegas-frost-vault'].weights.base, minCount: MATH['vegas-frost-vault'].minCluster,
+    howWin: '8 or more matching symbols anywhere on the 6×5 board win. The award depends on the count and is a multiple of your total stake. Different symbols can win together.',
+    feature: 'Shatter: winning symbols break, the rest fall and new ones drop in; the new screen is paid again. Frost Orbs carry a multiplier from x2 to x50, in the base game and in the free spins: when the spin ends, the Orbs on the board add up and multiply its win. 4 or more Vault Doors on the first screen pay 3×, 5× or 100× your total stake and open the vault: 12 free spins, which start when you press START, with more Orbs and richer symbols. 3 or more Vault Doors on a free spin add 5.',
+    ending: 'A spin ends on the first screen without a win. All wins of the round are added and paid once.', features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playTumble },
+  { ...line('vegas-magma-grove', {
+      howWin: 'Matching fruits on one of the 20 fixed lines, from the first reel to the right, win from 3 in a row. The Volcano is wild on reels 2, 3 and 4 and stands in for every symbol except the Sun Medallion. On one line only the highest win is paid; wins on different lines are added.',
+      feature: 'When a Volcano adds to a win, its lava fills the whole reel. 3, 4 or 5 Sun Medallions anywhere pay 2×, 10× or 50× your total stake and give 8 free spins, which start when you press START. In the free spins every Volcano fills its reel, and that reel stays full of lava until the last free spin.',
+      ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
+    features: { gamble: true, jackpot: true, gambleAfterFeature: true }, stickMsg: 'LAVA REEL LOCKED!', play: playSticky },
+  (() => { const m = MATH['vegas-final-whistle'], h = m.hold; return { ...line('vegas-final-whistle', {
+      howWin: 'Matching symbols on one of the 25 fixed lines on 5 reels and 4 rows, from the first reel to the right, win from 3 in a row. The Cup is wild on reels 2, 3 and 4, stands in for every symbol except Medals and Footballs, and fills its reel when that adds to a win. 3, 4 or 5 Medals anywhere pay 3×, 15× or 75× your total stake.',
+      feature: `Every Football shows its prize when it lands. ${h.trigger} or more Footballs start the Penalties: they lock and you get ${h.respins} shots (respins), started when you press START; every new Football locks too and gives ${h.respins} shots again. White Footballs pay ${m.hold.prizes[0].value}× to 40× your total stake; MINI pays 10× and MINOR 50×; a MAJOR Football pays the Vegas Jackpot MAJOR meter and ${h.need.grand} GRAND Footballs in one bonus pay the GRAND meter (the higher your stake, up to €${h.jpFullStake}, the more often they come). A BOOST Football doubles the money of the White Footballs, a +1 Football carries no money and gives one shot more than usual, and a full board doubles the White Footballs.`,
+      ending: 'The Penalties end when the shots run out or the board is full; the total is paid once. After a win you can gamble it on the colour of a card.' }),
+    lineShapes: m.lineShapes, features: { gamble: true, jackpot: true, gambleAfterFeature: true }, token: 'football', tokenJp: 'football-jp', holdOnReels: true, bonusName: 'PENALTIES', bonusOne: 'Football', bonusSub: '3 SHOTS', trigger: h.trigger, play: playHold }; })(),
+  { ...line('vegas-velvet-orbit', {
+      howWin: 'Matching symbols on one of the 20 fixed lines, from the first reel to the right, win from 3 in a row. The Disco Ball is wild on every reel and also scatter: 3, 4 or 5 anywhere pay 2×, 15× or 150× your total stake.',
+      feature: '3 or more Disco Balls start 10 free spins, which start when you press START. The spotlight first picks one symbol: in the free spins, whenever it lands on 3 or more reels it fills those reels and pays on all 20 lines, even with gaps between them. 3 or more Disco Balls in the free spins add 10 more.',
+      ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
+    features: { gamble: true, jackpot: true, freeSpinsRound: true, gambleAfterFeature: true }, play: playLines },
   { ...base, id: 'sweet-tumble', family: 'grid', board: MATH['sweet-tumble'].board, lines: 0, label: '6×5 · PAY ANYWHERE', title: MATH['sweet-tumble'].title,
     symbols: symbolsOf(MATH['sweet-tumble']), entries: entriesOf(MATH['sweet-tumble']), scatters: [{ sym: 'lollipop', name: 'Lollipop' }], orb: 'bomb', engine5: true,
     weights: MATH['sweet-tumble'].weights.base, fill: MATH['sweet-tumble'].weights.base, minCount: MATH['sweet-tumble'].minCluster,

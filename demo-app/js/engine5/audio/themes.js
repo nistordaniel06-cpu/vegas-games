@@ -235,4 +235,56 @@ export const SWEET_TUMBLE = {
   } }
 };
 
-export const THEMES = { 'golden-book': GOLDEN_BOOK, 'blazing-fruits': BLAZING_FRUITS, 'burning-hot-vegas': BURNING_HOT, 'burning-vegas-20': BURNING_HOT, 'burning-vegas-40': BURNING_HOT, 'burning-vegas-100': BURNING_HOT, 'shining-vegas-10': SHINING, 'regal-crown': REGAL_CROWN, 'crown-bell-link-40': CROWN_BELL_LINK, 'vegas-golden-bells-40': CROWN_BELL_LINK, 'vegas-golden-bells-20': CROWN_BELL_LINK, 'vegas-golden-bells-100': CROWN_BELL_LINK, 'vegas-golden-clover-40': CROWN_BELL_LINK, 'sweet-tumble': SWEET_TUMBLE };   // r36.78: the Bell bonus sounds
+// ---- r36.88 pack 1 of the collection: original synthesized themes ----
+const MIN = [0, 2, 3, 5, 7, 8, 10, 12], min_ = (root, d) => root + MIN[d % 8] + 12 * Math.floor(d / 8), glass = (S, t, n, vol = 0.12, dur = 1.6) => S.bell(t, { f: mtof(n), vol, dur });
+export const FROST = {   // an ice cave: glass bells, wind, cracking ice
+  spinStart(S, t) { S.noise(t, { dur: 0.7, vol: 0.07, lp: 700, lpTo: 5200 }); glass(S, t + 0.05, 91, 0.06, 0.5); },
+  reelStop(S, t, i = 0) { S.noise(t, { dur: 0.06, vol: 0.12, lp: 6000 }); glass(S, t, min_(79, i % 5), 0.1, 0.5); },
+  win(S, t, m = 1) { S.run(t, [0, 2, 4, 7].slice(0, 2 + Math.min(2, Math.floor(m / 3))), 0.09, (tt, d) => glass(S, tt, min_(81, d), 0.15, 1)); },
+  bigWin(S, t) { S.run(t, [0, 2, 4, 7, 4, 7, 9, 11], 0.13, (tt, d) => glass(S, tt, min_(74, d), 0.18, 1.8)); S.crackle(t + 0.3, 10, 1.8); },
+  megaWin(S, t) { S.boom(t, 0.4); S.run(t, [0, 2, 4, 7, 9, 11, 9, 11, 14, 16], 0.15, (tt, d) => { glass(S, tt, min_(69, d), 0.2, 2.2); glass(S, tt + 0.05, min_(81, d), 0.08, 1.4); }); S.crackle(t + 0.6, 18, 3); },
+  special(S, t) { S.riser(t, 1.2, 180, 3200, 0.14); S.run(t + 1.1, [0, 2, 4, 7, 11], 0.09, (tt, d) => glass(S, tt, min_(76, d), 0.2, 2.4)); },
+  scatter(S, t) { S.thump(t, 0.3); glass(S, t, 88, 0.2, 1.6); },
+  tumble(S, t) { S.noise(t, { dur: 0.18, vol: 0.1, lp: 4200, lpTo: 900 }); },
+  pop(S, t) { S.noise(t, { dur: 0.09, vol: 0.18, lp: 8000 }); glass(S, t, 96, 0.08, 0.3); glass(S, t + 0.03, 103, 0.05, 0.25); },
+  bombLand(S, t) { glass(S, t, 72, 0.2, 1.4); S.thump(t, 0.3); },
+  music: { bpm: 66, bars: 8, bar(S, t, i, spb) { const r = [0, -4, 3, -2][i % 4]; [45, 52, 57].forEach(n => S.tone(t, { f: mtof(n + r), dur: spb * 4.2, type: 'sine', vol: 0.03, a: spb * 1.4, curve: 'lin' })); [[7, 4, 2, 4], [9, 7, 4, 2], [7, 9, 11, 7], [4, 2, 4, 0]][i % 4].forEach((d, k) => glass(S, t + k * spb, min_(69, d), 0.05, spb * 2.2)); } }
+};
+export const MAGMA = {   // a volcano: deep drums, rumble, hot brass-like tones
+  spinStart(S, t) { S.noise(t, { dur: 0.6, vol: 0.12, lp: 240, lpTo: 900 }); S.thump(t, 0.4); },
+  reelStop(S, t, i = 0) { S.thump(t, 0.42); S.tone(t, { f: mtof(min_(38, i % 5)), dur: 0.16, type: 'triangle', vol: 0.16 }); },
+  wildExpand(S, t) { S.riser(t, 0.8, 60, 900, 0.24); S.boom(t + 0.7, 0.5); S.crackle(t + 0.4, 12, 0.9); },
+  win(S, t, m = 1) { S.run(t, [0, 3, 4, 7].slice(0, 2 + Math.min(2, Math.floor(m / 3))), 0.1, (tt, d) => S.pluck(tt, { f: mtof(min_(57, d)), vol: 0.24, dur: 0.4 })); S.thump(t, 0.25); },
+  bigWin(S, t) { S.boom(t, 0.4); S.run(t, [0, 4, 7, 4, 7, 9, 11], 0.15, (tt, d) => { S.tone(tt, { f: mtof(min_(50, d)), dur: 0.22, type: 'sawtooth', vol: 0.12, lp: 1400 }); S.thump(tt, 0.25); }); S.coins(t + 0.4, 18, 1.6); },
+  megaWin(S, t) { S.boom(t, 0.6); S.run(t, [0, 4, 7, 9, 7, 9, 11, 14, 11, 14], 0.17, (tt, d) => { S.tone(tt, { f: mtof(min_(50, d)), dur: 0.26, type: 'sawtooth', vol: 0.14, lp: 1800 }); S.thump(tt, 0.35); }); S.crackle(t + 0.5, 20, 3); S.coins(t + 1, 30, 2); },
+  special(S, t) { S.noise(t, { dur: 1.5, vol: 0.2, lp: 160, lpTo: 1200 }); S.riser(t, 1.4, 50, 900, 0.24); S.boom(t + 1.4, 0.6); },
+  scatter(S, t) { S.thump(t, 0.45); S.bell(t, { f: mtof(69), vol: 0.2, dur: 1.2 }); },
+  music: { bpm: 92, bars: 8, bar(S, t, i, spb) { const r = [0, 0, -2, 3][i % 4]; S.tone(t, { f: mtof(33 + r), dur: spb * 4, type: 'sawtooth', vol: 0.04, lp: 260 }); [0, 0.75, 1.5, 2, 3, 3.5].forEach((b, k) => S.thump(t + b * spb, k % 3 ? 0.07 : 0.16)); if (i % 2) [0, 3, 4, 2].forEach((d, k) => S.pluck(t + k * spb, { f: mtof(min_(57 + r, d)), dur: spb * 0.8, vol: 0.06 })); } }
+};
+const peep = (S, t, dur = 0.35, vol = 0.09) => { for (let k = 0; k < Math.round(dur / 0.045); k++) S.tone(t + k * 0.045, { f: k % 2 ? 2350 : 2520, dur: 0.05, type: 'sine', vol }); }, crowd = (S, t, dur = 1.6, vol = 0.12) => { S.noise(t, { dur, vol, lp: 900, lpTo: 2200 }); S.noise(t + 0.1, { dur: dur * 0.8, vol: vol * 0.6, lp: 1600, lpTo: 700 }); };
+export const STADIUM = {   // a stadium: referee whistle, crowd, claps and a drum
+  spinStart(S, t) { S.thump(t, 0.35); S.noise(t + 0.02, { dur: 0.35, vol: 0.07, lp: 900, lpTo: 2600 }); },
+  reelStop(S, t, i = 0) { S.thump(t, 0.34); S.noise(t, { dur: 0.05, vol: 0.12, lp: 3000 }); },
+  wildExpand(S, t) { crowd(S, t, 1.2, 0.12); [72, 76, 79].forEach((n, k) => S.bell(t + 0.2 + k * 0.08, { f: mtof(n), vol: 0.16 })); },
+  win(S, t, m = 1) { [0, 0.14, 0.28].slice(0, 1 + Math.min(2, Math.round(m / 2))).forEach(d => S.noise(t + d, { dur: 0.07, vol: 0.22, lp: 2600 })); S.pluck(t, { f: mtof(72), vol: 0.2 }); S.pluck(t + 0.12, { f: mtof(76), vol: 0.2 }); },
+  bigWin(S, t) { crowd(S, t, 2.4, 0.2); [67, 72, 76, 79].forEach((n, k) => S.tone(t + k * 0.16, { f: mtof(n), dur: 0.24, type: 'square', vol: 0.07, lp: 2600 })); S.coins(t + 0.5, 16, 1.4); },
+  megaWin(S, t) { peep(S, t, 0.5); crowd(S, t + 0.3, 4, 0.24); [67, 67, 72, 76, 72, 76, 79, 84].forEach((n, k) => S.tone(t + 0.4 + k * 0.18, { f: mtof(n), dur: 0.26, type: 'square', vol: 0.08, lp: 3000 })); S.crackle(t + 1, 16, 2.6); },
+  special(S, t) { peep(S, t, 0.3); peep(S, t + 0.42, 0.7); crowd(S, t + 0.6, 2, 0.18); S.boom(t + 1, 0.35); },
+  scatter(S, t) { S.thump(t, 0.4); S.bell(t, { f: mtof(79), vol: 0.2 }); },
+  holdLock(S, t) { S.thump(t, 0.55); S.noise(t + 0.03, { dur: 0.3, vol: 0.12, lp: 1400, lpTo: 500 }); S.bell(t + 0.05, { f: mtof(76), vol: 0.16 }); },
+  holdRespin(S, t) { peep(S, t, 0.14, 0.05); },
+  bonusEnd(S, t) { peep(S, t, 0.25); peep(S, t + 0.35, 0.25); peep(S, t + 0.7, 0.8); crowd(S, t + 0.8, 2.2, 0.2); },
+  music: { bpm: 112, bars: 4, bar(S, t, i, spb) { S.noise(t, { dur: spb * 4, vol: 0.018, lp: 700, lpTo: 900 }); [0, 1, 2, 2.5, 3].forEach((b, k) => S.kick(t + b * spb, k % 2 ? 0.07 : 0.13)); if (i % 2) [1, 1.5, 3].forEach(b => S.noise(t + b * spb, { dur: 0.06, vol: 0.07, lp: 2600 })); [0, 4, 7, 4].forEach((d, k) => S.tone(t + k * spb, { f: mtof(43 + [0, 5, 7, 5][i % 4] + d), dur: spb * 0.5, type: 'triangle', vol: 0.05 })); } }
+};
+export const VELVET = {   // a late-night disco: four on the floor, open hats, an octave bass and electric-piano chords
+  spinStart(S, t) { S.noise(t, { dur: 0.4, vol: 0.08, lp: 1200, lpTo: 6500 }); S.kick(t, 0.25); },
+  reelStop(S, t, i = 0) { S.kick(t, 0.3); S.pluck(t, { f: mtof([57, 60, 64, 67, 71][i % 5]), vol: 0.16, dur: 0.25 }); },
+  win(S, t, m = 1) { [69, 72, 76, 79].slice(0, 2 + Math.min(2, Math.floor(m / 3))).forEach((n, k) => S.pluck(t + k * 0.08, { f: mtof(n), vol: 0.22, dur: 0.4 })); S.noise(t + 0.1, { dur: 0.12, vol: 0.1, lp: 7000 }); },
+  bigWin(S, t) { [57, 64, 69, 72, 76, 81].forEach((n, k) => { S.pluck(t + k * 0.13, { f: mtof(n), vol: 0.26, dur: 0.6 }); S.kick(t + k * 0.26, 0.25); }); S.coins(t + 0.4, 20, 1.6); },
+  megaWin(S, t) { for (let k = 0; k < 12; k++) { S.kick(t + k * 0.25, 0.32); S.noise(t + k * 0.25 + 0.125, { dur: 0.08, vol: 0.12, lp: 8000 }); S.pluck(t + k * 0.25, { f: mtof([57, 60, 64, 69, 72, 76, 72, 76, 81, 84, 81, 88][k]), vol: 0.24, dur: 0.5 }); } S.coins(t + 1, 36, 2.4); },
+  special(S, t) { S.riser(t, 1.2, 200, 4200, 0.18); for (let k = 0; k < 8; k++) S.noise(t + k * 0.15, { dur: 0.05, vol: 0.05 + k * 0.012, lp: 6000 }); [57, 64, 69, 72, 76].forEach(n => S.pluck(t + 1.25, { f: mtof(n), vol: 0.18, dur: 1 })); S.boom(t + 1.25, 0.4); },
+  scatter(S, t) { S.kick(t, 0.3); [81, 88].forEach((n, k) => S.bell(t + k * 0.06, { f: mtof(n), vol: 0.16, dur: 1 })); },
+  music: { bpm: 116, bars: 8, bar(S, t, i, spb) { const r = [0, 0, -4, -2][Math.floor(i / 1) % 4]; for (let b = 0; b < 4; b++) { S.kick(t + b * spb, 0.15); S.noise(t + (b + 0.5) * spb, { dur: 0.07, vol: 0.05, lp: 8000 }); S.pluck(t + b * spb, { f: mtof(33 + r), dur: spb * 0.4, vol: 0.12 }); S.pluck(t + (b + 0.5) * spb, { f: mtof(45 + r), dur: spb * 0.3, vol: 0.09 }); } [57, 60, 64, 67].forEach(n => S.pluck(t + 1.5 * spb, { f: mtof(n + r), dur: spb * 1.2, vol: 0.04 })); } }
+};
+
+export const THEMES = { 'vegas-frost-vault': FROST, 'vegas-magma-grove': MAGMA, 'vegas-final-whistle': STADIUM, 'vegas-velvet-orbit': VELVET, 'vegas-golden-clover-20': CROWN_BELL_LINK, 'vegas-golden-clover-100': CROWN_BELL_LINK,  'golden-book': GOLDEN_BOOK, 'blazing-fruits': BLAZING_FRUITS, 'burning-hot-vegas': BURNING_HOT, 'burning-vegas-20': BURNING_HOT, 'burning-vegas-40': BURNING_HOT, 'burning-vegas-100': BURNING_HOT, 'shining-vegas-10': SHINING, 'regal-crown': REGAL_CROWN, 'crown-bell-link-40': CROWN_BELL_LINK, 'vegas-golden-bells-40': CROWN_BELL_LINK, 'vegas-golden-bells-20': CROWN_BELL_LINK, 'vegas-golden-bells-100': CROWN_BELL_LINK, 'vegas-golden-clover-40': CROWN_BELL_LINK, 'sweet-tumble': SWEET_TUMBLE };   // r36.78: the Bell bonus sounds

@@ -961,3 +961,15 @@ The owner asked for the game to be identical to his video. The original's art, l
 - **Trophy button** (`ingame.js`): Stats (kept on the phone, per account), Replay of the biggest win (no stake, no balance change), Missions of the game, Tournament board. New missions `bells3` and `bells-spin` (type `bonus`, `games[]`).
 - **"Drops by" jackpot** (`mustdrop.js`, admin → Jackpots, off by default): MINI or MINOR of a group surely falls once a day; decided inside the atomic update of the meters. It costs the value of that meter every day.
 - Tests: `r36-87.mjs` (39), `must-admin-r36-87.mjs` (5). `engine5-step3.mjs` still looks for old slots on the Home page and fails there, as before this release.
+
+## r36.88 — collection pack 1 (4 of 26 new slots), Clover 20 / 100, +1 respin, New Year theme, report per game
+
+- **Brief**: the owner's list of 27 slots with Canva prompts (covers, backgrounds, symbols). Built in packs of 4. No. 21 (Vegas Golden Bells 40) stays exactly as it is. Prompts used as given for covers and both backgrounds; symbols come from two sheets of six per game on a flat colour, cut out; frames are rebuilt for each board from one Canva frame.
+- **Vegas Frost Vault** (`cluster-scatter`, 6×5, pay anywhere): tumbles; `bomb.base` lets the Orbs multiply in the base game too; 12 free spins. **Vegas Magma Grove** (new `sticky-wild`, 5×3, 20 lines): a Volcano fills its reel when that helps; in 8 free spins filled reels stay. **Vegas Final Whistle** (`hold-and-spin`, 5×4, 25 lines): Penalties, Footballs with prizes, Vegas Jackpot meters. **Vegas Velvet Orbit** (`standard-line`, 5×3, 20 lines): Disco Ball wild + scatter, 10 free spins with a spotlight symbol.
+- **Measured** (`tools/engine5/csim`, design 96%): Frost 96.0% (bonus 1 in 109, 43× on average), Magma 95.9% (1 in 159, 59×), Whistle 96.0% (1 in 110, 34×), Velvet 96.0% (1 in 95, 40×). Cross-checked with the JS engine on 0.7–2.5 M rounds: 95.4–96.5%, inside the error. MAJOR and GRAND come on top.
+- **+1** (prize kind `extra`): the respins go back to 3 plus one for each; no money. In Bells 20 / 100, Clover 20 / 40 / 100 and Final Whistle.
+- **Landscape**: a phone on its side opens the wide layout by itself (`onWide` in `game.js`), with the game's wide background (`background-wide.webp`).
+- **New Year** theme (`season: 'newyear'`), off until switched on in the admin.
+- **Report per game** (admin → Reports, `gamesReport`): 1 / 7 / 30 days. Every bonus now writes one extra event (`kind: 'feature'`), so bonuses are counted from this release on. No database change.
+- Test: `r36-88.mjs` (45).
+- **Next packs**: 05 Rose Bazaar, 06 Onyx Avenue, 07 Comet Atlas, 08 Raven Prism; then 09–12, 13–16, 17–20, 22–25, 26–27.

@@ -1,0 +1,348 @@
+{
+ "id": "vegas-final-whistle",
+ "version": 1,
+ "evaluator": "hold-and-spin",
+ "family": "classic",
+ "title": "Vegas Final Whistle",
+ "board": { "reels": 5, "rows": 4 },
+ "lines": 25,
+ "symbols": {
+  "cornerflag": "low",
+  "cards": "low",
+  "scarf": "low",
+  "shirt": "low",
+  "stopwatch": "high",
+  "gloves": "high",
+  "whistle": "high",
+  "boot": "high",
+  "cup": "wild",
+  "medal": "scatter",
+  "football": "bonus"
+ },
+ "weights": {
+  "base": [
+   { "cornerflag": 95, "cards": 95, "scarf": 90, "shirt": 85, "stopwatch": 75, "gloves": 65, "whistle": 55, "boot": 40, "medal": 16, "football": 45.37 },
+   { "cornerflag": 95, "cards": 95, "scarf": 90, "shirt": 85, "stopwatch": 75, "gloves": 65, "whistle": 55, "boot": 40, "cup": 22, "medal": 16, "football": 45.37 },
+   { "cornerflag": 95, "cards": 95, "scarf": 90, "shirt": 85, "stopwatch": 75, "gloves": 65, "whistle": 55, "boot": 40, "cup": 22, "medal": 16, "football": 45.37 },
+   { "cornerflag": 95, "cards": 95, "scarf": 90, "shirt": 85, "stopwatch": 75, "gloves": 65, "whistle": 55, "boot": 40, "cup": 22, "medal": 16, "football": 45.37 },
+   { "cornerflag": 95, "cards": 95, "scarf": 90, "shirt": 85, "stopwatch": 75, "gloves": 65, "whistle": 55, "boot": 40, "medal": 16, "football": 45.37 }
+  ]
+ },
+ "paytable": {
+  "cornerflag": { "3": 4, "4": 12, "5": 40 },
+  "cards": { "3": 4, "4": 12, "5": 40 },
+  "scarf": { "3": 5, "4": 15, "5": 50 },
+  "shirt": { "3": 5, "4": 20, "5": 60 },
+  "stopwatch": { "3": 8, "4": 30, "5": 100 },
+  "gloves": { "3": 10, "4": 40, "5": 150 },
+  "whistle": { "3": 15, "4": 60, "5": 250 },
+  "boot": { "3": 25, "4": 120, "5": 600 }
+ },
+ "wild": {
+  "sym": "cup",
+  "notFor": [
+   "medal",
+   "football"
+  ],
+  "expand": {
+   "reels": [
+    1,
+    2,
+    3
+   ],
+   "mode": "ifHelps"
+  }
+ },
+ "scatters": [
+  {
+   "sym": "medal",
+   "pays": { "3": 3, "4": 15, "5": 75 }
+  }
+ ],
+ "hold": {
+  "sym": "football",
+  "trigger": 5,
+  "respins": 3,
+  "land": 0.06,
+  "maxMult": 2,
+  "grand": 0,
+  "fullMult": 2,
+  "pool": true,
+  "jpFullStake": 2,
+  "bellsOnReels": true,
+  "need": { "grand": 3 },
+  "collectCap": 200,
+  "prizes": [
+   {
+    "kind": "cash",
+    "value": 0.5,
+    "w": 30
+   },
+   {
+    "kind": "cash",
+    "value": 1,
+    "w": 34
+   },
+   {
+    "kind": "cash",
+    "value": 2,
+    "w": 22
+   },
+   {
+    "kind": "cash",
+    "value": 3,
+    "w": 14
+   },
+   {
+    "kind": "cash",
+    "value": 5,
+    "w": 9
+   },
+   {
+    "kind": "cash",
+    "value": 8,
+    "w": 5
+   },
+   {
+    "kind": "cash",
+    "value": 12,
+    "w": 3
+   },
+   {
+    "kind": "cash",
+    "value": 20,
+    "w": 1.6
+   },
+   {
+    "kind": "cash",
+    "value": 40,
+    "w": 0.5
+   },
+   {
+    "kind": "jackpot",
+    "value": 10,
+    "label": "MINI",
+    "w": 2
+   },
+   {
+    "kind": "jackpot",
+    "value": 50,
+    "label": "MINOR",
+    "w": 0.4
+   },
+   {
+    "kind": "jackpot",
+    "value": 0,
+    "label": "MAJOR",
+    "level": "major",
+    "w": 0.002
+   },
+   {
+    "kind": "jackpot",
+    "value": 0,
+    "label": "GRAND",
+    "level": "grand",
+    "w": 0.7
+   },
+   {
+    "kind": "mult",
+    "value": 2,
+    "label": "BOOST",
+    "only": "respin",
+    "w": 1
+   },
+   {
+    "kind": "extra",
+    "value": 0,
+    "label": "+1",
+    "only": "respin",
+    "w": 6
+   }
+  ]
+ },
+ "lineShapes": [
+  [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   3,
+   3,
+   3,
+   3,
+   3
+  ],
+  [
+   0,
+   1,
+   2,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   1,
+   2,
+   3
+  ],
+  [
+   1,
+   2,
+   3,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   0,
+   1,
+   2
+  ],
+  [
+   0,
+   0,
+   1,
+   0,
+   0
+  ],
+  [
+   3,
+   3,
+   2,
+   3,
+   3
+  ],
+  [
+   1,
+   1,
+   0,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   3,
+   2,
+   2
+  ],
+  [
+   1,
+   0,
+   0,
+   0,
+   1
+  ],
+  [
+   2,
+   3,
+   3,
+   3,
+   2
+  ],
+  [
+   0,
+   1,
+   1,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   2,
+   2,
+   3
+  ],
+  [
+   1,
+   2,
+   2,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   1,
+   1,
+   2
+  ],
+  [
+   0,
+   1,
+   0,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   3,
+   2,
+   3
+  ],
+  [
+   1,
+   0,
+   1,
+   0,
+   1
+  ],
+  [
+   2,
+   3,
+   2,
+   3,
+   2
+  ],
+  [
+   1,
+   2,
+   1,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   2,
+   1,
+   2
+  ],
+  [
+   0,
+   0,
+   1,
+   2,
+   2
+  ]
+ ],
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9605,
+  "simRounds": 100000000,
+  "note": "r36.88: Bell weight calibrated with tools/engine5/csim (exact C copy of the rules). MAJOR and GRAND pay from the jackpot meters on top of this return."
+ }
+}

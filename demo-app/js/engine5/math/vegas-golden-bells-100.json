@@ -1,6 +1,6 @@
 {
  "id": "vegas-golden-bells-100",
- "version": 1,
+ "version": 2,
  "evaluator": "hold-and-spin",
  "family": "hold",
  "title": "Vegas Golden Bells 100",
@@ -724,11 +724,11 @@
  },
  "weights": {
   "base": [
-   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 22, "goldbell": 98.57, "star": 24, "bar": 100 },
-   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 22, "goldbell": 98.57, "crown": 22, "bar": 100 },
-   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 22, "goldbell": 98.57, "star": 24, "crown": 22, "bar": 100 },
-   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 22, "goldbell": 98.57, "crown": 22, "bar": 100 },
-   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 22, "goldbell": 98.57, "star": 24, "bar": 100 }
+   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 22, "goldbell": 98.88, "star": 24, "bar": 100 },
+   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 22, "goldbell": 98.88, "crown": 22, "bar": 100 },
+   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 22, "goldbell": 98.88, "star": 24, "crown": 22, "bar": 100 },
+   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 22, "goldbell": 98.88, "crown": 22, "bar": 100 },
+   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 22, "goldbell": 98.88, "star": 24, "bar": 100 }
   ]
  },
  "paytable": {
@@ -872,6 +872,13 @@
     "label": "COLLECT",
     "only": "respin",
     "w": 2.5
+   },
+   {
+    "kind": "extra",
+    "value": 0,
+    "label": "+1",
+    "only": "respin",
+    "w": 2.5
    }
   ],
   "bellsOnReels": true,
@@ -882,8 +889,8 @@
  "rtp": {
   "target": 0.96,
   "scale": 1,
-  "measured": 0.9596,
+  "measured": 0.9603,
   "simRounds": 100000000,
-  "note": "r36.87: Collector added; Bell weight calibrated with tools/engine5/csim (exact C copy of the rules). MAJOR and GRAND pay from the jackpot meters on top of this return."
+  "note": "r36.88: Bell weight calibrated with tools/engine5/csim (exact C copy of the rules). MAJOR and GRAND pay from the jackpot meters on top of this return."
  }
 }

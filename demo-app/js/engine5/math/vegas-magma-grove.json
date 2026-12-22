@@ -1,0 +1,85 @@
+{
+ "id": "vegas-magma-grove",
+ "version": 1,
+ "evaluator": "sticky-wild",
+ "family": "classic",
+ "title": "Vegas Magma Grove",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 20,
+ "symbols": {
+  "magmalemon": "low",
+  "magmalime": "low",
+  "magmapeach": "low",
+  "magmaplum": "low",
+  "magmagrape": "low",
+  "amberseed": "high",
+  "basaltwedge": "high",
+  "lavacherry": "high",
+  "pomegranate": "high",
+  "lavaorange": "high",
+  "volcano": "wild",
+  "sunmedal": "scatter"
+ },
+ "weights": {
+  "base": [
+   { "magmalemon": 15, "magmalime": 15, "magmapeach": 14, "magmaplum": 13, "magmagrape": 12, "amberseed": 10, "basaltwedge": 9, "lavacherry": 8, "pomegranate": 7, "lavaorange": 5, "sunmedal": 2.924 },
+   { "magmalemon": 15, "magmalime": 15, "magmapeach": 14, "magmaplum": 13, "magmagrape": 12, "amberseed": 10, "basaltwedge": 9, "lavacherry": 8, "pomegranate": 7, "lavaorange": 5, "volcano": 2.9, "sunmedal": 2.924 },
+   { "magmalemon": 15, "magmalime": 15, "magmapeach": 14, "magmaplum": 13, "magmagrape": 12, "amberseed": 10, "basaltwedge": 9, "lavacherry": 8, "pomegranate": 7, "lavaorange": 5, "volcano": 2.9, "sunmedal": 2.924 },
+   { "magmalemon": 15, "magmalime": 15, "magmapeach": 14, "magmaplum": 13, "magmagrape": 12, "amberseed": 10, "basaltwedge": 9, "lavacherry": 8, "pomegranate": 7, "lavaorange": 5, "volcano": 2.9, "sunmedal": 2.924 },
+   { "magmalemon": 15, "magmalime": 15, "magmapeach": 14, "magmaplum": 13, "magmagrape": 12, "amberseed": 10, "basaltwedge": 9, "lavacherry": 8, "pomegranate": 7, "lavaorange": 5, "sunmedal": 2.924 }
+  ],
+  "free": [
+   { "magmalemon": 15, "magmalime": 15, "magmapeach": 14, "magmaplum": 13, "magmagrape": 12, "amberseed": 10, "basaltwedge": 9, "lavacherry": 8, "pomegranate": 7, "lavaorange": 5 },
+   { "magmalemon": 15, "magmalime": 15, "magmapeach": 14, "magmaplum": 13, "magmagrape": 12, "amberseed": 10, "basaltwedge": 9, "lavacherry": 8, "pomegranate": 7, "lavaorange": 5, "volcano": 3.6 },
+   { "magmalemon": 15, "magmalime": 15, "magmapeach": 14, "magmaplum": 13, "magmagrape": 12, "amberseed": 10, "basaltwedge": 9, "lavacherry": 8, "pomegranate": 7, "lavaorange": 5, "volcano": 3.6 },
+   { "magmalemon": 15, "magmalime": 15, "magmapeach": 14, "magmaplum": 13, "magmagrape": 12, "amberseed": 10, "basaltwedge": 9, "lavacherry": 8, "pomegranate": 7, "lavaorange": 5, "volcano": 3.6 },
+   { "magmalemon": 15, "magmalime": 15, "magmapeach": 14, "magmaplum": 13, "magmagrape": 12, "amberseed": 10, "basaltwedge": 9, "lavacherry": 8, "pomegranate": 7, "lavaorange": 5 }
+  ]
+ },
+ "paytable": {
+  "magmalemon": { "3": 6, "4": 20, "5": 60 },
+  "magmalime": { "3": 6, "4": 20, "5": 60 },
+  "magmapeach": { "3": 8, "4": 25, "5": 80 },
+  "magmaplum": { "3": 10, "4": 30, "5": 100 },
+  "magmagrape": { "3": 10, "4": 35, "5": 120 },
+  "amberseed": { "3": 15, "4": 50, "5": 200 },
+  "basaltwedge": { "3": 20, "4": 70, "5": 300 },
+  "lavacherry": { "3": 30, "4": 100, "5": 400 },
+  "pomegranate": { "3": 40, "4": 150, "5": 600 },
+  "lavaorange": { "3": 60, "4": 300, "5": 1500 }
+ },
+ "wild": {
+  "sym": "volcano",
+  "notFor": [
+   "sunmedal"
+  ],
+  "expand": {
+   "reels": [
+    1,
+    2,
+    3
+   ],
+   "mode": "ifHelps"
+  }
+ },
+ "scatter": {
+  "sym": "sunmedal",
+  "pays": { "3": 2, "4": 10, "5": 50 }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "sunmedal",
+   "count": 3
+  },
+  "spins": 8,
+  "sticky": true
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9587,
+  "simRounds": 60000000,
+  "note": "r36.88: calibrated with tools/engine5/csim (exact C copy of the rules)."
+ }
+}

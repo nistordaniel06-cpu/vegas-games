@@ -2186,3 +2186,15 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 @media (max-height:600px) and (orientation:portrait){.bbintro .sgate .btn{min-width:104px;min-height:44px;height:44px;padding:0 14px;font-size:17px}.bbintro .sgate{bottom:1%;gap:1px}.bbintro.gated .bbi-in{transform:translateY(-26%)}.game.gbells .bbi-t b{font-size:15px}.game.gclover .bbi-t b{font-size:12px}}
 @media (orientation:portrait) and (max-width:374px){.game.full .spdrow:has(.buybtn) .goalbtn{display:none}}
 .game .jpill.must{overflow:visible;contain:none;z-index:5}.game .jpill.must .mustt{bottom:-10px}
+
+/* ===== r36.88 pack 1 of the collection, +1 respin, New Year theme ===== */
+@media (orientation:landscape){.game.haswide{--tbgimg:var(--tbgimgw)!important}}
+.holdboard.onreels .hb.k-extra{box-shadow:inset 0 0 0 2px #7df3ff,0 0 14px #2dd4ff;background:radial-gradient(circle,#0a4a5e,#04141c)}.holdboard.onreels .hb.k-extra b,.reel .sym.k-extra .bellv{color:#c8fbff}.holdboard.onreels .hb.k-extra img{filter:hue-rotate(150deg) saturate(.9) brightness(1.1)}
+.app.hall.season-newyear::before{background:radial-gradient(ellipse 75% 55% at 50% 52%,#090705b8,#09070500),linear-gradient(180deg,#09070540 0%,#09070566 28%,#090705a6 62%,#090705c0 100%),#090705 url(/assets/seasons/newyear/hall-m.webp) center top/cover no-repeat}
+@media (min-width:900px){.app.hall.season-newyear::before{background:radial-gradient(ellipse 60% 55% at 50% 52%,#090705c0,#09070500),linear-gradient(180deg,#09070560 0%,#09070570 40%,#090705c8 100%),#090705 url(/assets/seasons/newyear/hall-d.webp) center top/cover no-repeat}}
+.app.season-newyear .top::after{content:'';position:absolute;left:0;right:0;top:calc(100% - 6px);height:clamp(48px,14vw,92px);background:url(/assets/seasons/newyear/garland.webp) center top/auto 100% repeat-x;filter:drop-shadow(0 3px 4px #000a);pointer-events:none;transition:height .2s ease}
+.app.scrolled.season-newyear .top::after{height:clamp(22px,6vw,34px)}
+.app.season-newyear .main > .view{padding-top:calc(clamp(48px,14vw,92px) - 8px)}
+.season-fx[data-season=newyear] .season-fall{opacity:.5;background-image:radial-gradient(2px 4px at 20px 30px,#ffd75e,#0000),radial-gradient(4px 2px at 120px 80px,#fff1c0,#0000),radial-gradient(2px 3px at 200px 160px,#e23b4e,#0000),radial-gradient(3px 2px at 300px 40px,#ffd75e,#0000),radial-gradient(2px 4px at 60px 220px,#fff1c0,#0000),radial-gradient(3px 3px at 260px 260px,#ffb938,#0000);background-size:340px 300px;animation:snowfall 11s linear infinite}
+.game.fx-crownfire[data-gid="vegas-magma-grove"] .reel.exp:not(.fire) .sym{background:url(/assets/games/fx/fire-cell.webp) center bottom/cover no-repeat;border-radius:6px;box-shadow:inset 0 0 0 2px #ffb03a88}
+.game[data-gid="vegas-magma-grove"] .reel.exp{background:none}.sg-card>b{margin-bottom:6px}

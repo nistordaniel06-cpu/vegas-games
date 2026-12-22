@@ -26,7 +26,7 @@ int main(int c,char**v){ long N=atol(v[1]); uint64_t z=strtoull(v[2],0,10)*0x9E3
       #define DRAW(m) ({double x=rnd()*tp[m];int k=0;while(cp[m][k]<=x)k++;k;})
       #define ADD(k) do{ if(PK[k]==0)cash+=PV[k];else if(PK[k]==1){jp+=PV[k];if(PL[k]==2)gr++;if(PL[k]==1)mj++;}else if(PK[k]==2)mult+=PV[k]-1; }while(0)
       for(int j=0;j<nB;j++){lk[bc[j]]=1;int k=DRAW(0);ADD(k);}
-      int left=RESP; while(left>0&&n<20){left--;int f=0,nc=0;for(int q=0;q<20;q++)if(!lk[q]&&rnd()<LAND){lk[q]=1;n++;f=1;int k=DRAW(1);if(PK[k]==3)nc++;else ADD(k);} if(nc){double x=cash<CAPC?cash:CAPC;col+=nc*x;ncol+=nc;} if(f)left=RESP;}
+      int left=RESP; while(left>0&&n<20){left--;int f=0,nc=0,ne=0;for(int q=0;q<20;q++)if(!lk[q]&&rnd()<LAND){lk[q]=1;n++;f=1;int k=DRAW(1);if(PK[k]==3)nc++;else if(PK[k]==4)ne++;else ADD(k);} if(nc){double x=cash<CAPC?cash:CAPC;col+=nc*x;ncol+=nc;} if(f)left=RESP+ne;}
       int mm=1+mult; if(mm>MAXM)mm=MAXM; b=(cash+col)*mm*(n==20?FULLM:1)+jp; if(n==20)full++; if(gr>=NEEDG)grand++; major+=mj; }
     double t=p+sc+b; S+=t;S2+=t*t;SL+=p;SC+=sc;SB+=b;if(t>0)hit++;if(t>mx)mx=t; if(p>0)sn++; }
   double m=S/N; printf("rtp %.5f se %.5f lines %.4f scat %.4f bonus %.4f every %.1f avg %.1f hit %.4f max %.0f full1in %.0f collect/bonus %.3f grand1in %.0f major1in %.0f expand %.4f four %.4f sd %.2f\n",m,sqrt((S2/N-m*m)/N),SL/N,SC/N,SB/N,(double)N/nb,SB/nb,(double)hit/N,mx,full?(double)nb/full:0,(double)ncol/nb,grand?(double)N/grand:0,major?(double)N/major:0,(double)exp/N,(double)near/N,sqrt(S2/N-m*m)); }

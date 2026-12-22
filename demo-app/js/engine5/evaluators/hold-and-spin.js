@@ -52,7 +52,8 @@ export class HoldAndSpinEvaluator extends PaylineEvaluator {
       // r36.87 COLLECT: a Collector that lands takes the sum of all the cash prizes on the board at that moment (this respin's
       // included, other Collectors not), at most hold.collectCap; the Bells it counted keep their own prizes
       for (const l of landed) if (l.kind === 'collect') { const v = Math.min(this.hold.collectCap || Infinity, [...locked.values()].filter(p => p.kind === 'cash').reduce((a, p) => a + p.value, 0)); l.value = v; locked.get(l.cell.join()).value = v; }
-      if (landed.length) left = this.hold.respins;
+      // r36.88 '+1' (kind extra): the count goes back to its start plus one for each of them; it carries no money
+      if (landed.length) left = this.hold.respins + landed.filter(p => p.kind === 'extra').length;
       log.push({ left, landed });
     }
     const all = [...locked.values()];

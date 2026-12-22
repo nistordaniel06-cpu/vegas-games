@@ -31,7 +31,8 @@ const BY_ID = {
   'candy-cascade': 'candy', 'neon-sevens': 'neon', 'vegas-nights-40': 'neon', 'star-burst-20': 'neon',
   'lucky-clover-link': 'ember', 'clover-stacks': 'ember',
   'golden-book': 'temple', 'blazing-fruits': 'ember', 'regal-crown': 'crimson', 'crown-bell-link-40': 'neon', 'sweet-tumble': 'candy', 'burning-hot-vegas': 'ember',
-  'burning-vegas-20': 'ember', 'burning-vegas-40': 'ember', 'burning-vegas-100': 'ember', 'shining-vegas-10': 'ember', 'vegas-golden-bells-40': 'royal', 'vegas-golden-bells-20': 'royal', 'vegas-golden-bells-100': 'royal', 'vegas-golden-clover-40': 'royal'
+  'burning-vegas-20': 'ember', 'burning-vegas-40': 'ember', 'burning-vegas-100': 'ember', 'shining-vegas-10': 'ember', 'vegas-golden-bells-40': 'royal', 'vegas-golden-bells-20': 'royal', 'vegas-golden-bells-100': 'royal', 'vegas-golden-clover-40': 'royal', 'vegas-golden-clover-20': 'royal', 'vegas-golden-clover-100': 'royal',
+  'vegas-frost-vault': 'olympus', 'vegas-magma-grove': 'crimson', 'vegas-final-whistle': 'ember', 'vegas-velvet-orbit': 'neon'   // r36.88: the 27-slot collection, pack 1
 };
 
 let available = new Set(), frames = {}, gamesManifest = null;
@@ -55,6 +56,7 @@ export function entry(g) {
     coverImage: has(own + 'cover.webp') ? own + 'cover.webp' : has(base + 'cover.webp') ? base + 'cover.webp' : null,
     reelBackground: has(base + 'reels.webp') ? '/' + base + 'reels.webp' : null,
     background: has(own + 'background.webp') ? '/' + own + 'background.webp' : has(base + 'background.webp') ? '/' + base + 'background.webp' : (bgKey(g.id) ? `/assets/games/bg/theme-${bgKey(g.id)}.webp` : null),
+    backgroundWide: has(own + 'background-wide.webp') ? '/' + own + 'background-wide.webp' : null,   // r36.88: a phone on its side and computers
     symbolImages: symbols,
     frame: frames[art] && has(base + 'frame.webp') ? { img: '/' + base + 'frame.webp', ...frames[art] } : null
   };

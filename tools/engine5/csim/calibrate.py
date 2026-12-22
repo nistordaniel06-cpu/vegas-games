@@ -4,15 +4,15 @@
 import json,subprocess,sys,os,re,tempfile
 H=os.path.dirname(os.path.abspath(__file__)); gid=sys.argv[1]; N=int(sys.argv[2]) if len(sys.argv)>2 and sys.argv[2].isdigit() else 100_000_000
 P=f'{H}/../../../demo-app/js/engine5/math/{gid}.json'; d=json.load(open(P)); h=d['hold']; tok=h['sym']
-pay=list(d['paytable']); syms=pay+['crown','star','dollar',tok]; W=[[w.get(s,0) for s in syms] for w in d['weights']['base']]; assert all(set(w)<=set(syms) for w in d['weights']['base'])
-sc={x['sym']:x['pays'] for x in d['scatters']}; pk={'cash':0,'jackpot':1,'mult':2,'collect':3}; lv={'major':1,'grand':2}; A=lambda x:'{'+','.join(map(str,x))+'}'
+pay=list(d['paytable']); wl=d['wild']['sym']; sl=[x['sym'] for x in d['scatters']]; syms=pay+[wl]+sl+[tok]; W=[[w.get(s,0) for s in syms] for w in d['weights']['base']]; assert all(set(w)<=set(syms) for w in d['weights']['base'])
+sc={x['sym']:x['pays'] for x in d['scatters']}; pk={'cash':0,'jackpot':1,'mult':2,'collect':3,'extra':4}; lv={'major':1,'grand':2}; A=lambda x:'{'+','.join(map(str,x))+'}'
 PR=h['prizes']; assert d['wild']['expand']=={'reels':[1,2,3],'mode':'ifHelps'} and h['need']=={'grand':h['need']['grand']}
 hd=f"""#define NS {len(syms)}
 #define NPAY {len(pay)}
 #define WILD {len(pay)}
-#define STAR {len(pay)+1}
-#define DOLLAR {len(pay)+2}
-#define BELL {len(pay)+3}
+#define STAR {len(pay)+1 if len(sl)>1 else -1}
+#define DOLLAR {len(pay)+len(sl)}
+#define BELL {len(pay)+len(sl)+1}
 #define NL {d['lines']}
 #define NP {len(PR)}
 #define TRIG {h['trigger']}
@@ -22,8 +22,8 @@ hd=f"""#define NS {len(syms)}
 #define FULLM {h['fullMult']}
 #define CAPC {h.get('collectCap',1e9)}
 #define NEEDG {h['need']['grand']}
-#define STARP {sc['star']['3']}
-static const double DOLP[6]={A([0,0,0]+[sc['dollar'][k] for k in '345'])};
+#define STARP {sc[sl[0]]['3'] if len(sl)>1 else 0}
+static const double DOLP[6]={A([0,0,0]+[sc[sl[-1]][k] for k in '345'])};
 static const double PAY[NPAY][6]={A(A([0,0,0]+[d['paytable'][s][k] for k in '345']) for s in pay)};
 static const double W[5][NS]={A(A(w) for w in W)};
 static const int L[NL][5]={A(A(l) for l in d['lineShapes'][:d['lines']])};
@@ -45,5 +45,5 @@ if '--write' in sys.argv:
 r,o=run(w,N,99); print(gid,'weight',w,'RTP %.5f'%r,'\n ',o.strip())
 if '--write' in sys.argv:
     for x in d['weights']['base']: x[tok]=w
-    d['rtp']={'target':tgt,'scale':1,'measured':round(r,4),'simRounds':N,'note':'r36.87: Collector added; Bell weight calibrated with tools/engine5/csim (exact C copy of the rules). MAJOR and GRAND pay from the jackpot meters on top of this return.'}
+    d['rtp']={'target':tgt,'scale':1,'measured':round(r,4),'simRounds':N,'note':'r36.88: Bell weight calibrated with tools/engine5/csim (exact C copy of the rules). MAJOR and GRAND pay from the jackpot meters on top of this return.'}
     s=re.sub(r'\{\s+("[\w.-]+": [\d.]+,?\s*)+\}',lambda m:re.sub(r'\s*\n\s*',' ',m.group(0)),json.dumps(d,indent=1,ensure_ascii=False)); open(P,'w').write(s+'\n')

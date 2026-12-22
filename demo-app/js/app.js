@@ -128,11 +128,11 @@ function parse() {
 }
 // r36.42: seasonal theme (Christmas / Easter) switched on from the admin: backdrop, a garland under the top bar, light
 // snow or petals (none with reduced motion) and a greeting slide first in the home carousel. Off = the casino as always.
-const SEASON = { christmas: { title: 'MERRY', strong: 'CHRISTMAS', line: 'The festive lobby is open. Good luck at the slots!', cta: 'PLAY NOW' }, easter: { title: 'HAPPY', strong: 'EASTER', line: 'Spring is here. Good luck at the slots!', cta: 'PLAY NOW' } };
+const SEASON = { christmas: { title: 'MERRY', strong: 'CHRISTMAS', line: 'The festive lobby is open. Good luck at the slots!', cta: 'PLAY NOW' }, easter: { title: 'HAPPY', strong: 'EASTER', line: 'Spring is here. Good luck at the slots!', cta: 'PLAY NOW' }, newyear: { title: 'HAPPY', strong: 'NEW YEAR', line: 'A new year of games is here. Good luck at the slots!', cta: 'PLAY NOW' } };
 function applySeason(p0) {
   const app = document.querySelector('.app'); if (!app) return;
   const s = SEASON[st.conf().season] && p0 !== 'game' && p0 !== 'table' ? st.conf().season : '';   // nothing over a game or a table
-  ['christmas', 'easter'].forEach(k => app.classList.toggle('season-' + k, s === k));
+  ['christmas', 'easter', 'newyear'].forEach(k => app.classList.toggle('season-' + k, s === k));
   let g = document.querySelector('.season-fx');
   if (!s) { g?.remove(); return; }
   if (!g) { g = document.createElement('div'); g.className = 'season-fx'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<div class="season-fall"></div>'; app.appendChild(g); }

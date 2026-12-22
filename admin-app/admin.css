@@ -311,3 +311,6 @@ details.bulk summary h2{margin:0;font-size:16px}details.bulk summary::after{cont
 @media (max-width:360px){.side{grid-template-columns:1fr}}
 .gtable tr{scroll-margin-top:64px}.gtable td select.inp{min-width:84px}
 @media (max-width:900px){.side .pvtag{margin-right:48px}.side-x{top:6px}}
+
+/* r36.88 report per game: headers that sort */
+.linkb{background:none;border:0;padding:4px 0;color:inherit;font:inherit;cursor:pointer;text-align:right}.linkb[aria-pressed=true]{color:#ffd34a}
