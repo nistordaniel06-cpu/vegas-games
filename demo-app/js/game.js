@@ -93,6 +93,7 @@ function mount(g, opts) {
   const root = document.createElement('section');
   root.className = 'game theme-' + reg.themeId + (g.fx ? ' fx-' + g.fx : '');
   root.setAttribute('aria-label', g.title);
+  root.dataset.gid = g.id;   // r36.79: per-game looks in CSS (Vegas Golden Bells 40 reels)
   root.style.cssText = `--cols:${COLS};--rows:${ROWS};--tbg:${reg.theme.bg};--treel:${reg.theme.reel};--tpat:${reg.theme.pattern};--tglow:${reg.theme.glow}`;
   if (reg.background) { root.style.setProperty('--tbgimg', `url(${reg.background})`); root.classList.add('hasbg'); }
   root.innerHTML = `<div class="fsban" data-fsban hidden role="status"><span class="fsb-ic">${PANEL_ICON.ticket}</span><span class="fsb-t"><b data-fsb1></b><small data-fsb2>Free spins will be used first.</small></span></div>
@@ -447,8 +448,31 @@ function mount(g, opts) {
   });
   // Hold & Respin board drawn over the reels
   let board = null;
+  // r36.79 (def.holdOnReels, Vegas Golden Bells 40): the bonus is played on the reels: locked Bells stay with their prizes
+  // (gold with an amount, purple with a jackpot), the other places show ordinary symbols that spin again on every respin
+  // (only a picture: the server decides where Bells land), and a band under the reels counts the spins left
+  const fillers = {}, fillSyms = () => (def?.symbols ? Object.keys(def.symbols) : []).filter(x => ![tokenOf(), def?.wild, 'star', 'dollar', def?.tokenJp].includes(x));
+  const tokenOf = () => def?.token || 'gbell';
+  const fillerAt = (kk, fresh) => { const list = fillSyms(); if (!fillers[kk] || fresh) fillers[kk] = list[Math.floor(Math.random() * list.length)]; return fillers[kk]; };
   function holdBoard(stp, stake, k, tokenSym) {
-    if (!board) { board = document.createElement('div'); board.className = 'holdboard'; q('[data-reels]').append(board); }
+    if (!board) { board = document.createElement('div'); board.className = 'holdboard' + (def?.holdOnReels ? ' onreels' : ''); q('[data-reels]').append(board); if (def?.holdOnReels) q('[data-reels]').classList.add('hbon'); }
+    if (def?.holdOnReels) {
+      board.style.gridTemplateRows = `repeat(${ROWS},1fr)`; board.style.gridTemplateColumns = `repeat(${COLS},1fr)`;
+      const fresh = new Set((stp.fresh || []).map(c => c.join()));
+      let html = '';
+      for (let row = 0; row < ROWS; row++) for (let r = 0; r < COLS; r++) {
+        const kk = r + ',' + row, v = stp.board[kk], kind = stp.kinds?.[kk] || '', jp = kind.startsWith('jp:');
+        const tag = kind === 'mult' ? `x${v}` : jp ? kind.slice(3) : st.fmt(Math.round(v * stake * k * 100) / 100);
+        html += v != null ? `<div class="hb on ${jp ? 'k-jp' : 'k-cash'} ${fresh.has(kk) ? 'pop' : ''}" style="grid-column:${r + 1};grid-row:${row + 1}"><img src="${symSrc(jp && def.tokenJp ? def.tokenJp : tokenSym)}" alt=""><b>${tag}</b></div>`
+          : `<div class="hb empty" style="grid-column:${r + 1};grid-row:${row + 1}"><img src="${symSrc(fillerAt(kk, stp.reroll))}" alt=""></div>`;
+      }
+      board.innerHTML = html;
+      // the spins band sits on the frame under the reels (outside the reel window, so it covers no Bell)
+      const mach = q('.machine'); let band = mach.querySelector('.hbleft');
+      if (stp.left != null && !stp.done) { if (!band) { band = document.createElement('div'); band.className = 'hbleft'; mach.append(band); } band.textContent = `${stp.left} ${stp.left === 1 ? 'SPIN' : 'SPINS'} REMAINING`; }
+      else band?.remove();
+      return;
+    }
     const fresh = new Set((stp.fresh || []).map(c => c.join())), lost = new Set((stp.lost || []).map(c => c.join()));
     let html = '';
     board.style.gridTemplateRows = `repeat(${ROWS},1fr)`; board.style.gridTemplateColumns = `repeat(${COLS},1fr)`;   // r36.78: 5x4 boards too
@@ -464,6 +488,23 @@ function mount(g, opts) {
       html += `<svg class="hblinks" viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>`;
     }
     board.innerHTML = html;
+  }
+  // r36.79 Vegas Golden Bells 40: a banner opens the Bell bonus; at the end gold coins rain over the reels with the bonus win
+  async function bonusIntro() {
+    const o = document.createElement('div'); o.className = 'bbintro';
+    o.innerHTML = `<div class="bbi-in"><img src="/assets/slots/${g.id}/bonus-banner.webp" alt=""><div class="bbi-t"><b>BELL BONUS</b><small>3 RESPINS · A NEW BELL GIVES 3 MORE</small></div></div>`;
+    q('[data-reels]').append(o); let skip = null; o.onclick = () => skip?.();
+    await new Promise(r => { skip = r; setTimeout(r, set.speed === 3 ? 900 : 2200); });
+    o.classList.add('out'); await wait(250); o.remove();
+  }
+  async function coinShower(amount, stp) {
+    const o = document.createElement('div'); o.className = 'coinrain'; const n = reduced() ? 0 : 26;
+    o.innerHTML = Array.from({ length: n }, (_, i) => `<img src="/assets/slots/${g.id}/coin.webp" alt="" style="left:${(Math.random() * 92).toFixed(1)}%;animation-delay:${(Math.random() * 1.2).toFixed(2)}s;animation-duration:${(1.4 + Math.random() * .9).toFixed(2)}s;width:${(9 + Math.random() * 8).toFixed(1)}%">`).join('')
+      + `<div class="cr-t"><small>${stp.full ? `FULL BOARD x${stp.fullMult || 1} · ` : ''}BONUS WIN</small><b>${st.fmt(amount)}</b>${stp.pools?.length ? `<em>+ ${stp.pools.map(l => l.toUpperCase()).join(' + ')} JACKPOT</em>` : ''}</div>`;
+    q('[data-reels]').append(o); sfx.win(true);
+    let skip = null; o.onclick = () => skip?.();
+    await new Promise(r => { skip = r; setTimeout(r, set.speed === 3 ? 1200 : 2800); });
+    o.remove();
   }
   // r36.8 Golden Book: the book opens, its pages flip through the symbols and stop on the special expanding symbol
   // (decided by the server/rules before; this only shows it). Art: assets/games/bonus/gb-book-*.webp (original, Canva).
@@ -535,21 +576,22 @@ function mount(g, opts) {
       labels.forEach(l => l.remove()); labels = [];
       if (stp.type === 'hold') {
         clearLines();
-        if (!board) { q('[data-msg]').textContent = g.id === 'lucky-clover-link' ? 'CLOVER LINK!' : 'HOLD & RESPIN!'; sfx.bonus(); }
-        else { board.querySelectorAll('.hb.empty').forEach(e => e.classList.add('shuffle')); sfx.spin(); await wait(set.speed === 3 ? 250 : 550); }
-        holdBoard(stp, stake, k, tokenSym);
+        if (!board) { q('[data-msg]').textContent = g.id === 'lucky-clover-link' ? 'CLOVER LINK!' : def?.holdOnReels ? 'BELL BONUS!' : 'HOLD & RESPIN!'; sfx.bonus(); if (def?.holdOnReels) await bonusIntro(); if (!alive) return; }
+        else { board.querySelectorAll('.hb.empty').forEach(e => e.classList.add('shuffle')); sfx.spin(); await wait(set.speed === 3 ? 250 : def?.holdOnReels ? 750 : 550); }
+        holdBoard(def?.holdOnReels && board ? { ...stp, reroll: true } : stp, stake, k, tokenSym);
         if (stp.fresh?.length) sfx.coin();
         q('[data-msg]').textContent = `RESPINS LEFT ${stp.left}`;
         await wait(stp.lost?.length ? 900 : 650);
         continue;
       }
       if (stp.type === 'collect') {
-        holdBoard({ ...stp, fresh: [] }, stake, k, tokenSym);
+        holdBoard({ ...stp, fresh: [], done: true }, stake, k, tokenSym);
         board.classList.add('done');
         shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
+        if (def?.holdOnReels) await coinShower(stp.total, stp);
         q('[data-msg]').textContent = `${stp.full ? (stp.fullMult ? `FULL BOARD x${stp.fullMult}! ` : 'FULL BOARD! ') : ''}BONUS WIN ${st.fmt(stp.total)}${stp.pools?.length ? ' + ' + stp.pools.map(l => l.toUpperCase()).join(' + ') : ''}`; q('[data-win]').textContent = st.fmt(shownTotal);
         sfx.win(true); await wait(1800);
-        board.remove(); board = null;
+        board.remove(); board = null; q('[data-reels]').classList.remove('hbon'); q('.machine .hbleft')?.remove();
         continue;
       }
       if (stp.type === 'tumble') {

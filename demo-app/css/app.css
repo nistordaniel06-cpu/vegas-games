@@ -2015,3 +2015,48 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .reel.boost{animation:boostr .65s ease-in-out 2;box-shadow:inset 0 0 0 3px #ffd34a,0 0 22px #ffcf5c}
 @keyframes boostr{50%{filter:brightness(1.6) saturate(1.3)}}
 @media (prefers-reduced-motion:reduce){.reel.boost{animation:none}}
+/* ===== r36.79 Vegas Golden Bells 40: reels and the Bell bonus on the reels ===== */
+.game[data-gid="vegas-golden-bells-40"] .reel{background:linear-gradient(180deg,#8f2208 0%,#c1440f 22%,#d9621a 50%,#c1440f 78%,#8f2208 100%);box-shadow:inset 2px 0 0 #f6c453,inset -2px 0 0 #f6c453,inset 0 0 18px #3a0603aa}
+.game[data-gid="vegas-golden-bells-40"] .reel .sym img{filter:drop-shadow(0 3px 3px #2a0402aa)}
+.holdboard.onreels{background:none;gap:0;inset:0;border-radius:0}
+.holdboard.onreels .hb{border-radius:6px;margin:2px}
+.holdboard.onreels .hb.empty{background:none;box-shadow:none;overflow:hidden}
+.holdboard.onreels .hb.empty img{width:82%;height:82%;object-fit:contain;filter:brightness(.55) saturate(.8)}
+.holdboard.onreels .hb.empty.shuffle{animation:none}
+.holdboard.onreels .hb.empty.shuffle img{animation:hbspin .12s linear infinite;filter:brightness(.55) blur(2px)}
+@keyframes hbspin{0%{transform:translateY(-60%)}100%{transform:translateY(60%)}}
+.holdboard.onreels .hb.on{background:radial-gradient(circle,#6b1a05,#2a0702);box-shadow:inset 0 0 0 2px #ffd34a,0 0 14px #ffcf5c88}
+.holdboard.onreels .hb.on.k-jp{background:radial-gradient(circle,#4b1680,#1c0533);box-shadow:inset 0 0 0 2px #d9a8ff,0 0 16px #b46bff}
+.holdboard.onreels .hb.on img{width:74%;height:74%}
+.holdboard.onreels .hb.on b{bottom:5%;font-size:clamp(10px,2.9vw,15px)}
+.holdboard.onreels .hb.on.k-jp b{background:#2a0a45e6;border-color:#e3b8ff;color:#f6e7ff;letter-spacing:.04em}
+.hbleft{position:absolute;left:50%;bottom:-4px;transform:translate(-50%,100%);z-index:3;padding:3px 14px;border-radius:999px;background:linear-gradient(#1f4fb8,#0d2a70);border:1.5px solid #8fb8ff;color:#fff;font:800 12px/1.3 var(--fd);letter-spacing:.06em;white-space:nowrap;box-shadow:0 3px 10px #000a}
+.bbintro{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:#0008;animation:bbin .3s ease-out}
+.bbintro.out{opacity:0;transition:opacity .25s}
+.bbi-in{position:relative;width:96%}
+.bbi-in img{width:100%;display:block;filter:drop-shadow(0 8px 20px #000)}
+.bbi-t{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:4px}
+.bbi-t b{font:900 clamp(20px,7vw,34px)/1 var(--fd);color:#ffe08a;text-shadow:0 2px 0 #7a3b00,0 0 16px #ffcf5c}
+.bbi-t small{font:800 clamp(9px,2.6vw,12px)/1.2 var(--fd);color:#fff1cc;letter-spacing:.05em}
+@keyframes bbin{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.coinrain{position:absolute;inset:0;z-index:8;overflow:hidden;pointer-events:auto;background:radial-gradient(circle,#0000 30%,#0007)}
+.coinrain img{position:absolute;top:-20%;animation-name:coinfall;animation-timing-function:cubic-bezier(.4,.1,.7,1);animation-iteration-count:1;animation-fill-mode:both;filter:drop-shadow(0 4px 4px #000a)}
+@keyframes coinfall{to{transform:translateY(620%) rotate(540deg)}}
+.cr-t{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:2px}
+.cr-t small{font:800 13px/1 var(--fd);color:#fff1cc;letter-spacing:.08em}
+.cr-t b{font:900 clamp(28px,10vw,46px)/1.05 var(--fd);color:#ffe08a;text-shadow:0 3px 0 #7a3b00,0 0 22px #ffcf5c;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.cr-t em{font:800 13px/1.2 var(--fd);font-style:normal;color:#e3b8ff;text-shadow:0 0 10px #b46bff}
+@media (prefers-reduced-motion:reduce){.holdboard.onreels .hb.empty.shuffle img{animation:none}.bbintro{animation:none}}
+[data-reels].hbon .reel .sym{opacity:0}
+.holdboard.onreels .hb.empty img{filter:none}
+.holdboard.onreels .hb.empty.shuffle img{filter:blur(2px)}
+.hbleft{bottom:6px;transform:translateX(-50%);z-index:4}
+.bbi-t small{font-size:clamp(8px,2.2vw,11px);max-width:58%;margin:0 auto}
+.holdboard.onreels .hb.empty img{width:84%!important;height:84%!important;max-width:none;max-height:none}
+.machine>.hbleft{position:absolute;left:50%;bottom:1.5%;top:auto;transform:translateX(-50%);z-index:9}
+.bbi-t small{max-width:66%}
+.holdboard.onreels .hb.empty{display:block}
+.holdboard.onreels .hb.empty img{position:absolute;left:8%;top:8%}
+.machine>.hbleft{bottom:0;transform:translate(-50%,135%)}
+.coinrain{background:radial-gradient(circle at 50% 50%,#000c 0,#0009 45%,#0005 100%)}
+.cr-t{z-index:2}

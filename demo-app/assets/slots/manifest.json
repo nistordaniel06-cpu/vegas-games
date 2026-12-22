@@ -347,7 +347,11 @@
   "assets/slots/vegas-golden-bells-40/symbols/crown.webp",
   "assets/slots/vegas-golden-bells-40/symbols/star.webp",
   "assets/slots/vegas-golden-bells-40/symbols/dollar.webp",
-  "assets/slots/vegas-golden-bells-40/symbols/goldbell.webp"
+  "assets/slots/vegas-golden-bells-40/symbols/goldbell.webp",
+  "assets/slots/vegas-golden-bells-40/symbols/bar.webp",
+  "assets/slots/vegas-golden-bells-40/symbols/goldbell-jp.webp",
+  "assets/slots/vegas-golden-bells-40/coin.webp",
+  "assets/slots/vegas-golden-bells-40/bonus-banner.webp"
  ],
  "frames": {
   "royal-crown-40": {

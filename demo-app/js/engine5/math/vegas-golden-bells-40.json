@@ -298,6 +298,7 @@
   "plum": "low",
   "grape": "mid",
   "watermelon": "mid",
+  "bar": "mid",
   "seven": "high",
   "crown": "wild",
   "star": "scatter",
@@ -315,33 +316,9 @@
     "watermelon": 110,
     "seven": 55,
     "dollar": 22,
-    "goldbell": 78.5,
-    "star": 24
-   },
-   {
-    "cherry": 200,
-    "lemon": 190,
-    "orange": 190,
-    "plum": 190,
-    "grape": 110,
-    "watermelon": 110,
-    "seven": 55,
-    "dollar": 22,
-    "goldbell": 78.5,
-    "crown": 30
-   },
-   {
-    "cherry": 200,
-    "lemon": 190,
-    "orange": 190,
-    "plum": 190,
-    "grape": 110,
-    "watermelon": 110,
-    "seven": 55,
-    "dollar": 22,
-    "goldbell": 78.5,
+    "goldbell": 93.89,
     "star": 24,
-    "crown": 30
+    "bar": 100
    },
    {
     "cherry": 200,
@@ -352,8 +329,9 @@
     "watermelon": 110,
     "seven": 55,
     "dollar": 22,
-    "goldbell": 78.5,
-    "crown": 30
+    "goldbell": 93.89,
+    "crown": 30,
+    "bar": 100
    },
    {
     "cherry": 200,
@@ -364,8 +342,36 @@
     "watermelon": 110,
     "seven": 55,
     "dollar": 22,
-    "goldbell": 78.5,
-    "star": 24
+    "goldbell": 93.89,
+    "star": 24,
+    "crown": 30,
+    "bar": 100
+   },
+   {
+    "cherry": 200,
+    "lemon": 190,
+    "orange": 190,
+    "plum": 190,
+    "grape": 110,
+    "watermelon": 110,
+    "seven": 55,
+    "dollar": 22,
+    "goldbell": 93.89,
+    "crown": 30,
+    "bar": 100
+   },
+   {
+    "cherry": 200,
+    "lemon": 190,
+    "orange": 190,
+    "plum": 190,
+    "grape": 110,
+    "watermelon": 110,
+    "seven": 55,
+    "dollar": 22,
+    "goldbell": 93.89,
+    "star": 24,
+    "bar": 100
    }
   ]
  },
@@ -399,6 +405,11 @@
    "3": 25,
    "4": 75,
    "5": 300
+  },
+  "bar": {
+   "3": 20,
+   "4": 60,
+   "5": 250
   },
   "seven": {
    "3": 60,
@@ -539,8 +550,8 @@
  "rtp": {
   "target": 0.96,
   "scale": 1,
-  "measured": 0.9619,
+  "measured": 0.9594,
   "simRounds": 3000000,
-  "note": "r36.78: Bell weight calibrated; pays unscaled so the Bell labels show exactly what is paid. Jackpot Bells pay from the Vegas Golden Bell meters on top of this return (chance grows with the stake up to jpFullStake)"
+  "note": "r36.79: BAR added, Bell weight calibrated again; pays unscaled so the Bell labels show exactly what is paid. Jackpot Bells pay from the Vegas Golden Bell meters on top of this return (chance grows with the stake up to jpFullStake)"
  }
 }

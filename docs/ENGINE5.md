@@ -876,3 +876,19 @@ Asked for by the owner (screen recording of the old Jackpots page with three gro
 - **Tests:**
   - new: `vegas-golden-bells-40` (rules simulation; the server paying a jackpot Bell from the meter, run in its own process with a test copy of the math; art; Practice screen in Chrome emulation);
   - game lists updated in engine5-step3/4, lobby-r36-16, payout-confirm, sounds-all and jp-r36-73.
+
+## r36.79 — Vegas Golden Bells 40 closer to the game the owner showed (own art)
+
+The owner asked for the game to be identical to his video. The original's art, logo, sounds and exact paytable belong to its maker, so they were not copied. What he picked was brought closer, with our own Canva art:
+- **The bonus is played on the reels** (`holdOnReels`):
+  - locked Bells stay in place with their prizes;
+  - the other places show ordinary symbols, which spin again (blurred) on every respin. That spin is only a picture; the server decides where Bells land;
+  - a band under the frame says "N SPINS REMAINING".
+- **Purple jackpot Bell** (`tokenJp: 'goldbell-jp'`, a new Canva picture): it shows MINI, MINOR, MAJOR or GRAND. Gold Bells show an amount.
+- **BAR symbol:** new Canva picture; pays 20 / 60 / 250 per line for 3 / 4 / 5. The reels are now red-orange with gold separators, as in the video.
+- **Start and end of the bonus:**
+  - a banner opens the bonus ("BELL BONUS"; the art is a new Canva banner with two bells; tap to skip);
+  - at the end, gold coins (a new Canva coin) rain over the reels with the bonus win and any jackpots.
+- **Math:** BAR added; Bell weight recalibrated (knob 1.196). Measured 95.94% over 3 million rounds (target 96%); jackpots come on top. Bonus about once in 105 spins; hit rate 34.7%.
+- **Registry:** `extraSyms` lets a game list pictures used only in a bonus.
+- **Tests:** `vegas-golden-bells-40` now has 29 checks: BAR, the banner, the bonus on the reels with filler symbols and the spins band, the purple jackpot Bell, and the coin shower.

@@ -24,7 +24,7 @@ class RandRNG extends RNGService {
 const NAMES = {
   book: 'Golden Book', explorer: 'Explorer', pharaoh: 'Pharaoh', scarab: 'Scarab', ankh: 'Ankh', A: 'Ace', K: 'King', Q: 'Queen', J: 'Jack', ten: 'Ten',
   cherry: 'Cherry', lemon: 'Lemon', orange: 'Orange', plum: 'Plum', grape: 'Grapes', watermelon: 'Watermelon', seven: 'Red 7', star: 'Gold Star',
-  apple: 'Apple', bell: 'Golden Bell', clover: 'Clover', crown: 'Crown', bellcoin: 'Bell Coin', dollar: 'Dollar', goldbell: 'Golden Bell',
+  apple: 'Apple', bell: 'Golden Bell', clover: 'Clover', crown: 'Crown', bellcoin: 'Bell Coin', dollar: 'Dollar', goldbell: 'Golden Bell', bar: 'BAR',
   banana: 'Banana', blue: 'Blue Candy', green: 'Green Candy', purple: 'Purple Candy', heart: 'Heart Candy', lollipop: 'Lollipop', bomb: 'Multiplier Bomb'
 };
 const symbolsOf = m => Object.fromEntries(Object.keys(m.symbols).map(s => [s, NAMES[s] || s]));
@@ -181,7 +181,7 @@ export const ENGINE5 = [
       feature: '5 or more Golden Bells anywhere start the Bell bonus: the Bells lock with their prizes and you get 3 respins; every new Bell locks too and sets the respins back to 3. A Bell shows a cash prize (a multiple of your total stake) or one of the four Vegas Golden Bell jackpots: MINI, MINOR, MAJOR or GRAND, paid from the jackpot meters; the higher your stake, up to €2, the more often a Bell shows a jackpot. Fill all 20 places and the cash prizes are doubled. Stars land on reels 1, 3 and 5: 3 Stars pay 20× your total stake. Dollars land on every reel: 3, 4 or 5 or more pay 5×, 20× or 100× your total stake. Reels Booster: now and then reel 2, 3 or 4 turns into Crowns before the spin is paid.',
       ending: 'The bonus ends when the respins run out or the board is full; its total is paid once. After a win you can gamble it on the colour of a card.' }),
     lineShapes: MATH['vegas-golden-bells-40'].lineShapes, features: { gamble: true, jackpot: true, gambleAfterFeature: true }, names: { crown: 'Crown', star: 'Star', dollar: 'Dollar' },
-    token: 'goldbell', play: playHold },
+    token: 'goldbell', tokenJp: 'goldbell-jp', holdOnReels: true, play: playHold },   // r36.79: bonus on the reels, purple jackpot Bells
   { ...base, id: 'sweet-tumble', family: 'grid', board: MATH['sweet-tumble'].board, lines: 0, label: '6×5 · PAY ANYWHERE', title: MATH['sweet-tumble'].title,
     symbols: symbolsOf(MATH['sweet-tumble']), entries: entriesOf(MATH['sweet-tumble']), scatters: [{ sym: 'lollipop', name: 'Lollipop' }], orb: 'bomb', engine5: true,
     weights: MATH['sweet-tumble'].weights.base, fill: MATH['sweet-tumble'].weights.base, minCount: MATH['sweet-tumble'].minCluster,

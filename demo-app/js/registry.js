@@ -46,7 +46,8 @@ export function entry(g) {
   // r36.24: g.art = another game's art folder (the Burning Vegas family shares one); the cover can still be the game's own
   const art = g.art || g.id, base = `assets/slots/${art}/`, own = `assets/slots/${g.id}/`, abs = p => p ? '/' + p : null;
   const symbols = {};
-  for (const s of [...g.set, 'clover', 'star', 'dollar']) { const p = `${base}symbols/${s}.webp`; if (has(p)) symbols[s] = p; }
+  // r36.79 extraSyms: pictures used only in a bonus (Vegas Golden Bells 40: the purple jackpot Bell)
+  for (const s of [...g.set, 'clover', 'star', 'dollar', ...(g.extraSyms || [])]) { const p = `${base}symbols/${s}.webp`; if (has(p)) symbols[s] = p; }
   if (gamesManifest?.games[g.id]) for (const s of Object.keys(gamesManifest.games[g.id].symbols)) symbols[s] = '/' + resolveSymbol(gamesManifest, g.id, s).src.replace(/^\//, '');   // the five engine5 games: art from the games manifest
   return {
     theme: THEMES[BY_ID[g.id] || 'crimson'],
