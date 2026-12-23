@@ -1262,7 +1262,12 @@ function mount(g, opts) {
     // ornaments overlap the title and the panel, so the reels are as big as the phone allows with the frame still all visible
     const side0 = root.classList.contains('full') && innerWidth > innerHeight && innerHeight < 600;   // a phone on its side: the controls stand beside the reels
     if (side0) availH = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 4;
-    const ovB = g.bigReels || g.fullFrame ? .15 : full ? .6 : ov;
+    let ovB = g.bigReels || g.fullFrame ? .15 : full ? .6 : ov;
+    // r36.89 g.frameRoom (collection): the frame gets all the height that is free, so it does not cover the title or the balance
+    if (g.frameRoom && FR && !side0 && !full) {
+      const W = (body.clientWidth - 4) * (1 - FR.il - FR.ir);
+      ovB = Math.min(1, Math.max(.8, (availH * asp / W - 1) * (1 - FR.it - FR.ib) / (FR.it + FR.ib)));
+    }
     if (FR) { const vt = 1 + ovB * (FR.it + FR.ib) / (1 - FR.it - FR.ib), side = 1 + (FR.il + FR.ir) / (1 - FR.il - FR.ir);
       w = side0 ? Math.min((body.clientWidth - 190) / side, availH * asp / vt) : Math.min(full ? body.clientWidth - 8 : g.fullFrame ? (body.clientWidth - 4) / side : innerW - (g.bigReels ? 6 : 22), full ? 900 : 560, availH * asp / vt); }
     else w = side0 ? Math.min(body.clientWidth - 190, (availH - 12) * asp) : Math.min(innerW - (full ? 0 : 10), full ? 900 : 560, (availH - 12) * asp);

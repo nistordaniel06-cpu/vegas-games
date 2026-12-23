@@ -980,3 +980,4 @@ The owner asked for the game to be identical to his video. The original's art, l
 - **Measured** on 60 M rounds each (`csim/pack.c`, kinds 4–7): Rose 96.1% (bonus 1 in 87, 32× on average), Onyx 96.1% (respin 1 in 7.6), Comet 95.9% (1 in 75, 45×), Raven 95.9% (1 in 77, 27×). JS engine on 1.2–2.5 M rounds: 95.9–96.3%.
 - **Living backgrounds** (`ambient.js`): one canvas under the game for all eight slots of the collection: snow, embers, stadium beams, disco lights, petals, rain and flickering neon, stars with a passing comet, light shafts with feathers. About 30 pictures a second; it stops while the page is hidden and with reduced motion.
 - Test: `r36-89.mjs`. **Next**: 09 Clover Forge, 10 Oath of Steel, 11 Dune Clock, 12 Ember Codex.
+- **Frame room** (`frameRoom` in `data.js`: Frost Vault, Final Whistle, Comet Atlas, Raven Prism): the frame takes only the height that is free, so it no longer covers the game title or the balance. Vegas Golden Bells is unchanged.
