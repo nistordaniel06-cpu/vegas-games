@@ -1,0 +1,71 @@
+{
+ "id": "vegas-onyx-avenue",
+ "version": 1,
+ "evaluator": "respin-wild",
+ "family": "classic",
+ "title": "Vegas Onyx Avenue",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 10,
+ "symbols": {
+  "neonlemon": "low",
+  "neonplum": "low",
+  "nightcherry": "low",
+  "bluediamond": "low",
+  "rubyheart": "high",
+  "chromebell": "high",
+  "redchip": "high",
+  "onyxspade": "high",
+  "chromering": "high",
+  "onyxseven": "high",
+  "neonstar": "wild",
+  "onyxdie": "scatter"
+ },
+ "weights": {
+  "base": [
+   { "neonlemon": 14, "neonplum": 14, "nightcherry": 13, "bluediamond": 12, "rubyheart": 10, "chromebell": 9, "redchip": 8, "onyxspade": 7, "chromering": 6, "onyxseven": 4, "onyxdie": 2.6 },
+   { "neonlemon": 14, "neonplum": 14, "nightcherry": 13, "bluediamond": 12, "rubyheart": 10, "chromebell": 9, "redchip": 8, "onyxspade": 7, "chromering": 6, "onyxseven": 4, "neonstar": 1.579, "onyxdie": 2.6 },
+   { "neonlemon": 14, "neonplum": 14, "nightcherry": 13, "bluediamond": 12, "rubyheart": 10, "chromebell": 9, "redchip": 8, "onyxspade": 7, "chromering": 6, "onyxseven": 4, "neonstar": 1.579, "onyxdie": 2.6 },
+   { "neonlemon": 14, "neonplum": 14, "nightcherry": 13, "bluediamond": 12, "rubyheart": 10, "chromebell": 9, "redchip": 8, "onyxspade": 7, "chromering": 6, "onyxseven": 4, "neonstar": 1.579, "onyxdie": 2.6 },
+   { "neonlemon": 14, "neonplum": 14, "nightcherry": 13, "bluediamond": 12, "rubyheart": 10, "chromebell": 9, "redchip": 8, "onyxspade": 7, "chromering": 6, "onyxseven": 4, "onyxdie": 2.6 }
+  ]
+ },
+ "paytable": {
+  "neonlemon": { "3": 6, "4": 18, "5": 60 },
+  "neonplum": { "3": 6, "4": 18, "5": 60 },
+  "nightcherry": { "3": 8, "4": 25, "5": 80 },
+  "bluediamond": { "3": 10, "4": 30, "5": 100 },
+  "rubyheart": { "3": 12, "4": 40, "5": 150 },
+  "chromebell": { "3": 15, "4": 50, "5": 200 },
+  "redchip": { "3": 20, "4": 60, "5": 250 },
+  "onyxspade": { "3": 25, "4": 100, "5": 400 },
+  "chromering": { "3": 40, "4": 150, "5": 600 },
+  "onyxseven": { "3": 60, "4": 300, "5": 1200 }
+ },
+ "wild": {
+  "sym": "neonstar",
+  "notFor": [
+   "onyxdie"
+  ],
+  "expand": {
+   "reels": [
+    1,
+    2,
+    3
+   ],
+   "mode": "always"
+  }
+ },
+ "scatter": {
+  "sym": "onyxdie",
+  "pays": { "3": 3, "4": 20, "5": 200 }
+ },
+ "respin": { "max": 3 },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9607,
+  "simRounds": 60000000,
+  "note": "r36.88+: calibrated with tools/engine5/csim (exact C copy of the rules)."
+ }
+}

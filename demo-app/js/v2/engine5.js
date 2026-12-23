@@ -10,11 +10,12 @@ import { StandardLineEvaluator } from '../engine5/evaluators/standard-line.js';
 import { ClusterScatterEvaluator } from '../engine5/evaluators/cluster-scatter.js';
 import { HoldAndSpinEvaluator } from '../engine5/evaluators/hold-and-spin.js';
 import { StickyWildEvaluator } from '../engine5/evaluators/sticky-wild.js';
+import { RisingMultiplierEvaluator, RespinWildEvaluator, WalkingWildEvaluator, WaysCascadeEvaluator } from '../engine5/evaluators/collection.js';
 import { MATH } from '../engine5/math/packed.js';
 
 const round2 = v => Math.round(v * 100) / 100;
 const sum = a => round2(a.reduce((t, x) => t + x.amount, 0));
-const EVAL = { 'standard-line': StandardLineEvaluator, 'cluster-scatter': ClusterScatterEvaluator, 'hold-and-spin': HoldAndSpinEvaluator, 'sticky-wild': StickyWildEvaluator };
+const EVAL = { 'standard-line': StandardLineEvaluator, 'cluster-scatter': ClusterScatterEvaluator, 'hold-and-spin': HoldAndSpinEvaluator, 'sticky-wild': StickyWildEvaluator, 'rising-multiplier': RisingMultiplierEvaluator, 'respin-wild': RespinWildEvaluator, 'walking-wild': WalkingWildEvaluator, 'ways-cascade': WaysCascadeEvaluator };
 
 // every random number of a round comes from ctx.rand (server RNG or the Practice RNG), never from a second source
 class RandRNG extends RNGService {
@@ -27,6 +28,11 @@ const NAMES = {
   cherry: 'Cherry', lemon: 'Lemon', orange: 'Orange', plum: 'Plum', grape: 'Grapes', watermelon: 'Watermelon', seven: 'Red 7', star: 'Gold Star',
   apple: 'Apple', bell: 'Golden Bell', clover: 'Clover', crown: 'Crown', bellcoin: 'Bell Coin', dollar: 'Dollar', goldbell: 'Golden Bell', goldclover: 'Golden Clover', bar: 'BAR',
   banana: 'Banana', blue: 'Blue Candy', green: 'Green Candy', purple: 'Purple Candy', heart: 'Heart Candy', lollipop: 'Lollipop', bomb: 'Multiplier Bomb',
+  // r36.89 pack 2
+  lemoncandy: 'Lemon Star', mintleaf: 'Mint', violetcookie: 'Macaron', cherrycandy: 'Candied Cherries', apricot: 'Apricot', baklava: 'Baklava', rosejelly: 'Rose Jelly', teapot: 'Teapot', pistachio: 'Pistachio', rosebowl: 'Rose Bowl', rosebud: 'Rosebud', lantern: 'Lantern',
+  neonlemon: 'Lemon', neonplum: 'Plum', nightcherry: 'Cherries', bluediamond: 'Blue Diamond', rubyheart: 'Ruby Heart', chromebell: 'Chrome Bell', redchip: 'Red Chip', onyxspade: 'Onyx Spade', chromering: 'Chrome Ring', onyxseven: 'Onyx Seven', neonstar: 'Neon Star', onyxdie: 'Onyx Die',
+  pearlmoon: 'Pearl Moon', bluestargem: 'Blue Star', greencrystal: 'Green Crystal', redplanet: 'Red Planet', silvermoon: 'Silver Moon', goldsun: 'Gold Sun', compass: 'Compass', telescope: 'Telescope', ringplanet: 'Ringed Planet', astrolabe: 'Astrolabe', comet: 'Comet', obsdome: 'Observatory',
+  pearlclaw: 'Pearl', turqoval: 'Turquoise', ambergothic: 'Amber', emeraldshield: 'Emerald', sapphirehex: 'Sapphire', garnetkite: 'Garnet', goldcrown: 'Pale Crown', ravenfeather: 'Raven Feather', ivorywing: 'Ivory Wing', wingdiamond: 'Winged Diamond', ravenseal: 'Raven Seal', glassprism: 'Prism',
   // r36.88 pack 1
   icegem: 'Sapphire', greengem: 'Emerald', ambergem: 'Amber', rubygem: 'Ruby', topazgem: 'Topaz', icecrystal: 'Ice Crystal', vaultkey: 'Vault Key', icecrown: 'Frozen Crown', glacier: 'Glacier Diamond', vaultdoor: 'Vault Door', frostorb: 'Frost Orb',
   magmalemon: 'Lemon', magmalime: 'Lime', magmapeach: 'Peach', magmaplum: 'Plum', magmagrape: 'Grapes', amberseed: 'Amber Seed', basaltwedge: 'Basalt Wedge', lavacherry: 'Lava Cherries', pomegranate: 'Pomegranate', lavaorange: 'Lava Orange', volcano: 'Volcano', sunmedal: 'Sun Medallion',
@@ -84,6 +90,34 @@ function playSticky(def, ctx) {
     steps.push({ type: 'feature', n, of: fs, bar: `FREE SPIN ${n}/${fs}${lock ? ` · ${lock} LAVA REEL${lock > 1 ? 'S' : ''}` : ''}`, grid: s.grid, stops: null, ...(s.held.length ? { heldReels: s.held } : {}), newly: s.newly, wins, total: s.total });
   }
   return { game: def.id, v: def.version, stake: ctx.stake, steps, total: round2(steps.reduce((a, x) => a + x.total, 0)), done: true, feature: !!fs };
+}
+
+// ---------- r36.89 pack 2: growing multiplier, wild respins, walking wilds, ways with falling symbols ----------
+const finish = (def, ctx, steps, feature) => ({ game: def.id, v: def.version, stake: ctx.stake, steps, total: round2(steps.reduce((a, x) => a + x.total, 0)), done: true, feature });
+const triggerOf = (ev, def, grid, fs) => fs ? { trigger: true, triggerCells: ev.scatterCells(grid, MATH[def.id].freeSpins.trigger.sym), freeSpins: fs } : {};
+function playPack2(def, ctx) {
+  const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake), fs = r.freeSpins.awarded, steps = []; let n = 0;
+  for (const s of r.steps) {
+    const wins = s.wins.map(toWin);
+    if (s.type === 'spin') { const g = s.rawGrid || s.grid; steps.push({ type: 'spin', grid: g, stops: null, wins, total: s.total, ...(s.expanded ? { expanded: s.expanded } : {}), ...triggerOf(ev, def, g, fs) }); continue; }
+    n++; const free = { type: 'feature', n, of: fs, grid: s.grid, stops: null, wins, total: s.total };
+    if (r.respins) steps.push({ type: 'respin', grid: s.grid, stops: null, heldReels: s.held, expanded: [...s.held, ...s.newly], wins, total: s.total });
+    else if (s.mult) steps.push({ ...free, mult: s.mult, up: s.up, bar: `FREE SPIN ${n}/${fs} · x${s.mult}` });
+    else steps.push({ ...free, newly: s.newly, bar: `FREE SPIN ${n}/${fs}${s.walk.length + s.newly.length ? ` · ${s.walk.length + s.newly.length} COMET${s.walk.length + s.newly.length > 1 ? 'S' : ''}` : ''}` });
+  }
+  return finish(def, ctx, steps, !!fs);
+}
+function playCascade(def, ctx) {
+  const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake), fs = r.freeSpins.awarded, steps = []; let n = 0;
+  for (const sp of r.steps) {
+    const free = sp.type === 'free'; if (free) n++;
+    sp.screens.forEach((s, i) => {
+      const wins = [...s.wins.map(toWin), ...(i ? [] : sp.scatter.map(toWin))], total = round2(wins.reduce((a, w) => a + w.amount, 0)), bar = `${free ? `FREE SPIN ${n}/${fs} · ` : ''}MULTIPLIER x${s.mult}`;
+      if (i) steps.push({ type: 'tumble', n: i, removed: s.removed, drops: s.drops, grid: s.grid, wins, total, mult: s.mult, bar });
+      else steps.push({ type: free ? 'feature' : 'spin', grid: s.grid, stops: null, wins, total, ...(free ? { n, of: fs, mult: s.mult, bar } : triggerOf(ev, def, s.grid, fs)) });
+    });
+  }
+  return finish(def, ctx, steps, !!fs);
 }
 
 // ---------- hold & spin (crown-bell-link-40) ----------
@@ -232,6 +266,27 @@ export const ENGINE5 = [
       feature: '3 or more Disco Balls start 10 free spins, which start when you press START. The spotlight first picks one symbol: in the free spins, whenever it lands on 3 or more reels it fills those reels and pays on all 20 lines, even with gaps between them. 3 or more Disco Balls in the free spins add 10 more.',
       ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
     features: { gamble: true, jackpot: true, freeSpinsRound: true, gambleAfterFeature: true }, play: playLines },
+  // ---- r36.89: pack 2 ----
+  { ...line('vegas-rose-bazaar', {
+      howWin: 'Matching symbols on one of the 20 fixed lines, from the first reel to the right, win from 3 in a row. The Rosebud is wild on reels 2 to 5 and stands in for every symbol except the Lantern.',
+      feature: '3, 4 or 5 Lanterns anywhere pay 2×, 10× or 50× your total stake and give 10 free spins, which start when you press START. In the free spins every Rosebud that lands adds 1 to the multiplier, up to x25. The multiplier counts at once, for that spin and for all the spins that follow, and multiplies every win.',
+      ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
+    features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playPack2 },
+  { ...line('vegas-onyx-avenue', {
+      howWin: 'Matching symbols on one of the 10 fixed lines, from the first reel to the right, win from 3 in a row. 3, 4 or 5 Onyx Dice anywhere pay 3×, 20× or 200× your total stake. The Neon Star is wild on reels 2, 3 and 4 and stands in for every symbol except the Onyx Die.',
+      feature: 'Every Neon Star fills its whole reel. The spin is paid, then the lit reel stays and the other reels turn once more for free. A new Neon Star on that respin lights its reel too and gives one more respin, up to 3. Onyx Dice pay on the respins too.',
+      ending: 'The round ends when a respin brings no new Neon Star. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
+    features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playPack2 },
+  { ...line('vegas-comet-atlas', {
+      howWin: 'Matching symbols on one of the 40 fixed lines on 5 reels and 4 rows, from the first reel to the right, win from 3 in a row. The Comet is wild on reels 2, 3 and 4 (reels 2 to 5 in the free spins) and stands in for every symbol except the Observatory.',
+      feature: '3, 4 or 5 Observatories anywhere pay 2×, 10× or 100× your total stake and give 10 free spins, which start when you press START. In the free spins every Comet fills its reel, and on each following spin it moves one reel to the left until it leaves the board. Several Comets can travel at the same time.',
+      ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
+    lineShapes: MATH['vegas-comet-atlas'].lineShapes, features: { gamble: true, jackpot: true, gambleAfterFeature: true }, stickMsg: 'COMET!', play: playPack2 },
+  { ...line('vegas-raven-prism', {
+      howWin: 'There are no lines: a win is the same symbol on 3 or more neighbouring reels, starting from the first one, in any row. Every path through matching places is one way, up to 1,024. The award is the number in the table × the number of ways × your total stake ÷ 50. The Raven Seal is wild on reels 2, 3 and 4 and stands in for every symbol except the Prism.',
+      feature: `Winning symbols leave, the rest fall and new ones drop in; the new screen is paid again with a higher multiplier: x${MATH['vegas-raven-prism'].ladder.base.join(', x')}. 3, 4 or 5 Prisms on the first screen pay 2×, 10× or 50× your total stake and give 10 free spins, which start when you press START. In the free spins the multipliers are x${MATH['vegas-raven-prism'].ladder.free.join(', x')}.`,
+      ending: 'A spin ends on the first screen without a win. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
+    family: 'ways', lines: 0, ways: 1024, label: '1,024 WAYS', features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playCascade },
   { ...base, id: 'sweet-tumble', family: 'grid', board: MATH['sweet-tumble'].board, lines: 0, label: '6×5 · PAY ANYWHERE', title: MATH['sweet-tumble'].title,
     symbols: symbolsOf(MATH['sweet-tumble']), entries: entriesOf(MATH['sweet-tumble']), scatters: [{ sym: 'lollipop', name: 'Lollipop' }], orb: 'bomb', engine5: true,
     weights: MATH['sweet-tumble'].weights.base, fill: MATH['sweet-tumble'].weights.base, minCount: MATH['sweet-tumble'].minCluster,

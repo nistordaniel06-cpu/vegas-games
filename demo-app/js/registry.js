@@ -32,7 +32,8 @@ const BY_ID = {
   'lucky-clover-link': 'ember', 'clover-stacks': 'ember',
   'golden-book': 'temple', 'blazing-fruits': 'ember', 'regal-crown': 'crimson', 'crown-bell-link-40': 'neon', 'sweet-tumble': 'candy', 'burning-hot-vegas': 'ember',
   'burning-vegas-20': 'ember', 'burning-vegas-40': 'ember', 'burning-vegas-100': 'ember', 'shining-vegas-10': 'ember', 'vegas-golden-bells-40': 'royal', 'vegas-golden-bells-20': 'royal', 'vegas-golden-bells-100': 'royal', 'vegas-golden-clover-40': 'royal', 'vegas-golden-clover-20': 'royal', 'vegas-golden-clover-100': 'royal',
-  'vegas-frost-vault': 'olympus', 'vegas-magma-grove': 'crimson', 'vegas-final-whistle': 'ember', 'vegas-velvet-orbit': 'neon'   // r36.88: the 27-slot collection, pack 1
+  'vegas-frost-vault': 'olympus', 'vegas-magma-grove': 'crimson', 'vegas-final-whistle': 'ember', 'vegas-velvet-orbit': 'neon',   // r36.88: the 27-slot collection, pack 1
+  'vegas-rose-bazaar': 'neon', 'vegas-onyx-avenue': 'crimson', 'vegas-comet-atlas': 'reef', 'vegas-raven-prism': 'olympus'   // pack 2
 };
 
 let available = new Set(), frames = {}, gamesManifest = null;

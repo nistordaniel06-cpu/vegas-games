@@ -1,3 +1,4 @@
+// KIND 4 = growing multiplier, 5 = wild respins, 6 = walking wilds, 7 = ways with falling symbols (evaluators/collection.js)
 // Fast copies of three rule sets for calibration (see calibrate-pack.py): KIND 1 = lines with free spins and a special
 // symbol (StandardLineEvaluator), 2 = lines with wilds that stay in the free spins (StickyWildEvaluator), 3 = pay anywhere
 // with tumbles and multipliers (ClusterScatterEvaluator). Usage: ./p <rounds> <seed> <knob: scatter weight of the base game>
@@ -9,12 +10,16 @@
 #include "game.h"
 static uint64_t s[4]; static inline uint64_t rl(uint64_t x,int k){return x<<k|x>>(64-k);}
 static inline double rnd(){uint64_t r=rl(s[1]*5,7)*9,t=s[1]<<17;s[2]^=s[0];s[3]^=s[1];s[1]^=s[2];s[0]^=s[3];s[2]^=t;s[3]=rl(s[3],45);return (r>>11)*(1.0/9007199254740992.0);}
-static double cw[2][6][NS],rw[2][NS]; static int g[6][5];
+static double cw[2][6][NS],rw[2][NS],rr[2][6][NS]; static int g[6][5];
 static inline int pick(double*c){double x=rnd()*c[NS-1];int k=0;while(c[k]<=x)k++;return k;}
 static void draw(int m){for(int r=0;r<REELS;r++)for(int y=0;y<ROWS;y++)g[r][y]=pick(cw[m][r]);}
 static int count(int q){int n=0;for(int r=0;r<REELS;r++)for(int y=0;y<ROWS;y++)n+=g[r][y]==q;return n;}
 static double scp(int n){if(n>SCTOP)n=SCTOP;return SCP[n];}
-#if KIND!=3
+#if KIND==7
+static double ways(void){double t=0;for(int a=0;a<NPAY;a++){int w=1,n=0,first=0;for(;n<5;n++){int c=0;for(int y=0;y<ROWS;y++){c+=g[n][y]==a||g[n][y]==WILD;if(!n)first+=g[0][y]==a;}if(!c||!first)break;w*=c;}if(n>=3)t+=PAY[a][n]*w;}return t/WDIV;}
+static int PRE=0;static double casc(int m){double t=0;if(PRE)PRE=0;else draw(m);for(int n=0;n<40;n++){double p=ways();if(p<=0)break;t+=p*LAD[m][n<4?n:3];int rm[NS]={0},len[NS]={0};for(int a=0;a<NPAY;a++){int k=0,f=0;for(int y=0;y<ROWS;y++)f|=g[0][y]==a;if(!f)continue;for(;k<5;k++){int c=0;for(int y=0;y<ROWS;y++)c|=g[k][y]==a||g[k][y]==WILD;if(!c)break;}if(k>=3){rm[a]=1;len[a]=k;}}
+  int wl=0;for(int a=0;a<NPAY;a++)if(rm[a]&&len[a]>wl)wl=len[a];for(int r=0;r<5;r++){int k=ROWS-1;for(int y=ROWS-1;y>=0;y--){int s_=g[r][y],go=s_==WILD?r<wl:(s_<NPAY&&rm[s_]&&r<len[s_]);if(!go)g[r][k--]=s_;}for(;k>=0;k--)g[r][k]=pick(rr[m][r]);}}return t;}
+#elif KIND!=3
 static double lines(int k,int ex){double t=0;for(int l=0;l<NL;l++){int a=-1,n=0;for(;n<5;n++){int x=(k>>n&1)?WILD:g[n][L[l][n]];if(x==WILD)continue;if(a<0){if(x>=NPAY||x==ex){a=-2;break;}a=x;}else if(x!=a)break;}if(a>=0&&n>=3)t+=PAY[a][n];}return t/NL;}
 #endif
 #if KIND==3
@@ -22,7 +27,7 @@ static inline int pick2(){double x=rnd()*BT;int k=0;while(k<NB-1&&x>=BW[k])x-=BW
 #endif
 int main(int c,char**v){long N=atol(v[1]);uint64_t z=strtoull(v[2],0,10)*0x9E3779B97F4A7C15ull+1;double kn=atof(v[3]);
   for(int i=0;i<4;i++){z+=0x9E3779B97F4A7C15ull;uint64_t q=z;q=(q^q>>30)*0xBF58476D1CE4E5B9ull;q=(q^q>>27)*0x94D049BB133111EBull;s[i]=q^q>>31;}
-  for(int m=0;m<2;m++)for(int r=0;r<REELS;r++){double t=0,u=0;for(int i=0;i<NS;i++){double w=(i==SCAT&&(m==0||KNOBFREE))?kn:W[m][r][i];t+=w;cw[m][r][i]=t;if(i!=SCAT)u+=w;if(!r)rw[m][i]=u;}}
+  for(int m=0;m<2;m++)for(int r=0;r<REELS;r++){double t=0,u=0;for(int i=0;i<NS;i++){double w=(i==KNOB&&(m==0||KNOBFREE)&&(KNOB==SCAT||W[m][r][i]>0))?kn:W[m][r][i];t+=w;cw[m][r][i]=t;if(i!=SCAT)u+=w;if(!r)rw[m][i]=u;rr[m][r][i]=u;}}
   double S=0,S2=0,SB=0,mx=0;long nb=0,hit=0;
   for(long it=0;it<N;it++){double t=0,b=0;
 #if KIND==3
@@ -32,7 +37,19 @@ int main(int c,char**v){long N=atol(v[1]);uint64_t z=strtoull(v[2],0,10)*0x9E377
       double bs=0;for(int r=0;r<6;r++)for(int y=0;y<5;y++)if(g[r][y]==BOMB)bs+=bv[r][y];double w=raw*(raw>0&&bs>0?bs:1)+scp(sc);
       if(!m){t=w;if(sc>=4){nb++;fs=SPINS;}}else{b+=w;if(sc>=3)fs+=5;}}
 #else
+#if KIND==7
+    draw(0);
+    /* the scatters are counted on the first screen, so casc() is fed the same draw */
+    {static int keep[6][5];memcpy(keep,g,sizeof g);int sc=count(SCAT);t=scp(sc);uint64_t sv[4];(void)sv;memcpy(g,keep,sizeof g);PRE=1;t+=casc(0);if(sc>=3){nb++;for(int n=0;n<SPINS;n++)b+=casc(1);}}
+#else
     draw(0);int k=0;
+#if KIND==4
+    t=lines(0,-1);int sc=count(SCAT);t+=scp(sc);if(sc>=3){nb++;int mu=1;for(int n=0;n<SPINS;n++){draw(1);mu+=count(WILD);if(mu>MMAX)mu=MMAX;b+=lines(0,-1)*mu;}}
+#elif KIND==5
+    for(int r=1;r<4;r++)for(int y=0;y<ROWS;y++)if(g[r][y]==WILD)k|=1<<r;t=lines(k,-1)+scp(count(SCAT));if(k){nb++;int left=1;for(int n=0;left&&n<RMAX;n++){left=0;draw(0);for(int r=0;r<5;r++)if(k>>r&1)for(int y=0;y<ROWS;y++)g[r][y]=WILD;int k0=k;for(int r=1;r<4;r++)for(int y=0;y<ROWS;y++)if(g[r][y]==WILD)k|=1<<r;if(k!=k0)left=1;b+=lines(k,-1)+scp(count(SCAT));}}
+#elif KIND==6
+    t=lines(0,-1);int sc=count(SCAT);t+=scp(sc);if(sc>=3){nb++;int h=0;for(int n=0;n<SPINS;n++){h>>=1;draw(1);int w=h;for(int r=0;r<5;r++)for(int y=0;y<ROWS;y++)if(g[r][y]==WILD&&!(w>>r&1))h|=1<<r;b+=lines(h,-1);}}
+#else
 #if KIND==2
     for(int r=1;r<4;r++)for(int y=0;y<ROWS;y++)if(g[r][y]==WILD)k|=1<<r;double p=lines(k,-1);for(int q=0;q<4&&k;q++){int nx=0;for(int r=1;r<4;r++)if(k>>r&1&&lines(k&~(1<<r),-1)<p-1e-9)nx|=1<<r;if(nx==k)break;k=nx;p=lines(k,-1);}t=p;
 #else
@@ -46,6 +63,8 @@ int main(int c,char**v){long N=atol(v[1]);uint64_t z=strtoull(v[2],0,10)*0x9E377
       double x=rnd()*XT;int e=0;for(;x>=XW[e];e++)x-=XW[e];int left=SPINS,gd=0;while(left>0&&gd++<200){left--;draw(1);b+=lines(0,e);int q=count(SCAT);b+=scp(q);if(q>=3)left+=SPINS;int rr=0;for(int r=0;r<5;r++){int f=0;for(int y=0;y<ROWS;y++)f|=g[r][y]==e;rr+=f;}if(rr>=3)b+=PAY[e][rr];}
 #endif
     }
+#endif
+#endif
 #endif
     t+=b;S+=t;S2+=t*t;SB+=b;if(t>0)hit++;if(t>mx)mx=t;}
   double m=S/N;printf("rtp %.5f se %.5f bonus %.4f every %.1f avg %.1f hit %.4f max %.0f sd %.2f\n",m,sqrt((S2/N-m*m)/N),SB/N,(double)N/nb,SB/nb,(double)hit/N,mx,sqrt(S2/N-m*m));}

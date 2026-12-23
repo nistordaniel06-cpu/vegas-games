@@ -973,3 +973,10 @@ The owner asked for the game to be identical to his video. The original's art, l
 - **Report per game** (admin → Reports, `gamesReport`): 1 / 7 / 30 days. Every bonus now writes one extra event (`kind: 'feature'`), so bonuses are counted from this release on. No database change.
 - Test: `r36-88.mjs` (45).
 - **Next packs**: 05 Rose Bazaar, 06 Onyx Avenue, 07 Comet Atlas, 08 Raven Prism; then 09–12, 13–16, 17–20, 22–25, 26–27.
+
+## r36.89 — collection pack 2 (8 of 26 new slots) and living backgrounds
+
+- **Rules** (`evaluators/collection.js`): **Rose Bazaar** `rising-multiplier` (5×3, 20 lines; in 10 free spins every Rosebud adds 1 to a multiplier that stays, up to x25). **Onyx Avenue** `respin-wild` (5×3, 10 lines; a Neon Star fills its reel, stays and gives a respin, at most 3; no START, it is part of the spin, so the per-game report shows no bonus for it). **Comet Atlas** `walking-wild` (5×4, 40 lines; in 10 free spins a Comet fills its reel and moves one reel left on every spin). **Raven Prism** `ways-cascade` (5×4, 1,024 ways; falling symbols, x1 2 3 5, in 10 free spins x3 6 9 15).
+- **Measured** on 60 M rounds each (`csim/pack.c`, kinds 4–7): Rose 96.1% (bonus 1 in 87, 32× on average), Onyx 96.1% (respin 1 in 7.6), Comet 95.9% (1 in 75, 45×), Raven 95.9% (1 in 77, 27×). JS engine on 1.2–2.5 M rounds: 95.9–96.3%.
+- **Living backgrounds** (`ambient.js`): one canvas under the game for all eight slots of the collection: snow, embers, stadium beams, disco lights, petals, rain and flickering neon, stars with a passing comet, light shafts with feathers. About 30 pictures a second; it stops while the page is hidden and with reduced motion.
+- Test: `r36-89.mjs`. **Next**: 09 Clover Forge, 10 Oath of Steel, 11 Dune Clock, 12 Ember Codex.

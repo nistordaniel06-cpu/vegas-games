@@ -1,0 +1,362 @@
+{
+ "id": "vegas-comet-atlas",
+ "version": 1,
+ "evaluator": "walking-wild",
+ "family": "classic",
+ "title": "Vegas Comet Atlas",
+ "board": { "reels": 5, "rows": 4 },
+ "lines": 40,
+ "symbols": {
+  "pearlmoon": "low",
+  "bluestargem": "low",
+  "greencrystal": "low",
+  "redplanet": "low",
+  "silvermoon": "high",
+  "goldsun": "high",
+  "compass": "high",
+  "telescope": "high",
+  "ringplanet": "high",
+  "astrolabe": "high",
+  "comet": "wild",
+  "obsdome": "scatter"
+ },
+ "weights": {
+  "base": [
+   { "pearlmoon": 14, "bluestargem": 14, "greencrystal": 13, "redplanet": 12, "silvermoon": 10, "goldsun": 9, "compass": 8, "telescope": 7, "ringplanet": 6, "astrolabe": 4, "obsdome": 2.552 },
+   { "pearlmoon": 14, "bluestargem": 14, "greencrystal": 13, "redplanet": 12, "silvermoon": 10, "goldsun": 9, "compass": 8, "telescope": 7, "ringplanet": 6, "astrolabe": 4, "comet": 2.2, "obsdome": 2.552 },
+   { "pearlmoon": 14, "bluestargem": 14, "greencrystal": 13, "redplanet": 12, "silvermoon": 10, "goldsun": 9, "compass": 8, "telescope": 7, "ringplanet": 6, "astrolabe": 4, "comet": 2.2, "obsdome": 2.552 },
+   { "pearlmoon": 14, "bluestargem": 14, "greencrystal": 13, "redplanet": 12, "silvermoon": 10, "goldsun": 9, "compass": 8, "telescope": 7, "ringplanet": 6, "astrolabe": 4, "comet": 2.2, "obsdome": 2.552 },
+   { "pearlmoon": 14, "bluestargem": 14, "greencrystal": 13, "redplanet": 12, "silvermoon": 10, "goldsun": 9, "compass": 8, "telescope": 7, "ringplanet": 6, "astrolabe": 4, "obsdome": 2.552 }
+  ],
+  "free": [
+   { "pearlmoon": 14, "bluestargem": 14, "greencrystal": 13, "redplanet": 12, "silvermoon": 10, "goldsun": 9, "compass": 8, "telescope": 7, "ringplanet": 6, "astrolabe": 4 },
+   { "pearlmoon": 14, "bluestargem": 14, "greencrystal": 13, "redplanet": 12, "silvermoon": 10, "goldsun": 9, "compass": 8, "telescope": 7, "ringplanet": 6, "astrolabe": 4, "comet": 1.5 },
+   { "pearlmoon": 14, "bluestargem": 14, "greencrystal": 13, "redplanet": 12, "silvermoon": 10, "goldsun": 9, "compass": 8, "telescope": 7, "ringplanet": 6, "astrolabe": 4, "comet": 1.5 },
+   { "pearlmoon": 14, "bluestargem": 14, "greencrystal": 13, "redplanet": 12, "silvermoon": 10, "goldsun": 9, "compass": 8, "telescope": 7, "ringplanet": 6, "astrolabe": 4, "comet": 1.5 },
+   { "pearlmoon": 14, "bluestargem": 14, "greencrystal": 13, "redplanet": 12, "silvermoon": 10, "goldsun": 9, "compass": 8, "telescope": 7, "ringplanet": 6, "astrolabe": 4, "comet": 1.5 }
+  ]
+ },
+ "paytable": {
+  "pearlmoon": { "3": 8, "4": 24, "5": 80 },
+  "bluestargem": { "3": 8, "4": 24, "5": 80 },
+  "greencrystal": { "3": 10, "4": 30, "5": 100 },
+  "redplanet": { "3": 10, "4": 35, "5": 120 },
+  "silvermoon": { "3": 15, "4": 50, "5": 180 },
+  "goldsun": { "3": 20, "4": 70, "5": 250 },
+  "compass": { "3": 25, "4": 90, "5": 400 },
+  "telescope": { "3": 35, "4": 120, "5": 500 },
+  "ringplanet": { "3": 50, "4": 180, "5": 800 },
+  "astrolabe": { "3": 80, "4": 400, "5": 2000 }
+ },
+ "wild": {
+  "sym": "comet",
+  "notFor": [
+   "obsdome"
+  ]
+ },
+ "scatter": {
+  "sym": "obsdome",
+  "pays": { "3": 2, "4": 10, "5": 100 }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "obsdome",
+   "count": 3
+  },
+  "spins": 10,
+  "walk": {
+   "sym": "comet",
+   "step": -1
+  }
+ },
+ "lineShapes": [
+  [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   3,
+   3,
+   3,
+   3,
+   3
+  ],
+  [
+   0,
+   1,
+   2,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   1,
+   2,
+   3
+  ],
+  [
+   1,
+   2,
+   3,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   0,
+   1,
+   2
+  ],
+  [
+   0,
+   0,
+   1,
+   0,
+   0
+  ],
+  [
+   3,
+   3,
+   2,
+   3,
+   3
+  ],
+  [
+   1,
+   1,
+   0,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   3,
+   2,
+   2
+  ],
+  [
+   1,
+   0,
+   0,
+   0,
+   1
+  ],
+  [
+   2,
+   3,
+   3,
+   3,
+   2
+  ],
+  [
+   0,
+   1,
+   1,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   2,
+   2,
+   3
+  ],
+  [
+   1,
+   2,
+   2,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   1,
+   1,
+   2
+  ],
+  [
+   0,
+   1,
+   0,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   3,
+   2,
+   3
+  ],
+  [
+   1,
+   0,
+   1,
+   0,
+   1
+  ],
+  [
+   2,
+   3,
+   2,
+   3,
+   2
+  ],
+  [
+   1,
+   2,
+   1,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   2,
+   1,
+   2
+  ],
+  [
+   0,
+   0,
+   1,
+   2,
+   2
+  ],
+  [
+   3,
+   3,
+   2,
+   1,
+   1
+  ],
+  [
+   1,
+   1,
+   2,
+   3,
+   3
+  ],
+  [
+   2,
+   2,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   1,
+   2,
+   3,
+   3
+  ],
+  [
+   3,
+   2,
+   1,
+   0,
+   0
+  ],
+  [
+   1,
+   2,
+   3,
+   3,
+   3
+  ],
+  [
+   2,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   1,
+   2
+  ],
+  [
+   3,
+   3,
+   3,
+   2,
+   1
+  ],
+  [
+   1,
+   0,
+   1,
+   2,
+   3
+  ],
+  [
+   2,
+   3,
+   2,
+   1,
+   0
+  ],
+  [
+   0,
+   1,
+   1,
+   2,
+   3
+  ],
+  [
+   3,
+   2,
+   2,
+   1,
+   0
+  ],
+  [
+   1,
+   1,
+   1,
+   2,
+   3
+  ],
+  [
+   2,
+   2,
+   2,
+   1,
+   0
+  ]
+ ],
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9591,
+  "simRounds": 60000000,
+  "note": "r36.88+: calibrated with tools/engine5/csim (exact C copy of the rules)."
+ }
+}

@@ -4,8 +4,8 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
-  { id: '2026-12-22c', date: '22 December 2026', title: 'Nine new slots', cta: ['Play Vegas Frost Vault', '#/game/vegas-frost-vault'], items: [
-    ['/assets/slots/vegas-frost-vault/symbols/glacier.webp', '4 new worlds', 'Frost Vault, Magma Grove, Final Whistle and Velvet Orbit.'],
+  { id: '2026-12-23a', date: '23 December 2026', title: 'Thirteen new slots', cta: ['Play Vegas Comet Atlas', '#/game/vegas-comet-atlas'], items: [
+    ['/assets/slots/vegas-comet-atlas/symbols/comet.webp', '8 new worlds', 'Comet Atlas, Raven Prism, Rose Bazaar, Onyx Avenue and more.'],
     ['/assets/slots/vegas-golden-clover-40/symbols/goldclover.webp', 'Golden Clover and Bells', 'Clover 20, 40, 100 and Bells 20, 100, with COLLECT and +1.'],
     ['/img/news/bell.webp', 'You start the bonus', 'Every bonus waits for your START.'],
     ['/img/news/trophy.webp', 'Trophy and full screen', 'Stats, missions and replay. Turn the phone for wide reels.']

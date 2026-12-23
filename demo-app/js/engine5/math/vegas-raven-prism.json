@@ -1,0 +1,94 @@
+{
+ "id": "vegas-raven-prism",
+ "version": 1,
+ "evaluator": "ways-cascade",
+ "family": "ways",
+ "title": "Vegas Raven Prism",
+ "board": { "reels": 5, "rows": 4 },
+ "lines": 0,
+ "ways": 1024,
+ "waysDiv": 50,
+ "symbols": {
+  "pearlclaw": "low",
+  "turqoval": "low",
+  "ambergothic": "low",
+  "emeraldshield": "low",
+  "sapphirehex": "low",
+  "garnetkite": "high",
+  "goldcrown": "high",
+  "ravenfeather": "high",
+  "ivorywing": "high",
+  "wingdiamond": "high",
+  "ravenseal": "wild",
+  "glassprism": "scatter"
+ },
+ "weights": {
+  "base": [
+   { "pearlclaw": 14, "turqoval": 14, "ambergothic": 13, "emeraldshield": 12, "sapphirehex": 11, "garnetkite": 8, "goldcrown": 7, "ravenfeather": 6, "ivorywing": 5, "wingdiamond": 3.6, "glassprism": 2.437 },
+   { "pearlclaw": 14, "turqoval": 14, "ambergothic": 13, "emeraldshield": 12, "sapphirehex": 11, "garnetkite": 8, "goldcrown": 7, "ravenfeather": 6, "ivorywing": 5, "wingdiamond": 3.6, "ravenseal": 2.4, "glassprism": 2.437 },
+   { "pearlclaw": 14, "turqoval": 14, "ambergothic": 13, "emeraldshield": 12, "sapphirehex": 11, "garnetkite": 8, "goldcrown": 7, "ravenfeather": 6, "ivorywing": 5, "wingdiamond": 3.6, "ravenseal": 2.4, "glassprism": 2.437 },
+   { "pearlclaw": 14, "turqoval": 14, "ambergothic": 13, "emeraldshield": 12, "sapphirehex": 11, "garnetkite": 8, "goldcrown": 7, "ravenfeather": 6, "ivorywing": 5, "wingdiamond": 3.6, "ravenseal": 2.4, "glassprism": 2.437 },
+   { "pearlclaw": 14, "turqoval": 14, "ambergothic": 13, "emeraldshield": 12, "sapphirehex": 11, "garnetkite": 8, "goldcrown": 7, "ravenfeather": 6, "ivorywing": 5, "wingdiamond": 3.6, "glassprism": 2.437 }
+  ],
+  "free": [
+   { "pearlclaw": 14, "turqoval": 14, "ambergothic": 13, "emeraldshield": 12, "sapphirehex": 11, "garnetkite": 8, "goldcrown": 7, "ravenfeather": 6, "ivorywing": 5, "wingdiamond": 3.6 },
+   { "pearlclaw": 14, "turqoval": 14, "ambergothic": 13, "emeraldshield": 12, "sapphirehex": 11, "garnetkite": 8, "goldcrown": 7, "ravenfeather": 6, "ivorywing": 5, "wingdiamond": 3.6, "ravenseal": 4.2 },
+   { "pearlclaw": 14, "turqoval": 14, "ambergothic": 13, "emeraldshield": 12, "sapphirehex": 11, "garnetkite": 8, "goldcrown": 7, "ravenfeather": 6, "ivorywing": 5, "wingdiamond": 3.6, "ravenseal": 4.2 },
+   { "pearlclaw": 14, "turqoval": 14, "ambergothic": 13, "emeraldshield": 12, "sapphirehex": 11, "garnetkite": 8, "goldcrown": 7, "ravenfeather": 6, "ivorywing": 5, "wingdiamond": 3.6, "ravenseal": 4.2 },
+   { "pearlclaw": 14, "turqoval": 14, "ambergothic": 13, "emeraldshield": 12, "sapphirehex": 11, "garnetkite": 8, "goldcrown": 7, "ravenfeather": 6, "ivorywing": 5, "wingdiamond": 3.6 }
+  ]
+ },
+ "paytable": {
+  "pearlclaw": { "3": 3, "4": 6, "5": 14 },
+  "turqoval": { "3": 3, "4": 6, "5": 14 },
+  "ambergothic": { "3": 3, "4": 7, "5": 16 },
+  "emeraldshield": { "3": 3, "4": 8, "5": 20 },
+  "sapphirehex": { "3": 5, "4": 10, "5": 25 },
+  "garnetkite": { "3": 6, "4": 15, "5": 35 },
+  "goldcrown": { "3": 8, "4": 20, "5": 50 },
+  "ravenfeather": { "3": 12, "4": 30, "5": 75 },
+  "ivorywing": { "3": 15, "4": 40, "5": 120 },
+  "wingdiamond": { "3": 25, "4": 75, "5": 300 }
+ },
+ "wild": {
+  "sym": "ravenseal",
+  "notFor": [
+   "glassprism"
+  ]
+ },
+ "scatter": {
+  "sym": "glassprism",
+  "pays": { "3": 2, "4": 10, "5": 50 },
+  "countOn": "firstScreen"
+ },
+ "ladder": {
+  "base": [
+   1,
+   2,
+   3,
+   5
+  ],
+  "free": [
+   3,
+   6,
+   9,
+   15
+  ]
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "glassprism",
+   "count": 3
+  },
+  "spins": 10
+ },
+ "cascade": { "maxSteps": 40 },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9591,
+  "simRounds": 60000000,
+  "note": "r36.88+: calibrated with tools/engine5/csim (exact C copy of the rules)."
+ }
+}

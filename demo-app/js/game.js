@@ -23,6 +23,7 @@ import { sizeSeg, setUiSize } from './uisize.js';
 import { contrastSeg, setContrast, stepStake } from './a11y.js';
 import { PANEL_ICON } from './panels.js';
 import { mustTag } from './mustdrop.js';
+import { startAmbient } from './ambient.js';
 import { noteGame, goalsPanel, missionReady } from './ingame.js';
 import { $$, esc, art, toast, modal, confirmBox, confetti, go, goReplace, lobbyTarget } from './ui.js';
 
@@ -155,7 +156,7 @@ function mount(g, opts) {
   const autoStopBtn = document.createElement('button'); autoStopBtn.type = 'button'; autoStopBtn.className = 'autostop'; autoStopBtn.dataset.autostop = ''; autoStopBtn.hidden = true;   // always on screen while autoplay runs, above the big-win screen
   autoStopBtn.addEventListener('click', e => { e.stopPropagation(); auto = 0; render(); });
   root.append(autoStopBtn);
-  document.body.append(root);
+  document.body.append(root); const endAmbient = startAmbient(root, g.id, () => st.isReduced());   // r36.89: living background
   document.body.style.overflow = 'hidden';
   const q = s => root.querySelector(s);
   const cellH = () => q('.reel').clientHeight / ROWS;
@@ -726,7 +727,7 @@ function mount(g, opts) {
         sfx.spin(); await wait(set.speed === 3 ? 220 : 380);
         $$('.sym.fall', root).forEach(e => e.classList.remove('fall'));
         q('[data-msg]').textContent = `TUMBLE ${stp.n}${stp.mult > 1 ? ` · x${stp.mult}` : ''}`;
-        if (stp.mult > 1 && !stp.values) { const f = q('[data-fsbar]'); if (f) { f.hidden = false; f.className = 'fsbar'; f.textContent = `FREE SPIN · MULTIPLIER x${stp.mult}`; } }   // r33: grid free spins show the multiplier that pays this screen
+        if (stp.mult > 1 && !stp.values) { const f = q('[data-fsbar]'); if (f) { f.hidden = false; f.className = 'fsbar'; f.textContent = stp.bar || `FREE SPIN · MULTIPLIER x${stp.mult}`; } }   // r33: grid free spins show the multiplier that pays this screen
         if (stp.values) { labels = valueLabels(stp.values, stake, k, true); if (stp.meter !== round.steps[i - 1]?.meter) meterPill(stp.meter); }
         shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
         if (stp.total > 0) { sfx.win(false); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
@@ -764,6 +765,7 @@ function mount(g, opts) {
         grid = stp.grid;
         if (stp.retrigger && !stp.heldReels) { q('[data-msg]').textContent = `+${stp.retrigger} FREE SPINS · ${stp.of} IN TOTAL`; sfx.bonus(); await wait(1100); }   // r36.6
         if (stp.newly?.length) { q('[data-msg]').textContent = def.stickMsg || 'STACK LOCKED!'; await expand(stp.newly); }
+        if (stp.up?.length) { stp.up.forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = `MULTIPLIER x${stp.mult}!`; sfx.coin(); await wait(set.speed === 3 ? 350 : 800); }   // r36.89: a Rosebud raised it
         if (stp.expand?.length) { q('[data-msg]').textContent = `${symName(stp.pick).toUpperCase()} EXPANDS!`; await expand(stp.expand, stp.pick); }
         if (stp.mirrored?.length) {               // night spins: mirrored diamonds on the outer reels
           for (const [r, row] of stp.mirrored) { const e = cellEl(r, row); if (e) { e.dataset.s = 'm-diamond'; e.firstChild.src = symSrc('m-diamond'); e.classList.add('mirror'); } }
@@ -1359,7 +1361,7 @@ function mount(g, opts) {
   }
   setTimeout(resumeOpen, 400);
   root.__celebrate = celebrate;   // lets tests force a result of any size
-  return { destroy() { alive = false; holdMusic.stop(); removeEventListener('popstate', onPop); document.removeEventListener('fullscreenchange', onFs); if (full && fsEl()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {}); auto = 0; window.removeEventListener('vg:pause', onPause); setBusyProbe(null); endGameTally(); useGameSound(null); clearInterval(cycleTimer); unsub(); ro.disconnect(); ctl.destroy(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
+  return { destroy() { alive = false; endAmbient(); holdMusic.stop(); removeEventListener('popstate', onPop); document.removeEventListener('fullscreenchange', onFs); if (full && fsEl()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {}); auto = 0; window.removeEventListener('vg:pause', onPause); setBusyProbe(null); endGameTally(); useGameSound(null); clearInterval(cycleTimer); unsub(); ro.disconnect(); ctl.destroy(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
 }
 
 // Painted frame drawn around the reels (not the reels squeezed inside the frame), so every game gets
