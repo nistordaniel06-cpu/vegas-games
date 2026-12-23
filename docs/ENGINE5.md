@@ -1035,3 +1035,10 @@ The owner asked for the game to be identical to his video. The original's art, l
 - **Win screen**: own full-screen picture per tier, coins behind the letters, a coin burst and a shake. A Mega or Epic win starts as BIG WIN and climbs at 20×, 50× and 100× the stake; the amount passes each limit at that moment. Skip goes straight to the final title and amount. Tiers and money are unchanged.
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
+
+## r36.97 — scenes for every bonus
+
+- `freescene.js`: `sceneBonus` (start), `sceneTotal` (BONUS WIN with the total) and `sceneJackpot` (one picture per level, Collect). Used by the Bell and Clover bonuses, the penalties of Final Whistle, the dice, the prize wheel and, with the picture of the game, the older hold and respin slots. The bonus picture stays behind the reels (`.game.freeplay`).
+- Rules, prizes, START and its 30 seconds are unchanged. After the dice or the wheel a big win goes straight to its own screen. A jackpot still waits for Collect (or Escape); its amount is already stored by the server.
+- Letters and pictures from Canva in `assets/ui/win/` (`BONUS_BG`, `ART` in `wintext.js`). `root.__jackpot` shows a jackpot in tests.
+- Test: `r36-97.mjs`.

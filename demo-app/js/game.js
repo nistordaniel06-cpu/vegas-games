@@ -17,8 +17,8 @@ import { countPlay } from './reco.js';
 import { onRound } from './badges.js';
 import { addWager } from './levels.js';
 import { TIERS as BIGS, bigWinTier, isBigWin } from './bigwin.js';
-import { sceneIntro, sceneEnd } from './freescene.js';
-import { ART, lettering, gold, preload, DIGITS } from './wintext.js';
+import { sceneIntro, sceneEnd, sceneBonus, sceneTotal, sceneJackpot } from './freescene.js';
+import { ART, BONUS_BG, winArt, lettering, gold, preload, DIGITS } from './wintext.js';
 import { COUNTS, WINS, DROPS, cfgOf, stopReason, bonusStarted } from './autoplay.js';
 import { noteRound, startGameTally, endGameTally, setBusyProbe, setReminder, reminderMin } from './rg.js';
 import { sizeSeg, setUiSize } from './uisize.js';
@@ -597,19 +597,30 @@ function mount(g, opts) {
     q('[data-reels]').append(o); sfx.bonus();
     await wait(set.speed === 3 ? 700 : 1900); o.remove();
   }
-  // r36.79 Vegas Golden Bells 40: a banner opens the Bell bonus; at the end gold coins rain over the reels with the bonus win
-  async function bonusIntro() {
-    const o = document.createElement('div'); o.className = 'bbintro';
-    o.innerHTML = `<div class="bbi-in"><img src="${artDir}bonus-banner.webp" alt=""><div class="bbi-t"><b>${def.bonusName || 'BELL BONUS'}</b><small>${def.bonusSub || '3 RESPINS'}</small></div></div>`;
-    q('[data-reels]').append(o); await startGate(o);
-    o.classList.add('out'); await wait(250); o.remove();
+  // r36.97: every bonus opens with a full-screen scene (letters and picture from Canva) and closes with one that counts up its
+  // total; its picture stays behind the reels in between. START, the 30 seconds and the prizes are as before.
+  const bonusImg = title => winArt(BONUS_BG[title]);
+  async function bonusStart(title, { sym, cells = 1, note = '', skip = false } = {}) {
+    const img = bonusImg(title); root.style.setProperty('--fsc', img ? `url(${img})` : 'var(--tbgimg)');
+    if (skip) { root.classList.add('freeplay'); return; }
+    const o = sceneBonus({ title, img, sym, cells, note, still: reduced() }); root.append(o);
+    await startGate(o.querySelector('.sg-card')); root.classList.add('freeplay'); o.classList.add('out'); setTimeout(() => o.remove(), 380); await wait(200);
   }
+  const countUp = (el, amount, T) => { const t0 = performance.now(); if (reduced()) return gold(el, st.fmt(amount)); gold(el, st.fmt(0)); (function up(t) { const p = Math.min(1, Math.max(0, (t - t0) / T)); gold(el, st.fmt(p === 1 ? amount : Math.round(amount * (1 - (1 - p) ** 2) * 100) / 100)); if (p < 1 && el.isConnected) requestAnimationFrame(up); })(t0); };
+  async function bonusTotal(title, amount, { top = '', foot = '' } = {}) {
+    const o = sceneTotal({ img: bonusImg(title), top, foot, still: reduced() }), fast = set.speed === 3; root.append(o); countUp(o.querySelector('.fsc-n'), amount, fast ? 500 : 1200); sfx.win(true);
+    await new Promise(r => { o.onclick = r; setTimeout(r, fast ? 1400 : 2900); }); o.classList.add('out'); setTimeout(() => o.remove(), 380);
+  }
+  const holdTitle = () => def?.holdOnReels ? def.bonusName || 'BELL BONUS' : 'HOLD & RESPIN';
+  const holdNote = () => { const one = (def.bonusOne || 'Bell').toUpperCase(), sub = def.bonusSub || '3 RESPINS'; return `${sub}\nA NEW ${one} BRINGS ALL ${parseInt(sub, 10) || 3} BACK`; };
   // r36.87: a bonus does not run off by itself: it waits for START (the button here or the big spin button) and starts alone
   // only after 30 seconds. The win is already stored by the server, so waiting or leaving loses nothing.
   // Automated checks and replays go on after a moment; tests of this screen set window.__vgGate.
   async function startGate(o, label = 'START') {
     if (replaying || (navigator.webdriver && !window.__vgGate)) return wait(set.speed === 3 ? 900 : 1500);
     const b = document.createElement('div'); b.className = 'sgate'; b.innerHTML = `<button class="btn btn-gold" data-sgo>${label}</button><small data-sgt></small>`; o.append(b); o.classList.add('gated');
+    // the scene covers the big Spin button: a tap on its place starts the bonus too, as it always did
+    o.closest('.fscene')?.addEventListener('click', e => { const z = q('[data-spin]').getBoundingClientRect(); if (e.clientX >= z.left && e.clientX <= z.right && e.clientY >= z.top && e.clientY <= z.bottom) gateGo?.(); });
     root.classList.add('waitstart'); q('[data-msg]').textContent = 'PRESS START';
     await new Promise(r => { const end = Date.now() + (window.__vgGate > 1 ? window.__vgGate : 30000); const iv = setInterval(tick, 250);
       const fin = () => { clearInterval(iv); gateGo = null; r(); };
@@ -641,15 +652,7 @@ function mount(g, opts) {
     }
     root.classList.remove('freeplay');
   }
-  async function coinShower(amount, stp) {
-    const o = document.createElement('div'); o.className = 'coinrain'; const n = reduced() ? 0 : 26;
-    o.innerHTML = Array.from({ length: n }, (_, i) => `<img src="${artDir}coin.webp" alt="" style="left:${(Math.random() * 92).toFixed(1)}%;animation-delay:${(Math.random() * 1.2).toFixed(2)}s;animation-duration:${(1.4 + Math.random() * .9).toFixed(2)}s;width:${(9 + Math.random() * 8).toFixed(1)}%">`).join('')
-      + `<div class="cr-t"><small>${stp.full ? `FULL BOARD x${stp.fullMult || 1} · ` : ''}BONUS WIN</small><b>${st.fmt(amount)}</b>${stp.pools?.length ? `<em>+ ${stp.pools.map(l => l.toUpperCase()).join(' + ')} JACKPOT</em>` : ''}</div>`;
-    q('[data-reels]').append(o); sfx.win(true);
-    let skip = null; o.onclick = () => skip?.();
-    await new Promise(r => { skip = r; setTimeout(r, set.speed === 3 ? 1200 : 2800); });
-    o.remove();
-  }
+  const coinShower = (amount, stp) => bonusTotal(holdTitle(), amount, { top: stp.full ? `FULL BOARD x${stp.fullMult || 1}` : '', foot: stp.pools?.length ? `+ ${stp.pools.map(l => l.toUpperCase()).join(' + ')} JACKPOT` : '' });
   // r36.8 Golden Book: the book opens, its pages flip through the symbols and stop on the special expanding symbol
   // (decided by the server/rules before; this only shows it). Art: assets/games/bonus/gb-book-*.webp (original, Canva).
   async function bookReveal(sym, spins) {
@@ -742,7 +745,7 @@ function mount(g, opts) {
     const tokenSym = def?.token || (g.id === 'lucky-clover-link' ? 'clover-coin' : 'gbell');
     let shownTotal = 0, flames = [], holdLeft = 0;
     const label = { respin: 'RESPIN', replay: 'FREE REPLAY' };
-    root.classList.remove('freeplay'); if (isBigWin(round.total || 0, stake)) preload('big', 'bg-1', DIGITS, bigWinTier(round.total, stake).level > 1 ? ['mega', 'bg-2'] : []); if (reg.freeScene && round.steps.some(x => x.type === 'feature')) { new Image().src = reg.freeScene; preload('free', 'you', DIGITS); }   // r36.95: the scene is ready before the bonus
+    root.classList.remove('freeplay'); if (isBigWin(round.total || 0, stake)) preload('big', 'bg-1', DIGITS, bigWinTier(round.total, stake).level > 1 ? ['mega', 'bg-2'] : []); if (reg.freeScene && round.steps.some(x => x.type === 'feature')) { new Image().src = reg.freeScene; preload('free', 'you', DIGITS); } { const t = round.steps.some(x => x.type === 'hold') ? holdTitle() : { dice: 'DICE THROW', wheel: 'FORTUNE WHEEL' }[round.steps.find(x => x.type === 'prize')?.kind]; if (t) preload([ART[t], BONUS_BG[t]].filter(Boolean), 'bonus', DIGITS); }   // r36.95: the scene is ready before the bonus
     for (let i = 0; i < round.steps.length && alive; i++) {
       const stp = round.steps[i];
       labels.forEach(l => l.remove()); labels = [];
@@ -750,7 +753,7 @@ function mount(g, opts) {
         clearLines();
         if (board && def?.holdOnReels) { await holdRespin(stp, holdLeft, stake, k, tokenSym); holdLeft = stp.left; if (!alive) return; continue; }
         holdLeft = stp.left;
-        if (!board) { q('[data-msg]').textContent = g.id === 'lucky-clover-link' ? 'CLOVER LINK!' : def?.holdOnReels ? (def.bonusName || 'BELL BONUS') + '!' : 'HOLD & RESPIN!'; sfx.bonus(); if (def?.holdOnReels) { await bellRain(); if (!alive) return; await bonusIntro(); } else await freeGate('HOLD & RESPIN'); if (!alive) return; if (def?.holdOnReels) holdMusic.start((stp.fresh || []).length); }
+        if (!board) { q('[data-msg]').textContent = g.id === 'lucky-clover-link' ? 'CLOVER LINK!' : def?.holdOnReels ? (def.bonusName || 'BELL BONUS') + '!' : 'HOLD & RESPIN!'; sfx.bonus(); if (def?.holdOnReels) { await bellRain(); if (!alive) return; await bonusStart(holdTitle(), { sym: symSrc(tokenSym), cells: stp.fresh?.length || def.trigger || 5, note: holdNote() }); } else await bonusStart('HOLD & RESPIN', { sym: symSrc(tokenSym), cells: stp.fresh?.length || 5, note: `${stp.left || 3} RESPINS`, skip: navigator.webdriver && !window.__vgGate }); if (!alive) return; if (def?.holdOnReels) holdMusic.start((stp.fresh || []).length); }
         else { board.querySelectorAll('.hb.empty').forEach(e => e.classList.add('shuffle')); sfx.spin(); await wait(set.speed === 3 ? 250 : 550); }
         holdBoard(stp, stake, k, tokenSym);
         if (stp.fresh?.length) sfx.coin();
@@ -766,7 +769,7 @@ function mount(g, opts) {
         if (def?.holdOnReels) await coinShower(stp.total, stp);
         q('[data-msg]').textContent = `${stp.full ? (stp.fullMult ? `FULL BOARD x${stp.fullMult}! ` : 'FULL BOARD! ') : ''}BONUS WIN ${st.fmt(stp.total)}${stp.pools?.length ? ' + ' + stp.pools.map(l => l.toUpperCase()).join(' + ') : ''}`; q('[data-win]').textContent = st.fmt(shownTotal);
         sfx.win(true); await wait(1800);
-        board.remove(); board = null; q('[data-reels]').classList.remove('hbon'); q('.machine .hbleft')?.remove();
+        board.remove(); board = null; root.classList.remove('freeplay'); q('[data-reels]').classList.remove('hbon'); q('.machine .hbleft')?.remove();
         if (def?.holdOnReels) { ctl.draw(grid); const base = round.steps.findLast ? round.steps.findLast(x => x.bells) : round.steps.find(x => x.bells); if (base) bellLabels(base, stake, k); }   // back to the screen that started the bonus
         continue;
       }
@@ -813,9 +816,12 @@ function mount(g, opts) {
         continue;
       }
       if (stp.type === 'prize') {                 // r36.94: one throw of two dice or one turn of the prize wheel, started by the player
-        clearInterval(cycleTimer); q('[data-lines]').innerHTML = ''; await freeGate(stp.kind === 'dice' ? 'DICE THROW' : 'FORTUNE WHEEL', stp.kind === 'dice' ? (stp.by > 1 ? `POINTS x${stp.by} · A DOUBLE COUNTS TWICE` : 'A DOUBLE COUNTS TWICE') : 'ONE TURN'); if (!alive) return;
+        clearInterval(cycleTimer); q('[data-lines]').innerHTML = ''; const pt = stp.kind === 'dice' ? 'DICE THROW' : 'FORTUNE WHEEL', trig = round.steps[0].triggerCells || [];
+        await bonusStart(pt, { sym: trig[0] && symSrc(round.steps[0].grid[trig[0][0]][trig[0][1]]), cells: trig.length, note: stp.kind === 'dice' ? (stp.by > 1 ? `POINTS x${stp.by} · A DOUBLE COUNTS TWICE` : 'A DOUBLE COUNTS TWICE') : 'ONE TURN', skip: navigator.webdriver && !window.__vgGate }); if (!alive) return;
         if (stp.kind === 'dice') await diceThrow(stp); else await bonusWheel({ ...stp, amount: stp.total, fw: true }); if (!alive) return;
-        shownTotal = Math.round((shownTotal + stp.total) * 100) / 100; q('[data-win]').textContent = st.fmt(shownTotal); q('[data-msg]').textContent = `BONUS WIN ${st.fmt(stp.total)}`; await wait(500);
+        shownTotal = Math.round((shownTotal + stp.total) * 100) / 100; q('[data-win]').textContent = st.fmt(shownTotal); q('[data-msg]').textContent = `BONUS WIN ${st.fmt(stp.total)}`;
+        if (!(navigator.webdriver && !window.__vgGate) && !isBigWin(round.total, stake)) await bonusTotal(pt, stp.total, { top: stp.kind === 'dice' ? `${stp.dice[0]} + ${stp.dice[1]}${stp.double ? ' · DOUBLE x2' : ''}${stp.by > 1 ? ` · x${stp.by}` : ''}` : `x${stp.mult}` }); else await wait(500);   // a big win has its own screen
+        root.classList.remove('freeplay'); if (!alive) return;
         continue;
       }
       if (stp.type === 'feature') {
@@ -1039,7 +1045,10 @@ function mount(g, opts) {
   async function jackpotWin(jp) {
     auto = 0; sfx.jackpot(jp.tier); confetti();
     setBal(mode === 'demo' ? S.guest.demo : st.total(acct()));
-    await new Promise(res => modal(`${jp.tier.toUpperCase()} JACKPOT!`, `<div style="text-align:center"><div class="jp-art">${lettering('JACKPOT')}</div><p class="jp-sum num" data-jpsum></p><p class="muted">${esc((JACKPOTS[g.jackpot] || JACKPOTS.bell).name)} · added to your balance</p><button class="btn btn-gold btn-block" data-close>Collect</button></div>`, d => { const e = (d?.querySelector ? d : document).querySelector('[data-jpsum]') || document.querySelector('[data-jpsum]'); if (e) gold(e, st.fmt(jp.amount)); }, res));
+    preload('t-' + jp.tier, 'jack', 'jp-' + jp.tier, DIGITS);
+    const o = sceneJackpot({ tier: jp.tier, img: winArt('jp-' + jp.tier), pool: (JACKPOTS[g.jackpot] || JACKPOTS.bell).name, still: reduced() }), btn = o.querySelector('[data-close]'); root.append(o); countUp(o.querySelector('.fsc-n'), jp.amount, 1800); btn.focus({ preventScroll: true });
+    await new Promise(res => { const iv = setInterval(() => { if (!alive) end(); }, 500), key = e => { if (e.key === 'Escape') end(); }, end = () => { clearInterval(iv); removeEventListener('keydown', key); res(); }; addEventListener('keydown', key); btn.onclick = e => { e.stopPropagation(); end(); }; });
+    o.classList.add('out'); setTimeout(() => o.remove(), 380);
   }
 
   // ---------- gamble x2 ----------
@@ -1434,7 +1443,7 @@ function mount(g, opts) {
     render();
   }
   setTimeout(resumeOpen, 400);
-  root.__celebrate = celebrate;   // lets tests force a result of any size
+  root.__jackpot = jackpotWin; root.__celebrate = celebrate;   // lets tests force a result of any size
   return { destroy() { alive = false; endAmbient(); holdMusic.stop(); removeEventListener('popstate', onPop); document.removeEventListener('fullscreenchange', onFs); if (full && fsEl()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {}); auto = 0; window.removeEventListener('vg:pause', onPause); setBusyProbe(null); endGameTally(); useGameSound(null); clearInterval(cycleTimer); unsub(); ro.disconnect(); ctl.destroy(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
 }
 

@@ -25,3 +25,20 @@ export function sceneEnd({ img, spins, amount }) {
   const o = document.createElement('div'); o.className = 'fscene end' + (img ? '' : ' own'); if (img) o.style.setProperty('--fsc', `url(${img})`);
   o.innerHTML = `<div class="sg-card fsc-card" role="status"><small class="fsc-note">${spins} FREE SPINS</small><b><span class="fsc-t">${lettering('YOU WON')}</span> <span class="fsc-n money">${esc(amount)}</span></b></div>`; return o;
 }
+const coins = n => `<div class="fsc-coins" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<img src="/img/ui/coin.webp" alt="" style="left:${(i * 37 + 5) % 94}%;width:${22 + i * 7 % 24}px;animation-delay:${(i * .13 % 1.7).toFixed(2)}s;animation-duration:${(1.5 + i * .17 % 1).toFixed(2)}s">`).join('')}</div>`;
+const shell = (cls, img) => { const o = document.createElement('div'); o.className = `fscene ${cls}${img ? '' : ' own'}`; if (img) o.style.setProperty('--fsc', `url(${img})`); return o; };
+/** r36.97: the start of the other bonuses (Bells, Clovers, penalties, dice, wheel) */
+export function sceneBonus({ title, img, sym, cells, note, still }) {
+  const o = shell('bonus', img), n = Math.max(1, Math.min(5, cells)), mid = (n - 1) / 2; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', title);
+  o.innerHTML = `<div class="fsc-bits" aria-hidden="true">${still ? '' : bits(22)}</div><div class="sg-card fsc-card"><div class="fsc-syms" style="--n:${n}" aria-hidden="true">${sym ? Array.from({ length: n }, (_, i) => `<img src="${sym}" alt="" style="--r:${(i - mid) * 11}deg;--y:${Math.abs(i - mid) ** 2 * 5}px;--i:${i}">`).join('') : ''}</div>
+    <b><span class="fsc-t">${lettering(title)}</span></b>${note.split('\n').filter(Boolean).map((x, i, a) => `<small class="fsc-note${a.length > 1 && !i ? ' big' : ''}">${esc(x)}</small>`).join('')}</div>`; return o;
+}
+/** its end: BONUS WIN and the total, with what made it (a full board, jackpots) */
+export function sceneTotal({ img, top, foot, still }) {
+  const o = shell('end total', img); o.innerHTML = `${still ? '' : coins(24)}<div class="sg-card fsc-card" role="status">${top ? `<small class="fsc-note">${esc(top)}</small>` : ''}<b><span class="fsc-t">${lettering('BONUS WIN')}</span> <span class="fsc-n money"></span></b>${foot ? `<small class="fsc-note">${esc(foot)}</small>` : ''}</div>`; return o;
+}
+/** a jackpot: one picture per level, the amount and Collect */
+export function sceneJackpot({ tier, img, pool, still }) {
+  const T = tier.toUpperCase(), o = shell('jackpot jp-' + tier, img); o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', `${T} JACKPOT`);
+  o.innerHTML = `${still ? '' : coins({ mini: 14, minor: 20, major: 28, grand: 40 }[tier] || 16)}<div class="fsc-bits" aria-hidden="true">${still ? '' : bits(20)}</div><div class="sg-card fsc-card"><b><span class="fsc-tier">${lettering(T)}</span> <span class="fsc-t">${lettering('JACKPOT')}</span> <span class="fsc-n money"></span></b><small class="fsc-note">${esc(pool)} · added to your balance</small><button type="button" class="btn btn-gold fsc-collect" data-close>Collect</button></div>`; return o;
+}
