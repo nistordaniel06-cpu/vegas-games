@@ -4,6 +4,12 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
+  { id: '2026-12-23j', date: '23 December 2026', title: 'Four new classics', cta: ['Play Vegas Crown Deal 10', '#/game/vegas-crown-deal-10'], items: [
+    ['/assets/slots/vegas-crown-deal-10/symbols/cdcrown.webp', 'Crown Deal 10', 'Buy a spin with 1, 2 or 3 Crown reels.'],
+    ['/assets/slots/vegas-hot-six-40/symbols/hsseven.webp', 'Hot Six 40', 'Six reels: six in a row pay most.'],
+    ['/assets/slots/vegas-cash-ringer-20/symbols/crbell.webp', 'Cash Ringer 20', 'A Call Bell pays every Coin.'],
+    ['/assets/slots/vegas-streak-sevens-5/symbols/sswild.webp', 'Streak Sevens 5', 'Win, spin again free, up to x10.']
+  ] },
   { id: '2026-12-23i', date: '23 December 2026', title: 'Faster and easier', cta: ['See my best wins', '#/wins'], items: [
     ['/img/skin/switch.webp', 'Switch game', 'Change the slot without leaving the game.'],
     ['/img/skin/album.webp', 'My best wins', 'Your 20 best rounds, with replay.'],

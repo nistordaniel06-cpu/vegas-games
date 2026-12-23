@@ -1,0 +1,84 @@
+{
+ "id": "vegas-streak-sevens-5",
+ "version": 1,
+ "evaluator": "streak",
+ "family": "classic",
+ "title": "Vegas Streak Sevens 5",
+ "board": { "reels": 3, "rows": 3 },
+ "lines": 5,
+ "lineShapes": [
+  [
+   1,
+   1,
+   1
+  ],
+  [
+   0,
+   0,
+   0
+  ],
+  [
+   2,
+   2,
+   2
+  ],
+  [
+   0,
+   1,
+   2
+  ],
+  [
+   2,
+   1,
+   0
+  ]
+ ],
+ "symbols": {
+  "sscherry": "low",
+  "sslemon": "low",
+  "ssplum": "low",
+  "ssbar": "low",
+  "ssbell": "high",
+  "ssgreen": "high",
+  "ssblue": "high",
+  "ssred": "high",
+  "sswild": "high"
+ },
+ "weights": {
+  "base": [
+   { "sscherry": 27, "sslemon": 23, "ssplum": 18, "ssbar": 12, "ssbell": 8, "ssgreen": 6, "ssblue": 4.5, "ssred": 3, "sswild": 3.61 },
+   { "sscherry": 27, "sslemon": 23, "ssplum": 18, "ssbar": 12, "ssbell": 8, "ssgreen": 6, "ssblue": 4.5, "ssred": 3, "sswild": 3.61 },
+   { "sscherry": 27, "sslemon": 23, "ssplum": 18, "ssbar": 12, "ssbell": 8, "ssgreen": 6, "ssblue": 4.5, "ssred": 3, "sswild": 3.61 }
+  ]
+ },
+ "paytable": {
+  "sscherry": { "3": 5 },
+  "sslemon": { "3": 7 },
+  "ssplum": { "3": 10 },
+  "ssbar": { "3": 15 },
+  "ssbell": { "3": 25 },
+  "ssgreen": { "3": 40 },
+  "ssblue": { "3": 75 },
+  "ssred": { "3": 200 },
+  "sswild": { "3": 1000 }
+ },
+ "wild": {
+  "sym": "sswild",
+  "notFor": []
+ },
+ "streak": [
+  1,
+  2,
+  3,
+  5,
+  10
+ ],
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9597,
+  "simRounds": 100000000,
+  "note": "r36.94: calibrated with tools/engine5/csim/classic.c, a separate copy of the rules."
+ }
+}

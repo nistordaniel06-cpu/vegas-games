@@ -7,7 +7,7 @@ let ok = 0, bad = 0; const T = (n, c, x = '') => { c ? ok++ : bad++; console.log
 const { GAMES } = await import(root + 'demo-app/js/data.js'); const C = await import(root + 'demo-app/js/collections.js');
 const ids = l => l.map(g => g.id);
 T('Hold & Spin collection is Crown Bell Link 40', ids(C.collection(GAMES, 'hold')).join() === 'crown-bell-link-40');
-T('Bonus Buy collection: Sweet Tumble, Vegas Bonanza, Vegas Olimp Gates', ids(C.collection(GAMES, 'buy')).sort().join() === 'sweet-tumble,vegas-bonanza,vegas-olimp-gates');
+T('Bonus Buy collection: Sweet Tumble, Vegas Bonanza, Vegas Olimp Gates', ids(C.collection(GAMES, 'buy')).sort().join() === 'sweet-tumble,vegas-bonanza,vegas-crown-deal-10,vegas-olimp-gates');
 T('New and Hot collections follow the badges', C.collection(GAMES, 'new').every(g => g.badge === 'NEW') && C.collection(GAMES, 'hot').every(g => g.badge === 'HOT') && C.collection(GAMES, 'hot').length > 3);
 T('Classic Fruit has only classic fruit games', C.collection(GAMES, 'fruit').length > 5 && C.collection(GAMES, 'fruit').every(g => g.tags.includes('classic')));
 const hi = C.applyFilters(GAMES, { vol: 'high' }); T('volatility filter keeps only High', hi.length > 3 && hi.every(g => g.vol === 'high'));

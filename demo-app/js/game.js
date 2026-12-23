@@ -111,7 +111,7 @@ function mount(g, opts) {
   root.className = 'game theme-' + reg.themeId + (g.fx ? ' fx-' + g.fx : '');
   root.setAttribute('aria-label', g.title);
   if (def?.holdOnReels) root.classList.add('gbells', ...(def.token === 'goldclover' ? ['gclover'] : []));   // r36.87: the Golden Bells family shares its look
-  if (def?.orbArt) root.classList.add('anyw', ...(def.lord ? ['haslord'] : []));
+  if (def?.orbArt) root.classList.add('anyw', ...(def.lord ? ['haslord'] : [])); else if (def?.buys) root.classList.add('deal');
   root.dataset.gid = g.id;   // r36.79: per-game looks in CSS (Vegas Golden Bells 40 reels)
   root.style.cssText = `--cols:${COLS};--rows:${ROWS};--tbg:${reg.theme.bg};--treel:${reg.theme.reel};--tpat:${reg.theme.pattern};--tglow:${reg.theme.glow}`;
   if (reg.background) { root.style.setProperty('--tbgimg', `url(${reg.background})`); root.classList.add('hasbg'); if (reg.backgroundWide) { root.style.setProperty('--tbgimgw', `url(${reg.backgroundWide})`); root.classList.add('haswide'); } }
@@ -218,7 +218,7 @@ function mount(g, opts) {
     { const G = q('.giant'); if (G) { const at = [...cells].filter(c => c.closest('.reel.under')); G.classList.toggle('win', !!at.length); G.classList.toggle('dim', !at.length); cells = new Set([...cells].filter(c => !at.includes(c))); } }   // r36.90: the giant symbol moves as one
     if (reduced() || g.fx === 'fire') return; const R = q('[data-reels]'); let L = R.querySelector('.wlayer');
     if (!L) { L = document.createElement('div'); L.className = 'wlayer'; L.setAttribute('aria-hidden', 'true'); R.append(L); }
-    const b = R.getBoundingClientRect(), want = new Map([...cells].filter(c => c.isConnected && c.querySelector('img')).map(c => { const i = c.querySelector('img').getBoundingClientRect(); return [`${Math.round(i.left - b.left)},${Math.round(i.top - b.top)},${c.dataset.s}`, { c, i }]; }));
+    const b = R.getBoundingClientRect(), want = new Map([...cells].filter(c => c.isConnected && c.querySelector('img') && !(def?.ringer && c.dataset.s === def.token)).map(c => { const i = c.querySelector('img').getBoundingClientRect(); return [`${Math.round(i.left - b.left)},${Math.round(i.top - b.top)},${c.dataset.s}`, { c, i }]; }));
     $$('.sym.wq', R).forEach(e => { if (!cells.has(e)) e.classList.remove('wq'); }); want.forEach(({ c }) => c.classList.add('wq'));
     [...L.children].forEach(e => { if (want.has(e.dataset.k)) want.delete(e.dataset.k); else e.remove(); });
     want.forEach(({ c, i }, k) => { const im = c.querySelector('img'), d = document.createElement('i'); d.className = 'wa ' + MOVE(c.dataset.s || ''); d.dataset.k = k; d.style.cssText = `left:${i.left - b.left}px;top:${i.top - b.top}px;width:${i.width}px;height:${i.height}px`; const x = im.cloneNode(); x.removeAttribute('style'); d.append(x); L.append(d); });
@@ -242,6 +242,7 @@ function mount(g, opts) {
       if (w.kind === 'expand') { q('[data-msg]').textContent = `${symName(w.sym).toUpperCase()} on ${w.count} reels · all lines = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'catch') { q('[data-msg]').textContent = `${w.count} bass collected = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'anywhere' || w.kind === 'cluster') { const nm = symName(w.sym).replace(/ \(.*\)/, ''); q('[data-msg]').textContent = w.kind === 'cluster' ? `Cluster of ${w.count} × ${nm} = ${st.fmt(w.amount)}` : `${w.count} × ${nm} anywhere = ${st.fmt(w.amount)}`; return; }
+      if (w.kind === 'collect' && def?.ringer) { q('[data-msg]').textContent = `${w.count} Coin${w.count > 1 ? 's' : ''}${w.x > 1 ? ` · x${w.x}` : ''} = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'collect' || w.kind === 'dice' || w.kind === 'wheel') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-lines]').innerHTML = ''; q('[data-msg]').textContent = `BONUS WIN ${st.fmt(w.amount)}`; return; }
       const e = def && w.entry ? def.entries.find(x => x.id === w.entry) : null;
       const name = w.any ? 'mixed BARs' : (e?.name || symName(w.sym || w.entry)).replace(/ \(.*\)/, '');
@@ -385,7 +386,7 @@ function mount(g, opts) {
       gx.hidden = false; const p = pairOf();
       gx.innerHTML = `<span class="gxl">LINK REELS</span>${def.choices.map(c => `<button class="gxb ${c === p ? 'on' : ''}" data-pair="${c}" ${busy ? 'disabled' : ''} aria-pressed="${c === p}">${c + 1}–${c + 2}</button>`).join('')}`;
       $$('.reel', root).forEach((e, r) => e.classList.toggle('linked', r === p || r === p + 1));
-    } else if (def.orbArt) paintPanel(gx);
+    } else if (def.buys) paintPanel(gx);
     else if (def.stateful) {
       gx.hidden = false; const v = vineOf();
       gx.innerHTML = `<span class="gxl">VINE</span><span class="vine">${[0, 1, 2].map(i => `<i class="${i < v ? 'on' : ''}"></i>`).join('')}</span><span class="gxl dim">${v}/3 · WILD REEL 3 AT 3/3</span>`;
@@ -399,18 +400,18 @@ function mount(g, opts) {
   function paintPanel(gx) {
     gx.hidden = false; const w = def.bets[wayOf()], lock = busy || auto > 0, h = hist(), k = [bet, w.id, lock, h.length, h[0]?.at].join();
     if (gx.dataset.k === k) return; gx.dataset.k = k;
-    gx.innerHTML = `<div class="gxa"><button type="button" class="pb buyf" data-buyf ${lock ? 'disabled' : ''}><small>BUY</small><b>${def.buys.length > 1 ? 'FEATURE' : 'FREE SPINS'}</b></button>${def.bets.length > 1 ? `<button type="button" class="pb wayb${wayOf() ? ' on' : ''}" data-ways ${lock ? 'disabled' : ''}><small>${wayOf() ? esc(w.name) : 'SPECIAL'}</small><b>${wayOf() ? st.fmt(costOf(bet)) + ' / SPIN' : 'BETS'}</b></button>` : ''}<button type="button" class="pb histb" data-hist><small>LAST</small><b>RESULTS</b></button></div>
+    gx.innerHTML = `<div class="gxa"><button type="button" class="pb buyf" data-buyf ${lock ? 'disabled' : ''}><small>BUY</small><b>${def.buySpin ? 'CROWN REELS' : def.buys.length > 1 ? 'FEATURE' : 'FREE SPINS'}</b></button>${def.bets.length > 1 ? `<button type="button" class="pb wayb${wayOf() ? ' on' : ''}" data-ways ${lock ? 'disabled' : ''}><small>${wayOf() ? esc(w.name) : 'SPECIAL'}</small><b>${wayOf() ? st.fmt(costOf(bet)) + ' / SPIN' : 'BETS'}</b></button>` : ''}<button type="button" class="pb histb" data-hist><small>LAST</small><b>RESULTS</b></button></div>
       <div class="gxi"><span><small>${def.persist ? 'TOTAL MULTIPLIER' : 'ORBS'}</small><b data-im></b></span><span><small>SPINS LEFT</small><b data-il></b></span><span><small>SPIN WIN</small><b data-iw></b></span></div><ul class="gxh" aria-label="Last results">${h.slice(0, 7).map(histRow).join('')}</ul>`; paintInf();
   }
   function paintInf(x) { Object.assign(inf, x); const m = q('[data-im]'); if (!m) return; const t = `x${inf.mult || (def.persist ? 0 : 0)}`; if (m.textContent !== t) { m.textContent = t; m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); } q('[data-il]').textContent = inf.left; q('[data-iw]').textContent = st.fmt(inf.win); }
   const optCards = (list, cur, price) => `<div class="optc">${list.map((x, i) => `<button type="button" data-opt="${i}" ${cur == null ? '' : `aria-pressed="${i === cur}"`}><b>${esc(x.name)}</b><small>${esc(x.note)}</small><strong>${price(x)}</strong></button>`).join('')}</div>`;
-  const NOTES = { normal: 'The normal game.', double: 'Free spins almost twice as often.', orbs: 'Sugar Orbs in the normal spins too.', super: 'Free spins about 8 times as often.', free: 'Start the free spins now.', extra: 'Five spins more from the start.', plus: '10 spins; every Orb carries x20 or more.' };
+  const NOTES = { sure: 'At least one winning line on every spin. It can pay less than the price.', crown1: 'One of the reels 2, 3, 4 is all Crowns.', crown2: 'Two of the reels 2, 3, 4 are all Crowns.', crown3: 'Reels 2, 3 and 4 are all Crowns.', normal: 'The normal game.', double: 'Free spins almost twice as often.', orbs: 'Sugar Orbs in the normal spins too.', super: 'Free spins about 8 times as often.', free: 'Start the free spins now.', extra: 'Five spins more from the start.', plus: '10 spins; every Orb carries x20 or more.' };
   function buyMenu() {
     if (busy || auto > 0) return; const list = def.buys.map(x => ({ ...x, note: NOTES[x.id] || '' })), go = async i => { const x = list[i], cost = costOf(bet, { buy: i + 1 });
       if (mode === 'real' && !acct()) { location.hash = '#/auth'; return; }
-      if (await confirmBox(x.name, `Start ${x.name.toLowerCase()} now for ${st.fmt(cost)} (${x.cost}× your stake of ${st.fmt(bet)})?`, 'Buy') && alive && !busy) { sfx.bonus(); doSpin({ buy: i + 1 }); } };
+      if (await confirmBox(x.name, `${def.buySpin ? `Play the next spin with ${x.name.toLowerCase()}` : `Start ${x.name.toLowerCase()} now`} for ${st.fmt(cost)} (${x.cost}× your stake of ${st.fmt(bet)})?`, 'Buy') && alive && !busy) { sfx.bonus(); doSpin({ buy: i + 1 }); } };
     if (list.length === 1) return go(0);
-    modal('Buy Feature', `<p class="vgp-note">Stake ${st.fmt(bet)}. You confirm the price on the next screen.</p>${optCards(list, null, x => st.fmt(st.round2(x.cost * bet)))}`, (b, close) => b.addEventListener('click', e => { const o = e.target.closest('[data-opt]'); if (o) { close(); go(+o.dataset.opt); } }), null, { vgp: true, center: true, cls: 'optbox pinkb' });
+    modal(def.buySpin ? 'Buy a Crown spin' : 'Buy Feature', `<p class="vgp-note">Stake ${st.fmt(bet)}. You confirm the price on the next screen.</p>${optCards(list, null, x => st.fmt(st.round2(x.cost * bet)))}`, (b, close) => b.addEventListener('click', e => { const o = e.target.closest('[data-opt]'); if (o) { close(); go(+o.dataset.opt); } }), null, { vgp: true, center: true, cls: 'optbox pinkb' });
   }
   function wayMenu() {
     if (busy || auto > 0) return;
@@ -927,7 +928,7 @@ function mount(g, opts) {
       if (i) {
         clearLines();
         (stp.heldReels || []).forEach(r => { if ((stp.expanded || []).includes(r)) q(`[data-strip="${r}"]`).parentElement.classList.add('exp'); });
-        q('[data-msg]').textContent = stp.oneMore ? 'ONE MORE CHANCE!' : label[stp.type] || 'RESPIN';
+        q('[data-msg]').textContent = stp.say || (stp.oneMore ? 'ONE MORE CHANCE!' : label[stp.type] || 'RESPIN');
         const holds = stp.heldCells ? overlay(stp.heldCells, 'flame') : [];
         flames.forEach(f => f.remove()); flames = [];
         (stp.heldReels || []).forEach(r => q(`[data-strip="${r}"]`).parentElement.classList.add('held'));
@@ -960,6 +961,8 @@ function mount(g, opts) {
       if (stp.morph) { await morph(stp); if (!alive) return; }
       const fresh = (stp.expanded || []).filter(r => !(stp.heldReels || []).includes(r));
       if (fresh.length) { q('[data-msg]').textContent = 'WILD REEL!'; fresh.forEach(r => q(`[data-strip="${r}"]`)?.querySelectorAll('.bellv').forEach(e => e.remove())); await expand(fresh, def.wild, stp.raw || stp.grid); }
+      { const rg = def?.ringer && stp.wins.find(w => w.kind === 'collect'); if (rg) { grid.forEach((col, r) => col.forEach((s, y) => { if (s === def.ringer || s === def.token) cellEl(r, y)?.classList.add(s === def.ringer ? 'ringing' : 'win'); })); sfx.collectAll(); await flash(`${rg.x > 1 ? `CALL BELLS x${rg.x}` : 'CALL BELL'} · ${st.fmt(rg.amount)}`); $$('.sym.ringing', root).forEach(e => e.classList.remove('ringing')); if (!alive) return; } }   // r37.00
+      if (stp.say && stp.total > 0) { sfx.bonus(); await flash(`STREAK WIN x${stp.mult}`); if (!alive) return; }
       if (stp.fullx) { sfx.bonus(); await flash(`FULL SCREEN x${stp.fullx}`); if (!alive) return; }   // r36.94
       if (stp.stacked) q('[data-msg]').textContent = def.stackMsg || `${symName(stp.stack).toUpperCase()} FILLS ${stp.stacked.length} REEL${stp.stacked.length > 1 ? 'S' : ''}`;
       const wheelAmt = stp.wheel?.amount || 0, lineTotal = Math.round((stp.total - wheelAmt) * 100) / 100;
@@ -1080,7 +1083,7 @@ function mount(g, opts) {
     if (!alive) return;
     busy = false;
     lastWin = res.total; saveLast(res, stake); { const bst = res.round?.steps?.filter(x => ['collect', 'feature', 'hold', 'tour', 'prize'].includes(x.type)) || []; noteGame(g.id, mode, { stake, paid: charged, win: Math.round((res.total + jpAmt(res)) * 100) / 100, round: res.round, k: res.round?.k ?? (def ? kOf(def) * (g.payout ?? 100) / 100 : 1), ...(bst.length ? { bonus: Math.round(bst.reduce((t, x) => t + (x.total || 0), 0) * 100) / 100 } : {}) }); }
-    if (def?.orbArt) pushHist({ c: charged, w: res.total, t: o.buy ? 'BUY' : res.round?.feature ? 'FREE SPINS' : '', at: Date.now() });
+    if (def?.buys) pushHist({ c: charged, w: res.total, t: o.buy ? 'BUY' : res.round?.feature ? 'FREE SPINS' : '', at: Date.now() });
     if (mode === 'demo') logRound(g.id, stake, res.total, kind === 'feature');
     if (kind !== 'feature') countPlay(g.id);
     if (kind !== 'feature') onRound(stake, res.total);

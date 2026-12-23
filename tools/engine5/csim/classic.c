@@ -1,5 +1,6 @@
 // Fast, separately written copy of evaluators/classics.js for calibration (see calibrate-classic.py). Usage: ./p <rounds> <seed>
-// KIND 1 full-screen, 2 stacked-reels, 3 star-return, 4 dice-toss, 5 fortune-wheel, 6 triple-free, 7 third-reel, 8 queen-free, 9 splash-wild, 10 small-ways, 11 choice-free, 12 coin-lock, 13 joker-reels, 14 chilli-reels
+// KIND 1 full-screen, 2 stacked-reels, 3 star-return, 4 dice-toss, 5 fortune-wheel, 6 triple-free, 7 third-reel, 8 queen-free, 9 splash-wild, 10 small-ways, 11 choice-free, 12 coin-lock, 13 joker-reels, 14 chilli-reels,
+// 15 crown-deal (OPT 1-3: that many bought Crown reels, 4: sure win), 16 hot-six, 17 cash-ringer, 18 streak
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -65,6 +66,15 @@ int main(int c,char**v){long N=atol(v[1]);uint64_t z=strtoull(v[2],0,10)*0x9E377
       int h=0;for(int r=0;r<REELS;r++)for(int y=0;y<ROWS;y++)if(g[r][y]==WILD)h|=1<<r;double p=0;
       for(int l=0;l<NL;l++){int a=-1,m=0,x=0;for(;m<REELS;m++){int e=h>>m&1?WILD:g[m][L[l][m]];if(e==WILD){x++;continue;}if(a<0){if(e>=NPAY)break;a=e;}else if(e!=a)break;}if(a>=0)p+=PAY[a][m]*(1<<x);}
       b+=p/NL+scp(n);}}
+#elif KIND==15
+    if(OPT>=1&&OPT<=3){int on[3]={0,0,0};for(int q=0;q<OPT;){int a=(int)(rnd()*3);if(!on[a]){on[a]=1;q++;g[a+1][(int)(rnd()*ROWS)]=WILD;}}int h=0;for(int r=1;r<4;r++)for(int y=0;y<ROWS;y++)if(g[r][y]==WILD)h|=1<<r;t=lines(h)+scp(count(SCAT));}
+    else{double p=lines(linking());if(OPT==4)while(p<=0){draw();p=lines(linking());}t=p+scp(count(SCAT));}
+#elif KIND==16
+    int n=count(SCAT);t=lines(linking())+SCP[n>6?6:n];
+#elif KIND==17
+    t=lines(0);{double v=0;int q=count(SCAT),e=count(BELL);for(int i=0;i<q;i++)v+=CV[pk(CVW,NCV)];if(q&&e){nb++;b=v*e;}}
+#elif KIND==18
+    t=lines(0);{double p=t;for(int q=1;p>0;q++){if(q==1)nb++;draw();p=lines(0)*SX[q<NX?q:NX-1];b+=p;}}
 #elif KIND==7
     #define ANY(a) (a>=ANY0&&a<ANY0+3)
     for(int q=0;q<2;q++){int a=g[0][1],e=g[1][1],f=g[2][1];double p=lines(0);if(ANY(a)&&ANY(e)&&ANY(f)&&p<ANYX)p=ANYX;if(q)b=p;else t=p;if(q||p>0||a!=e)break;nb++;int k0[ROWS],k1[ROWS];memcpy(k0,g[0],sizeof k0);memcpy(k1,g[1],sizeof k1);draw();memcpy(g[0],k0,sizeof k0);memcpy(g[1],k1,sizeof k1);}

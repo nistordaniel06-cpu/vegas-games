@@ -1,0 +1,392 @@
+{
+ "id": "vegas-hot-six-40",
+ "version": 1,
+ "evaluator": "hot-six",
+ "family": "classic",
+ "title": "Vegas Hot Six 40",
+ "board": { "reels": 6, "rows": 4 },
+ "lines": 40,
+ "lineShapes": [
+  [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   3,
+   3,
+   3,
+   3,
+   3,
+   3
+  ],
+  [
+   0,
+   1,
+   2,
+   2,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   1,
+   1,
+   2,
+   3
+  ],
+  [
+   1,
+   0,
+   1,
+   1,
+   0,
+   1
+  ],
+  [
+   2,
+   3,
+   2,
+   2,
+   3,
+   2
+  ],
+  [
+   0,
+   0,
+   1,
+   1,
+   2,
+   2
+  ],
+  [
+   3,
+   3,
+   2,
+   2,
+   1,
+   1
+  ],
+  [
+   1,
+   2,
+   3,
+   3,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   0,
+   0,
+   1,
+   2
+  ],
+  [
+   0,
+   1,
+   0,
+   0,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   3,
+   3,
+   2,
+   3
+  ],
+  [
+   1,
+   1,
+   2,
+   2,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   1,
+   1,
+   2,
+   2
+  ],
+  [
+   0,
+   1,
+   1,
+   1,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   2,
+   2,
+   2,
+   3
+  ],
+  [
+   1,
+   2,
+   1,
+   2,
+   1,
+   2
+  ],
+  [
+   2,
+   1,
+   2,
+   1,
+   2,
+   1
+  ],
+  [
+   0,
+   1,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   3,
+   2,
+   2,
+   3,
+   3,
+   3
+  ],
+  [
+   1,
+   1,
+   2,
+   3,
+   3,
+   3
+  ],
+  [
+   2,
+   2,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   1,
+   1
+  ],
+  [
+   3,
+   3,
+   3,
+   3,
+   2,
+   2
+  ],
+  [
+   0,
+   0,
+   1,
+   0,
+   1,
+   0
+  ],
+  [
+   3,
+   3,
+   2,
+   3,
+   2,
+   3
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   1,
+   2
+  ],
+  [
+   3,
+   3,
+   3,
+   3,
+   2,
+   1
+  ],
+  [
+   1,
+   1,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   2,
+   2,
+   2,
+   3,
+   3,
+   3
+  ],
+  [
+   1,
+   1,
+   2,
+   3,
+   2,
+   1
+  ],
+  [
+   2,
+   2,
+   1,
+   0,
+   1,
+   2
+  ],
+  [
+   2,
+   1,
+   1,
+   1,
+   0,
+   0
+  ],
+  [
+   1,
+   2,
+   2,
+   2,
+   3,
+   3
+  ],
+  [
+   2,
+   3,
+   3,
+   3,
+   2,
+   2
+  ],
+  [
+   1,
+   0,
+   0,
+   0,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   2,
+   1,
+   1,
+   1
+  ],
+  [
+   1,
+   1,
+   1,
+   2,
+   2,
+   2
+  ]
+ ],
+ "symbols": {
+  "hscherry": "low",
+  "hslemon": "low",
+  "hsorange": "low",
+  "hsplum": "low",
+  "hsgrapes": "high",
+  "hsmelon": "high",
+  "hspear": "high",
+  "hsbell": "high",
+  "hsseven": "high",
+  "hsclover": "wild",
+  "hsstar": "scatter"
+ },
+ "weights": {
+  "base": [
+   { "hscherry": 17, "hslemon": 17, "hsorange": 16, "hsplum": 15, "hsgrapes": 11, "hsmelon": 10, "hspear": 8, "hsbell": 6, "hsseven": 4, "hsstar": 1.5 },
+   { "hscherry": 17, "hslemon": 17, "hsorange": 16, "hsplum": 15, "hsgrapes": 11, "hsmelon": 10, "hspear": 8, "hsbell": 6, "hsseven": 4, "hsstar": 1.5, "hsclover": 3.243 },
+   { "hscherry": 17, "hslemon": 17, "hsorange": 16, "hsplum": 15, "hsgrapes": 11, "hsmelon": 10, "hspear": 8, "hsbell": 6, "hsseven": 4, "hsstar": 1.5, "hsclover": 3.243 },
+   { "hscherry": 17, "hslemon": 17, "hsorange": 16, "hsplum": 15, "hsgrapes": 11, "hsmelon": 10, "hspear": 8, "hsbell": 6, "hsseven": 4, "hsstar": 1.5, "hsclover": 3.243 },
+   { "hscherry": 17, "hslemon": 17, "hsorange": 16, "hsplum": 15, "hsgrapes": 11, "hsmelon": 10, "hspear": 8, "hsbell": 6, "hsseven": 4, "hsstar": 1.5, "hsclover": 3.243 },
+   { "hscherry": 17, "hslemon": 17, "hsorange": 16, "hsplum": 15, "hsgrapes": 11, "hsmelon": 10, "hspear": 8, "hsbell": 6, "hsseven": 4, "hsstar": 1.5 }
+  ]
+ },
+ "paytable": {
+  "hscherry": { "3": 6, "4": 15, "5": 45, "6": 150 },
+  "hslemon": { "3": 6, "4": 15, "5": 45, "6": 150 },
+  "hsorange": { "3": 8, "4": 18, "5": 50, "6": 180 },
+  "hsplum": { "3": 8, "4": 18, "5": 60, "6": 200 },
+  "hsgrapes": { "3": 15, "4": 40, "5": 120, "6": 400 },
+  "hsmelon": { "3": 15, "4": 45, "5": 150, "6": 500 },
+  "hspear": { "3": 20, "4": 60, "5": 200, "6": 700 },
+  "hsbell": { "3": 30, "4": 100, "5": 400, "6": 1500 },
+  "hsseven": { "3": 60, "4": 250, "5": 1200, "6": 8000 }
+ },
+ "wild": {
+  "sym": "hsclover",
+  "notFor": [
+   "hsstar"
+  ],
+  "expand": {
+   "reels": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "mode": "ifHelps"
+  }
+ },
+ "scatter": {
+  "sym": "hsstar",
+  "pays": { "3": 2, "4": 8, "5": 40, "6": 300 }
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9603,
+  "simRounds": 100000000,
+  "note": "r36.94: calibrated with tools/engine5/csim/classic.c, a separate copy of the rules."
+ }
+}

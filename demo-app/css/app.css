@@ -2423,3 +2423,19 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 @media (max-width:430px){.alb li{grid-template-columns:22px 58px minmax(0,1fr)}.alb img{width:58px;height:77px}.alb-b{grid-column:1/-1;grid-template-columns:1fr 1fr}}
 /* light mode: what costs a slow phone the most is moving lights, soft shadows and blur */
 .lite .game .sym img,.lite .machine.framed .sym img{filter:none!important}.lite .lord img,.lite .lglow,.lite .bw-bg,.lite .bw-rays,.lite .wt,.lite .wt-s,.lite .wt-k,.lite .season-fall,.lite .fsc-syms img{animation:none!important}.lite .wt-s,.lite .wt-k,.lite .fsc-bits,.lite .bw-rays,.lite .season-fx{display:none!important}.lite .fsc-coins img:nth-child(n+7){display:none}.lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.lite .wt{filter:none}
+
+/* ===== r37.00 pack E ===== */
+.game.deal .gx{display:grid!important;width:100%;max-width:560px;padding:0;gap:6px;white-space:normal;grid-template-columns:minmax(0,1fr);justify-content:stretch}
+.sym.ringing img{animation:ringing .16s linear infinite alternate;transform-origin:50% 90%}@keyframes ringing{from{rotate:-7deg}to{rotate:7deg}}@media (prefers-reduced-motion:reduce){.sym.ringing img{animation:none}}
+/* computers: the small buttons stand left and right of START and take no width from the reels */
+@media (min-width:1024px) and (orientation:landscape){
+  .game:not(.anyw) .g-body{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);overflow:visible}
+  .game:not(.anyw) .g-body>.spdrow{position:relative!important;grid-column:1/-1;display:block;width:100%;height:0;min-height:0!important;justify-self:stretch;margin-top:-10px}
+  .game:not(.anyw) .g-body>.spdrow>*{position:absolute!important;top:auto!important;translate:none!important;bottom:24px;right:auto}
+  .game:not(.anyw) .g-body>.spdrow .goalbtn{left:-54px!important}.game:not(.anyw) .g-body>.spdrow .swbtn{left:0!important}
+  .game:not(.anyw) .g-body>.spdrow .spdseg{right:-54px;width:auto}.game:not(.anyw) .g-body>.spdrow:has(.buybtn) .spdseg{bottom:0;right:0}.game:not(.anyw) .g-body>.spdrow .buybtn{right:0;bottom:64px}
+}
+@media (min-width:1024px) and (max-height:860px) and (orientation:landscape){.game:not(.anyw) .g-body>.spdrow:has(.buybtn) .spdseg{bottom:24px;right:-54px}.game:not(.anyw) .g-body>.spdrow .buybtn{right:-206px;bottom:24px;max-width:none;white-space:nowrap}}
+[data-gid=vegas-cash-ringer-20] .bellv{top:50%!important;bottom:auto!important;left:50%!important;right:auto!important;translate:-50% -50%!important;transform:none!important}
+@media (orientation:landscape) and (max-height:600px){.game.full.deal .gx{display:block!important;grid-column:2;grid-row:1;align-self:end;width:100%;margin-top:52px}.game.full.deal .gxa{gap:4px}.game.full.deal .pb{min-height:38px;padding:2px}.game.full.deal .pb b{font-size:11px;white-space:normal}.game.full.deal .pb small{font-size:8.5px}}
+@media (orientation:landscape) and (max-height:600px){.game.full .spdrow{flex-wrap:wrap}.game.full .spdrow .goalbtn,.game.full .spdrow .swbtn{position:relative!important;left:auto!important;top:auto;translate:none}.game.full .spdrow .spdseg{width:auto;min-width:0}.game.full .spdrow .spdseg .spdbtn{min-width:0;width:56px}.game.full .spdrow .buybtn{position:relative;right:auto;top:auto;translate:none;max-width:100%}}

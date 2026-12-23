@@ -1,0 +1,63 @@
+{
+ "id": "vegas-cash-ringer-20",
+ "version": 1,
+ "evaluator": "cash-ringer",
+ "family": "classic",
+ "title": "Vegas Cash Ringer 20",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 20,
+ "symbols": {
+  "crglasses": "low",
+  "crbottle": "low",
+  "crwallet": "low",
+  "crwatch": "low",
+  "crcase": "high",
+  "crring": "high",
+  "crnotes": "high",
+  "crgold": "high",
+  "crsafe": "high",
+  "crmedal": "wild",
+  "crcoin": "coin",
+  "crbell": "coin"
+ },
+ "weights": {
+  "base": [
+   { "crglasses": 16, "crbottle": 16, "crwallet": 15, "crwatch": 14, "crcase": 11, "crring": 9.5, "crnotes": 8, "crgold": 6, "crsafe": 4, "crcoin": 8 },
+   { "crglasses": 16, "crbottle": 16, "crwallet": 15, "crwatch": 14, "crcase": 11, "crring": 9.5, "crnotes": 8, "crgold": 6, "crsafe": 4, "crcoin": 8, "crmedal": 2.4 },
+   { "crglasses": 16, "crbottle": 16, "crwallet": 15, "crwatch": 14, "crcase": 11, "crring": 9.5, "crnotes": 8, "crgold": 6, "crsafe": 4, "crcoin": 8, "crmedal": 2.4 },
+   { "crglasses": 16, "crbottle": 16, "crwallet": 15, "crwatch": 14, "crcase": 11, "crring": 9.5, "crnotes": 8, "crgold": 6, "crsafe": 4, "crcoin": 8, "crmedal": 2.4 },
+   { "crglasses": 16, "crbottle": 16, "crwallet": 15, "crwatch": 14, "crcase": 11, "crring": 9.5, "crnotes": 8, "crgold": 6, "crsafe": 4, "crbell": 10.097 }
+  ]
+ },
+ "paytable": {
+  "crglasses": { "3": 10, "4": 25, "5": 100 },
+  "crbottle": { "3": 10, "4": 25, "5": 100 },
+  "crwallet": { "3": 12, "4": 30, "5": 120 },
+  "crwatch": { "3": 12, "4": 35, "5": 140 },
+  "crcase": { "3": 20, "4": 70, "5": 250 },
+  "crring": { "3": 25, "4": 90, "5": 350 },
+  "crnotes": { "3": 40, "4": 140, "5": 500 },
+  "crgold": { "3": 60, "4": 250, "5": 1000 },
+  "crsafe": { "3": 120, "4": 600, "5": 3000 }
+ },
+ "wild": {
+  "sym": "crmedal",
+  "notFor": [
+   "crcoin",
+   "crbell"
+  ]
+ },
+ "coins": {
+  "sym": "crcoin",
+  "bell": "crbell",
+  "values": { "1": 60, "2": 30, "3": 14, "5": 8, "10": 3.5, "25": 0.8, "50": 0.25, "100": 0.06 }
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9603,
+  "simRounds": 100000000,
+  "note": "r36.94: calibrated with tools/engine5/csim/classic.c, a separate copy of the rules."
+ }
+}

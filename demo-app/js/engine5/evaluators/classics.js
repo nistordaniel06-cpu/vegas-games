@@ -210,3 +210,43 @@ export class ChilliReelsEvaluator extends ClassicEvaluator {
     return out(def, bet, steps, awarded, { freeSpins: { awarded, initial, special: null } });
   }
 }
+
+// ---------- r37.00, pack E ----------
+/** Vegas Crown Deal 10: a Crown that links a win fills its reel. The next spin can be bought with 1, 2 or 3 Crown reels (opts.buy, from 0),
+ *  and with the SURE WIN bet (opts.bet = 1) the reels are drawn again until at least one line wins */
+export class CrownDealEvaluator extends ClassicEvaluator {
+  play(rng, bet, opts = {}) {
+    const def = this.def, W = def.wild.sym, reels = def.wild.expand.reels, buy = opts.buy != null ? def.buys[opts.buy] : null, way = def.bets[opts.bet || 0] || def.bets[0]; let raw, ex, wins, given = null;
+    if (buy) {
+      raw = this.draw(rng); const pool = [...reels]; given = []; while (given.length < buy.crowns) given.push(pool.splice(Math.floor(rng.next() * pool.length) % pool.length, 1)[0]); given.sort();
+      raw = raw.map((col, r) => { if (!given.includes(r)) return col; const at = Math.floor(rng.next() * col.length) % col.length; return col.map((s, y) => y === at ? W : s); });
+      const on = reels.filter(r => raw[r].includes(W)); ex = { grid: raw.map((c, r) => on.includes(r) ? c.map(() => W) : c), expanded: on }; wins = this.evaluateLines(ex.grid, bet);
+    } else for (let i = 0; i < (way.sure ? 1000 : 1); i++) { raw = this.draw(rng); ex = this.expandWilds(raw, bet); wins = this.evaluateLines(ex.grid, bet); if (wins.length) break; }
+    const all = [...wins, ...this.evaluateScatter(raw, bet)];
+    return out(def, bet, [{ type: 'spin', grid: ex.grid, ...(ex.expanded.length ? { expanded: ex.expanded, rawGrid: raw } : {}), wins: all, total: add(all) }], 0, { cost: round2(bet * (buy ? buy.cost : way.cost)), bought: !!buy, given });
+  }
+}
+
+/** Vegas Hot Six 40: six reels, 40 lines, six in a row pays most; a Clover that links a win fills its reel */
+export class HotSixEvaluator extends ClassicEvaluator { play(rng, bet) { return out(this.def, bet, [this.spin(rng, bet)]); } }
+
+/** Vegas Cash Ringer 20: Coins on reels 1 to 4 show a prize; a Call Bell on reel 5 pays them all at once, two Bells pay them twice, three pay them three times */
+export class CashRingerEvaluator extends ClassicEvaluator {
+  play(rng, bet) {
+    const C = this.def.coins, grid = this.draw(rng), wins = this.evaluateLines(grid, bet), coins = this.scatterCells(grid, C.sym).map(cell => ({ cell, value: Number(rng.pick(C.values)) })), bells = this.scatterCells(grid, C.bell);
+    if (coins.length && bells.length) { const mult = coins.reduce((t, c) => t + c.value, 0) * bells.length; wins.push({ kind: 'collect', sym: C.sym, count: coins.length, x: bells.length, mult, cells: [...coins.map(c => c.cell), ...bells], amount: this.credit(bet, mult) }); }
+    return out(this.def, bet, [{ type: 'spin', grid, coins, bells, wins, total: add(wins) }]);
+  }
+}
+
+/** Vegas Streak Sevens 5: every winning spin gives one more spin, free, with the next multiplier; the round ends with the first spin that does not win */
+export class StreakEvaluator extends ClassicEvaluator {
+  play(rng, bet) {
+    const X = this.def.streak, line = bet / this.def.lines, steps = [];
+    for (let n = 0; n < 200; n++) {
+      const x = X[Math.min(n, X.length - 1)], grid = this.draw(rng), wins = this.evaluateLines(grid, bet).map(w => x > 1 ? { ...w, x, amount: this.credit(line, w.mult * x) } : w);
+      steps.push({ type: n ? 'respin' : 'spin', grid, held: [], newly: [], mult: x, streak: n, wins, total: add(wins) }); if (!wins.length) break;
+    }
+    return out(this.def, bet, steps, 0, { respins: steps.length - 1 });
+  }
+}

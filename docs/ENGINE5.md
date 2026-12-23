@@ -1036,6 +1036,17 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.00 — pack E (four classic slots) and the laptop layout
+
+- `vegas-crown-deal-10` (`crown-deal`): Crowns fill a reel when it helps; bought spins put 1, 2 or 3 full Crown reels on reels 2–4 (`def.buys`), SURE WIN (`def.bets[1]`) draws again until a line wins. Prices 3.75 / 4.2 / 18.3 / 79.8 × stake = 95.5–96.2% of the price. Stakes €0.20–€20.
+- `vegas-hot-six-40` (`hot-six`): 6×4, 40 own line shapes, 3–6 in a row, Clover on reels 2–5.
+- `vegas-cash-ringer-20` (`cash-ringer`): Coins on reels 1–4, Call Bell on reel 5 pays them all, × the number of Bells.
+- `vegas-streak-sevens-5` (`streak`): every win gives a free spin with the next multiplier 1, 2, 3, 5, 10.
+- Calibration: `calibrate-classic.py`, kinds 15–18, 100 M rounds for the normal spin and 60 M for each bought spin (`--option 1..4`).
+- Laptops: the trophy, the switch button and the speed stand left and right of START and no longer push the reels aside.
+- Art from Canva. Names, pictures, prizes and rules text are our own; the names still need a trademark check before a commercial launch.
+- Test: `r37-00.mjs`.
+
 ## r36.99 — updates 3–9 of the app pack
 
 - Entry picture (`entry.js`): cover, name, loading bar, one tip. Never catches a tap and never waits for more than the pictures the slot needs anyway.

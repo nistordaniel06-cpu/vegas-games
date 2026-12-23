@@ -1,0 +1,100 @@
+{
+ "id": "vegas-crown-deal-10",
+ "version": 1,
+ "evaluator": "crown-deal",
+ "family": "classic",
+ "title": "Vegas Crown Deal 10",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 10,
+ "symbols": {
+  "cdcherry": "low",
+  "cdlemon": "low",
+  "cdorange": "low",
+  "cdplum": "low",
+  "cdgrapes": "high",
+  "cdmelon": "high",
+  "cdbell": "high",
+  "cdseven": "high",
+  "cdcrown": "wild",
+  "cdstar": "scatter"
+ },
+ "weights": {
+  "base": [
+   { "cdcherry": 18, "cdlemon": 18, "cdorange": 17, "cdplum": 16, "cdgrapes": 11, "cdmelon": 9, "cdbell": 6.5, "cdseven": 4, "cdstar": 2.2 },
+   { "cdcherry": 18, "cdlemon": 18, "cdorange": 17, "cdplum": 16, "cdgrapes": 11, "cdmelon": 9, "cdbell": 6.5, "cdseven": 4, "cdstar": 2.2, "cdcrown": 3.046 },
+   { "cdcherry": 18, "cdlemon": 18, "cdorange": 17, "cdplum": 16, "cdgrapes": 11, "cdmelon": 9, "cdbell": 6.5, "cdseven": 4, "cdstar": 2.2, "cdcrown": 3.046 },
+   { "cdcherry": 18, "cdlemon": 18, "cdorange": 17, "cdplum": 16, "cdgrapes": 11, "cdmelon": 9, "cdbell": 6.5, "cdseven": 4, "cdstar": 2.2, "cdcrown": 3.046 },
+   { "cdcherry": 18, "cdlemon": 18, "cdorange": 17, "cdplum": 16, "cdgrapes": 11, "cdmelon": 9, "cdbell": 6.5, "cdseven": 4, "cdstar": 2.2 }
+  ]
+ },
+ "paytable": {
+  "cdcherry": { "3": 8, "4": 20, "5": 80 },
+  "cdlemon": { "3": 8, "4": 20, "5": 80 },
+  "cdorange": { "3": 10, "4": 25, "5": 90 },
+  "cdplum": { "3": 10, "4": 25, "5": 100 },
+  "cdgrapes": { "3": 20, "4": 60, "5": 250 },
+  "cdmelon": { "3": 25, "4": 80, "5": 300 },
+  "cdbell": { "3": 40, "4": 150, "5": 600 },
+  "cdseven": { "3": 80, "4": 500, "5": 4000 }
+ },
+ "wild": {
+  "sym": "cdcrown",
+  "notFor": [
+   "cdstar"
+  ],
+  "expand": {
+   "reels": [
+    1,
+    2,
+    3
+   ],
+   "mode": "ifHelps"
+  }
+ },
+ "scatter": {
+  "sym": "cdstar",
+  "pays": { "3": 3, "4": 15, "5": 100 }
+ },
+ "bets": [
+  {
+   "id": "normal",
+   "name": "NORMAL SPIN",
+   "cost": 1
+  },
+  {
+   "id": "sure",
+   "name": "SURE WIN",
+   "cost": 3.75,
+   "sure": true
+  }
+ ],
+ "buys": [
+  {
+   "id": "crown1",
+   "name": "1 CROWN REEL",
+   "crowns": 1,
+   "cost": 4.2
+  },
+  {
+   "id": "crown2",
+   "name": "2 CROWN REELS",
+   "crowns": 2,
+   "cost": 18.3
+  },
+  {
+   "id": "crown3",
+   "name": "3 CROWN REELS",
+   "crowns": 3,
+   "cost": 79.8
+  }
+ ],
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.96,
+  "simRounds": 100000000,
+  "modes": { "sure": 3.5821, "crown1": 4.0409, "crown2": 17.5617, "crown3": 76.6581 },
+  "note": "r36.94: calibrated with tools/engine5/csim/classic.c, a separate copy of the rules."
+ }
+}
