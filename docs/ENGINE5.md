@@ -981,3 +981,10 @@ The owner asked for the game to be identical to his video. The original's art, l
 - **Living backgrounds** (`ambient.js`): one canvas under the game for all eight slots of the collection: snow, embers, stadium beams, disco lights, petals, rain and flickering neon, stars with a passing comet, light shafts with feathers. About 30 pictures a second; it stops while the page is hidden and with reduced motion.
 - Test: `r36-89.mjs`. **Next**: 09 Clover Forge, 10 Oath of Steel, 11 Dune Clock, 12 Ember Codex.
 - **Frame room** (`frameRoom` in `data.js`: Frost Vault, Final Whistle, Comet Atlas, Raven Prism): the frame takes only the height that is free, so it no longer covers the game title or the balance. Vegas Golden Bells is unchanged.
+
+## r36.90 — collection pack 3 (12 of 26 new slots)
+
+- **Rules** (`evaluators/collection3.js`): **Clover Forge** `symbol-forge` (5×3, 20 lines; in 8 free spins every Gold Nail turns the lowest symbol left into the Horseshoe for good, up to 4 symbols). **Oath of Steel** `mystery-shield` (5×4, 40 lines; all Ruby Shields open into one symbol; in 8 free spins they stay in place). **Dune Clock** `rewind` (5×3, 20 lines from both sides, five in a row once; in 10 free spins a spin without a win is turned back, at most 5 times). **Ember Codex** `giant-symbol` (5×3, 20 lines; in 10 free spins reels 2–4 show one 3×3 symbol).
+- **Measured** on 60 M rounds each (`csim/pack.c`, kinds 8–11): Forge 96.0% (bonus 1 in 110, 36× on average), Oath 96.1% (1 in 81, 23×), Dune 95.9% (1 in 116, 21×), Codex 95.8% (1 in 120, 65×). The JS engine on 0.7 M rounds each agrees within the margin of error.
+- **Adapter and client**: a step can carry `morph` ([reel, row, symbol]) with `view` (paid grid), `heldCells` + `heldSym`, `back` (this spin did not count) and `giant`. The saved last screen uses `view` when there is a `morph`.
+- Four sound themes (FORGE, OATH, DUNES, CODEX) and four living backgrounds. Test: `r36-90.mjs`; it counts the prizes a second, independent way. **Next**: 13 Solar Roar, 14 Royal Gambit, 15 Sapphire Noon, 16 Lunar Pearl.

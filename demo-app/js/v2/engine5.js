@@ -11,11 +11,12 @@ import { ClusterScatterEvaluator } from '../engine5/evaluators/cluster-scatter.j
 import { HoldAndSpinEvaluator } from '../engine5/evaluators/hold-and-spin.js';
 import { StickyWildEvaluator } from '../engine5/evaluators/sticky-wild.js';
 import { RisingMultiplierEvaluator, RespinWildEvaluator, WalkingWildEvaluator, WaysCascadeEvaluator } from '../engine5/evaluators/collection.js';
+import { SymbolForgeEvaluator, MysteryShieldEvaluator, RewindEvaluator, GiantSymbolEvaluator } from '../engine5/evaluators/collection3.js';
 import { MATH } from '../engine5/math/packed.js';
 
 const round2 = v => Math.round(v * 100) / 100;
 const sum = a => round2(a.reduce((t, x) => t + x.amount, 0));
-const EVAL = { 'standard-line': StandardLineEvaluator, 'cluster-scatter': ClusterScatterEvaluator, 'hold-and-spin': HoldAndSpinEvaluator, 'sticky-wild': StickyWildEvaluator, 'rising-multiplier': RisingMultiplierEvaluator, 'respin-wild': RespinWildEvaluator, 'walking-wild': WalkingWildEvaluator, 'ways-cascade': WaysCascadeEvaluator };
+const EVAL = { 'standard-line': StandardLineEvaluator, 'cluster-scatter': ClusterScatterEvaluator, 'hold-and-spin': HoldAndSpinEvaluator, 'sticky-wild': StickyWildEvaluator, 'rising-multiplier': RisingMultiplierEvaluator, 'respin-wild': RespinWildEvaluator, 'walking-wild': WalkingWildEvaluator, 'ways-cascade': WaysCascadeEvaluator, 'symbol-forge': SymbolForgeEvaluator, 'mystery-shield': MysteryShieldEvaluator, 'rewind': RewindEvaluator, 'giant-symbol': GiantSymbolEvaluator };
 
 // every random number of a round comes from ctx.rand (server RNG or the Practice RNG), never from a second source
 class RandRNG extends RNGService {
@@ -33,6 +34,11 @@ const NAMES = {
   neonlemon: 'Lemon', neonplum: 'Plum', nightcherry: 'Cherries', bluediamond: 'Blue Diamond', rubyheart: 'Ruby Heart', chromebell: 'Chrome Bell', redchip: 'Red Chip', onyxspade: 'Onyx Spade', chromering: 'Chrome Ring', onyxseven: 'Onyx Seven', neonstar: 'Neon Star', onyxdie: 'Onyx Die',
   pearlmoon: 'Pearl Moon', bluestargem: 'Blue Star', greencrystal: 'Green Crystal', redplanet: 'Red Planet', silvermoon: 'Silver Moon', goldsun: 'Gold Sun', compass: 'Compass', telescope: 'Telescope', ringplanet: 'Ringed Planet', astrolabe: 'Astrolabe', comet: 'Comet', obsdome: 'Observatory',
   pearlclaw: 'Pearl', turqoval: 'Turquoise', ambergothic: 'Amber', emeraldshield: 'Emerald', sapphirehex: 'Sapphire', garnetkite: 'Garnet', goldcrown: 'Pale Crown', ravenfeather: 'Raven Feather', ivorywing: 'Ivory Wing', wingdiamond: 'Winged Diamond', ravenseal: 'Raven Seal', glassprism: 'Prism',
+  // r36.90 pack 3
+  jadering: 'Jade Ring', emeraldhex: 'Emerald', ironchain: 'Iron Chain', greencoal: 'Green Coal', forgetongs: 'Tongs', goldingot: 'Gold Ingots', forgelantern: 'Forge Lantern', smithhammer: 'Hammer', ironshoe: 'Horseshoe', cloverwild: 'Clover Horseshoe', forgeanvil: 'Anvil', goldnail: 'Gold Nail',
+  velvetpouch: 'Velvet Pouch', walltorch: 'Torch', castlekey: 'Castle Key', rubybrooch: 'Brooch', warbanner: 'Banner', steelgauntlet: 'Gauntlet', warhorn: 'War Horn', rubychalice: 'Chalice', knighthelm: 'Helmet', oathsword: 'Oath Sword', castlegate: 'Castle Gate', rubyshield: 'Ruby Shield',
+  honeydrop: 'Honey Topaz', indigogem: 'Sapphire', datefruit: 'Dates', indigojug: 'Jug', sandrose: 'Desert Rose', duskmoon: 'Moon', sunamulet: 'Sun Amulet', desertlamp: 'Oil Lamp', goldcamel: 'Golden Camel', bluescarab: 'Scarab', sandglass: 'Hourglass', oasisdrop: 'Oasis',
+  topazoval: 'Topaz', waxseal: 'Wax Seal', emberflame: 'Flame', violetcluster: 'Violet Crystal', brokencolumn: 'Column', ribbonscroll: 'Scroll', goldquill: 'Quill', amberegg: 'Amber Egg', copperfeather: 'Copper Feather', firebird: 'Firebird', firecodex: 'Ember Codex', skygate: 'Sky Gate',
   // r36.88 pack 1
   icegem: 'Sapphire', greengem: 'Emerald', ambergem: 'Amber', rubygem: 'Ruby', topazgem: 'Topaz', icecrystal: 'Ice Crystal', vaultkey: 'Vault Key', icecrown: 'Frozen Crown', glacier: 'Glacier Diamond', vaultdoor: 'Vault Door', frostorb: 'Frost Orb',
   magmalemon: 'Lemon', magmalime: 'Lime', magmapeach: 'Peach', magmaplum: 'Plum', magmagrape: 'Grapes', amberseed: 'Amber Seed', basaltwedge: 'Basalt Wedge', lavacherry: 'Lava Cherries', pomegranate: 'Pomegranate', lavaorange: 'Lava Orange', volcano: 'Volcano', sunmedal: 'Sun Medallion',
@@ -116,6 +122,23 @@ function playCascade(def, ctx) {
       if (i) steps.push({ type: 'tumble', n: i, removed: s.removed, drops: s.drops, grid: s.grid, wins, total, mult: s.mult, bar });
       else steps.push({ type: free ? 'feature' : 'spin', grid: s.grid, stops: null, wins, total, ...(free ? { n, of: fs, mult: s.mult, bar } : triggerOf(ev, def, s.grid, fs)) });
     });
+  }
+  return finish(def, ctx, steps, !!fs);
+}
+
+// ---------- r36.90 pack 3: forged symbols, mystery shields, turned-back spins, giant symbol ----------
+// `morph` lists the cells that change after the reels have stopped: [reel, row, new symbol]; the step is paid on `view`
+const morphOf = s => { const m = []; if (s.view) s.grid.forEach((col, r) => col.forEach((x, y) => { if (s.view[r][y] !== x) m.push([r, y, s.view[r][y]]); })); return m.length ? { morph: m, view: s.view } : {}; };
+function playPack3(def, ctx) {
+  const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake), fs = r.freeSpins.awarded, steps = [], up = s => NAMES[s].toUpperCase(); let n = 0;
+  for (const s of r.steps) {
+    const wins = s.wins.map(toWin), mo = morphOf(s), shield = s.to ? { morphMsg: `RUBY SHIELDS: ${up(s.to)}` } : {};
+    if (s.type === 'spin') { steps.push({ type: 'spin', grid: s.grid, stops: null, wins, total: s.total, ...mo, ...shield, ...triggerOf(ev, def, s.grid, fs) }); continue; }
+    n = s.n || n + 1; const f = { type: 'feature', n, of: fs, grid: s.grid, stops: null, wins, total: s.total, ...mo }, bar = `FREE SPIN ${n}/${fs}`;
+    if (s.forged) steps.push({ ...f, forged: s.forged, nails: s.nails, morphMsg: s.newly.length ? `${s.newly.map(up).join(', ')} FORGED!` : 'FORGED!', bar: bar + (s.forged.length ? ` · ${s.forged.length} FORGED` : '') });
+    else if (s.held) steps.push({ ...f, ...shield, ...(s.held.length ? { heldCells: s.held, heldSym: MATH[def.id].mystery.sym } : {}), bar: bar + (s.cells.length ? ` · ${s.cells.length} SHIELD${s.cells.length > 1 ? 'S' : ''}` : '') });
+    else if (s.giant) steps.push({ ...f, giant: s.giant, bar });
+    else steps.push({ ...f, turn: s.turn, ...(s.back ? { back: true } : {}), bar: bar + (s.turn ? ` · TURNED BACK ${s.turn}×` : '') });
   }
   return finish(def, ctx, steps, !!fs);
 }
@@ -287,6 +310,27 @@ export const ENGINE5 = [
       feature: `Winning symbols leave, the rest fall and new ones drop in; the new screen is paid again with a higher multiplier: x${MATH['vegas-raven-prism'].ladder.base.join(', x')}. 3, 4 or 5 Prisms on the first screen pay 2×, 10× or 50× your total stake and give 10 free spins, which start when you press START. In the free spins the multipliers are x${MATH['vegas-raven-prism'].ladder.free.join(', x')}.`,
       ending: 'A spin ends on the first screen without a win. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
     family: 'ways', lines: 0, ways: 1024, label: '1,024 WAYS', features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playCascade },
+  // ---- r36.90: pack 3 ----
+  { ...line('vegas-clover-forge', {
+      howWin: 'Matching symbols on one of the 20 fixed lines, from the first reel to the right, win from 3 in a row. The Clover Horseshoe is wild on reels 2, 3 and 4 and stands in for every symbol except the Anvil and the Gold Nail.',
+      feature: '3, 4 or 5 Anvils anywhere pay 2×, 10× or 50× your total stake and give 8 free spins, which start when you press START. Gold Nails land only in the free spins. Every Gold Nail turns into a Horseshoe, the best paying symbol, and forges the lowest symbol still in the game: from then on that symbol is a Horseshoe too, until the last free spin. Up to 4 symbols can be forged: Jade Ring, Emerald, Iron Chain and Green Coal, in this order.',
+      ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
+    features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playPack3 },
+  { ...line('vegas-oath-of-steel', {
+      howWin: 'Matching symbols on one of the 40 fixed lines on 5 reels and 4 rows, from the first reel to the right, win from 3 in a row. The Oath Sword is wild on reels 2, 3 and 4 and stands in for every symbol except the Castle Gate and the Ruby Shield. When the reels stop, all Ruby Shields on the screen turn into one and the same symbol, chosen at random, and then the wins are paid.',
+      feature: '3, 4 or 5 Castle Gates anywhere pay 2×, 10× or 50× your total stake and give 8 free spins, which start when you press START. In the free spins every Ruby Shield stays in its place until the last spin, and on each spin all the Shields turn together into a new symbol.',
+      ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
+    lineShapes: MATH['vegas-oath-of-steel'].lineShapes, features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playPack3 },
+  { ...line('vegas-dune-clock', {
+      howWin: 'Matching symbols on one of the 20 fixed lines win from 3 in a row, and the lines count from both sides: from the first reel to the right and from the last reel to the left. Five in a row is paid once. The Hourglass is wild on reels 2, 3 and 4 and stands in for every symbol except the Oasis.',
+      feature: `3, 4 or 5 Oases anywhere pay 2×, 10× or 50× your total stake and give 10 free spins, which start when you press START. In the free spins time works for you: a spin without a win is turned back and spun again, up to ${MATH['vegas-dune-clock'].freeSpins.rewind.max} times, and it does not use up a free spin. There are more Hourglasses in the free spins.`,
+      ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
+    features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playPack3 },
+  { ...line('vegas-ember-codex', {
+      howWin: 'Matching symbols on one of the 20 fixed lines, from the first reel to the right, win from 3 in a row. The Ember Codex is wild on reels 2, 3 and 4 and stands in for every symbol except the Sky Gate.',
+      feature: '3, 4 or 5 Sky Gates anywhere pay 2×, 10× or 50× your total stake and give 10 free spins, which start when you press START. In the free spins reels 2, 3 and 4 turn as one and stop on a single giant symbol that fills all 9 places. The giant symbol can also be the Ember Codex, which is wild.',
+      ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
+    features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playPack3 },
   { ...base, id: 'sweet-tumble', family: 'grid', board: MATH['sweet-tumble'].board, lines: 0, label: '6×5 · PAY ANYWHERE', title: MATH['sweet-tumble'].title,
     symbols: symbolsOf(MATH['sweet-tumble']), entries: entriesOf(MATH['sweet-tumble']), scatters: [{ sym: 'lollipop', name: 'Lollipop' }], orb: 'bomb', engine5: true,
     weights: MATH['sweet-tumble'].weights.base, fill: MATH['sweet-tumble'].weights.base, minCount: MATH['sweet-tumble'].minCluster,

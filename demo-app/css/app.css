@@ -2200,3 +2200,14 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .game[data-gid="vegas-magma-grove"] .reel.exp{background:none}.sg-card>b{margin-bottom:6px}
 /* r36.89 living backgrounds: under everything of the game, over its picture */
 .game.living{isolation:isolate}.game .ambient{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+/* r36.90 pack 3: symbols that change, locked Shields, the turned-back spin, the giant symbol */
+.sym.morph{animation:morph .8s ease-in-out;z-index:3}.game .sym.morph::after{content:"";position:absolute;inset:4%;border-radius:12px;background:radial-gradient(circle,#fff6,#ffd34a55 45%,transparent 72%);animation:morphg .8s ease-out forwards;pointer-events:none}
+@keyframes morph{40%{transform:scaleX(.06)}60%{transform:scaleX(.06)}}@keyframes morphg{0%,100%{opacity:0}45%{opacity:1}}
+.heldcell.shielded{background:radial-gradient(circle,#1a070cf5 55%,#1a070ccc);box-shadow:inset 0 0 0 1.5px #e5e7eb88,0 0 14px #ef444466}
+.reels.rewind .reel{animation:rewind .9s cubic-bezier(.4,0,.6,1)}.reels.rewind::after{content:"";position:absolute;inset:0;z-index:5;border-radius:8px;background:linear-gradient(90deg,transparent,#ffd77a66 45%,#60a5fa66 55%,transparent) 0/45% 100% no-repeat;animation:rewsweep .9s ease-in-out;pointer-events:none}
+@keyframes rewind{35%{filter:blur(3px) sepia(.8) brightness(1.3);transform:translateY(-4%)}70%{filter:blur(4px) sepia(.5);transform:translateY(5%)}}@keyframes rewsweep{from{background-position:140% 0}to{background-position:-40% 0}}
+.reel.under .sym img{opacity:0}.reel.under .sym.win,.reel.under .sym.win::before,.reel.under .sym.win::after{background:none!important;box-shadow:none!important;border-color:transparent!important;outline:0!important}
+.giant{position:absolute;z-index:3;overflow:hidden;display:grid;place-items:center;pointer-events:none;border-radius:10px}.giant>img{width:94%;height:94%;object-fit:contain;filter:drop-shadow(0 8px 10px #000b)}.giant.land>img{animation:gland .45s cubic-bezier(.2,1.5,.4,1)}.giant.win{box-shadow:inset 0 0 0 3px #ffd34a,inset 0 0 40px #ff9d3a66}.giant.win>img{animation:gwin 1.1s ease-in-out infinite}.giant.dim>img{opacity:.45}
+.giant.spin>div{position:absolute;inset:0;animation:gspin .5s linear infinite}.giant.spin img{display:block;width:100%;height:100%;object-fit:contain;filter:blur(2px)}
+@keyframes gland{from{transform:translateY(-16%) scale(1.06)}}@keyframes gwin{50%{transform:scale(1.05)}}@keyframes gspin{from{transform:translateY(-300%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.sym.morph,.sym.morph::after,.reels.rewind .reel,.reels.rewind::after,.giant>img,.giant.spin>div{animation:none!important}}

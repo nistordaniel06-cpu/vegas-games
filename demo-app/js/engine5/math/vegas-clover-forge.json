@@ -1,0 +1,86 @@
+{
+ "id": "vegas-clover-forge",
+ "version": 1,
+ "evaluator": "symbol-forge",
+ "family": "classic",
+ "title": "Vegas Clover Forge",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 20,
+ "symbols": {
+  "jadering": "low",
+  "emeraldhex": "low",
+  "ironchain": "low",
+  "greencoal": "low",
+  "forgetongs": "high",
+  "goldingot": "high",
+  "forgelantern": "high",
+  "smithhammer": "high",
+  "ironshoe": "high",
+  "cloverwild": "wild",
+  "goldnail": "bonus",
+  "forgeanvil": "scatter"
+ },
+ "weights": {
+  "base": [
+   { "jadering": 16, "emeraldhex": 16, "ironchain": 15, "greencoal": 14, "forgetongs": 12, "goldingot": 10, "forgelantern": 8.5, "smithhammer": 7, "ironshoe": 4.5, "forgeanvil": 3.24 },
+   { "jadering": 16, "emeraldhex": 16, "ironchain": 15, "greencoal": 14, "forgetongs": 12, "goldingot": 10, "forgelantern": 8.5, "smithhammer": 7, "ironshoe": 4.5, "cloverwild": 5, "forgeanvil": 3.24 },
+   { "jadering": 16, "emeraldhex": 16, "ironchain": 15, "greencoal": 14, "forgetongs": 12, "goldingot": 10, "forgelantern": 8.5, "smithhammer": 7, "ironshoe": 4.5, "cloverwild": 5, "forgeanvil": 3.24 },
+   { "jadering": 16, "emeraldhex": 16, "ironchain": 15, "greencoal": 14, "forgetongs": 12, "goldingot": 10, "forgelantern": 8.5, "smithhammer": 7, "ironshoe": 4.5, "cloverwild": 5, "forgeanvil": 3.24 },
+   { "jadering": 16, "emeraldhex": 16, "ironchain": 15, "greencoal": 14, "forgetongs": 12, "goldingot": 10, "forgelantern": 8.5, "smithhammer": 7, "ironshoe": 4.5, "forgeanvil": 3.24 }
+  ],
+  "free": [
+   { "jadering": 16, "emeraldhex": 16, "ironchain": 15, "greencoal": 14, "forgetongs": 12, "goldingot": 10, "forgelantern": 8.5, "smithhammer": 7, "ironshoe": 4.5, "goldnail": 0.9 },
+   { "jadering": 16, "emeraldhex": 16, "ironchain": 15, "greencoal": 14, "forgetongs": 12, "goldingot": 10, "forgelantern": 8.5, "smithhammer": 7, "ironshoe": 4.5, "cloverwild": 3, "goldnail": 0.9 },
+   { "jadering": 16, "emeraldhex": 16, "ironchain": 15, "greencoal": 14, "forgetongs": 12, "goldingot": 10, "forgelantern": 8.5, "smithhammer": 7, "ironshoe": 4.5, "cloverwild": 3, "goldnail": 0.9 },
+   { "jadering": 16, "emeraldhex": 16, "ironchain": 15, "greencoal": 14, "forgetongs": 12, "goldingot": 10, "forgelantern": 8.5, "smithhammer": 7, "ironshoe": 4.5, "cloverwild": 3, "goldnail": 0.9 },
+   { "jadering": 16, "emeraldhex": 16, "ironchain": 15, "greencoal": 14, "forgetongs": 12, "goldingot": 10, "forgelantern": 8.5, "smithhammer": 7, "ironshoe": 4.5, "goldnail": 0.9 }
+  ]
+ },
+ "paytable": {
+  "jadering": { "3": 8, "4": 25, "5": 100 },
+  "emeraldhex": { "3": 8, "4": 25, "5": 100 },
+  "ironchain": { "3": 10, "4": 40, "5": 120 },
+  "greencoal": { "3": 15, "4": 50, "5": 150 },
+  "forgetongs": { "3": 20, "4": 60, "5": 200 },
+  "goldingot": { "3": 30, "4": 80, "5": 300 },
+  "forgelantern": { "3": 40, "4": 120, "5": 400 },
+  "smithhammer": { "3": 60, "4": 200, "5": 600 },
+  "ironshoe": { "3": 80, "4": 250, "5": 1000 }
+ },
+ "wild": {
+  "sym": "cloverwild",
+  "notFor": [
+   "forgeanvil",
+   "goldnail"
+  ]
+ },
+ "scatter": {
+  "sym": "forgeanvil",
+  "pays": { "3": 2, "4": 10, "5": 50 }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "forgeanvil",
+   "count": 3
+  },
+  "spins": 8,
+  "forge": {
+   "sym": "goldnail",
+   "to": "ironshoe",
+   "order": [
+    "jadering",
+    "emeraldhex",
+    "ironchain",
+    "greencoal"
+   ]
+  }
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9596,
+  "simRounds": 60000000,
+  "note": "r36.88+: calibrated with tools/engine5/csim (exact C copy of the rules)."
+ }
+}

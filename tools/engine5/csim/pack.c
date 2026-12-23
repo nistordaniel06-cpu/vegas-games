@@ -1,4 +1,5 @@
 // KIND 4 = growing multiplier, 5 = wild respins, 6 = walking wilds, 7 = ways with falling symbols (evaluators/collection.js)
+// KIND 8 = symbols forged into the top one, 9 = mystery shields, 10 = both ways with rewinds, 11 = giant symbol (collection3.js)
 // Fast copies of three rule sets for calibration (see calibrate-pack.py): KIND 1 = lines with free spins and a special
 // symbol (StandardLineEvaluator), 2 = lines with wilds that stay in the free spins (StickyWildEvaluator), 3 = pay anywhere
 // with tumbles and multipliers (ClusterScatterEvaluator). Usage: ./p <rounds> <seed> <knob: scatter weight of the base game>
@@ -21,6 +22,15 @@ static int PRE=0;static double casc(int m){double t=0;if(PRE)PRE=0;else draw(m);
   int wl=0;for(int a=0;a<NPAY;a++)if(rm[a]&&len[a]>wl)wl=len[a];for(int r=0;r<5;r++){int k=ROWS-1;for(int y=ROWS-1;y>=0;y--){int s_=g[r][y],go=s_==WILD?r<wl:(s_<NPAY&&rm[s_]&&r<len[s_]);if(!go)g[r][k--]=s_;}for(;k>=0;k--)g[r][k]=pick(rr[m][r]);}}return t;}
 #elif KIND!=3
 static double lines(int k,int ex){double t=0;for(int l=0;l<NL;l++){int a=-1,n=0;for(;n<5;n++){int x=(k>>n&1)?WILD:g[n][L[l][n]];if(x==WILD)continue;if(a<0){if(x>=NPAY||x==ex){a=-2;break;}a=x;}else if(x!=a)break;}if(a>=0&&n>=3)t+=PAY[a][n];}return t/NL;}
+#endif
+#if KIND==9||KIND==11
+static inline int wpick(){double x=rnd()*GT;int k=0;while(k<NG-1&&x>=GW[k])x-=GW[k++];return k;}
+#endif
+#if KIND==9
+static void myst(void){if(!count(EXTRA))return;int a=wpick();for(int r=0;r<5;r++)for(int y=0;y<ROWS;y++)if(g[r][y]==EXTRA)g[r][y]=a;}
+#endif
+#if KIND==10
+static double both(void){double t=0;for(int d=0;d<2;d++)for(int l=0;l<NL;l++){int a=-1,n=0;for(;n<5;n++){int x=g[d?4-n:n][L[l][n]];if(x==WILD)continue;if(a<0){if(x>=NPAY){a=-2;break;}a=x;}else if(x!=a)break;}if(a>=0&&n>=3&&!(d&&n==5))t+=PAY[a][n];}return t/NL;}
 #endif
 #if KIND==3
 static inline int pick2(){double x=rnd()*BT;int k=0;while(k<NB-1&&x>=BW[k])x-=BW[k++];return k;}
@@ -49,6 +59,14 @@ int main(int c,char**v){long N=atol(v[1]);uint64_t z=strtoull(v[2],0,10)*0x9E377
     for(int r=1;r<4;r++)for(int y=0;y<ROWS;y++)if(g[r][y]==WILD)k|=1<<r;t=lines(k,-1)+scp(count(SCAT));if(k){nb++;int left=1;for(int n=0;left&&n<RMAX;n++){left=0;draw(0);for(int r=0;r<5;r++)if(k>>r&1)for(int y=0;y<ROWS;y++)g[r][y]=WILD;int k0=k;for(int r=1;r<4;r++)for(int y=0;y<ROWS;y++)if(g[r][y]==WILD)k|=1<<r;if(k!=k0)left=1;b+=lines(k,-1)+scp(count(SCAT));}}
 #elif KIND==6
     t=lines(0,-1);int sc=count(SCAT);t+=scp(sc);if(sc>=3){nb++;int h=0;for(int n=0;n<SPINS;n++){h>>=1;draw(1);int w=h;for(int r=0;r<5;r++)for(int y=0;y<ROWS;y++)if(g[r][y]==WILD&&!(w>>r&1))h|=1<<r;b+=lines(h,-1);}}
+#elif KIND==8
+    t=lines(0,-1);int sc=count(SCAT);t+=scp(sc);if(sc>=3){nb++;int F=0;for(int n=0;n<SPINS;n++){draw(1);F+=count(EXTRA);if(F>NF)F=NF;for(int r=0;r<5;r++)for(int y=0;y<ROWS;y++){int q=g[r][y];if(q==EXTRA||(q<NPAY&&FR[q]<F))g[r][y]=TOP;}b+=lines(0,-1);}}
+#elif KIND==9
+    int sc=count(SCAT);myst();t=lines(0,-1)+scp(sc);if(sc>=3){nb++;int h[5][5]={{0}};for(int n=0;n<SPINS;n++){draw(1);for(int r=0;r<5;r++)for(int y=0;y<ROWS;y++){if(h[r][y])g[r][y]=EXTRA;else if(g[r][y]==EXTRA)h[r][y]=1;}myst();b+=lines(0,-1);}}
+#elif KIND==10
+    t=both();int sc=count(SCAT);t+=scp(sc);if(sc>=3){nb++;for(int n=0;n<SPINS;n++)for(int q=0;;q++){draw(1);double p=both();b+=p;if(p>0||q>=RMAX)break;}}
+#elif KIND==11
+    t=lines(0,-1);int sc=count(SCAT);t+=scp(sc);if(sc>=3){nb++;for(int n=0;n<SPINS;n++){draw(1);int a=wpick();for(int r=1;r<4;r++)for(int y=0;y<ROWS;y++)g[r][y]=a;b+=lines(0,-1);}}
 #else
 #if KIND==2
     for(int r=1;r<4;r++)for(int y=0;y<ROWS;y++)if(g[r][y]==WILD)k|=1<<r;double p=lines(k,-1);for(int q=0;q<4&&k;q++){int nx=0;for(int r=1;r<4;r++)if(k>>r&1&&lines(k&~(1<<r),-1)<p-1e-9)nx|=1<<r;if(nx==k)break;k=nx;p=lines(k,-1);}t=p;

@@ -1,0 +1,84 @@
+{
+ "id": "vegas-ember-codex",
+ "version": 1,
+ "evaluator": "giant-symbol",
+ "family": "classic",
+ "title": "Vegas Ember Codex",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 20,
+ "symbols": {
+  "topazoval": "low",
+  "waxseal": "low",
+  "emberflame": "low",
+  "violetcluster": "low",
+  "brokencolumn": "low",
+  "ribbonscroll": "high",
+  "goldquill": "high",
+  "amberegg": "high",
+  "copperfeather": "high",
+  "firebird": "high",
+  "firecodex": "wild",
+  "skygate": "scatter"
+ },
+ "weights": {
+  "base": [
+   { "topazoval": 14, "waxseal": 14, "emberflame": 14, "violetcluster": 13, "brokencolumn": 12, "ribbonscroll": 11, "goldquill": 9, "amberegg": 7.5, "copperfeather": 6, "firebird": 4, "skygate": 3.184 },
+   { "topazoval": 14, "waxseal": 14, "emberflame": 14, "violetcluster": 13, "brokencolumn": 12, "ribbonscroll": 11, "goldquill": 9, "amberegg": 7.5, "copperfeather": 6, "firebird": 4, "firecodex": 5, "skygate": 3.184 },
+   { "topazoval": 14, "waxseal": 14, "emberflame": 14, "violetcluster": 13, "brokencolumn": 12, "ribbonscroll": 11, "goldquill": 9, "amberegg": 7.5, "copperfeather": 6, "firebird": 4, "firecodex": 5, "skygate": 3.184 },
+   { "topazoval": 14, "waxseal": 14, "emberflame": 14, "violetcluster": 13, "brokencolumn": 12, "ribbonscroll": 11, "goldquill": 9, "amberegg": 7.5, "copperfeather": 6, "firebird": 4, "firecodex": 5, "skygate": 3.184 },
+   { "topazoval": 14, "waxseal": 14, "emberflame": 14, "violetcluster": 13, "brokencolumn": 12, "ribbonscroll": 11, "goldquill": 9, "amberegg": 7.5, "copperfeather": 6, "firebird": 4, "skygate": 3.184 }
+  ],
+  "free": [
+   { "topazoval": 14, "waxseal": 14, "emberflame": 14, "violetcluster": 13, "brokencolumn": 12, "ribbonscroll": 11, "goldquill": 9, "amberegg": 7.5, "copperfeather": 6, "firebird": 4 },
+   { "topazoval": 14, "waxseal": 14, "emberflame": 14, "violetcluster": 13, "brokencolumn": 12, "ribbonscroll": 11, "goldquill": 9, "amberegg": 7.5, "copperfeather": 6, "firebird": 4, "firecodex": 5 },
+   { "topazoval": 14, "waxseal": 14, "emberflame": 14, "violetcluster": 13, "brokencolumn": 12, "ribbonscroll": 11, "goldquill": 9, "amberegg": 7.5, "copperfeather": 6, "firebird": 4, "firecodex": 5 },
+   { "topazoval": 14, "waxseal": 14, "emberflame": 14, "violetcluster": 13, "brokencolumn": 12, "ribbonscroll": 11, "goldquill": 9, "amberegg": 7.5, "copperfeather": 6, "firebird": 4, "firecodex": 5 },
+   { "topazoval": 14, "waxseal": 14, "emberflame": 14, "violetcluster": 13, "brokencolumn": 12, "ribbonscroll": 11, "goldquill": 9, "amberegg": 7.5, "copperfeather": 6, "firebird": 4 }
+  ]
+ },
+ "paytable": {
+  "topazoval": { "3": 6, "4": 15, "5": 50 },
+  "waxseal": { "3": 6, "4": 15, "5": 50 },
+  "emberflame": { "3": 8, "4": 20, "5": 60 },
+  "violetcluster": { "3": 10, "4": 25, "5": 75 },
+  "brokencolumn": { "3": 12, "4": 30, "5": 100 },
+  "ribbonscroll": { "3": 20, "4": 50, "5": 150 },
+  "goldquill": { "3": 30, "4": 75, "5": 200 },
+  "amberegg": { "3": 40, "4": 100, "5": 300 },
+  "copperfeather": { "3": 60, "4": 150, "5": 500 },
+  "firebird": { "3": 100, "4": 250, "5": 1000 }
+ },
+ "wild": {
+  "sym": "firecodex",
+  "notFor": [
+   "skygate"
+  ]
+ },
+ "scatter": {
+  "sym": "skygate",
+  "pays": { "3": 2, "4": 10, "5": 50 }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "skygate",
+   "count": 3
+  },
+  "spins": 10,
+  "giant": {
+   "reels": [
+    1,
+    2,
+    3
+   ],
+   "weights": { "topazoval": 14, "waxseal": 14, "emberflame": 14, "violetcluster": 13, "brokencolumn": 12, "ribbonscroll": 11, "goldquill": 9, "amberegg": 7.5, "copperfeather": 6, "firebird": 4, "firecodex": 3 }
+  }
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9585,
+  "simRounds": 60000000,
+  "note": "r36.88+: calibrated with tools/engine5/csim (exact C copy of the rules)."
+ }
+}

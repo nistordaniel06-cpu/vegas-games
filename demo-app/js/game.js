@@ -99,7 +99,7 @@ function mount(g, opts) {
   const readLast = () => { try { const l = JSON.parse(localStorage.getItem(lastKey())); return okLast(l) ? l : null; } catch { return null; } };
   let last = readLast(), touched = false;
   const useLast = l => { last = l; grid = l.g.map(c => [...c]); lastWin = l.w || 0; if (l.b && ladder.includes(l.b)) bet = l.b; };
-  const saveLast = (res, stake) => { try { const sp = [...(res.round?.steps || [res])].reverse().find(x => x.grid); if (!sp || res.round?.done === false) return; localStorage.setItem(lastKey(), JSON.stringify({ g: sp.grid, b: bet, w: lastWin, t: Date.now(), ...(sp.bells ? { bl: sp.bells, k: res.round.k ?? kOf(def) * (g.payout ?? 100) / 100, s: stake } : {}) })); } catch {} };
+  const saveLast = (res, stake) => { try { const sp = [...(res.round?.steps || [res])].reverse().find(x => x.grid); if (!sp || res.round?.done === false) return; localStorage.setItem(lastKey(), JSON.stringify({ g: sp.morph ? sp.view : sp.grid, b: bet, w: lastWin, t: Date.now(), ...(sp.bells ? { bl: sp.bells, k: res.round.k ?? kOf(def) * (g.payout ?? 100) / 100, s: stake } : {}) })); } catch {} };
 
   const root = document.createElement('section');
   root.className = 'game theme-' + reg.themeId + (g.fx ? ' fx-' + g.fx : '');
@@ -192,6 +192,7 @@ function mount(g, opts) {
     clearInterval(cycleTimer);
     q('[data-lines]').innerHTML = ''; q('.wlayer')?.remove(); $$('.sym.wq', root).forEach(e => e.classList.remove('wq'));
     $$('.heldcell.vlabel', root).forEach(e => e.remove());
+    q('.giant')?.remove(); $$('.reel.under', root).forEach(e => e.classList.remove('under'));
     $$('.sym', root).forEach(e => e.classList.remove('win', 'dim'));
     $$('.reel', root).forEach(e => e.classList.remove('exp', 'fire'));
     $$('.sym.burn', root).forEach(e => e.classList.remove('burn', 'lit'));
@@ -202,6 +203,7 @@ function mount(g, opts) {
   // itself stays still (scaling it flickered on iPhone): a copy above it moves, and the original is hidden under the copy.
   const MOVE = s => /seven/.test(s) ? 'burn' : /bell|clover/.test(s) ? 'swing' : /crown/.test(s) ? 'jump' : /star|dollar|coin|diamond|scatter/.test(s) ? 'turn' : /bar/.test(s) ? 'shine' : 'wob';
   function winFx(cells) {
+    { const G = q('.giant'); if (G) { const at = [...cells].filter(c => c.closest('.reel.under')); G.classList.toggle('win', !!at.length); G.classList.toggle('dim', !at.length); cells = new Set([...cells].filter(c => !at.includes(c))); } }   // r36.90: the giant symbol moves as one
     if (reduced() || g.fx === 'fire') return; const R = q('[data-reels]'); let L = R.querySelector('.wlayer');
     if (!L) { L = document.createElement('div'); L.className = 'wlayer'; L.setAttribute('aria-hidden', 'true'); R.append(L); }
     const b = R.getBoundingClientRect(), want = new Map([...cells].filter(c => c.isConnected && c.querySelector('img')).map(c => { const i = c.querySelector('img').getBoundingClientRect(); return [`${Math.round(i.left - b.left)},${Math.round(i.top - b.top)},${c.dataset.s}`, { c, i }]; }));
@@ -471,6 +473,17 @@ function mount(g, opts) {
       await wait(420);
     }
   }
+  // r36.90 pack 3: symbols that change after the reels stop (Gold Nails forge, Ruby Shields open)
+  async function morph(stp) {
+    q('[data-msg]').textContent = stp.morphMsg || ''; const fast = set.speed === 3, els = stp.morph.map(([r, row, s]) => [cellEl(r, row), s]).filter(x => x[0]);
+    els.forEach(([e]) => e.classList.add('morph')); sfx.morph(); await wait(fast ? 160 : 340); if (!alive) return;
+    els.forEach(([e, s]) => { e.dataset.s = s; e.firstChild.src = symSrc(s); }); await wait(fast ? 200 : 460); els.forEach(([e]) => e.classList.remove('morph')); grid = stp.view;
+  }
+  // r36.90 Vegas Ember Codex: one symbol over reels 2 to 4. While they turn it is a strip of big pictures, then the real one lands
+  const giantBox = G => { q('.giant')?.remove(); const box = q('[data-reels]').getBoundingClientRect(), a = q(`[data-strip="${G.reel}"]`).parentElement.getBoundingClientRect(), b = q(`[data-strip="${G.reel + G.size - 1}"]`).parentElement.getBoundingClientRect(), d = document.createElement('div'); d.className = 'giant';
+    d.style.cssText = `left:${(a.left - box.left) / box.width * 100}%;width:${(b.right - a.left) / box.width * 100}%;top:${(a.top - box.top) / box.height * 100}%;height:${a.height / box.height * 100}%`; for (let r = G.reel; r < G.reel + G.size; r++) q(`[data-strip="${r}"]`).parentElement.classList.add('under'); q('[data-reels]').append(d); return d; };
+  const giantSpin = G => { const d = giantBox(G), pool = Object.keys(def.symbols).filter(s => !def.scatters.some(x => x.sym === s)).sort(() => Math.random() - .5).slice(0, 3); d.classList.add('spin'); d.innerHTML = `<div>${[...pool, pool[0]].map(s => `<img src="${symSrc(s)}" alt="">`).join('')}</div>`; };
+  const giantLand = G => { const d = q('.giant') || giantBox(G); d.classList.remove('spin'); d.classList.add('land'); d.innerHTML = `<img src="${symSrc(G.sym)}" alt="${esc(symName(G.sym))}">`; sfx.giant(); };
   // value labels on cells (value bells in the base game)
   const meterPill = m => { const f = q('[data-fsbar]'); f.hidden = false; f.className = 'fsbar meterpill'; f.textContent = `METER x${m}`; void f.offsetWidth; f.classList.add('bump'); };
   const valueLabels = (values, stake, k, orb) => Object.entries(values || {}).map(([kk, v]) => {
@@ -759,10 +772,16 @@ function mount(g, opts) {
         const fsb = q('[data-fsbar]'); fsb.hidden = false; fsb.className = 'fsbar'; fsb.textContent = stp.bar || `FEATURE SPIN ${stp.n}/${stp.of}`;
         q('[data-msg]').textContent = stp.heldReels ? `FEATURE SPIN ${stp.n}/${stp.of} · ${stp.heldReels.length} LOCKED` : `FREE SPIN ${stp.n}/${stp.of}`;
         await wait(stp.n === 1 ? 700 : 400);
+        const shields = stp.heldCells ? overlay(stp.heldCells, 'shielded') : []; shields.forEach(e => { e.firstChild.src = symSrc(stp.heldSym); });   // r36.90: locked Shields stand still while the reels turn
+        if (stp.giant) giantSpin(stp.giant);
         ctl.start(set.speed, stp.heldReels || []);
         await ctl.land(stp.grid);
+        shields.forEach(e => e.remove());
         if (!alive) return;
         grid = stp.grid;
+        if (stp.giant) { giantLand(stp.giant); await wait(set.speed === 3 ? 250 : 550); if (!alive) return; }
+        if (stp.morph) { await morph(stp); if (!alive) return; }
+        if (stp.back) { q('[data-msg]').textContent = 'TIME TURNS BACK!'; sfx.rewind(); const R = q('[data-reels]'); R.classList.add('rewind'); await wait(set.speed === 3 ? 420 : 900); R.classList.remove('rewind'); if (!alive) return; continue; }   // r36.90: this spin did not count
         if (stp.retrigger && !stp.heldReels) { q('[data-msg]').textContent = `+${stp.retrigger} FREE SPINS · ${stp.of} IN TOTAL`; sfx.bonus(); await wait(1100); }   // r36.6
         if (stp.newly?.length) { q('[data-msg]').textContent = def.stickMsg || 'STACK LOCKED!'; await expand(stp.newly); }
         if (stp.up?.length) { stp.up.forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = `MULTIPLIER x${stp.mult}!`; sfx.coin(); await wait(set.speed === 3 ? 350 : 800); }   // r36.89: a Rosebud raised it
@@ -812,6 +831,7 @@ function mount(g, opts) {
       }
       grid = stp.grid;
       if (!i && !stp.total) { const nm = nearMiss(g.id, stp.grid, stp.trigger); if (nm) { q('[data-msg]').textContent = nm; q('[data-msg]').dataset.near = '1'; } }
+      if (stp.morph) { await morph(stp); if (!alive) return; }
       const fresh = (stp.expanded || []).filter(r => !(stp.heldReels || []).includes(r));
       if (fresh.length) { q('[data-msg]').textContent = 'WILD REEL!'; fresh.forEach(r => q(`[data-strip="${r}"]`)?.querySelectorAll('.bellv').forEach(e => e.remove())); await expand(fresh, def.wild, stp.raw || stp.grid); }
       const wheelAmt = stp.wheel?.amount || 0, lineTotal = Math.round((stp.total - wheelAmt) * 100) / 100;

@@ -1,0 +1,77 @@
+{
+ "id": "vegas-dune-clock",
+ "version": 1,
+ "evaluator": "rewind",
+ "family": "classic",
+ "title": "Vegas Dune Clock",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 20,
+ "symbols": {
+  "honeydrop": "low",
+  "indigogem": "low",
+  "datefruit": "low",
+  "indigojug": "low",
+  "sandrose": "low",
+  "duskmoon": "high",
+  "sunamulet": "high",
+  "desertlamp": "high",
+  "goldcamel": "high",
+  "bluescarab": "high",
+  "sandglass": "wild",
+  "oasisdrop": "scatter"
+ },
+ "weights": {
+  "base": [
+   { "honeydrop": 14, "indigogem": 14, "datefruit": 14, "indigojug": 13, "sandrose": 12, "duskmoon": 11, "sunamulet": 9, "desertlamp": 7.5, "goldcamel": 6, "bluescarab": 4, "oasisdrop": 3.224 },
+   { "honeydrop": 14, "indigogem": 14, "datefruit": 14, "indigojug": 13, "sandrose": 12, "duskmoon": 11, "sunamulet": 9, "desertlamp": 7.5, "goldcamel": 6, "bluescarab": 4, "sandglass": 5, "oasisdrop": 3.224 },
+   { "honeydrop": 14, "indigogem": 14, "datefruit": 14, "indigojug": 13, "sandrose": 12, "duskmoon": 11, "sunamulet": 9, "desertlamp": 7.5, "goldcamel": 6, "bluescarab": 4, "sandglass": 5, "oasisdrop": 3.224 },
+   { "honeydrop": 14, "indigogem": 14, "datefruit": 14, "indigojug": 13, "sandrose": 12, "duskmoon": 11, "sunamulet": 9, "desertlamp": 7.5, "goldcamel": 6, "bluescarab": 4, "sandglass": 5, "oasisdrop": 3.224 },
+   { "honeydrop": 14, "indigogem": 14, "datefruit": 14, "indigojug": 13, "sandrose": 12, "duskmoon": 11, "sunamulet": 9, "desertlamp": 7.5, "goldcamel": 6, "bluescarab": 4, "oasisdrop": 3.224 }
+  ],
+  "free": [
+   { "honeydrop": 14, "indigogem": 14, "datefruit": 14, "indigojug": 13, "sandrose": 12, "duskmoon": 11, "sunamulet": 9, "desertlamp": 7.5, "goldcamel": 6, "bluescarab": 4 },
+   { "honeydrop": 14, "indigogem": 14, "datefruit": 14, "indigojug": 13, "sandrose": 12, "duskmoon": 11, "sunamulet": 9, "desertlamp": 7.5, "goldcamel": 6, "bluescarab": 4, "sandglass": 7.5 },
+   { "honeydrop": 14, "indigogem": 14, "datefruit": 14, "indigojug": 13, "sandrose": 12, "duskmoon": 11, "sunamulet": 9, "desertlamp": 7.5, "goldcamel": 6, "bluescarab": 4, "sandglass": 7.5 },
+   { "honeydrop": 14, "indigogem": 14, "datefruit": 14, "indigojug": 13, "sandrose": 12, "duskmoon": 11, "sunamulet": 9, "desertlamp": 7.5, "goldcamel": 6, "bluescarab": 4, "sandglass": 7.5 },
+   { "honeydrop": 14, "indigogem": 14, "datefruit": 14, "indigojug": 13, "sandrose": 12, "duskmoon": 11, "sunamulet": 9, "desertlamp": 7.5, "goldcamel": 6, "bluescarab": 4 }
+  ]
+ },
+ "paytable": {
+  "honeydrop": { "3": 6, "4": 20, "5": 75 },
+  "indigogem": { "3": 6, "4": 20, "5": 75 },
+  "datefruit": { "3": 8, "4": 25, "5": 100 },
+  "indigojug": { "3": 10, "4": 30, "5": 120 },
+  "sandrose": { "3": 12, "4": 40, "5": 150 },
+  "duskmoon": { "3": 15, "4": 50, "5": 200 },
+  "sunamulet": { "3": 25, "4": 80, "5": 300 },
+  "desertlamp": { "3": 35, "4": 125, "5": 500 },
+  "goldcamel": { "3": 50, "4": 200, "5": 800 },
+  "bluescarab": { "3": 80, "4": 400, "5": 2000 }
+ },
+ "wild": {
+  "sym": "sandglass",
+  "notFor": [
+   "oasisdrop"
+  ]
+ },
+ "scatter": {
+  "sym": "oasisdrop",
+  "pays": { "3": 2, "4": 10, "5": 50 }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "oasisdrop",
+   "count": 3
+  },
+  "spins": 10,
+  "rewind": { "max": 5 }
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.959,
+  "simRounds": 60000000,
+  "note": "r36.88+: calibrated with tools/engine5/csim (exact C copy of the rules)."
+ }
+}
