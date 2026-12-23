@@ -1,0 +1,80 @@
+{
+ "id": "vegas-ruby-trio-5",
+ "version": 1,
+ "evaluator": "full-screen",
+ "family": "classic",
+ "title": "Vegas Ruby Trio 5",
+ "board": { "reels": 3, "rows": 3 },
+ "lines": 5,
+ "lineShapes": [
+  [
+   1,
+   1,
+   1
+  ],
+  [
+   0,
+   0,
+   0
+  ],
+  [
+   2,
+   2,
+   2
+  ],
+  [
+   0,
+   1,
+   2
+  ],
+  [
+   2,
+   1,
+   0
+  ]
+ ],
+ "symbols": {
+  "rtcherry": "low",
+  "rtlemon": "low",
+  "rtorange": "low",
+  "rtplum": "low",
+  "rtgrapes": "high",
+  "rtmelon": "high",
+  "rtbell": "high",
+  "rtseven": "high"
+ },
+ "weights": {
+  "base": [
+   { "rtcherry": 32, "rtlemon": 22, "rtorange": 15, "rtplum": 11, "rtgrapes": 8, "rtmelon": 6, "rtbell": 4, "rtseven": 4.926 },
+   { "rtcherry": 32, "rtlemon": 22, "rtorange": 15, "rtplum": 11, "rtgrapes": 8, "rtmelon": 6, "rtbell": 4, "rtseven": 4.926 },
+   { "rtcherry": 32, "rtlemon": 22, "rtorange": 15, "rtplum": 11, "rtgrapes": 8, "rtmelon": 6, "rtbell": 4, "rtseven": 4.926 }
+  ]
+ },
+ "paytable": {
+  "rtcherry": { "3": 13 },
+  "rtlemon": { "3": 20 },
+  "rtorange": { "3": 30 },
+  "rtplum": { "3": 45 },
+  "rtgrapes": { "3": 80 },
+  "rtmelon": { "3": 120 },
+  "rtbell": { "3": 250 },
+  "rtseven": { "3": 750 }
+ },
+ "stack": {
+  "p": [
+   0.42,
+   0.42,
+   0.42
+  ],
+  "weights": { "rtcherry": 32, "rtlemon": 22, "rtorange": 15, "rtplum": 11, "rtgrapes": 8, "rtmelon": 6, "rtbell": 4, "rtseven": 2.5 }
+ },
+ "fullMult": 2,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.959,
+  "simRounds": 100000000,
+  "note": "r36.94: calibrated with tools/engine5/csim/classic.c, a separate copy of the rules."
+ }
+}

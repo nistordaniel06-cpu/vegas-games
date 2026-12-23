@@ -1012,3 +1012,11 @@ The owner asked for the game to be identical to his video. The original's art, l
 - **Speed**: covers 420 px, icons at their real size, seasonal and promo art recompressed (Home images ~2.0 MB → ~0.84 MB), hero slides fetched one by one, a slot opened from a link fetches its modules at once and no longer draws the slots list behind it on phones.
 - **Top 10**: places of switched-off slots are filled with the next ones that are on.
 - Tests: `security-r36-93.mjs`, `admin-security-r36-93.mjs`.
+
+## r36.94 — eight classic slots (packs A and B)
+
+- **Rules** (`evaluators/classics.js`), prizes per line unless noted. **Ruby Trio 5** `full-screen` (3×3, 5 lines; a reel is often one symbol, a full screen pays ×2). **Stacked Sevens 40** `stacked-reels` (5×4; wild Sevens as whole reels). **Star Return 10** `star-return` (both ways; a Star that links a win fills its reel and gives a respin, up to 3). **Lucky Dice 20** `dice-toss` (3+ Gold Dice: two dice, points × stake, a double twice; 4 dice ×5, 5 dice ×25). **Fortune Wheel 10** `fortune-wheel` (12 weighted parts, 5× to 250×). **Horseshoe 30** `triple-free` (10 free spins ×3, retrigger up to 100). **Royal Stacks 100** `stacked-reels` (one symbol per spin fills reels). **Retro Bars 1** `third-reel` (one line; two equal symbols without a win turn reel 3 once more).
+- **Measured** (`csim/classic.c`, a separate C copy, 80–100 M rounds; `calibrate-classic.py`): 95.9–96.2% each. Bonus: dice 1 in 69 (13× on average), wheel 1 in 69 (11.5×), Horseshoe 1 in 76 (22.8×). Highest round seen: 1,500×, 1,000×, 488×, 617×, 1,100×, 913×, 2,000×, 250×. Prizes are chosen so that lines pay whole cents at the usual stakes.
+- **Client**: step type `prize` (3D dice or the wheel, after START), `fullx`, `stack`/`stacked`, `oneMore`; 3-reel boards. Eight sound themes from one builder (`classic()` in `themes.js`), eight living backgrounds.
+- **Art**: symbols, covers and five backgrounds from Canva; frames drawn in code; the backgrounds of Horseshoe, Royal Stacks and Retro Bars are made from their covers (Canva credits were used up) and can be replaced later.
+- Names are our own proposals and need a legal check before a commercial launch. Test: `r36-94.mjs`.

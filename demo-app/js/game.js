@@ -230,9 +230,9 @@ function mount(g, opts) {
       if (w.kind === 'expand') { q('[data-msg]').textContent = `${symName(w.sym).toUpperCase()} on ${w.count} reels · all lines = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'catch') { q('[data-msg]').textContent = `${w.count} bass collected = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'anywhere' || w.kind === 'cluster') { const nm = symName(w.sym).replace(/ \(.*\)/, ''); q('[data-msg]').textContent = w.kind === 'cluster' ? `Cluster of ${w.count} × ${nm} = ${st.fmt(w.amount)}` : `${w.count} × ${nm} anywhere = ${st.fmt(w.amount)}`; return; }
-      if (w.kind === 'collect') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-lines]').innerHTML = ''; q('[data-msg]').textContent = `BONUS WIN ${st.fmt(w.amount)}`; return; }
+      if (w.kind === 'collect' || w.kind === 'dice' || w.kind === 'wheel') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-lines]').innerHTML = ''; q('[data-msg]').textContent = `BONUS WIN ${st.fmt(w.amount)}`; return; }
       const e = def && w.entry ? def.entries.find(x => x.id === w.entry) : null;
-      const name = (e?.name || symName(w.sym || w.entry)).replace(/ \(.*\)/, '');
+      const name = w.any ? 'mixed BARs' : (e?.name || symName(w.sym || w.entry)).replace(/ \(.*\)/, '');
       q('[data-msg]').textContent = w.scatter || w.kind === 'scatter' ? `${w.count} × ${symName(w.sym).replace(/ \(.*\)/, '')} anywhere = ${st.fmt(w.amount)}` : w.ways ? `${w.count} × ${name} · ${w.ways} way${w.ways > 1 ? 's' : ''} = ${st.fmt(w.amount)}` : `Line ${w.line + 1} · ${w.count} × ${name}${w.x > 1 ? ` · x${w.x}` : ''} = ${st.fmt(w.amount)}`;
     };
     // Highlight once, after the last reel is aligned and its first still frame has been drawn clear.
@@ -664,12 +664,12 @@ function mount(g, opts) {
   // r34 Bonus Wheel: the server already decided the segment; the wheel only shows it
   async function bonusWheel(w) {
     const n = w.segments.length, seg = 360 / n, d = document.createElement('div');
-    d.className = 'bwheel'; d.setAttribute('role', 'img'); d.setAttribute('aria-label', 'Bonus Wheel');
-    const cols = ['#b91c1c', '#1d4ed8', '#15803d', '#a16207', '#7e22ce', '#0e7490'];
+    d.className = 'bwheel' + (w.fw ? ' fw' : ''); d.setAttribute('role', 'img'); d.setAttribute('aria-label', 'Bonus Wheel');
+    const cols = w.fw ? ['#8f0f24', '#d9a531', '#f3e2bd', '#5c0a18', '#c98a1c', '#fff3d6'] : ['#b91c1c', '#1d4ed8', '#15803d', '#a16207', '#7e22ce', '#0e7490'];
     const grad = w.segments.map((_, i) => `${cols[i % cols.length]} ${i * seg}deg ${(i + 1) * seg}deg`).join(',');
-    d.innerHTML = `<div class="bw-card"><small>BONUS WHEEL</small><div class="bw-disc"><div class="bw-spin" style="background:conic-gradient(${grad})">${w.segments.map((m, i) => `<i style="transform:rotate(${(i + .5) * seg}deg)"><b>x${m}</b></i>`).join('')}</div><span class="bw-pin"></span></div><div class="bw-res" aria-live="polite">&nbsp;</div></div>`;
+    d.innerHTML = `<div class="bw-card"><small>${w.fw ? 'FORTUNE WHEEL' : 'BONUS WHEEL'}</small><div class="bw-disc"><div class="bw-spin" style="background:conic-gradient(${grad})">${w.segments.map((m, i) => `<i style="transform:rotate(${(i + .5) * seg}deg)"><b>x${m}</b></i>`).join('')}</div><span class="bw-pin"></span></div><div class="bw-res" aria-live="polite">&nbsp;</div></div>`;
     q('[data-reels]').append(d);
-    q('[data-msg]').textContent = 'BONUS WHEEL!'; sfx.bonus();
+    q('[data-msg]').textContent = w.fw ? 'FORTUNE WHEEL!' : 'BONUS WHEEL!'; sfx.bonus();
     const spin = d.querySelector('.bw-spin'), fast = set.speed === 3, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const target = 360 * (fast || calm ? 2 : 5) - (w.index + .5) * seg;
     spin.style.transition = calm ? 'none' : `transform ${fast ? 1.6 : 3.8}s cubic-bezier(.12,.7,.15,1)`;
@@ -679,6 +679,20 @@ function mount(g, opts) {
     d.querySelector('.bw-res').textContent = `x${w.mult} · ${st.fmt(w.amount)}`; sfx.win(true, w.mult);
     await wait(fast ? 1100 : 1900); d.remove();
   }
+  // r36.94 Vegas Lucky Dice 20: the server decided both dice; two cubes tumble and stop on those faces
+  const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }, FACE = { 1: [0, 0], 2: [0, -90], 3: [-90, 0], 4: [90, 0], 5: [0, 90], 6: [0, 180] };
+  async function diceThrow(s) {
+    const cube = `<div class="dc">${[1, 2, 3, 4, 5, 6].map(n => `<i class="df f${n}">${PIPS[n].map(p => `<b style="grid-area:${Math.ceil(p / 3)}/${(p - 1) % 3 + 1}"></b>`).join('')}</i>`).join('')}</div>`;
+    const d = document.createElement('div'); d.className = 'dicebox'; d.setAttribute('role', 'img'); d.setAttribute('aria-label', `Dice: ${s.dice[0]} and ${s.dice[1]}`); d.innerHTML = `<div class="dc-row">${cube}${cube}</div><div class="dc-res" aria-live="polite">&nbsp;</div>`; q('[data-reels]').append(d);
+    const fast = set.speed === 3, ms = reduced() ? 0 : fast ? 900 : 1700, C = [...d.querySelectorAll('.dc')]; q('[data-msg]').textContent = 'ROLLING…'; sfx.dice();
+    C.forEach((c, i) => { c.style.transform = `translate(${i ? 60 : -60}%,-160%) rotateX(${i ? -300 : 260}deg) rotateY(${i ? 200 : -240}deg)`; }); await wait(60);
+    C.forEach((c, i) => { const [x, y] = FACE[s.dice[i]]; c.style.transition = `transform ${ms + i * 160}ms cubic-bezier(.2,.75,.25,1)`; c.style.transform = `rotateX(${x + 360 * (i ? 2 : 3) - 14}deg) rotateY(${y + 360 * (i ? 3 : 2) + 16}deg)`; });
+    await wait(ms + 260); if (!alive) return d.remove(); sfx.coin();
+    d.querySelector('.dc-res').innerHTML = `${s.dice[0]} + ${s.dice[1]}${s.double ? ' · <em>DOUBLE x2</em>' : ''}${s.by > 1 ? ` · x${s.by}` : ''}<b>x${s.mult} = ${st.fmt(s.total)}</b>`; sfx.win(true, s.mult);
+    await wait(fast ? 1200 : 2200); d.classList.add('out'); await wait(250); d.remove();
+  }
+  // r36.94: a short banner over the reels (FULL SCREEN x2)
+  async function flash(t) { const d = document.createElement('div'); d.className = 'flashmsg'; d.innerHTML = `<b>${esc(t)}</b>`; q('[data-reels]').append(d); await wait(set.speed === 3 ? 700 : 1300); d.remove(); }
   function teaseOf(stp) {
     if (!def?.holdOnReels || set.speed === 3 || auto > 0 && set.speed === 2) return null;
     let n = 0; for (let r = 0; r < COLS - 1; r++) { n += stp.grid[r].filter(s => s === def.token).length; if (n >= (def.trigger || 5) - 1) return { from: r + 1, ms: set.speed === 2 ? 550 : 900 }; }
@@ -767,6 +781,12 @@ function mount(g, opts) {
         sfx.bonus(); await wait(1600);
         continue;
       }
+      if (stp.type === 'prize') {                 // r36.94: one throw of two dice or one turn of the prize wheel, started by the player
+        clearInterval(cycleTimer); q('[data-lines]').innerHTML = ''; await freeGate(stp.kind === 'dice' ? 'DICE THROW' : 'FORTUNE WHEEL', stp.kind === 'dice' ? (stp.by > 1 ? `POINTS x${stp.by} · A DOUBLE COUNTS TWICE` : 'A DOUBLE COUNTS TWICE') : 'ONE TURN'); if (!alive) return;
+        if (stp.kind === 'dice') await diceThrow(stp); else await bonusWheel({ ...stp, amount: stp.total, fw: true }); if (!alive) return;
+        shownTotal = Math.round((shownTotal + stp.total) * 100) / 100; q('[data-win]').textContent = st.fmt(shownTotal); q('[data-msg]').textContent = `BONUS WIN ${st.fmt(stp.total)}`; await wait(500);
+        continue;
+      }
       if (stp.type === 'feature') {
         clearLines();
         labels.forEach(l => l.remove()); labels = [];
@@ -806,7 +826,7 @@ function mount(g, opts) {
       if (i) {
         clearLines();
         (stp.heldReels || []).forEach(r => { if ((stp.expanded || []).includes(r)) q(`[data-strip="${r}"]`).parentElement.classList.add('exp'); });
-        q('[data-msg]').textContent = label[stp.type] || 'RESPIN';
+        q('[data-msg]').textContent = stp.oneMore ? 'ONE MORE CHANCE!' : label[stp.type] || 'RESPIN';
         const holds = stp.heldCells ? overlay(stp.heldCells, 'flame') : [];
         flames.forEach(f => f.remove()); flames = [];
         (stp.heldReels || []).forEach(r => q(`[data-strip="${r}"]`).parentElement.classList.add('held'));
@@ -839,6 +859,8 @@ function mount(g, opts) {
       if (stp.morph) { await morph(stp); if (!alive) return; }
       const fresh = (stp.expanded || []).filter(r => !(stp.heldReels || []).includes(r));
       if (fresh.length) { q('[data-msg]').textContent = 'WILD REEL!'; fresh.forEach(r => q(`[data-strip="${r}"]`)?.querySelectorAll('.bellv').forEach(e => e.remove())); await expand(fresh, def.wild, stp.raw || stp.grid); }
+      if (stp.fullx) { sfx.bonus(); await flash(`FULL SCREEN x${stp.fullx}`); if (!alive) return; }   // r36.94
+      if (stp.stacked) q('[data-msg]').textContent = def.stackMsg || `${symName(stp.stack).toUpperCase()} FILLS ${stp.stacked.length} REEL${stp.stacked.length > 1 ? 'S' : ''}`;
       const wheelAmt = stp.wheel?.amount || 0, lineTotal = Math.round((stp.total - wheelAmt) * 100) / 100;
       shownTotal = Math.round((shownTotal + lineTotal) * 100) / 100;
       if (lineTotal > 0) { sfx.win(lineTotal >= stake * 10, lineTotal / stake); showWins({ wins: stp.wins.filter(w => w.kind !== 'wheel') }); q('[data-win]').textContent = st.fmt(shownTotal); }
@@ -954,7 +976,7 @@ function mount(g, opts) {
     }
     if (!alive) return;
     busy = false;
-    lastWin = res.total; saveLast(res, stake); { const bst = res.round?.steps?.filter(x => ['collect', 'feature', 'hold', 'tour'].includes(x.type)) || []; noteGame(g.id, mode, { stake, paid: charged, win: Math.round((res.total + jpAmt(res)) * 100) / 100, round: res.round, k: res.round?.k ?? (def ? kOf(def) * (g.payout ?? 100) / 100 : 1), ...(bst.length ? { bonus: Math.round(bst.reduce((t, x) => t + (x.total || 0), 0) * 100) / 100 } : {}) }); }
+    lastWin = res.total; saveLast(res, stake); { const bst = res.round?.steps?.filter(x => ['collect', 'feature', 'hold', 'tour', 'prize'].includes(x.type)) || []; noteGame(g.id, mode, { stake, paid: charged, win: Math.round((res.total + jpAmt(res)) * 100) / 100, round: res.round, k: res.round?.k ?? (def ? kOf(def) * (g.payout ?? 100) / 100 : 1), ...(bst.length ? { bonus: Math.round(bst.reduce((t, x) => t + (x.total || 0), 0) * 100) / 100 } : {}) }); }
     if (mode === 'demo') logRound(g.id, stake, res.total, kind === 'feature');
     if (kind !== 'feature') countPlay(g.id);
     if (kind !== 'feature') onRound(stake, res.total);
@@ -1289,7 +1311,7 @@ function mount(g, opts) {
     if (lvl < 2 && w < Math.min(wide, maxW) - 1 && innerW < 700 && !side0) { root.classList.add(lvl ? 'tight' : 'compact'); fitW = 0; return requestAnimationFrame(fit); }
     // a wide board (3 rows) on a tall phone: the rows get taller with a part of the height that is still free
     // a short phone: the rows get a little lower instead, so the board still goes from one side to the other
-    let tall = 1; if (innerW < 700 && !side0) { if (w < Math.min(wide, maxW) - 1) { const w2 = Math.floor(Math.min(wide, maxW, w / .78)); tall = w / w2; w = w2; } else tall = Math.min(1.2, Math.max(1, 1 + (availH - FT * 2 - w / asp) * .72 / (w / asp))); }
+    let tall = 1; if (innerW < 700 && !side0) { if (w < Math.min(wide, maxW) - 1) { const w2 = Math.floor(Math.min(wide, maxW, w / (COLS === 3 ? .7 : .78))); tall = w / w2; w = w2; } else tall = Math.min(1.2, Math.max(1, 1 + (availH - FT * 2 - w / asp) * .72 / (w / asp))); }
     if (Math.abs(w - fitW) < 2 && Math.abs(tall - fitT) < .02) return;
     fitW = w; fitT = tall; reels.style.aspectRatio = `${COLS}/${(ROWS * 1.017 * tall).toFixed(3)}`;
     if (FR) { m.style.setProperty('--mw', w + 'px'); m.style.setProperty('--ft', FT + 'px'); }

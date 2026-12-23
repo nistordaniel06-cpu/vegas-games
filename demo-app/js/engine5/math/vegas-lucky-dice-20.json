@@ -1,0 +1,62 @@
+{
+ "id": "vegas-lucky-dice-20",
+ "version": 1,
+ "evaluator": "dice-toss",
+ "family": "classic",
+ "title": "Vegas Lucky Dice 20",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 20,
+ "symbols": {
+  "dieone": "low",
+  "dietwo": "low",
+  "diethree": "low",
+  "diefour": "low",
+  "diefive": "high",
+  "diesix": "high",
+  "dicecup": "high",
+  "diceseven": "high",
+  "dicewild": "wild",
+  "golddie": "scatter"
+ },
+ "weights": {
+  "base": [
+   { "dieone": 17, "dietwo": 17, "diethree": 16, "diefour": 15, "diefive": 12, "diesix": 9, "dicecup": 6.5, "diceseven": 4, "golddie": 3.6 },
+   { "dieone": 17, "dietwo": 17, "diethree": 16, "diefour": 15, "diefive": 12, "diesix": 9, "dicecup": 6.5, "diceseven": 4, "golddie": 3.6, "dicewild": 3.646 },
+   { "dieone": 17, "dietwo": 17, "diethree": 16, "diefour": 15, "diefive": 12, "diesix": 9, "dicecup": 6.5, "diceseven": 4, "golddie": 3.6, "dicewild": 3.646 },
+   { "dieone": 17, "dietwo": 17, "diethree": 16, "diefour": 15, "diefive": 12, "diesix": 9, "dicecup": 6.5, "diceseven": 4, "golddie": 3.6, "dicewild": 3.646 },
+   { "dieone": 17, "dietwo": 17, "diethree": 16, "diefour": 15, "diefive": 12, "diesix": 9, "dicecup": 6.5, "diceseven": 4, "golddie": 3.6 }
+  ]
+ },
+ "paytable": {
+  "dieone": { "3": 8, "4": 24, "5": 100 },
+  "dietwo": { "3": 8, "4": 24, "5": 100 },
+  "diethree": { "3": 12, "4": 40, "5": 150 },
+  "diefour": { "3": 20, "4": 60, "5": 200 },
+  "diefive": { "3": 30, "4": 100, "5": 300 },
+  "diesix": { "3": 50, "4": 150, "5": 600 },
+  "dicecup": { "3": 76, "4": 300, "5": 1200 },
+  "diceseven": { "3": 150, "4": 800, "5": 4000 }
+ },
+ "wild": {
+  "sym": "dicewild",
+  "notFor": [
+   "golddie"
+  ]
+ },
+ "trigger": {
+  "sym": "golddie",
+  "count": 3
+ },
+ "dice": {
+  "double": 2,
+  "by": { "3": 1, "4": 5, "5": 25 }
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9604,
+  "simRounds": 80000000,
+  "note": "r36.94: calibrated with tools/engine5/csim/classic.c, a separate copy of the rules."
+ }
+}

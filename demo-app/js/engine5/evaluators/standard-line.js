@@ -14,8 +14,8 @@ export class StandardLineEvaluator extends PaylineEvaluator {
     // r36.78: a game can bring its own line shapes (Vegas Golden Bells 40: 40 lines on a 5x4 board)
     const shapes = def.lineShapes || LINES;
     if (def.lines > shapes.length) throw new Error(`Only ${shapes.length} paylines exist.`);
-    if (def.board.reels !== 5 || !(def.board.rows === 3 || (def.lineShapes && def.board.rows === 4))) throw new Error('StandardLineEvaluator supports 5x3 boards (5x4 with own line shapes).');
-    if (def.lineShapes && def.lineShapes.some(l => l.length !== 5 || l.some(r => r < 0 || r >= def.board.rows))) throw new Error('A line shape leaves the board.');
+    if (!def.lineShapes && (def.board.reels !== 5 || def.board.rows !== 3)) throw new Error('StandardLineEvaluator needs a 5x3 board or its own line shapes.');
+    if (def.lineShapes && def.lineShapes.some(l => l.length !== def.board.reels || l.some(r => r < 0 || r >= def.board.rows))) throw new Error('A line shape leaves the board.');   // r36.94: 3-reel boards too
     this.lines = shapes.slice(0, def.lines);
     this.paying = Object.keys(def.paytable);
   }

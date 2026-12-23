@@ -2241,3 +2241,24 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 @media (min-width:1024px) and (orientation:landscape){.game:not(.full) .g-body>.spdrow{flex-direction:row;align-items:center;gap:8px}}
 .machine:not(.framed){max-width:none}
 @media (orientation:portrait){.game.full:has(.buybtn) .fullx{bottom:calc(76px + env(safe-area-inset-bottom));right:6px}.game.full .spdrow:has(.buybtn){padding-right:0}}
+
+/* ---------- r36.94: classic slots ---------- */
+.dicebox{position:absolute;inset:0;z-index:30;display:grid;align-content:center;justify-items:center;gap:clamp(14px,5vw,30px);background:radial-gradient(70% 60% at 50% 45%,#0b3b22f2,#02100af5);animation:fadein .25s}
+.dicebox.out{opacity:0;transition:opacity .25s}
+.dc-row{display:flex;gap:clamp(34px,13vw,84px);perspective:900px;--s:clamp(62px,19vw,112px)}
+.dc{position:relative;width:var(--s);height:var(--s);transform-style:preserve-3d}
+.df{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;padding:12%;border-radius:9%;background:linear-gradient(145deg,#fff0b0,#e7b53c 45%,#a86c10);box-shadow:inset 0 0 0 2px #fff3c0aa,inset 0 0 14px #6b3d00;backface-visibility:hidden}
+.df b{width:74%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d7f0ff 40%,#7ea6bd);box-shadow:0 1px 2px #0008}
+.dc::before,.dc::after{content:'';position:absolute;inset:1%;border-radius:9%;background:#c98f26}.dc::after{transform:rotateY(90deg)}
+.g-logo h1{text-wrap:balance}
+.f1{transform:translateZ(calc(var(--s)/2))}.f2{transform:rotateY(90deg) translateZ(calc(var(--s)/2))}.f3{transform:rotateX(90deg) translateZ(calc(var(--s)/2))}.f4{transform:rotateX(-90deg) translateZ(calc(var(--s)/2))}.f5{transform:rotateY(-90deg) translateZ(calc(var(--s)/2))}.f6{transform:rotateY(180deg) translateZ(calc(var(--s)/2))}
+.dc-res{min-height:62px;text-align:center;font:700 clamp(16px,4.6vw,22px)/1.3 var(--fd);color:#f3e2bd;letter-spacing:.03em}.dc-res em{font-style:normal;color:#7dffb0}.dc-res b{display:block;font-size:clamp(26px,8vw,40px);color:#ffd766;text-shadow:0 2px 0 #000}
+.flashmsg{position:absolute;inset:0;z-index:28;display:grid;place-items:center;pointer-events:none}
+.flashmsg b{padding:.35em .9em;border-radius:14px;border:2px solid #ffd766;background:#1a0306e6;font:900 clamp(24px,8vw,44px)/1.1 var(--fd);color:#ffd766;text-shadow:0 2px 0 #000;box-shadow:0 0 34px #ffb52e88;animation:bwpop .45s cubic-bezier(.2,1.6,.4,1)}
+.bwheel.fw{background:radial-gradient(70% 60% at 50% 45%,#3a0410f0,#0c0104f5)}
+.fw .bw-spin{border:7px solid #d9a531;box-shadow:0 0 0 3px #5c0a18,0 0 30px #ffb52e88,inset 0 0 26px #0007}
+.fw .bw-spin i b{font-size:clamp(12px,3.6vw,18px);color:#fff;top:5%;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 5px #000}
+.fw .bw-disc::after{content:'';position:absolute;inset:41%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c0,#e0a52e 55%,#7a4a06);box-shadow:0 2px 8px #000a}
+.fw .bw-res{font-size:clamp(20px,6vw,30px);min-height:36px}
+@media (prefers-reduced-motion:reduce){.flashmsg b,.dicebox{animation:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}

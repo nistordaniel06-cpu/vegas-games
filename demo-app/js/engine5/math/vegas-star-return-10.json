@@ -1,0 +1,52 @@
+{
+ "id": "vegas-star-return-10",
+ "version": 1,
+ "evaluator": "star-return",
+ "family": "classic",
+ "title": "Vegas Star Return 10",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 10,
+ "symbols": {
+  "violetgem": "low",
+  "azuregem": "low",
+  "jadegem": "low",
+  "topazdrop": "low",
+  "sunsetgem": "high",
+  "skybell": "high",
+  "skybar": "high",
+  "skyseven": "high",
+  "returnstar": "wild"
+ },
+ "weights": {
+  "base": [
+   { "violetgem": 20, "azuregem": 19, "jadegem": 18, "topazdrop": 16, "sunsetgem": 12, "skybell": 8, "skybar": 6, "skyseven": 4 },
+   { "violetgem": 20, "azuregem": 19, "jadegem": 18, "topazdrop": 16, "sunsetgem": 12, "skybell": 8, "skybar": 6, "skyseven": 4, "returnstar": 1.237 },
+   { "violetgem": 20, "azuregem": 19, "jadegem": 18, "topazdrop": 16, "sunsetgem": 12, "skybell": 8, "skybar": 6, "skyseven": 4, "returnstar": 1.237 },
+   { "violetgem": 20, "azuregem": 19, "jadegem": 18, "topazdrop": 16, "sunsetgem": 12, "skybell": 8, "skybar": 6, "skyseven": 4, "returnstar": 1.237 },
+   { "violetgem": 20, "azuregem": 19, "jadegem": 18, "topazdrop": 16, "sunsetgem": 12, "skybell": 8, "skybar": 6, "skyseven": 4 }
+  ]
+ },
+ "paytable": {
+  "violetgem": { "3": 5, "4": 12, "5": 30 },
+  "azuregem": { "3": 5, "4": 12, "5": 30 },
+  "jadegem": { "3": 6, "4": 15, "5": 40 },
+  "topazdrop": { "3": 8, "4": 20, "5": 60 },
+  "sunsetgem": { "3": 10, "4": 30, "5": 80 },
+  "skybell": { "3": 15, "4": 50, "5": 150 },
+  "skybar": { "3": 25, "4": 100, "5": 300 },
+  "skyseven": { "3": 50, "4": 200, "5": 600 }
+ },
+ "wild": {
+  "sym": "returnstar",
+  "notFor": []
+ },
+ "respin": { "max": 3 },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.96,
+  "simRounds": 100000000,
+  "note": "r36.94: calibrated with tools/engine5/csim/classic.c, a separate copy of the rules."
+ }
+}

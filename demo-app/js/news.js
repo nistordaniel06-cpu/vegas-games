@@ -4,6 +4,12 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
+  { id: '2026-12-23d', date: '23 December 2026', title: 'Eight classic slots', cta: ['Play Vegas Ruby Trio 5', '#/game/vegas-ruby-trio-5'], items: [
+    ['/assets/slots/vegas-ruby-trio-5/symbols/rtseven.webp', 'Three-reel classics', 'Ruby Trio 5 and Retro Bars 1.'],
+    ['/assets/slots/vegas-lucky-dice-20/symbols/golddie.webp', 'Dice and a prize wheel', 'Lucky Dice 20 and Fortune Wheel 10.'],
+    ['/assets/slots/vegas-star-return-10/symbols/returnstar.webp', 'Stars, stacks and horseshoes', 'Star Return, Stacked Sevens, Horseshoe, Royal Stacks.'],
+    ['/img/news/bell.webp', 'Safer sign-in', 'We tell you when a new device signs in to your account.']
+  ] },
   { id: '2026-12-23c', date: '23 December 2026', title: 'Twenty-one new slots', cta: ['Play Vegas Solar Roar', '#/game/vegas-solar-roar'], items: [
     ['/assets/slots/vegas-solar-roar/symbols/sunlion.webp', '16 new worlds', 'Solar Roar, Lunar Pearl, Royal Gambit, Sapphire Noon and more.'],
     ['/assets/slots/vegas-golden-clover-40/symbols/goldclover.webp', 'Golden Clover and Bells', 'Clover 20, 40, 100 and Bells 20, 100, with COLLECT and +1.'],

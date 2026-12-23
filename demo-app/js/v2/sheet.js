@@ -67,7 +67,7 @@ export function rulesSheet(def, { stake, minBet, maxBet, fmt, src, jackpotName, 
   const cellsSvg = on => `<svg class="htp-dia" viewBox="0 0 100 64" aria-hidden="true">${Array.from({ length: R }, (_, r) => Array.from({ length: Rw }, (_, w) => `<rect x="${r * cw + .8}" y="${w * ch + .8}" width="${cw - 1.6}" height="${ch - 1.6}" rx="1.5" fill="${on(r, w) ? '#7a0f1e' : '#1a1411'}" stroke="${on(r, w) ? '#f5c451' : '#4a3a26'}" stroke-width=".7"/>`).join('')).join('')}</svg>`;
   let dia;
   if (def.lines) {
-    const L = LINES.slice(0, def.lines).find(l => new Set(l).size === 3) || LINES[0];
+    const SH = def.lineShapes || LINES, L = SH.slice(0, def.lines).find(l => new Set(l).size === 3) || SH[0];   // r36.94: the game's own lines
     const pts = L.map((w, r) => `${r * cw + cw / 2},${w * ch + ch / 2}`).join(' ');
     dia = cellsSvg(() => false).replace('</svg>', `<polyline points="${pts}" fill="none" stroke="#f5c451" stroke-width="2.2" stroke-linejoin="round"/>${L.map((w, r) => `<circle cx="${r * cw + cw / 2}" cy="${w * ch + ch / 2}" r="3.4" fill="#c4182f" stroke="#ffe08a" stroke-width="1.1"/>`).join('')}</svg>`);
   } else if (def.ways) dia = cellsSvg((r, w) => r < 3 && (w + r) % 2 === 0 || (r < 3 && w === 1));
@@ -76,7 +76,7 @@ export function rulesSheet(def, { stake, minBet, maxBet, fmt, src, jackpotName, 
   const card = (ic, title, body) => `<section class="htp-card"><div class="htp-ic">${ic}</div><div><h3>${esc(title)}</h3>${body}</div></section>`;
   const coinIc = `<img src="/img/ui/coin.webp" alt="" class="htp-coin"><img src="/img/ui/coin.webp" alt="" class="htp-coin b">`;
   const howWin = def.howWin ? `<p>${esc(def.howWin)}</p>` : `<p>Line wins pay left to right, starting on reel 1, for matching symbols on adjacent reels along a played line. Most symbols need ${minAll === 2 ? 3 : minAll} in a row${twoPay.length ? `; ${esc(twoPay.join(' and '))} also pay${twoPay.length === 1 ? 's' : ''} for 2` : ''}. Each line pays only its highest award once; wins on different lines are added.${def.scatters ? ' Scatter wins are paid separately and added to line wins.' : ''}</p>`;
-  const linesGrid = !def.lines ? '' : `<div class="htp-h"><span>Paylines (${def.lines})</span></div><div class="lines-g lines2">${LINES.slice(0, def.lines).map((l, i) => `<figure><figcaption>LINE ${i + 1}</figcaption><svg viewBox="0 0 52 32" aria-label="Line ${i + 1}">${[0, 1, 2, 3, 4].map(r => [0, 1, 2].map(row => `<rect x="${1 + r * 10}" y="${1 + row * 10}" width="9" height="9" rx="1.2" fill="${l[r] === row ? '#8f1124' : '#15100c'}" stroke="${l[r] === row ? '#f5c451' : '#5a4528'}" stroke-width=".6"/>`).join('')).join('')}</svg></figure>`).join('')}</div>`;
+  const linesGrid = !def.lines ? '' : `<div class="htp-h"><span>Paylines (${def.lines})</span></div><div class="lines-g lines2">${(def.lineShapes || LINES).slice(0, def.lines).map((l, i) => `<figure><figcaption>LINE ${i + 1}</figcaption><svg viewBox="0 0 ${R * 10 + 2} ${Rw * 10 + 2}" aria-label="Line ${i + 1}">${l.map((_, r) => Array.from({ length: Rw }, (_, row) => row).map(row => `<rect x="${1 + r * 10}" y="${1 + row * 10}" width="9" height="9" rx="1.2" fill="${l[r] === row ? '#8f1124' : '#15100c'}" stroke="${l[r] === row ? '#f5c451' : '#5a4528'}" stroke-width=".6"/>`).join('')).join('')}</svg></figure>`).join('')}</div>`;
   const tabs = [['rules', 'Rules'], ['pay', 'Payouts'], ...(def.lines ? [['lines', 'Lines']] : [])];
   return `<div class="htp">
     <div class="htp-top"><div class="htp-name">${esc(def.title || '')}</div>

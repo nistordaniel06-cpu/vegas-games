@@ -1,0 +1,59 @@
+{
+ "id": "vegas-retro-bars-1",
+ "version": 1,
+ "evaluator": "third-reel",
+ "family": "classic",
+ "title": "Vegas Retro Bars 1",
+ "board": { "reels": 3, "rows": 3 },
+ "lines": 1,
+ "lineShapes": [
+  [
+   1,
+   1,
+   1
+  ]
+ ],
+ "symbols": {
+  "rblemon": "low",
+  "rbplum": "low",
+  "rbcherry": "low",
+  "rbbell": "low",
+  "barone": "high",
+  "bartwo": "high",
+  "barthree": "high",
+  "rbseven": "high"
+ },
+ "weights": {
+  "base": [
+   { "rblemon": 19, "rbplum": 18, "rbcherry": 12, "rbbell": 15, "barone": 12, "bartwo": 9, "barthree": 6, "rbseven": 7.38 },
+   { "rblemon": 19, "rbplum": 18, "rbcherry": 12, "rbbell": 15, "barone": 12, "bartwo": 9, "barthree": 6, "rbseven": 7.38 },
+   { "rblemon": 19, "rbplum": 18, "rbcherry": 12, "rbbell": 15, "barone": 12, "bartwo": 9, "barthree": 6, "rbseven": 7.38 }
+  ]
+ },
+ "paytable": {
+  "rblemon": { "3": 6 },
+  "rbplum": { "3": 8 },
+  "rbcherry": { "1": 1, "2": 3, "3": 10 },
+  "rbbell": { "3": 15 },
+  "barone": { "3": 25 },
+  "bartwo": { "3": 40 },
+  "barthree": { "3": 75 },
+  "rbseven": { "3": 250 }
+ },
+ "anyOf": {
+  "syms": [
+   "barone",
+   "bartwo",
+   "barthree"
+  ],
+  "mult": 8
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9625,
+  "simRounds": 100000000,
+  "note": "r36.94: calibrated with tools/engine5/csim/classic.c, a separate copy of the rules."
+ }
+}

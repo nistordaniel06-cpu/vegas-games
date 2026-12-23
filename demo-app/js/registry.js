@@ -35,7 +35,8 @@ const BY_ID = {
   'vegas-frost-vault': 'olympus', 'vegas-magma-grove': 'crimson', 'vegas-final-whistle': 'ember', 'vegas-velvet-orbit': 'neon',   // r36.88: the 27-slot collection, pack 1
   'vegas-rose-bazaar': 'neon', 'vegas-onyx-avenue': 'crimson', 'vegas-comet-atlas': 'reef', 'vegas-raven-prism': 'olympus',   // pack 2
   'vegas-clover-forge': 'royal', 'vegas-oath-of-steel': 'crimson', 'vegas-dune-clock': 'reef', 'vegas-ember-codex': 'ember',   // r36.90: pack 3
-  'vegas-solar-roar': 'ember', 'vegas-royal-gambit': 'neon', 'vegas-sapphire-noon': 'reef', 'vegas-lunar-pearl': 'neon'   // r36.91: pack 4
+  'vegas-solar-roar': 'ember', 'vegas-royal-gambit': 'neon', 'vegas-sapphire-noon': 'reef', 'vegas-lunar-pearl': 'neon',
+  'vegas-ruby-trio-5': 'crimson', 'vegas-stacked-sevens-40': 'ember', 'vegas-star-return-10': 'reef', 'vegas-lucky-dice-20': 'royal', 'vegas-fortune-wheel-10': 'crimson', 'vegas-horseshoe-30': 'ember', 'vegas-royal-stacks-100': 'neon', 'vegas-retro-bars-1': 'crimson'   // r36.91: pack 4
 };
 
 let available = new Set(), frames = {}, gamesManifest = null;
