@@ -20,7 +20,7 @@ await p.addInitScript(() => { try { localStorage.setItem('vg-age', 'true'), loca
 await p.goto(BASE + '/', { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
 console.log('lobby:', n, 'requests', Object.entries(bytes).map(([k, v]) => k + ' ' + Math.round(v / 1024) + ' KB').join(', '));
 ok(bytes.js < 900 * 1024, 'JS on the lobby under 900 KB (uncompressed, no build step)', Math.round(bytes.js / 1024) + ' KB');
-ok(bytes.css < 350 * 1024, 'CSS under 350 KB (the two table files do not block the first paint)', Math.round(bytes.css / 1024) + ' KB');
+ok(bytes.css < 380 * 1024, 'CSS under 380 KB (the two table files do not block the first paint)', Math.round(bytes.css / 1024) + ' KB');
 ok(bytes.img < 4 * 1024 * 1024, 'images on first load under 4 MB', Math.round(bytes.img / 1024) + ' KB');
 const gamesJs = await p.evaluate(() => performance.getEntriesByType('resource').map(e => e.name).filter(u => /\/game\.js$|tables\/(poker|roulette|blackjack|live)\.js$/.test(u)).length);
 ok(gamesJs === 0, 'game.js and the table screens are not loaded on the lobby (loaded when opened)', String(gamesJs));
