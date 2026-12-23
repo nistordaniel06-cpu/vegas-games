@@ -2217,3 +2217,27 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .twinbox{position:absolute;z-index:3;border-radius:10px;pointer-events:none;box-shadow:inset 0 0 0 2px #ffd34a88,inset 0 0 26px #ffcf4a33;background:linear-gradient(180deg,#ffd34a1f,transparent 30%,transparent 70%,#ffd34a1f)}.twinbox.on{animation:twinon .7s ease-out}
 @keyframes twinon{30%{box-shadow:inset 0 0 0 4px #ffe48a,inset 0 0 60px #ffcf4acc}}
 @media (prefers-reduced-motion:reduce){.heldcell.climbing,.twinbox.on{animation:none}}
+/* ===== r36.92 reels over the whole width: slim frame, speed under Spin, trophy on the left; one name on a cover ===== */
+.machine.framed{margin:var(--ft,13px) auto}
+.machine.framed::before{inset:calc(var(--ft,13px) * -1);background:none;border:0 solid transparent;border-image:var(--frame) var(--sl) fill / calc(var(--ft,13px) * var(--sk)) var(--rep)}
+.machine.framed .fsbar{top:calc(var(--ft,13px) * -1 - 7px)}
+.machine:not(.framed){padding:4px}
+@media (orientation:portrait){
+.spdrow{position:relative;width:100%;min-height:48px}
+.spdrow .goalbtn{position:absolute;left:4px;top:50%;translate:0 -50%}
+.spdrow .buybtn{position:absolute;right:4px;top:50%;translate:0 -50%;max-width:calc(50% - 70px);white-space:normal}
+}
+.game.tight .g-body{gap:3px;padding-top:2px;padding-bottom:2px}
+.game.tight .spinbtn{width:80px;height:80px}.game.tight .rbtn{width:48px;height:48px}
+.game.tight .qbets button{height:38px}.game.tight .qbets b{font-size:15px}
+.game.tight .g-logo img{width:78px}.game.tight .jpill{height:23px}
+.game.tight .spdrow{min-height:42px}.game.tight .spdseg .spdbtn{height:42px}.game.tight .spdseg .spdbtn img{height:38px}.game.tight .goalbtn{width:42px;height:42px}
+.game.tight .status .fsuse{margin:0}
+.cover.img.titled::after{background:linear-gradient(to bottom,transparent 82%,#0008)}
+.cover.img.titled .poster-lines{bottom:3.2%;opacity:.95;text-shadow:0 1px 3px #000}
+.grid .tile .name{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2;min-height:2.4em;text-wrap:balance}
+@media (max-width:700px){.tile .tinfo{right:9px;top:47px}}
+@media (max-height:690px) and (orientation:portrait){.game.tight .spinbtn{width:72px;height:72px}.game.tight .rbtn{width:44px;height:44px}.game.tight .spdrow{min-height:38px}.game.tight .spdseg .spdbtn{height:38px}.game.tight .spdseg .spdbtn img{height:34px}.game.tight .goalbtn{width:38px;height:38px}}
+@media (min-width:1024px) and (orientation:landscape){.game:not(.full) .g-body>.spdrow{flex-direction:row;align-items:center;gap:8px}}
+.machine:not(.framed){max-width:none}
+@media (orientation:portrait){.game.full:has(.buybtn) .fullx{bottom:calc(76px + env(safe-area-inset-bottom));right:6px}.game.full .spdrow:has(.buybtn){padding-right:0}}

@@ -995,3 +995,10 @@ The owner asked for the game to be identical to his video. The original's art, l
 - **Measured** on 60–80 M rounds each (`csim/pack.c`, kinds 12–15): Roar 96.0% (bonus 1 in 80, 28× on average), Gambit 95.9% (1 in 70, 27×), Noon 95.9% (1 in 82, 41×), Pearl 95.9% (1 in 78, 29×). Highest round seen in simulation: 2,568×, 598×, 3,699×, 1,101× the stake. The JS engine on 0.5 M rounds each agrees within the margin of error.
 - **Adapter and client**: `playPack4`; a feature step can carry `wildx` (multiplier labels), `twin` (band around the reels), `heldCls` and `expandMsg`. A win message shows the line multiplier; "1 way" instead of "1 ways".
 - Four sound themes (ROAR, GAMBIT, NOON, LUNAR) and four living backgrounds. Test: `r36-91.mjs`, prizes counted a second, independent way. **Next**: 17 Cherry Tide, 18 Jungle Slice, 19 Neon Pulse, 20 Chilli Rush.
+
+## r36.92 — wider reels, one name per cover, control row
+
+- **Width**: `fit()` in `game.js` gives the reels the whole screen width in every slot (94–97% on usual phones). The Canva frame is drawn as a slim `border-image` (11–20 px) instead of growing with the picture. When height is short the controls shrink first (`compact`, then `tight`), then the cells get up to 22% lower; only then does the board get narrower (small phones, about 320×568).
+- **Controls, portrait**: speed button centred under Spin, trophy at the left edge, Buy Bonus at the right edge. On a computer the trophy and speed share one row.
+- **Covers**: the 16 collection covers carry their title in the art, so the lobby no longer writes it again (`TITLED` in `ui.js`). The info button sits under the heart, clear of the NEW label. New collection games must be added to `TITLED`.
+- Test: `r36-92.mjs` (all slots on three phone sizes, covers, computer).

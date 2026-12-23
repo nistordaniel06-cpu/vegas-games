@@ -1158,7 +1158,7 @@ function mount(g, opts) {
   // normal view and the game goes on. Browsers without the full-screen function (iPhone) get the same view inside the page.
   let full = false;
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
-  function setFull(on) { full = on; root.classList.toggle('full', on); q('.fullx').hidden = !on; root.classList.remove('compact'); fitW = 0; requestAnimationFrame(() => alive && fit()); }
+  function setFull(on) { full = on; root.classList.toggle('full', on); q('.fullx').hidden = !on; root.classList.remove('compact', 'tight'); fitW = 0; requestAnimationFrame(() => alive && fit()); }
   // r36.88: a phone turned on its side gets the wide layout by itself, and the normal one when it is turned back; the corner
   // button still leaves it. Nothing is added to the history here.
   const wideMq = matchMedia('(orientation:landscape) and (max-height:600px) and (pointer:coarse)'); let autoFull = false;
@@ -1269,7 +1269,7 @@ function mount(g, opts) {
   const unsub = st.onChange(() => { paintPools(); if (!busy) render(); });
   // Size the reels to the room that is really left on this screen, so every game shows them as big as
   // possible without the buttons below running into the bottom bar (small phones included).
-  let fitW = 0;
+  let fitW = 0, fitT = 1;
   function fit() {
     const body = q('.g-body'), m = q('.machine'), reels = q('[data-reels]');
     if (!body || !m || ctl.running) return;
@@ -1278,38 +1278,28 @@ function mount(g, opts) {
     const used = others.reduce((a, e) => a + e.getBoundingClientRect().height, 0) + gap * others.length;
     let availH = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used - 4;
     const asp = COLS / (ROWS * 1.017), innerW = body.clientWidth - 16;
-    let w;
-    // compact controls give tall boards (5–7 rows) back the height they need
-    const ov = root.classList.contains('compact') ? .62 : 1;   // frame top/bottom ornaments may overlap a little
-    // r36.80 g.bigReels (Vegas Golden Bells 40): the reel window takes the whole width; the frame's sides go off the screen
-    // and its top and bottom ornaments may overlap the title and the panel a little, so the symbols are as big as possible
-    // r36.82 g.fullFrame (Vegas Golden Bells 40): the whole frame just fits the screen width and its top and bottom
-    // ornaments overlap the title and the panel, so the reels are as big as the phone allows with the frame still all visible
-    const side0 = root.classList.contains('full') && innerWidth > innerHeight && innerHeight < 600;   // a phone on its side: the controls stand beside the reels
+    // r36.92: the reels take the whole width of the screen in every slot. The painted frame is drawn as a slim band around
+    // them (FT px, `border-image` in app.css) instead of growing with the picture, and the controls give way step by step
+    const W = body.clientWidth, side0 = root.classList.contains('full') && innerWidth > innerHeight && innerHeight < 600;   // a phone on its side: the controls stand beside the reels
     if (side0) availH = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 4;
-    let ovB = g.bigReels || g.fullFrame ? .15 : full ? .6 : ov;
-    // r36.89 g.frameRoom (collection): the frame gets all the height that is free, so it does not cover the title or the balance
-    if (g.frameRoom && FR && !side0 && !full) {
-      const W = (body.clientWidth - 4) * (1 - FR.il - FR.ir);
-      ovB = Math.min(1, Math.max(.8, (availH * asp / W - 1) * (1 - FR.it - FR.ib) / (FR.it + FR.ib)));
-    }
-    if (FR) { const vt = 1 + ovB * (FR.it + FR.ib) / (1 - FR.it - FR.ib), side = 1 + (FR.il + FR.ir) / (1 - FR.il - FR.ir);
-      w = side0 ? Math.min((body.clientWidth - 190) / side, availH * asp / vt) : Math.min(full ? body.clientWidth - 8 : g.fullFrame ? (body.clientWidth - 4) / side : innerW - (g.bigReels ? 6 : 22), full ? 900 : 560, availH * asp / vt); }
-    else w = side0 ? Math.min(body.clientWidth - 190, (availH - 12) * asp) : Math.min(innerW - (full ? 0 : 10), full ? 900 : 560, (availH - 12) * asp);
-    w = Math.max(150, Math.floor(w));
-    if (!root.classList.contains('compact') && w < (g.fullFrame && FR ? (body.clientWidth - 4) / (1 + (FR.il + FR.ir) / (1 - FR.il - FR.ir)) : innerW - (FR ? (g.bigReels ? 6 : 22) : 10)) * .93 && innerW < 700) {
-      root.classList.add('compact'); fitW = 0; return requestAnimationFrame(fit);
-    }
-    if (Math.abs(w - fitW) < 2) return;
-    fitW = w;
-    if (FR) { m.style.setProperty('--mw', w + 'px'); m.style.setProperty('--ov', ovB); }
+    const FT = FR ? Math.round(Math.max(11, Math.min(20, Math.min(W, 640) * .034))) : 6, maxW = full ? 900 : 620;
+    const wide = side0 ? W - 186 - FT * 2 : W - FT * 2 + (FR && innerW < 700 ? 6 : -2);   // on a phone the outer edge of the frame may touch the edge of the screen
+    let w = Math.max(150, Math.floor(Math.min(wide, maxW, (availH - FT * 2) * asp)));
+    const lvl = root.classList.contains('tight') ? 2 : root.classList.contains('compact') ? 1 : 0;
+    if (lvl < 2 && w < Math.min(wide, maxW) - 1 && innerW < 700 && !side0) { root.classList.add(lvl ? 'tight' : 'compact'); fitW = 0; return requestAnimationFrame(fit); }
+    // a wide board (3 rows) on a tall phone: the rows get taller with a part of the height that is still free
+    // a short phone: the rows get a little lower instead, so the board still goes from one side to the other
+    let tall = 1; if (innerW < 700 && !side0) { if (w < Math.min(wide, maxW) - 1) { const w2 = Math.floor(Math.min(wide, maxW, w / .78)); tall = w / w2; w = w2; } else tall = Math.min(1.2, Math.max(1, 1 + (availH - FT * 2 - w / asp) * .72 / (w / asp))); }
+    if (Math.abs(w - fitW) < 2 && Math.abs(tall - fitT) < .02) return;
+    fitW = w; fitT = tall; reels.style.aspectRatio = `${COLS}/${(ROWS * 1.017 * tall).toFixed(3)}`;
+    if (FR) { m.style.setProperty('--mw', w + 'px'); m.style.setProperty('--ft', FT + 'px'); }
     else { reels.style.width = w + 'px'; reels.style.margin = '0 auto'; }
   }
   // Redraw the board only when the reel box really changed size; a redraw in the middle of a win would
   // put expanded wild reels back to their single symbols.
   let roW = 0;
-  const ro = new ResizeObserver(() => { fit(); const w = Math.round(q('[data-reels]').getBoundingClientRect().width); if (w !== roW && !ctl.running && !busy) { roW = w; if (touched) drawStatic(); else paintLast(); } });
-  ro.observe(q('[data-reels]')); ro.observe(q('.g-body'));
+  const ro = new ResizeObserver(() => { fit(); const b = q('[data-reels]').getBoundingClientRect(), w = Math.round(b.width) * 4000 + Math.round(b.height); if (w !== roW && !ctl.running && !busy) { roW = w; if (touched) drawStatic(); else paintLast(); } });
+  ro.observe(q('[data-reels]')); ro.observe(q('.g-body')); ro.observe(q('.status'));   // the free-spins switch in the status row takes height too
   fit();
 
   if (last) useLast(last);
@@ -1399,7 +1389,10 @@ function mount(g, opts) {
 function frameVars(FR, COLS, ROWS) {
   const asp = COLS / (ROWS * 1.017);
   const L = FR.il / (1 - FR.il - FR.ir), R = FR.ir / (1 - FR.il - FR.ir), T = FR.it / (1 - FR.it - FR.ib), B = FR.ib / (1 - FR.it - FR.ib);
-  return `--frame:url(${FR.img});--L:${L.toFixed(4)};--R:${R.toFixed(4)};--T:${T.toFixed(4)};--B:${B.toFixed(4)};--asp:${asp.toFixed(4)};--vt:${(1 + T + B).toFixed(4)}`;
+  // r36.92 slices of the picture for the slim frame. New frames are clear in the middle: a larger slice keeps the corner stones whole.
+  // The older ones carry the board inside, so they are cut exactly at the window
+  const k = FR.il > .0845 && FR.aspect !== 1.6483 ? 1.75 : 1, pc = v => (v * k * 100).toFixed(2) + '%';
+  return `--frame:url(${FR.img});--sl:${pc(FR.it)} ${pc(FR.ir)} ${pc(FR.ib)} ${pc(FR.il)};--sk:${k};--rep:${k > 1 ? 'round' : 'stretch'};--L:${L.toFixed(4)};--R:${R.toFixed(4)};--T:${T.toFixed(4)};--B:${B.toFixed(4)};--asp:${asp.toFixed(4)};--vt:${(1 + T + B).toFixed(4)}`;
 }
 
 // Switch with clear ON / OFF positions (used under the reels, in the stake drawer and in the settings)
