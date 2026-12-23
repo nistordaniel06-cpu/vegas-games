@@ -8,6 +8,7 @@ const QICON = { all: 'slots', classic: 'fruits', crown: 'crown', clover: 'clover
 import { BUILD } from './build.js';
 import './diag.js';
 import './fxdiag.js';
+import './errors.js';
 import { CATEGORIES, QUICK, STUDIOS, TOP10, JACKPOTS, TIERS, GAMES, CASHBACK, CASHBACK_CAP, BANNER_ART } from './data.js';
 import * as st from './store.js';
 import { roundsBox } from './rounds.js';
@@ -17,6 +18,8 @@ import { COLLECTIONS, VOLS, FEATS, LINES, SORTS, SLOTCATS, CAT_ALIAS, volLabel, 
 import { badgesHtml, onVisit } from './badges.js';
 import { levelCardHtml, wireLevelCard, frameFor, canClaim, dailyAmount } from './levels.js';
 import { gameOfDay } from './dailytour.js';
+import { applyLite, setLite, liteSeg } from './lite.js';
+import { entryScreen, closeEntry } from './entry.js';
 import { applyUiSize, setUiSize, sizeSeg } from './uisize.js';
 import { applyContrast, a11yCardHtml, wireA11yCard } from './a11y.js';
 import { sfx } from './sound.js';
@@ -26,12 +29,12 @@ import { instantCards } from './instant-cards.js';
 import { $, $$, esc, art, go, goReplace, rememberLobby, toast, modal, confirmBox, tile, confetti, timeLeft, when, cover } from './ui.js';
 // the slot engine (game.js and the v2 rules) loads only when a game or a round replay is opened
 let gameMod = null;
-const closeGame = () => gameMod?.closeGame();
+const closeGame = () => { closeEntry(); gameMod?.closeGame(); };
 // the table screens are only needed once a table is opened, so they are not part of the lobby's first download
 let tableMod = null;
 const openTable = (id, q) => import('./tables/shell.js').then(m => { tableMod = m; return m.openTable(id, q); });
 const closeTable = () => tableMod?.closeTable();
-const openGame = (id, o) => import('./game.js').then(m => { gameMod = m; return m.openGame(id, o); });
+const openGame = (id, o) => { const g = GAMES.find(x => x.id === id && x.enabled !== false), scr = g && entryScreen(g); return import('./game.js').then(m => { gameMod = m; if (location.hash.split('?')[0] !== '#/game/' + id) return scr?.end(); m.openGame(id, o); const r = document.querySelector('.game'); r ? scr?.ready(r) : scr?.end(); }).catch(e => { scr?.end(); throw e; }); };
 import { loadManifest, entry } from './registry.js';
 import { maybeNews as newsPopup, newsPage, newsUnread, newsCard } from './news.js';
 import { termsPending, TERMS_HTML } from './legal.js';
@@ -161,7 +164,7 @@ function render() {
   if (q.get?.('chat') === '1' || /[?&]chat=1/.test(location.hash)) setTimeout(openChat, 300);
   const need = () => { if (!st.me()) { go('#/auth?next=' + encodeURIComponent(location.hash)); return true; } };
   const pages = {
-    undefined: home, rounds, stats: () => need() || myStats(), slots: () => slots(q), casino, jackpots, wheel, missions, vip, tournaments: () => import('./tournaments.js').then(m => m.tournaments(view)), daily: () => import('./dailytour.js').then(m => m.dailyPage(view)), menu, notifications,
+    undefined: home, rounds, wins: () => need() || import('./album.js').then(m => m.albumPage(view, { backHead, replayModal })), reset: () => resetPage(q), stats: () => need() || myStats(), slots: () => slots(q), casino, jackpots, wheel, missions, vip, tournaments: () => import('./tournaments.js').then(m => m.tournaments(view)), daily: () => import('./dailytour.js').then(m => m.dailyPage(view)), menu, notifications,
     auth: () => auth(q), wallet: () => need() || wallet(),
     account: () => p1 === 'language' ? languagePage() : need() || ({ details, verification, security, history: historyPage, limits }[p1] || menu)(),
     news: () => newsPage(view), page: () => p1 === 'faq' ? faqPage() : p1 === 'selftest' ? selfTest() : info(p1),
@@ -712,6 +715,19 @@ function vip() {
 }
 
 // ---------------- auth ----------------
+// r36.99 a new password through a link sent by email (only when the owner has switched the mail service on)
+function forgotBox() {
+  modal('Reset your password', `<form data-fg novalidate><p class="muted">Write the email of your account. If we know it, a link arrives in a few minutes. It works once, for 30 minutes.</p><label class="lbl" for="fgm">Email</label><input class="inp" id="fgm" type="email" autocomplete="email" required><div class="err" role="alert" data-fge></div><button class="btn btn-gold btn-block" type="submit">Send the link</button></form>`, (b, close) => {
+    $('[data-fg]', b).onsubmit = async e => { e.preventDefault(); const bt = $('[type=submit]', b); try { await busyBtn(bt, () => st.api('forgot', { email: $('#fgm', b).value })); b.innerHTML = '<p>If this email belongs to an account, the link is on its way. Look in Spam too.</p><button class="btn btn-gold btn-block" data-close>OK</button>'; } catch (err) { $('[data-fge]', b).textContent = err.message; } };
+  });
+}
+function resetPage(q) {
+  const token = q.get('t') || ''; if (token) history.replaceState(null, '', location.pathname + location.search + '#/reset');   // the link does not stay in the address bar or the history
+  const eye = id => `<button type="button" data-eye="${id}" aria-label="Show password">${I.eye}</button>`;
+  view.innerHTML = `<div class="narrow authpage"><div class="auth-hero"><img src="img/logo.webp" alt="Vegas Games"></div><h1 class="auth-t">New password</h1><form data-rs novalidate class="authform"><label class="field">${I.lock}<span class="sr">New password</span><input id="rp" type="password" autocomplete="new-password" placeholder="New password" required>${eye('rp')}</label><p class="muted" style="font-size:13px;margin:0">At least 8 characters, 1 number and 1 uppercase letter. Every device signed in to the account is signed out.</p><div class="err" role="alert" data-rse></div><button class="btn btn-red btn-block btn-lg" type="submit">Save the new password</button></form></div>`;
+  $$('[data-eye]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.eye); i.type = i.type === 'password' ? 'text' : 'password'; });
+  $('[data-rs]').onsubmit = async e => { e.preventDefault(); try { await busyBtn($('[type=submit]', e.target), () => st.api('resetPw', { token, password: $('#rp').value })); toast('Password saved. Sign in with it now.'); goReplace('#/auth'); } catch (err) { $('[data-rse]').textContent = err.message; } };
+}
 function auth(q) {
   if (st.me()) return goReplace(q.get('next') || '#/menu');   // replace: Back must not land here and bounce forward
   let tab = q.get('tab') === 'register' ? 'register' : 'login', needPin = false;
@@ -736,8 +752,9 @@ function auth(q) {
       <button class="btn btn-red btn-block btn-lg" type="submit">${tab === 'register' ? 'Create Account' : 'Sign In'}</button></form>
     <div class="or"><span>${tab === 'register' ? 'Already a member?' : 'New to Vegas Games?'}</span></div>
     <button class="btn btn-ghost btn-block btn-lg" data-switch>${tab === 'register' ? 'Sign In' : 'Create Account'}</button>
-    ${tab === 'login' ? `<p class="muted" style="text-align:center;font-size:13px">Forgot your password? Contact <button data-chat style="color:var(--gold-1)">support</button> to reset it.</p>` : ''}
+    ${tab === 'login' ? `<p class="muted" style="text-align:center;font-size:13px">Forgot your password? ${st.conf().mailReset ? '<button type="button" data-forgot style="color:var(--gold-1);min-height:44px">Get a link by email</button>' : 'Contact <button data-chat style="color:var(--gold-1)">support</button> to reset it.'}</p>` : ''}
     <p class="notice" style="margin-top:14px">No deposits, no payouts, no real money.</p></div>`;
+    $('[data-forgot]')?.addEventListener('click', forgotBox);
     $('[data-switch]').onclick = () => { tab = tab === 'register' ? 'login' : 'register'; needPin = false; paint(); };
     $$('[data-eye]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.eye); i.type = i.type === 'password' ? 'text' : 'password'; });
     const checks = () => { const p = $('#pw').value, c = st.pwChecks(p), m = !!p && p === $('#pw2').value, row = (ok, t) => `<span class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${t}</span>`; $('[data-checks]').innerHTML = row(c.len, 'At least 8 characters') + row(c.mix, 'A mix of letters and numbers') + row(c.up, 'One uppercase letter') + row(m, 'Passwords must match'); };
@@ -861,6 +878,7 @@ function menu() {
       <a href="#/wallet"><img class="mic" src="/img/skin/wallet.webp" alt="" width="34" height="34" draggable="false">${t('nav.wallet')}<span class="chev">${I.chev}</span></a>
       <a href="#/slots?cat=fav"><img class="mic" src="/assets/ui/m/fav.webp" alt="" width="34" height="34" draggable="false">${t('menu.favorites')}<span class="chev">${I.chev}</span></a>
       <a href="#/rounds"><img class="mic" src="/assets/ui/m/rounds.webp" alt="" width="34" height="34" draggable="false">Last 20 rounds<span class="chev">${I.chev}</span></a>
+      <a href="#/wins"><img class="mic" src="/img/skin/album.webp" alt="" width="34" height="34" draggable="false">My best wins<span class="chev">${I.chev}</span></a>
       <a href="#/stats"><img class="mic" src="/assets/ui/m/stats.webp" alt="" width="34" height="34" draggable="false">My stats<span class="chev">${I.chev}</span></a>${st.conf().refer?.on ? `<a href="#/invite"><img class="mic" src="/assets/ui/m/invite.webp" alt="" width="34" height="34" draggable="false">Invite a friend<span class="chev">${I.chev}</span></a>` : ''}
       <a href="#/account/history"><img class="mic" src="/assets/ui/m/history.webp" alt="" width="34" height="34" draggable="false">${t('menu.history')}<span class="chev">${I.chev}</span></a>
       <a href="#/account/limits"><img class="mic" src="/assets/ui/m/rg.webp" alt="" width="34" height="34" draggable="false">${t('menu.rg')}<span class="chev">${I.chev}</span></a>
@@ -1100,23 +1118,26 @@ function details() {
     <label class="lbl" id="avl">Avatar</label><div class="avpick avpics" role="group" aria-labelledby="avl">${AVP.map((p, i) => `<button type="button" data-av="${i}" aria-label="${p[0].toUpperCase() + p.slice(1)} portrait" aria-pressed="${hasPic(a) && a.avatar === i}"><img src="/img/avatars/${p}.webp" alt="" draggable="false"></button>`).join('')}</div>
     <label class="lbl">Username</label><input class="inp" value="${esc(a.username)}" disabled>
     <label class="lbl" for="dn">Display name</label><input class="inp" id="dn" name="display" value="${esc(a.display)}" maxlength="24">
-    <label class="lbl" for="em">Email</label><input class="inp" id="em" name="email" type="email" value="${esc(a.email)}">
+    <label class="lbl" for="em">Email</label><input class="inp" id="em" name="email" type="email" value="${esc(a.email)}">${st.conf().mailReset ? '<div data-emw hidden><label class="lbl" for="epw">Current password (to change the email)</label><input class="inp" id="epw" type="password" autocomplete="current-password"></div>' : ''}
     <label class="lbl" for="dob">Date of birth</label><input class="inp" id="dob" name="dob" type="date" value="${esc(a.dob)}">
     <div class="err" role="alert" data-err></div><button class="btn btn-gold btn-block" data-save>Save changes</button>
     <p class="muted" style="font-size:13px;margin-bottom:0">Member since ${new Date(a.created).toLocaleDateString('en-GB')}</p></form>
     <div class="card"><h2 style="font-size:20px">Motion</h2><p class="muted" style="font-size:14px;margin-top:4px">System follows your phone. Standard always rolls the reels. Reduced shows results with a short reveal.</p>
       <div class="seg2 seg3">${[['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']].map(([v, l]) => `<button data-motion="${v}" aria-pressed="${st.motionPref() === v}">${l}</button>`).join('')}</div></div>
+    <div class="card" data-lite><h2 style="font-size:20px">Light mode</h2><p class="muted" style="font-size:14px;margin-top:4px">For slower phones and slow internet: a still background, fewer effects, smaller pictures. Auto turns it on only when it is needed.</p><div class="seg2 seg3">${liteSeg('data-litev')}</div></div>
     <div class="card"><h2 style="font-size:20px">Display size</h2><p class="muted" style="font-size:14px;margin-top:4px">Compact fits more on the screen. Large makes numbers, labels and slot tiles bigger.</p><div class="seg2 seg3" data-uisz>${sizeSeg('data-uisize')}</div></div></div>`;
   let av = a.avatar, pic = hasPic(a);
   $$('[data-av]').forEach(b => b.onclick = async () => {
     av = +b.dataset.av; pic = true; $$('[data-av]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     try { await st.api('profile', { avatar: av, portrait: true }); shell(); const h = $('.profile-h .avatar'); if (h) h.outerHTML = avatar(st.me()); toast('Avatar saved.'); } catch (err) { toast(err.message, 'red'); }
   });
+  $$('[data-litev]').forEach(b => b.onclick = () => { setLite(b.dataset.litev); $$('[data-litev]').forEach(x => { x.setAttribute('aria-pressed', String(x === b)); x.setAttribute('aria-checked', String(x === b)); }); toast('Saved.'); });
   $$('[data-uisize]').forEach(b => b.onclick = () => { setUiSize(b.dataset.uisize); $$('[data-uisize]').forEach(x => { x.setAttribute('aria-pressed', String(x === b)); x.setAttribute('aria-checked', String(x === b)); }); });
   $$('[data-motion]').forEach(b => b.onclick = () => { st.settings().motion = b.dataset.motion; st.save(); applyMotion(); $$('[data-motion]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+  if ($('[data-emw]')) $('#em').oninput = () => { $('[data-emw]').hidden = $('#em').value.trim().toLowerCase() === String(st.me().email || '').toLowerCase(); };
   $('[data-f]').onsubmit = async e => {
     e.preventDefault(); const f = e.target;
-    try { await busyBtn($('[data-save]'), () => st.api('profile', { display: f.display.value, email: f.email.value, dob: f.dob.value, avatar: av, portrait: pic })); toast('Profile saved.'); shell(); $('[data-err]').textContent = ''; }
+    try { await busyBtn($('[data-save]'), () => st.api('profile', { display: f.display.value, email: f.email.value, password: $('#epw')?.value || undefined, dob: f.dob.value, avatar: av, portrait: pic })); toast('Profile saved.'); shell(); $('[data-err]').textContent = ''; }
     catch (err) { $('[data-err]').textContent = err.message; }
   };
 }
@@ -1176,13 +1197,13 @@ function security() {
   };
 }
 // Replays a stored round exactly as it was recorded: every screen and its payout breakdown.
-async function replayModal(ev) {
+async function replayModal(ev, { replay } = {}) {
   const [{ RULES }, { miniGrid }] = await Promise.all([import('./v2/index.js'), import('./v2/sheet.js')]);
   const def = RULES[ev.game], src = sym => art(sym);
   const label = { spin: 'Spin', respin: 'Respin', replay: 'Free replay', hold: 'Hold & Respin', collect: 'Settlement', feature: 'Feature spin', tumble: 'Tumble', meter: 'Meter', tour: 'City tour stop', pick: 'Chest pick', reveal: 'Vault token' };
   const wl = w => `${esc(w.kind)}${w.line != null ? ' line ' + (w.line + 1) : ''}${w.count ? ' · ' + w.count + '×' : ''}${w.sym || w.entry ? ' ' + esc(def?.symbols[w.sym || w.entry] || w.sym || w.entry) : ''} = ${st.fmt(w.amount)}`;
   const body = (ev.meta.steps || []).map((x, i) => `<li><b>${label[x.type] || esc(x.type)}</b>${x.grid && def ? miniGrid(def, x.grid, [], [], src) : ''}${x.wins?.length ? '<ul>' + x.wins.map(w => `<li>${wl(w)}</li>`).join('') + '</ul>' : '<span class="muted"> no win</span>'}</li>`).join('');
-  modal(`${esc(byId(ev.game)?.title || ev.game)} · round`, `<div class="sheet2"><p class="muted">${when(ev.at)} · stake ${st.fmt(ev.stake)} · win ${st.fmt(ev.win)}${ev.meta.rv ? ' · rules version ' + ev.meta.rv : ''}${ev.meta.pair != null ? ` · reels ${ev.meta.pair + 1}–${ev.meta.pair + 2} linked` : ''}</p><ol class="ex">${body}</ol>${ev.meta.pending ? '<p class="muted">This round opened a bonus; its award is paid and listed when the bonus is finished.</p>' : ''}</div>`);
+  modal(`${esc(byId(ev.game)?.title || ev.game)} · ${replay ? 'REPLAY' : 'round'}`, `<div class="sheet2">${replay ? '<p class="alb-r">REPLAY · nothing is staked or paid</p>' : ''}<p class="muted">${when(ev.at)} · stake ${st.fmt(ev.stake)} · win ${st.fmt(ev.win)}${ev.meta.rv ? ' · rules version ' + ev.meta.rv : ''}${ev.meta.pair != null ? ` · reels ${ev.meta.pair + 1}–${ev.meta.pair + 2} linked` : ''}</p><ol class="ex">${body}</ol>${ev.meta.pending ? '<p class="muted">This round opened a bonus; its award is paid and listed when the bonus is finished.</p>' : ''}</div>`);
 }
 // r36.40: the server reads the round back from its log, checks the sums and signs a receipt the player can send to support
 async function verifyModal(ev) {
@@ -1287,7 +1308,7 @@ function notifications() {
 const PAGES = {
   about: ['About Vegas Games', `<p>Vegas Games is a slots entertainment product with original slot games from fictional studios, jackpots, a daily Champion Wheel, missions and a VIP club.</p><p>All balances are EUR for entertainment only.</p>`],
   terms: ['Terms & conditions', TERMS_HTML],
-  privacy: ['Privacy policy', `<p>We store your username, email, date of birth (if you add it), a hashed password and your play history so the service works. Passwords and PINs are stored as salted PBKDF2 hashes.</p><p>Vegas Games staff can see your account and play history to give support. Ask support to delete your account at any time.</p>`],
+  privacy: ['Privacy policy', `<p>We store your username, email, date of birth (if you add it), a hashed password and your play history so the service works. Passwords and PINs are stored as salted PBKDF2 hashes.</p><p>Vegas Games staff can see your account and play history to give support. Ask support to delete your account at any time.</p><p>If the app breaks on your phone it sends us a short technical note: the error, the page or game, the app version and the kind of phone. It never contains passwords, codes, messages or amounts.</p>`],
   responsible: ['Responsible play', `<p>Play for fun, set limits and take breaks. Use <a href="#/account/limits" style="color:var(--gold-1)">Responsible play</a> in your account to set top-up limits, reminders, breaks or a full self-exclusion.</p><p>Signs to watch: playing longer than planned, chasing losses, hiding play from others, feeling anxious when not playing.</p><p>Free, confidential help: <a href="https://www.begambleaware.org" target="_blank" rel="noopener" style="color:var(--gold-1)">BeGambleAware</a>, <a href="https://www.gamblingtherapy.org" target="_blank" rel="noopener" style="color:var(--gold-1)">Gambling Therapy</a>.</p>`]
 };
 function info(id) {
@@ -1452,7 +1473,8 @@ startRg();
 function applyMotion() { document.documentElement.classList.toggle('reduced', st.isReduced()); }
 try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', applyMotion); } catch {}
 
-applyMotion(); applyUiSize(); applyContrast();
+applyMotion(); applyLite();
+applyUiSize(); applyContrast();
 // r36: before the fix, high contrast made the page wider than the screen and the phone zoomed out to fit it (about 720 px wide,
 // "desktop" look). The phone keeps that zoom when the app is reopened, so when the page is shown smaller than the screen,
 // bring the scale back to 1 once; pinch-zoom stays allowed afterwards.

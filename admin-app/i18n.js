@@ -6,6 +6,7 @@ const IDS = LANGS.map(l => l[0]);
 export const pickLang = l => IDS.includes(l) ? l : 'en';
 export const localeOf = l => (LANGS.find(x => x[0] === l) || LANGS[0])[2];
 const T = {
+  'nav.health': ['App health', 'Sănătatea aplicației', 'App-Zustand', 'Santé de l’app', 'Stato dell’app', 'Estado de la app'],
   'nav.dashboard': ['Dashboard', 'Panou', 'Übersicht', 'Tableau de bord', 'Dashboard', 'Panel'],
   'nav.support': ['Support inbox', 'Mesaje suport', 'Support-Posteingang', 'Messagerie support', 'Posta assistenza', 'Bandeja de soporte'],
   'nav.alerts': ['Alerts', 'Alerte', 'Warnungen', 'Alertes', 'Avvisi', 'Alertas'],

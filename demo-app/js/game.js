@@ -26,6 +26,8 @@ import { contrastSeg, setContrast, stepStake } from './a11y.js';
 import { PANEL_ICON } from './panels.js';
 import { mustTag } from './mustdrop.js';
 import { startAmbient } from './ambient.js';
+import { isLite, watchFrames, setLite, liteSeg, applyLite } from './lite.js';
+import { openSwitcher, keptBet } from './switcher.js';
 import { noteGame, goalsPanel, missionReady } from './ingame.js';
 import { $$, esc, art, toast, modal, confirmBox, confetti, go, goReplace, lobbyTarget } from './ui.js';
 
@@ -146,6 +148,7 @@ function mount(g, opts) {
     </div>
     <div class="spdrow">
       <button type="button" class="goalbtn" data-goals aria-label="Stats, missions and tournament"><img src="/img/news/trophy.webp" alt="" draggable="false"></button>
+      <button type="button" class="goalbtn swbtn" data-switchg aria-label="Switch game"><img src="/img/skin/switch.webp" alt="" draggable="false"></button>
       <div class="spdseg"><button type="button" class="spdbtn" data-speedbtn><img src="img/skin/speed-1.webp" alt="" width="274" height="162" draggable="false"></button></div>
       ${hasBuy ? `<button class="buybtn" data-buy></button>` : ''}
     </div>
@@ -165,7 +168,7 @@ function mount(g, opts) {
   if (def?.logo) { const im = root.querySelector('.g-logo img'); im.src = def.logo; im.alt = g.title; im.classList.add('glet'); }
   // the storm lord throws a bolt (only a picture; the result is already decided)
   const cast = () => { if (def?.lord && !reduced()) $$('.lord', root).forEach(L => { L.classList.remove('cast'); void L.offsetWidth; L.classList.add('cast'); }); };
-  document.body.append(root); const endAmbient = startAmbient(root, g.id, () => st.isReduced());   // r36.89: living background
+  document.body.append(root); const endAmbient = startAmbient(root, g.id, () => st.isReduced() || isLite());   // r36.89: living background
   document.body.style.overflow = 'hidden';
   const q = s => root.querySelector(s);
   const cellH = () => q('.reel').clientHeight / ROWS;
@@ -265,11 +268,11 @@ function mount(g, opts) {
     const W = cv.width = root.clientWidth * dpr, H = cv.height = root.clientHeight * dpr;
     const coin = new Image(); coin.src = '/img/ui/coin.webp';
     const part = level > 1 && !title ? 'diamond' : THEME_PART[th], ic = part ? new Image() : null; if (ic) ic.src = `/assets/ui/${part}.webp`;          // every theme rains its own symbol among the coins
-    const P = [], N = still ? 0 : [0, 70, 110, 160][vis(level)], dur = still ? 0 : [0, 3400, 5400, 7600][vis(level)] + Math.max(0, level - 3) * 1400;
+    const P = [], N = still ? 0 : isLite() ? 18 : [0, 70, 110, 160][vis(level)], dur = still ? 0 : [0, 3400, 5400, 7600][vis(level)] + Math.max(0, level - 3) * 1400;
     // where the amount stands at each moment: every tier gets its own stretch, the last one eases out to the full amount
     const marks = climb ? tiers.map(k => Math.min(win, stake * k.at)).slice(1) : [], legs = [...marks, win];
     const at = p => { const n = legs.length, x = p * n, k = Math.min(n - 1, Math.floor(x)), from = k ? legs[k - 1] : 0, q = Math.min(1, x - k); return from + (legs[k] - from) * (k === n - 1 ? 1 - Math.pow(1 - q, 2.2) : q); };
-    const burst = () => P.push({ x: W / 2, y: H * .4, vx: (Math.random() - .5) * 26 * dpr, vy: -(3 + Math.random() * 11) * dpr, r: (13 + Math.random() * 15) * dpr, a: Math.random() * 6.28, va: .1 + Math.random() * .2, once: true });
+    const burst = () => isLite() && P.length > 26 ? 0 : P.push({ x: W / 2, y: H * .4, vx: (Math.random() - .5) * 26 * dpr, vy: -(3 + Math.random() * 11) * dpr, r: (13 + Math.random() * 15) * dpr, a: Math.random() * 6.28, va: .1 + Math.random() * .2, once: true });
     setStage(climb ? 1 : title ? 1 : level); if (!still) for (let i = 0; i < 24; i++) burst();
     const add = () => P.push({ x: Math.random() * W, y: -40 * dpr - Math.random() * H * 1.3, vx: (Math.random() - .5) * 2 * dpr, vy: (2 + Math.random() * 4) * dpr, r: (14 + Math.random() * 16) * dpr, a: Math.random() * 6.28, va: .08 + Math.random() * .2 });
     for (let i = 0; i < N; i++) add();
@@ -327,6 +330,7 @@ function mount(g, opts) {
   // ---------- controls ----------
   function render() {
     const a = acct(), ft = feature(), locked = busy || !!ft || auto > 0;
+    q('[data-switchg]').disabled = locked;
     q('[data-goals]').classList.toggle('dot', mode === 'real' && missionReady(g.id));
     $$('[data-mode]', root).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
     q('.mode').dataset.m = mode;                 // the two-segment art follows the current mode
@@ -991,6 +995,7 @@ function mount(g, opts) {
     busy = true; touched = true; clearLines();
     // what the player sees now (expanded wild reels included): an error lands back on exactly this
     const before = balance(), prev = [...root.querySelectorAll('[data-strip]')].map(el => [...el.children].slice(1).map(c => c.dataset.s));
+    watchFrames(() => { endAmbient(); toast('Light mode is on: this phone was struggling. You can change it in Settings.'); });   // r36.99
     ctl.start(set.speed); sfx.spin();         // reels travel from the first frame
     render();
     let res, stake, kind, charged = 0;     // charged = what this round cost (stake, Buy Bonus price or Ante price)
@@ -1311,6 +1316,7 @@ function mount(g, opts) {
       ${styleRow()}
       ${row(PANEL_ICON.speed, 'Spin speed', seg('data-s-speed', set.speed || 1, [[1, 'Normal'], [2, 'Fast'], [3, 'Turbo']].map(([v, l]) => [v, l]), 'Spin speed').replaceAll('data-s-speed="', 'data-s-speed="'), true)}
       ${row(PANEL_ICON.motion, 'Motion', seg('data-s-motion', st.motionPref(), [['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']], 'Motion'), true)}
+      ${row(PANEL_ICON.speed, 'Light mode', `<div class="seg3" role="radiogroup" aria-label="Light mode">${liteSeg('data-litev')}</div>`, true)}
       ${row(PANEL_ICON.motion, 'Display size', sizeSeg('data-uisize'), true)}
 
       ${row(PANEL_ICON.stake, 'Use free spins first', sw2('data-s-free', set.useFree, 'Use free spins first'))}
@@ -1329,6 +1335,7 @@ function mount(g, opts) {
       if (t.closest('[data-s-hap]')) { set.haptics = set.haptics === false; t.closest('[data-s-hap]').setAttribute('aria-checked', set.haptics); }
       const sp = t.closest('[data-s-speed]'); if (sp) { set.speed = +sp.dataset.sSpeed; segPick('[data-s-speed]', sp); }
       const hc = t.closest('[data-contrast]'); if (hc) { setContrast(hc.dataset.contrast); segPick('[data-contrast]', hc); return; }
+      const lv = t.closest('[data-litev]'); if (lv) { setLite(lv.dataset.litev); segPick('[data-litev]', lv); return; }
       const us = t.closest('[data-uisize]'); if (us) { setUiSize(us.dataset.uisize); segPick('[data-uisize]', us); return; }
       const rm = t.closest('[data-s-rem]'); if (rm) { setReminder(+rm.dataset.sRem); segPick('[data-s-rem]', rm); return; }
       const mo = t.closest('[data-s-motion]'); if (mo) { set.motion = mo.dataset.sMotion; document.documentElement.classList.toggle('reduced', st.isReduced()); segPick('[data-s-motion]', mo); }
@@ -1358,6 +1365,7 @@ function mount(g, opts) {
   root.addEventListener('click', e => {
     syncMusic();                               // music starts with the first tap (browsers need a gesture)
     const t = e.target;
+    if (t.closest('[data-switchg]')) { if (busy || feature() || auto > 0 || gambling) { toast('Wait until this round is over.'); return; } sfx.click(); openSwitcher(g, { demo: mode === 'demo', bet }); return; }
     if (t.closest('[data-goals]')) { sfx.click(); if (!busy) goalsPanel({ g, mode, replay }); else toast('Wait until this round is over.'); return; }
     if (t.closest('[data-full]')) { sfx.click(); if (autoFull && t.closest('.fullx')) { autoFull = false; setFull(false); return; } if (autoFull) { autoFull = false; full = false; } full ? history.back() : openFull(); return; }
     if (t.closest('[data-home]')) { leave(); return; }
@@ -1427,7 +1435,7 @@ function mount(g, opts) {
   ro.observe(q('[data-reels]')); ro.observe(q('.g-body')); ro.observe(q('.status'));   // the free-spins switch in the status row takes height too
   fit();
 
-  if (last) useLast(last);
+  if (last) useLast(last); { const kb = keptBet(ladder); if (kb) bet = kb; }   // r36.99: the stake brought along from another slot
   const paintLast = () => { drawStatic(); if (last?.bl && def?.token) bellLabels({ bells: last.bl }, last.s || bet, last.k || 1); };
   paintLast(); paintPools(); render();
   if (last && lastWin) q('[data-win]').textContent = st.fmt(lastWin);
@@ -1527,7 +1535,7 @@ function sw2(attr, on, label) {
 
 // r36.30 "Share my win": a square picture (Canva frame + the game's cover + the win) to send on WhatsApp or post on
 // Instagram; the phone's share sheet when it can share files, else a download. Made on the phone, nothing is uploaded.
-async function shareWin(g, reg, win, name) {
+export async function shareWin(g, reg, win, name) {
   const load = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
   const S = 1080, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
   x.drawImage(await load('/assets/games/skins/share-bg.webp'), 0, 0, S, S);

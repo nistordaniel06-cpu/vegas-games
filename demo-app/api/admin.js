@@ -580,6 +580,11 @@ A.chatDelete = async (req, b) => {
 };
 A.liveTables = async req => { await who(req); const MP = await import('./_mp.js'); return { tables: await MP.adminLive() }; };
 // r36.68: slow rounds kept by the casino API (timings only), newest first
+// r36.99: errors on the players' phones, and whether every slot pays what it should
+const HL = () => import('./_health.js');
+A.errors = async req => { await who(req); const h = await HL(); return { rows: await h.errList(), mail: h.mailOn() }; };
+A.errorStatus = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const h = await HL(), id = str(b.id, 16); await h.errStatus(id, b.status); await audit(adm, 'error_' + b.status, id); return { rows: await h.errList(), mail: h.mailOn() }; };
+A.watch = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const h = await HL(), w = await h.watch([1, 7, 30].includes(+b.days) ? +b.days : 7); return { ...w, raised: await h.watchAlerts(w) }; };
 A.slowRounds = async req => { await who(req); return { rows: ((await getDoc('diag', 'slow'))?.data?.rows || []).slice(0, 80) }; };
 A.liveSave = async (req, b) => {
   const adm = await who(req); need(adm, 'admin');

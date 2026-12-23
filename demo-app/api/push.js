@@ -36,6 +36,7 @@ export default async function handler(req, res) {
         sent++; await putDoc('push', d.id, { ...d.data, wheelFor: last }).catch(() => {});
       }
     }
-    send(res, 200, { ok: true, checked, sent });
+    const watch = await import('./_health.js').then(h => h.watchTick()).catch(e => { console.error('watch', e.message); return null; });   // r36.99
+    send(res, 200, { ok: true, checked, sent, watch });
   } catch (e) { send(res, e.status || 500, { error: e.message }); }
 }

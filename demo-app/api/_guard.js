@@ -14,9 +14,9 @@ export const deviceOf = b => /^[a-f0-9]{32}$/.test(b?.did || '') ? mac('dev:' + 
 
 // ---------- wrong passwords ----------
 export const LOCK = { tries: 5, minutes: 15, ipTries: 30, accountTries: 60 };
-const WIN = LOCK.minutes * 60e3, gid = s => 'guard:' + mac(s);
+const WIN = LOCK.minutes * 60e3; export const gid = s => 'guard:' + mac(s);
 // The try is counted BEFORE the password is checked, so many guesses sent at once can't slip under the limit.
-async function take(key, max) {
+export async function take(key, max) {
   let left = 0;
   const r = await update('sess', key, d => {
     if (d.exp < now()) { d.n = 0; d.exp = now() + WIN; }

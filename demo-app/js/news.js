@@ -4,6 +4,11 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
+  { id: '2026-12-23i', date: '23 December 2026', title: 'Faster and easier', cta: ['See my best wins', '#/wins'], items: [
+    ['/img/skin/switch.webp', 'Switch game', 'Change the slot without leaving the game.'],
+    ['/img/skin/album.webp', 'My best wins', 'Your 20 best rounds, with replay.'],
+    ['/img/skin/lite.webp', 'Light mode', 'Smoother on older phones. In your Profile.']
+  ] },
   { id: '2026-12-23h', date: '23 December 2026', title: 'Six new games', cta: ['Play Vegas Bonanza', '#/game/vegas-bonanza'], items: [
     ['/assets/slots/vegas-bonanza/symbols/bnlolly.webp', 'Vegas Bonanza', 'Falling sweets and Orbs up to x2,500.'],
     ['/assets/slots/vegas-olimp-gates/symbols/ogstorm.webp', 'Vegas Olimp Gates', 'A total multiplier that grows.'],

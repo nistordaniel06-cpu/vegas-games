@@ -81,8 +81,9 @@ const A = {};
 
 A.pub = async () => {
   const s = await playSettings();
+  const mailReset = (await HL()).mailOn();   // r36.99: the sign-in page offers the email link only when it can be sent
   const games = Object.fromEntries(Object.entries(s.games).map(([id, c]) => [id, { enabled: c.enabled, badge: c.badge, order: c.order, minBet: c.minBet, maxBet: c.maxBet, title: c.title, jackpot: c.jackpot || 'vegas', payout: gameFor(s, id)?.payout ?? c.payout ?? 100 }]));
-  return { games, lobby: s.lobby, footer: s.footer, season: ['christmas', 'easter', 'newyear'].includes(s.season) ? s.season : 'none', home: { hidden: s.home?.hidden || [] }, gotm: s.gotm?.id && gameFor(s, s.gotm.id)?.enabled !== false ? { id: s.gotm.id, note: s.gotm.note || '' } : null, shop: s.shop?.on ? { on: true, perEuro: s.shop.perEuro, perMission: s.shop.perMission, items: (s.shop.items || []).filter(x => x.on) } : { on: false }, refer: { on: !!s.refer?.on && (s.refer.inviter > 0 || s.refer.friend > 0) }, ticker: { on: s.ticker?.on !== false }, calendar: { on: !!s.calendar?.on && s.calendar.days.some(v => v > 0), days: s.calendar?.days || [] }, banners: liveBanners(s).map(({ id, first, img, title, strong, line, cta, link }) => ({ id, first, img, title, strong, line, cta, link })), promos: s.promos.filter(p => p.enabled), wheel: s.wheel, missions: s.missions.filter(m => m.enabled), welcome: s.welcome, sessionSummary: s.sessionSummary, vip: s.vip, jackpots: s.jackpots, maintenance: s.maintenance, announcement: s.announcement, maxTopup: s.maxTopup, pools: await pools() };
+  return { games, mailReset, lobby: s.lobby, footer: s.footer, season: ['christmas', 'easter', 'newyear'].includes(s.season) ? s.season : 'none', home: { hidden: s.home?.hidden || [] }, gotm: s.gotm?.id && gameFor(s, s.gotm.id)?.enabled !== false ? { id: s.gotm.id, note: s.gotm.note || '' } : null, shop: s.shop?.on ? { on: true, perEuro: s.shop.perEuro, perMission: s.shop.perMission, items: (s.shop.items || []).filter(x => x.on) } : { on: false }, refer: { on: !!s.refer?.on && (s.refer.inviter > 0 || s.refer.friend > 0) }, ticker: { on: s.ticker?.on !== false }, calendar: { on: !!s.calendar?.on && s.calendar.days.some(v => v > 0), days: s.calendar?.days || [] }, banners: liveBanners(s).map(({ id, first, img, title, strong, line, cta, link }) => ({ id, first, img, title, strong, line, cta, link })), promos: s.promos.filter(p => p.enabled), wheel: s.wheel, missions: s.missions.filter(m => m.enabled), welcome: s.welcome, sessionSummary: s.sessionSummary, vip: s.vip, jackpots: s.jackpots, maintenance: s.maintenance, announcement: s.announcement, maxTopup: s.maxTopup, pools: await pools() };
 };
 A.pools = async () => ({ pools: await pools() });
 
@@ -387,7 +388,7 @@ A.choose = async (req, b) => {
       delete a.pending[g.id];
       a.pendingWin = next.total > 0 && RULES[g.id].features.gamble ? { amount: next.total, game: g.id, rid: p.nonce, share: p.share || 0 } : null;   // Gamble x2 after a bonus round too
       const rr = (a.rounds || []).find(x => x.nonce === p.nonce); if (rr) Object.assign(rr.res, { round: next, total: next.total });
-      ev = [{ kind: 'spin', username: ses.u, game: g.id, stake: 0, win: next.total, meta: { settles: p.nonce, rv: next.v, pf: p.pf, prv: p.prv, steps: next.steps.slice(1).map(x => ({ type: x.type, wins: (x.wins || []).map(w => ({ kind: w.kind, sym: w.sym, mult: w.mult, amount: w.amount })), total: x.total })) } }];
+      ev = [{ kind: 'spin', username: ses.u, game: g.id, stake: 0, win: next.total, meta: { settles: p.nonce, ...(p.kind === 'paid' ? {} : { free: p.kind }), rv: next.v, pf: p.pf, prv: p.prv, steps: next.steps.slice(1).map(x => ({ type: x.type, wins: (x.wins || []).map(w => ({ kind: w.kind, sym: w.sym, mult: w.mult, amount: w.amount })), total: x.total })) } }];
       if (RULES[g.id].choiceFree) ev.push({ kind: 'feature', username: ses.u, game: g.id, amount: round2(next.steps.slice(1).reduce((t, x) => t + (x.total || 0), 0)), meta: { bet: p.stake, choice: next.choice, ...(p.kind === 'paid' ? {} : { free: p.kind }) } });   // r36.98: for the admin's bonus report
     } else p.round = next;
     out = { round: publicRound(next), stake: p.stake };
@@ -574,6 +575,8 @@ A.lastGame = async (req, b) => { const ses = await me(req), d = await getDoc('pl
 A.terms = async (req, b) => { const ses = await me(req), v = String(b.v || ''); if (!/^\d{4}-\d\d-\d\d$/.test(v)) throw new Fail('Unknown version.'); const r = await update('player', ses.u, a => { if ((a.termsV || '') >= v) return { abort: true }; a.termsV = v; a.termsAt = now(); }); return r.data ? { account: publicAccount(r.data) } : { ok: true }; };
 A.profile = async (req, b) => {
   const ses = await me(req);
+  // r36.99: with password links by email, whoever holds the address holds the account, so changing it asks for the password
+  if (b.email != null && (await HL()).mailOn()) { const d = await getDoc('player', ses.u); if (String(b.email).trim().toLowerCase() !== String(d.data.email || '').toLowerCase() && !(await GU.guarded(req, 'playerpw', ses.u, () => GU.checkPass(d.data, b.password)))) throw new Fail(b.password ? 'Your current password is not correct.' : 'Enter your current password to change the email.', 400, { code: 'needpw' }); }
   const r = await update('player', ses.u, a => {
     if (b.email != null) { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(b.email).trim())) throw new Fail('Enter a valid email address.'); a.email = String(b.email).trim(); }
     if (b.display != null) a.display = String(b.display).trim().slice(0, 24) || a.username;
@@ -831,13 +834,21 @@ A.chat = async (req, b) => {
   return { chat: S.playerView(await S.playerGet(id)) };
 };
 
+// ---------- r36.99 errors on the phone, password by email, best rounds (see _health.js) ----------
+const HL = () => import('./_health.js');
+A.err = async (req, b) => { const ses = await readSession(req, 'player').catch(() => null); return (await HL()).errReport(req, b, ses?.u || null); };
+A.forgot = async (req, b) => (await HL()).forgot(req, b);
+A.resetPw = async (req, b) => (await HL()).resetPw(b);
+A.album = async req => { const ses = await me(req), s = await settings(); return (await HL()).album(ses.u, id => (gameFor(s, id) || {}).title || id); };
+A.albumRound = async (req, b) => { const ses = await me(req); return (await HL()).albumRound(ses.u, b.id); };
+
 export default async function handler(req, res) {
   cors(req, res, '*');
   if (req.method === 'OPTIONS') return send(res, 204, {});
   try {
     const b = req.method === 'GET' ? Object.fromEntries(new URL(req.url, 'http://x').searchParams) : await body(req);
     const fn = Object.hasOwn(A, b.a) ? A[b.a] : null;
-    GU.throttle(req); if (['login', 'register', 'password', 'closeAccount', 'dep', 'chat', 'promo', 'promoCode'].includes(b.a)) GU.throttle(req, 'slow', 1, 15);
+    GU.throttle(req); if (['login', 'register', 'password', 'closeAccount', 'dep', 'chat', 'promo', 'promoCode', 'err', 'forgot', 'resetPw'].includes(b.a)) GU.throttle(req, 'slow', 1, 15);
     if (!fn) throw new Fail('Unknown action.', 404);
     send(res, 200, await fn(req, b));
   } catch (e) {

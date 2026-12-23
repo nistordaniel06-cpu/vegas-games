@@ -47,6 +47,8 @@ export async function loadManifest() {
   try { const r = await (pre.games || fetch('assets/games/manifest.json', { cache: 'no-cache' })); if (r.ok) gamesManifest = await r.json(); } catch {}
 }
 const has = p => available.has(p);
+// r36.99: in light mode the small copy of a picture is used where there is one
+const small = p => { const s = p.replace(/\.webp$/, '-s.webp'); return document.documentElement.classList.contains('lite') && has(s) ? s : p; };
 
 export function entry(g) {
   // r36.24: g.art = another game's art folder (the Burning Vegas family shares one); the cover can still be the game's own
@@ -58,9 +60,9 @@ export function entry(g) {
   return {
     theme: THEMES[BY_ID[g.id] || 'crimson'],
     themeId: BY_ID[g.id] || 'crimson',
-    coverImage: has(own + 'cover.webp') ? own + 'cover.webp' : has(base + 'cover.webp') ? base + 'cover.webp' : null,
+    coverImage: has(own + 'cover.webp') ? small(own + 'cover.webp') : has(base + 'cover.webp') ? small(base + 'cover.webp') : null,
     reelBackground: has(base + 'reels.webp') ? '/' + base + 'reels.webp' : null,
-    background: has(own + 'background.webp') ? '/' + own + 'background.webp' : has(base + 'background.webp') ? '/' + base + 'background.webp' : (bgKey(g.id) ? `/assets/games/bg/theme-${bgKey(g.id)}.webp` : null),
+    background: has(own + 'background.webp') ? '/' + small(own + 'background.webp') : has(base + 'background.webp') ? '/' + small(base + 'background.webp') : (bgKey(g.id) ? `/assets/games/bg/theme-${bgKey(g.id)}.webp` : null),
     backgroundWide: has(own + 'background-wide.webp') ? '/' + own + 'background-wide.webp' : null,   // r36.88: a phone on its side and computers
     freeScene: has(own + 'free.webp') ? '/' + own + 'free.webp' : null,   // r36.95: the picture of the free spins
     symbolImages: symbols,

@@ -1036,6 +1036,17 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r36.99 — updates 3–9 of the app pack
+
+- Entry picture (`entry.js`): cover, name, loading bar, one tip. Never catches a tap and never waits for more than the pictures the slot needs anyway.
+- Switch game (`switcher.js`): recent, favourites, similar. Disabled while a round or a bonus runs. The stake is kept when the other slot allows it.
+- Best wins (`album.js`, page `#/wins`; server doc `album/<user>`): 20 best rounds by multiplier, replay from the stored round, share picture. Only the signed-in player can read them.
+- Light mode (`lite.js`): `settings.lite` auto/on/off, class `lite` on `<html>`, pictures `cover-s.webp`/`background-s.webp` made by `tools/light-art.py`. Auto turns on after three slow spins.
+- Error reports (`errors.js` → `play.js` action `err` → `_health.js`): the text is cleaned on the phone and again on the server; an alert is raised when the same error comes from 3 phones within an hour.
+- Game watch (`_health.js` `watchRows`): paid against expected, using the spread of each slot in `_spread.js` (regenerate with `node tools/gen-spread.mjs` after any change to a math file). Yellow from 3 and red from 4 standard deviations, from 300 paid rounds. Nothing is changed automatically.
+- Password by email: off until `VGD_MAIL_KEY` and `VGD_MAIL_FROM` are set in Vercel (`VGD_SITE_URL` for another address than vegasgames.vercel.app). One-time link, 30 minutes, only its hash is stored, all devices signed out.
+- Admin: page App health. No database change. Test: `r36-99.mjs`.
+
 ## r36.98 — Vegas Bonanza, Vegas Olimp Gates and four classics (pack D)
 - `evaluators/anywhere.js` (`pay-anywhere`): 6×5, 8+ equal symbols anywhere, tumbles, orbs. `weights` holds one set of reels per way to play; `bets` (Special Bets) and `buys` (features) name the set and the price; `freeSpins.persist` = running total multiplier (Olimp Gates); `maxWin` stops the round (25,000× / 15,000×).
 - Server: `spin` takes `buy` = 1-based number in `def.buys` (an old `true` = the first) and `way` = index in `def.bets`. The price is always read from the rules. Stakes €0.20–€20 by default for these two games (Admin → Games can change it).

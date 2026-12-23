@@ -107,7 +107,7 @@ async function logout() {
 const NAV = [
   ['dashboard', 'Dashboard', '▦', 'support'], ['support', 'Support inbox', '💬', 'support'], ['alerts', 'Alerts', '⚠', 'support'], ['notifications', 'Notifications', '🔔', 'support'], ['players', 'Players', '👤', 'support'], ['p360', 'Player 360', '🔎', 'support'], ['cashier', 'Cashier', '🏦', 'support'], ['activity', 'Activity', '⚡', 'support'], ['reports', 'Reports', '📈', 'support'], ['daily', 'Daily report', '📅', 'admin'],
   ['games', 'Games', '🎰', 'admin'], ['lobby', 'Lobby', '🏠', 'admin'], ['tables', 'Table games', '🃏', 'support'], ['promos', 'Promotions', '🎁', 'admin'], ['wheel', 'Champion Wheel', '🎡', 'admin'], ['events', 'Tournaments & drops', '🏆', 'admin'], ['missions', 'Missions', '🏅', 'admin'],
-  ['jackpots', 'Jackpots', '♠', 'admin'], ['vip', 'VIP tiers', '👑', 'admin'], ['messages', 'Messages', '✉', 'support'], ['audit', 'Audit log', '🧾', 'admin'],
+  ['jackpots', 'Jackpots', '♠', 'admin'], ['vip', 'VIP tiers', '👑', 'admin'], ['messages', 'Messages', '✉', 'support'], ['audit', 'Audit log', '🧾', 'admin'], ['health', 'App health', '🩺', 'support'],
   ['admins', 'Admins', '🛡', 'owner'], ['settings', 'Settings', '⚙', 'support']
 ];
 const navName = id => t('nav.' + id);
@@ -139,6 +139,7 @@ const PIC = { dashboard: 'chart', support: 'chat', alerts: 'alert', players: 'pl
 const navIcon = (id, ic) => PIC[id] ? `<img class="ic icp" src="img/ic/${PIC[id]}.webp" alt="" width="30" height="30">` : `<span class="ic" aria-hidden="true">${ic || NAV.find(n => n[0] === id)?.[2] || ''}</span>`;
 const TABS = [['dashboard', 'Home', 'Acasă'], ['players', 'Players', 'Jucători'], ['cashier', 'Cashier', 'Casierie'], ['games', 'Games', 'Jocuri']];
 const HINT = {
+  health: ['Errors on the players’ phones and slots that pay more or less than they should', 'Erori de pe telefoanele jucătorilor și jocuri care plătesc altfel decât trebuie'],
   dashboard: ['What needs you now and how the casino is doing', 'Ce ai de făcut acum și cum merge cazinoul'], support: ['Answer players in chat', 'Răspunzi jucătorilor pe chat'], alerts: ['Things to check: unusual wins, errors', 'De verificat: câștiguri neobișnuite, erori'],
   notifications: ['Everything sent to you', 'Tot ce ai primit'], players: ['Find a player, change balance, block', 'Cauți un jucător, modifici soldul, blochezi'], p360: ['One player: money, games, limits', 'Un jucător: bani, jocuri, limite'],
   cashier: ['Approve deposits and withdrawals', 'Aprobi depuneri și retrageri'], activity: ['Live list of what players do', 'Ce fac jucătorii, în direct'], reports: ['Stakes, wins and result per period', 'Mize, câștiguri și rezultat pe perioade'], daily: ['One day: every game and its return', 'O zi: fiecare joc și cât a plătit'],
@@ -153,7 +154,7 @@ const NAV_GROUPS = [
   [() => LR('Players', 'Jucători'), ['players', 'p360', 'messages']],
   [() => LR('Casino', 'Cazinou'), ['games', 'lobby', 'tables', 'jackpots']],
   [() => LR('Promotions', 'Promoții'), ['promos', 'wheel', 'events', 'missions', 'vip']],
-  [() => LR('System', 'Sistem'), ['audit', 'admins', 'settings']]
+  [() => LR('System', 'Sistem'), ['health', 'audit', 'admins', 'settings']]
 ];
 // every setting a search can find: [page hash, heading to scroll to ('' = top of the page), title, extra words (English and Romanian)]
 const FIND = [
@@ -177,7 +178,8 @@ const FIND = [
   ['#/messages', 'Push notification', 'Push notification to everyone', 'notificare push'], ['#/messages', 'Message one player', 'Message one player', 'mesaj jucator'],
   ['#/support', '', 'Support inbox (chat)', 'suport chat'], ['#/reports', '', 'Reports', 'rapoarte'], ['#/reports', 'Report per game', 'Report per game', 'raport joc speciala bonus returnat'], ['#/daily', 'Check a round receipt', 'Check a round receipt', 'verificare runda chitanta'],
   ['#/settings', 'Maintenance mode', 'Maintenance mode', 'mentenanta inchis'], ['#/settings', 'My password', 'My password', 'parola'], ['#/settings', 'Notifications on this phone', 'Notifications on this phone', 'notificari telefon'],
-  ['#/admins', '', 'Staff accounts & roles', 'admini personal roluri'], ['#/audit', '', 'Audit log', 'jurnal'], ['#/alerts', '', 'Alerts', 'alerte']
+  ['#/admins', '', 'Staff accounts & roles', 'admini personal roluri'], ['#/audit', '', 'Audit log', 'jurnal'], ['#/alerts', '', 'Alerts', 'alerte'],
+  ['#/health', 'Game watch', 'Game watch: does every slot pay what it should', 'paza jocurilor plata rtp verde rosu'], ['#/health', 'Errors on phones', 'Errors on phones', 'erori telefoane defect bug'], ['#/health', 'Password by email', 'Password by email', 'parola uitata email resend']
 ];
 const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function finder() {
@@ -240,7 +242,7 @@ async function render() {
   if (me.mustChange) return changePwView();
   const [p0, p1, p2] = location.hash.slice(2).split('/');
   if (p0 === 'deposits') return location.replace('#/cashier' + (p1 ? '/dep/' + p1 : ''));   // older links
-  const pages = { lobby: lobbyPage, events: eventsPage, dashboard, daily: dailyPage, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), p360: () => p360Page(p1 ? decodeURIComponent(p1) : null), cashier: () => p1 && p2 ? cashierItem(p1 === 'wd' ? 'wd' : 'dep', decodeURIComponent(p2)) : cashierPage(p1), activity, reports, games, tables: () => tablesPage(p1 || 'settings'), promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
+  const pages = { health: healthPage, lobby: lobbyPage, events: eventsPage, dashboard, daily: dailyPage, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), p360: () => p360Page(p1 ? decodeURIComponent(p1) : null), cashier: () => p1 && p2 ? cashierItem(p1 === 'wd' ? 'wd' : 'dep', decodeURIComponent(p2)) : cashierPage(p1), activity, reports, games, tables: () => tablesPage(p1 || 'settings'), promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
   const page = pages[p0] ? p0 : 'dashboard';
   const need = NAV.find(n => n[0] === page)?.[3] || 'support';
   if (!can(need)) { location.hash = '#/dashboard'; return; }
@@ -462,6 +464,23 @@ async function p360Page(id) {
 }
 const notesHtml = n => (n || []).length ? `<div class="kv"><table><tbody>${n.map(x => `<tr data-p3-note><td class="muted" style="white-space:nowrap">${when(x.at)}<br>${esc(x.by)}</td><td>${esc(x.text)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No notes yet.</p>';
 
+// ---------------- r36.99 app health: game watch, errors on phones, password mails ----------------
+const WATCH = { ok: ['b-ok', 'GREEN', 'VERDE'], edge: ['b-gold', 'YELLOW', 'GALBEN'], bad: ['b-bad', 'RED', 'ROȘU'], few: ['b-dim', 'TOO FEW ROUNDS', 'PREA PUȚINE RUNDE'] };
+async function healthPage() {
+  const c = shell(navName('health')), L = LR; let days = 7;
+  c.innerHTML = `${can('admin') ? `<div class="card" data-watch><h2>${L('Game watch', 'Paza jocurilor')}</h2><p class="muted">${L('What every slot really paid, next to what it should pay with its own setting. Green: normal luck for that many rounds. Yellow: at the edge. Red: outside it, and an alert is sent. No slot is ever changed from here by itself.', 'Cât a plătit de fapt fiecare joc, lângă cât trebuie să plătească la setarea lui. Verde: noroc normal pentru atâtea runde. Galben: la limită. Roșu: în afara ei, și primești o alertă. Niciun joc nu se schimbă singur de aici.')}</p>
+    <div class="toolbar"><div class="sup-tabs" data-wd>${[[1, L('Today', 'Azi')], [7, L('7 days', '7 zile')], [30, L('30 days', '30 zile')]].map(([d, l]) => `<button data-d="${d}" aria-selected="${d === days}">${l}</button>`).join('')}</div></div><div data-wout><p class="muted">Loading…</p></div></div>` : ''}
+    <div class="card" data-errs><h2>${L('Errors on phones', 'Erori pe telefoane')}</h2><p class="muted">${L('The same error is one row with a count. The text is cleaned: no passwords, codes, messages or amounts.', 'Aceeași eroare apare o singură dată, cu numărătoare. Textul este curățat: fără parole, coduri, mesaje sau sume.')}</p><div data-eout><p class="muted">Loading…</p></div></div>
+    <div class="card" data-mail><h2>${L('Password by email', 'Parolă uitată pe email')} <span data-mb></span></h2><p class="muted" data-mt></p></div>`;
+  const watch = async () => { const w = await api('watch', { days }), box = $('[data-wout]', c); if (!box) return; const p = v => (v * 100).toFixed(1) + '%';
+    box.innerHTML = w.rows.length ? `<div class="tblwrap"><table><thead><tr><th>${L('Game', 'Joc')}</th><th></th><th class="r">${L('Rounds', 'Runde')}</th><th class="r">${L('Paid', 'A plătit')}</th><th class="r">${L('Should pay', 'Trebuie')}</th><th class="r">${L('Normal range', 'Marjă normală')}</th></tr></thead><tbody>${w.rows.map(g => { const s = WATCH[g.status]; return `<tr data-w="${g.status}"><td>${esc(g.title)}${g.lucky ? `<br><small class="muted">${L('one win of', 'un singur câștig de')} ${eur(g.lucky)}</small>` : ''}</td><td><span class="badge ${s[0]}">${L(s[1], s[2])}</span></td><td class="r num">${int(g.rounds)}</td><td class="r num">${p(g.paid)}</td><td class="r num">${p(g.want)}</td><td class="r num">${g.status === 'few' ? '—' : `${p(Math.max(0, g.want - g.margin))} – ${p(g.want + g.margin)}`}</td></tr>`; }).join('')}</tbody></table></div><p class="muted" style="font-size:13px">${L(`Colours start at ${w.minRounds} paid rounds. Free rounds and jackpots are left out.`, `Culorile apar de la ${w.minRounds} runde plătite. Rundele gratuite și jackpoturile nu se numără.`)}${w.since ? ` ${L('Only the last', 'Doar ultimele')} ${int(w.rounds)} ${L('rounds, since', 'runde, de la')} ${when(w.since)}.` : ''}</p>` : `<div class="empty">${L('No paid rounds in this period.', 'Nicio rundă plătită în perioada asta.')}</div>`; };
+  const errs = j => { const box = $('[data-eout]', c); if (!box) return; const list = o => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${esc(k)} (${n})`).join(', '), rank = { new: 0, back: 0, done: 1 }, rows = [...j.rows].sort((a, b) => rank[a.status] - rank[b.status] || b.last - a.last);
+    box.innerHTML = rows.length ? rows.map(r => `<div class="row" data-er="${r.id}" style="padding:12px 0;border-top:1px solid #ffffff1c;align-items:flex-start;gap:12px;${r.status === 'done' ? 'opacity:.55' : ''}"><div class="grow" style="min-width:0"><b style="overflow-wrap:anywhere">${esc(r.msg)}</b> ${r.status === 'back' ? `<span class="badge b-bad">${L('CAME BACK', 'A REVENIT')}</span>` : r.status === 'done' ? `<span class="badge b-ok">${L('SOLVED', 'REZOLVAT')}</span>` : ''}<br><small class="muted" style="overflow-wrap:anywhere">${esc(r.at)} · ${esc(r.build)}</small><br><small>${L('Game', 'Joc')}: ${list(r.games) || esc(r.page || '—')} · ${L('Phones', 'Telefoane')}: ${list(r.phones)}</small><br><small class="muted">${when(r.first)} → ${when(r.last)}</small></div><div style="text-align:right;flex:none"><b class="num" style="font-size:22px">${int(r.n)}×</b><br><small class="muted">${int(r.players)} ${L('players', 'jucători')}</small>${can('admin') ? `<br><button class="btn btn-sm ${r.status === 'done' ? 'btn-dark' : 'btn-gold'}" style="margin-top:6px" data-ok="${r.status === 'done' ? 'new' : 'done'}">${r.status === 'done' ? L('Reopen', 'Redeschide') : L('Solved', 'Rezolvat')}</button>` : ''}</div></div>`).join('') : `<div class="empty">${L('No errors reported. 👍', 'Nicio eroare raportată. 👍')}</div>`;
+    $$('[data-ok]', box).forEach(b => b.onclick = () => busy(b, async () => errs(await api('errorStatus', { id: b.closest('[data-er]').dataset.er, status: b.dataset.ok }))));
+    $('[data-mb]', c).innerHTML = j.mail ? `<span class="badge b-ok">${L('ON', 'PORNIT')}</span>` : `<span class="badge b-dim">${L('OFF', 'OPRIT')}</span>`; $('[data-mt]', c).textContent = j.mail ? L('Players can ask for a link by email. It works once, for 30 minutes.', 'Jucătorii pot cere un link pe email. Merge o singură dată, 30 de minute.') : L('Needs an email service: until its key and sending address are set, players are sent to support, as before.', 'Are nevoie de un serviciu de email: până când îi punem cheia și adresa de trimitere, jucătorii sunt trimiși la suport, ca până acum.'); };
+  $('[data-wd]', c)?.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; days = +b.dataset.d; $$('[data-d]', c).forEach(x => x.setAttribute('aria-selected', String(x === b))); busy(b, watch); });
+  await Promise.all([can('admin') ? watch() : null, api('errors').then(errs)]);
+}
 // ---------------- daily report ----------------
 const pct = v => v == null ? '—' : (v * 100).toFixed(1) + '%';
 const RTP_BADGE = { ok: '<span class="badge b-gold">OK</span>', few: '<span class="badge b-dim">TOO FEW ROUNDS</span>', high: '<span class="badge b-bad">ABOVE TARGET</span>', low: '<span class="badge b-bad">BELOW TARGET</span>' };
