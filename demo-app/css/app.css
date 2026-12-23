@@ -2211,3 +2211,9 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .giant.spin>div{position:absolute;inset:0;animation:gspin .5s linear infinite}.giant.spin img{display:block;width:100%;height:100%;object-fit:contain;filter:blur(2px)}
 @keyframes gland{from{transform:translateY(-16%) scale(1.06)}}@keyframes gwin{50%{transform:scale(1.05)}}@keyframes gspin{from{transform:translateY(-300%)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.sym.morph,.sym.morph::after,.reels.rewind .reel,.reels.rewind::after,.giant>img,.giant.spin>div{animation:none!important}}
+/* r36.91 pack 4: a Pawn that climbs, the band around twin reels */
+.heldcell.climbing{background:radial-gradient(circle,#1a0b33f5 55%,#1a0b33cc);box-shadow:inset 0 0 0 1.5px #e3b55299,0 0 14px #a855f766;animation:climb .45s cubic-bezier(.3,1.3,.5,1)}
+@keyframes climb{from{transform:translateY(100%)}}
+.twinbox{position:absolute;z-index:3;border-radius:10px;pointer-events:none;box-shadow:inset 0 0 0 2px #ffd34a88,inset 0 0 26px #ffcf4a33;background:linear-gradient(180deg,#ffd34a1f,transparent 30%,transparent 70%,#ffd34a1f)}.twinbox.on{animation:twinon .7s ease-out}
+@keyframes twinon{30%{box-shadow:inset 0 0 0 4px #ffe48a,inset 0 0 60px #ffcf4acc}}
+@media (prefers-reduced-motion:reduce){.heldcell.climbing,.twinbox.on{animation:none}}

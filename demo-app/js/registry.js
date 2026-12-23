@@ -34,7 +34,8 @@ const BY_ID = {
   'burning-vegas-20': 'ember', 'burning-vegas-40': 'ember', 'burning-vegas-100': 'ember', 'shining-vegas-10': 'ember', 'vegas-golden-bells-40': 'royal', 'vegas-golden-bells-20': 'royal', 'vegas-golden-bells-100': 'royal', 'vegas-golden-clover-40': 'royal', 'vegas-golden-clover-20': 'royal', 'vegas-golden-clover-100': 'royal',
   'vegas-frost-vault': 'olympus', 'vegas-magma-grove': 'crimson', 'vegas-final-whistle': 'ember', 'vegas-velvet-orbit': 'neon',   // r36.88: the 27-slot collection, pack 1
   'vegas-rose-bazaar': 'neon', 'vegas-onyx-avenue': 'crimson', 'vegas-comet-atlas': 'reef', 'vegas-raven-prism': 'olympus',   // pack 2
-  'vegas-clover-forge': 'royal', 'vegas-oath-of-steel': 'crimson', 'vegas-dune-clock': 'reef', 'vegas-ember-codex': 'ember'   // r36.90: pack 3
+  'vegas-clover-forge': 'royal', 'vegas-oath-of-steel': 'crimson', 'vegas-dune-clock': 'reef', 'vegas-ember-codex': 'ember',   // r36.90: pack 3
+  'vegas-solar-roar': 'ember', 'vegas-royal-gambit': 'neon', 'vegas-sapphire-noon': 'reef', 'vegas-lunar-pearl': 'neon'   // r36.91: pack 4
 };
 
 let available = new Set(), frames = {}, gamesManifest = null;

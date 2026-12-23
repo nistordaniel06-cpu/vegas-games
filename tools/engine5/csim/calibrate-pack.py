@@ -3,8 +3,8 @@
 import json,subprocess,sys,os,re,tempfile
 H=os.path.dirname(os.path.abspath(__file__)); gid=sys.argv[1]; N=int(sys.argv[2]) if len(sys.argv)>2 and sys.argv[2].isdigit() else 50_000_000
 P=f'{H}/../../../demo-app/js/engine5/math/{gid}.json'; d=json.load(open(P)); A=lambda x:'{'+','.join(map(str,x))+'}'
-kind={'standard-line':1,'sticky-wild':2,'cluster-scatter':3,'rising-multiplier':4,'respin-wild':5,'walking-wild':6,'ways-cascade':7,'symbol-forge':8,'mystery-shield':9,'rewind':10,'giant-symbol':11}[d['evaluator']]; pay=list(d['paytable']); sc=d['scatter']; st=sc['sym']; fs=d.get('freeSpins') or {'spins':0}
-syms=pay+([d['wild']['sym']] if kind!=3 else [d['bomb']['sym']])+([fs['forge']['sym']] if kind==8 else [d['mystery']['sym']] if kind==9 else [])+([st] if not(kind!=3 and st==d['wild']['sym']) else [])
+kind={'standard-line':1,'sticky-wild':2,'cluster-scatter':3,'rising-multiplier':4,'respin-wild':5,'walking-wild':6,'ways-cascade':7,'symbol-forge':8,'mystery-shield':9,'rewind':10,'giant-symbol':11,'wild-multiplier':12,'pawn-promotion':13,'twin-reels':14,'cluster-tide':15}[d['evaluator']]; pay=list(d['paytable']); sc=d['scatter']; st=sc['sym']; fs=d.get('freeSpins') or {'spins':0}
+syms=pay+([d['wild']['sym']] if kind!=3 else [d['bomb']['sym']])+([fs['forge']['sym']] if kind==8 else [d['mystery']['sym']] if kind==9 else [fs['pawn']['sym']] if kind==13 else [])+([st] if not(kind!=3 and st==d['wild']['sym']) else [])
 R=d['board']['reels']; w=lambda m,r:(d['weights'][m][r] if isinstance(d['weights'][m],list) else d['weights'][m]); top=max(map(int,sc['pays'])); kb=d['wild']['sym'] if kind==5 else st   # what is calibrated: the scatter, or the wild where it is the feature
 core=open(H+'/../../../demo-app/js/v2/core.js').read(); LN=json.loads(re.sub(r',\s*\]',']',re.sub(r'//.*','',core[core.index('[',core.index('export const LINES')):core.index('];',core.index('export const LINES'))+1])))
 hd=f"""#define KIND {kind}
@@ -21,12 +21,17 @@ static const double SCP[{top+1}]={A(sc['pays'].get(str(i),0) for i in range(top+
 static const double W[2][{R}][NS]={A(A(A(w(m,r).get(s,0) for s in syms) for r in range(R)) for m in('base','free' if 'free' in d['weights'] else 'base'))};
 """
 if kind==4: hd+=f"#define MMAX {fs['rise']['max']}\n"
-if kind in(8,9): hd+=f"#define EXTRA {len(pay)+1}\n"
+if kind in(8,9,13): hd+=f"#define EXTRA {len(pay)+1}\n"
 if kind==8: o=fs['forge']['order']; hd+=f"#define TOP {pay.index(fs['forge']['to'])}\n#define NF {len(o)}\nstatic const int FR[NPAY]={A(o.index(s) if s in o else 99 for s in pay)};\n"
 if kind in(9,11): x=d['mystery']['weights'] if kind==9 else fs['giant']['weights']; q=[x.get(s,0) for s in pay]+([x.get(d['wild']['sym'],0)] if kind==11 else []); hd+=f"#define NG {len(q)}\n#define GT {sum(q)}\nstatic const double GW[NG]={A(q)};\n"
+if kind in(12,14): x=fs['wildMult' if kind==12 else 'twin']['weights']; hd+=f"#define NG {len(x)}\n#define GT {sum(x.values())}\nstatic const double GW[NG]={A(x.values())},GV[NG]={A(x)};\n"
+if kind==14: x=fs['twin']['symbols']; assert list(fs['twin']['weights'])==['2','3','4','5']; hd+=f"#define TT {sum(x.values())}\nstatic const double TW[NPAY]={A(x.get(s,0) for s in pay)};\n"
+if kind==15: hd+=f"#define MMAX {fs['tide']['max']}\n"
 if kind==10: hd+=f"#define RMAX {fs['rewind']['max']}\n"
 if kind==5: hd+=f"#define RMAX {d['respin']['max']}\n"
-if kind==7: hd+=f"#define WILD {len(pay)}\n#define WDIV {d['waysDiv']}\nstatic const double LAD[2][4]={A(A(d['ladder'][m]) for m in('base','free'))};\nstatic const double PAY[NPAY][6]={A(A([0,0,0]+[d['paytable'][s][k] for k in '345']) for s in pay)};\n"
+if kind==15: hd+=f"#define WILD {len(pay)}\nstatic const double PAY[NPAY][31]={A(A(d['paytable'][s][str(max(int(t) for t in d['paytable'][s] if int(t)<=n))] if n>=5 else 0 for n in range(31)) for s in pay)};\n"
+elif kind==14: hd+=f"#define WILD {len(pay)}\n#define WDIV {d['waysDiv']}\nstatic const double PAY[NPAY][6]={A(A([0,0,0]+[d['paytable'][s][k] for k in '345']) for s in pay)};\n"
+elif kind==7: hd+=f"#define WILD {len(pay)}\n#define WDIV {d['waysDiv']}\nstatic const double LAD[2][4]={A(A(d['ladder'][m]) for m in('base','free'))};\nstatic const double PAY[NPAY][6]={A(A([0,0,0]+[d['paytable'][s][k] for k in '345']) for s in pay)};\n"
 elif kind!=3: hd+=f"#define WILD {len(pay)}\n#define NL {d['lines']}\nstatic const int L[NL][5]={A(A(l) for l in (d.get('lineShapes') or LN)[:d['lines']])};\nstatic const double PAY[NPAY][6]={A(A([0,0,0]+[d['paytable'][s][k] for k in '345']) for s in pay)};\n"
 else:
     b=d['bomb']['values']; assert d['bomb'].get('base'); hd+=f"#define BOMB {len(pay)}\n#define NB {len(b)}\n#define BT {sum(b.values())}\nstatic const double BV[NB]={A(b)},BW[NB]={A(b.values())};\nstatic const double PAY[NPAY][3]={A(A(d['paytable'][s][k] for k in('8','10','12')) for s in pay)};\n"

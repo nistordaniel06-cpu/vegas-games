@@ -1,0 +1,81 @@
+{
+ "id": "vegas-sapphire-noon",
+ "version": 1,
+ "evaluator": "twin-reels",
+ "family": "classic",
+ "title": "Vegas Sapphire Noon",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 0,
+ "symbols": {
+  "yellowcitrine": "low",
+  "cobaltbead": "low",
+  "bronzefountain": "low",
+  "lemonsprig": "low",
+  "mosaicstar": "low",
+  "courtsunflower": "high",
+  "enamelbird": "high",
+  "bronzelyre": "high",
+  "goldamphora": "high",
+  "noonsapphire": "high",
+  "goldsundial": "wild",
+  "sundisk": "scatter"
+ },
+ "weights": {
+  "base": [
+   { "yellowcitrine": 14, "cobaltbead": 14, "bronzefountain": 14, "lemonsprig": 13, "mosaicstar": 12, "courtsunflower": 11, "enamelbird": 9, "bronzelyre": 7.5, "goldamphora": 6, "noonsapphire": 4, "sundisk": 3.655 },
+   { "yellowcitrine": 14, "cobaltbead": 14, "bronzefountain": 14, "lemonsprig": 13, "mosaicstar": 12, "courtsunflower": 11, "enamelbird": 9, "bronzelyre": 7.5, "goldamphora": 6, "noonsapphire": 4, "goldsundial": 4, "sundisk": 3.655 },
+   { "yellowcitrine": 14, "cobaltbead": 14, "bronzefountain": 14, "lemonsprig": 13, "mosaicstar": 12, "courtsunflower": 11, "enamelbird": 9, "bronzelyre": 7.5, "goldamphora": 6, "noonsapphire": 4, "goldsundial": 4, "sundisk": 3.655 },
+   { "yellowcitrine": 14, "cobaltbead": 14, "bronzefountain": 14, "lemonsprig": 13, "mosaicstar": 12, "courtsunflower": 11, "enamelbird": 9, "bronzelyre": 7.5, "goldamphora": 6, "noonsapphire": 4, "goldsundial": 4, "sundisk": 3.655 },
+   { "yellowcitrine": 14, "cobaltbead": 14, "bronzefountain": 14, "lemonsprig": 13, "mosaicstar": 12, "courtsunflower": 11, "enamelbird": 9, "bronzelyre": 7.5, "goldamphora": 6, "noonsapphire": 4, "sundisk": 3.655 }
+  ],
+  "free": [
+   { "yellowcitrine": 14, "cobaltbead": 14, "bronzefountain": 14, "lemonsprig": 13, "mosaicstar": 12, "courtsunflower": 11, "enamelbird": 9, "bronzelyre": 7.5, "goldamphora": 6, "noonsapphire": 4 },
+   { "yellowcitrine": 14, "cobaltbead": 14, "bronzefountain": 14, "lemonsprig": 13, "mosaicstar": 12, "courtsunflower": 11, "enamelbird": 9, "bronzelyre": 7.5, "goldamphora": 6, "noonsapphire": 4, "goldsundial": 4 },
+   { "yellowcitrine": 14, "cobaltbead": 14, "bronzefountain": 14, "lemonsprig": 13, "mosaicstar": 12, "courtsunflower": 11, "enamelbird": 9, "bronzelyre": 7.5, "goldamphora": 6, "noonsapphire": 4, "goldsundial": 4 },
+   { "yellowcitrine": 14, "cobaltbead": 14, "bronzefountain": 14, "lemonsprig": 13, "mosaicstar": 12, "courtsunflower": 11, "enamelbird": 9, "bronzelyre": 7.5, "goldamphora": 6, "noonsapphire": 4, "goldsundial": 4 },
+   { "yellowcitrine": 14, "cobaltbead": 14, "bronzefountain": 14, "lemonsprig": 13, "mosaicstar": 12, "courtsunflower": 11, "enamelbird": 9, "bronzelyre": 7.5, "goldamphora": 6, "noonsapphire": 4 }
+  ]
+ },
+ "paytable": {
+  "yellowcitrine": { "3": 2, "4": 5, "5": 15 },
+  "cobaltbead": { "3": 2, "4": 5, "5": 15 },
+  "bronzefountain": { "3": 2, "4": 5, "5": 20 },
+  "lemonsprig": { "3": 3, "4": 8, "5": 25 },
+  "mosaicstar": { "3": 3, "4": 8, "5": 30 },
+  "courtsunflower": { "3": 4, "4": 10, "5": 40 },
+  "enamelbird": { "3": 5, "4": 15, "5": 50 },
+  "bronzelyre": { "3": 8, "4": 20, "5": 70 },
+  "goldamphora": { "3": 10, "4": 30, "5": 90 },
+  "noonsapphire": { "3": 20, "4": 50, "5": 150 }
+ },
+ "wild": {
+  "sym": "goldsundial",
+  "notFor": [
+   "sundisk"
+  ]
+ },
+ "scatter": {
+  "sym": "sundisk",
+  "pays": { "3": 2, "4": 10, "5": 50 }
+ },
+ "waysDiv": 10,
+ "freeSpins": {
+  "trigger": {
+   "sym": "sundisk",
+   "count": 3
+  },
+  "spins": 10,
+  "twin": {
+   "weights": { "2": 55, "3": 32, "4": 10, "5": 3 },
+   "symbols": { "yellowcitrine": 14, "cobaltbead": 14, "bronzefountain": 14, "lemonsprig": 13, "mosaicstar": 12, "courtsunflower": 11, "enamelbird": 9, "bronzelyre": 7.5, "goldamphora": 6, "noonsapphire": 4 }
+  }
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9587,
+  "simRounds": 80000000,
+  "note": "r36.88+: calibrated with tools/engine5/csim (exact C copy of the rules)."
+ }
+}

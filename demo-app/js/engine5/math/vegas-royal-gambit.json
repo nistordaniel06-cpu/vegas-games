@@ -1,0 +1,361 @@
+{
+ "id": "vegas-royal-gambit",
+ "version": 1,
+ "evaluator": "pawn-promotion",
+ "family": "classic",
+ "title": "Vegas Royal Gambit",
+ "board": { "reels": 5, "rows": 4 },
+ "lines": 40,
+ "symbols": {
+  "violetrosette": "low",
+  "amethystround": "low",
+  "violetcandle": "low",
+  "chessboard": "low",
+  "chessclock": "high",
+  "goldrook": "high",
+  "crystalbishop": "high",
+  "goldknight": "high",
+  "crystalqueen": "high",
+  "crystalking": "wild",
+  "ivorypawn": "bonus",
+  "laurelwreath": "scatter"
+ },
+ "weights": {
+  "base": [
+   { "violetrosette": 16, "amethystround": 16, "violetcandle": 15, "chessboard": 14, "chessclock": 12, "goldrook": 10, "crystalbishop": 8.5, "goldknight": 7, "crystalqueen": 4.5, "laurelwreath": 2.794 },
+   { "violetrosette": 16, "amethystround": 16, "violetcandle": 15, "chessboard": 14, "chessclock": 12, "goldrook": 10, "crystalbishop": 8.5, "goldknight": 7, "crystalqueen": 4.5, "crystalking": 3.5, "laurelwreath": 2.794 },
+   { "violetrosette": 16, "amethystround": 16, "violetcandle": 15, "chessboard": 14, "chessclock": 12, "goldrook": 10, "crystalbishop": 8.5, "goldknight": 7, "crystalqueen": 4.5, "crystalking": 3.5, "laurelwreath": 2.794 },
+   { "violetrosette": 16, "amethystround": 16, "violetcandle": 15, "chessboard": 14, "chessclock": 12, "goldrook": 10, "crystalbishop": 8.5, "goldknight": 7, "crystalqueen": 4.5, "crystalking": 3.5, "laurelwreath": 2.794 },
+   { "violetrosette": 16, "amethystround": 16, "violetcandle": 15, "chessboard": 14, "chessclock": 12, "goldrook": 10, "crystalbishop": 8.5, "goldknight": 7, "crystalqueen": 4.5, "laurelwreath": 2.794 }
+  ],
+  "free": [
+   { "violetrosette": 16, "amethystround": 16, "violetcandle": 15, "chessboard": 14, "chessclock": 12, "goldrook": 10, "crystalbishop": 8.5, "goldknight": 7, "crystalqueen": 4.5 },
+   { "violetrosette": 16, "amethystround": 16, "violetcandle": 15, "chessboard": 14, "chessclock": 12, "goldrook": 10, "crystalbishop": 8.5, "goldknight": 7, "crystalqueen": 4.5, "crystalking": 2, "ivorypawn": 4 },
+   { "violetrosette": 16, "amethystround": 16, "violetcandle": 15, "chessboard": 14, "chessclock": 12, "goldrook": 10, "crystalbishop": 8.5, "goldknight": 7, "crystalqueen": 4.5, "crystalking": 2, "ivorypawn": 4 },
+   { "violetrosette": 16, "amethystround": 16, "violetcandle": 15, "chessboard": 14, "chessclock": 12, "goldrook": 10, "crystalbishop": 8.5, "goldknight": 7, "crystalqueen": 4.5, "crystalking": 2, "ivorypawn": 4 },
+   { "violetrosette": 16, "amethystround": 16, "violetcandle": 15, "chessboard": 14, "chessclock": 12, "goldrook": 10, "crystalbishop": 8.5, "goldknight": 7, "crystalqueen": 4.5 }
+  ]
+ },
+ "paytable": {
+  "violetrosette": { "3": 8, "4": 25, "5": 80 },
+  "amethystround": { "3": 8, "4": 25, "5": 80 },
+  "violetcandle": { "3": 12, "4": 30, "5": 100 },
+  "chessboard": { "3": 18, "4": 45, "5": 150 },
+  "chessclock": { "3": 25, "4": 70, "5": 250 },
+  "goldrook": { "3": 30, "4": 80, "5": 300 },
+  "crystalbishop": { "3": 40, "4": 120, "5": 500 },
+  "goldknight": { "3": 60, "4": 200, "5": 800 },
+  "crystalqueen": { "3": 100, "4": 400, "5": 2000 }
+ },
+ "wild": {
+  "sym": "crystalking",
+  "notFor": [
+   "laurelwreath",
+   "ivorypawn"
+  ]
+ },
+ "scatter": {
+  "sym": "laurelwreath",
+  "pays": { "3": 2, "4": 10, "5": 50 }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "laurelwreath",
+   "count": 3
+  },
+  "spins": 10,
+  "pawn": {
+   "sym": "ivorypawn"
+  }
+ },
+ "lineShapes": [
+  [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   3,
+   3,
+   3,
+   3,
+   3
+  ],
+  [
+   0,
+   1,
+   2,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   1,
+   2,
+   3
+  ],
+  [
+   1,
+   2,
+   3,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   0,
+   1,
+   2
+  ],
+  [
+   0,
+   0,
+   1,
+   0,
+   0
+  ],
+  [
+   3,
+   3,
+   2,
+   3,
+   3
+  ],
+  [
+   1,
+   1,
+   0,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   3,
+   2,
+   2
+  ],
+  [
+   1,
+   0,
+   0,
+   0,
+   1
+  ],
+  [
+   2,
+   3,
+   3,
+   3,
+   2
+  ],
+  [
+   0,
+   1,
+   1,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   2,
+   2,
+   3
+  ],
+  [
+   1,
+   2,
+   2,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   1,
+   1,
+   2
+  ],
+  [
+   0,
+   1,
+   0,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   3,
+   2,
+   3
+  ],
+  [
+   1,
+   0,
+   1,
+   0,
+   1
+  ],
+  [
+   2,
+   3,
+   2,
+   3,
+   2
+  ],
+  [
+   1,
+   2,
+   1,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   2,
+   1,
+   2
+  ],
+  [
+   0,
+   0,
+   1,
+   2,
+   2
+  ],
+  [
+   3,
+   3,
+   2,
+   1,
+   1
+  ],
+  [
+   1,
+   1,
+   2,
+   3,
+   3
+  ],
+  [
+   2,
+   2,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   1,
+   2,
+   3,
+   3
+  ],
+  [
+   3,
+   2,
+   1,
+   0,
+   0
+  ],
+  [
+   1,
+   2,
+   3,
+   3,
+   3
+  ],
+  [
+   2,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   1,
+   2
+  ],
+  [
+   3,
+   3,
+   3,
+   2,
+   1
+  ],
+  [
+   1,
+   0,
+   1,
+   2,
+   3
+  ],
+  [
+   2,
+   3,
+   2,
+   1,
+   0
+  ],
+  [
+   0,
+   1,
+   1,
+   2,
+   3
+  ],
+  [
+   3,
+   2,
+   2,
+   1,
+   0
+  ],
+  [
+   1,
+   1,
+   1,
+   2,
+   3
+  ],
+  [
+   2,
+   2,
+   2,
+   1,
+   0
+  ]
+ ],
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9588,
+  "simRounds": 60000000,
+  "note": "r36.88+: calibrated with tools/engine5/csim (exact C copy of the rules)."
+ }
+}

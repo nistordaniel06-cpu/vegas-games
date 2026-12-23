@@ -126,6 +126,9 @@ const hStep = () => { clearTimeout(hT); if (hT === null) return; try { if (on() 
 export const holdMusic = { start(n) { hN = n; hI = 0; clearTimeout(hT); hT = 0; duck(1200); hStep(); }, level(n) { hN = n; }, stop() { clearTimeout(hT); hT = null; }, get on() { return hT !== null; } };
 export const sfx = {
   bellLock: safe(n => { const s = SCALE[Math.min(SCALE.length - 1, Math.max(0, n - 5))]; bell(523.25 * 2 ** (s / 12), 0, .16, 1.1); bell(784 * 2 ** (s / 12), .06, .07, .9); haptic('win'); }),
+  // r36.91 pack 4 of the collection
+  roar: safe(() => { if (themed('roar')) { haptic('medium'); return; } osc(140, { type: 'sawtooth', dur: .5, vol: .08, slide: .5 }); }),
+  twin: safe(() => { if (themed('twin')) { haptic('light'); return; } bell(1318, 0, .1, .6); bell(1318, .1, .1, .6); }),
   // r36.90 pack 3 of the collection
   morph: safe(() => { if (themed('morph')) { haptic('light'); return; } bell(1318, 0, .1, .5); bell(1760, .08, .08, .5); }),
   rewind: safe(() => { if (themed('rewind')) { haptic('light'); return; } osc(880, { type: 'triangle', dur: .6, vol: .08, slide: .4 }); }),

@@ -1,5 +1,6 @@
 // KIND 4 = growing multiplier, 5 = wild respins, 6 = walking wilds, 7 = ways with falling symbols (evaluators/collection.js)
 // KIND 8 = symbols forged into the top one, 9 = mystery shields, 10 = both ways with rewinds, 11 = giant symbol (collection3.js)
+// KIND 12 = wilds with multipliers, 13 = climbing pawns, 14 = ways with twin reels, 15 = touching clusters with a rising multiplier (collection4.js)
 // Fast copies of three rule sets for calibration (see calibrate-pack.py): KIND 1 = lines with free spins and a special
 // symbol (StandardLineEvaluator), 2 = lines with wilds that stay in the free spins (StickyWildEvaluator), 3 = pay anywhere
 // with tumbles and multipliers (ClusterScatterEvaluator). Usage: ./p <rounds> <seed> <knob: scatter weight of the base game>
@@ -16,14 +17,21 @@ static inline int pick(double*c){double x=rnd()*c[NS-1];int k=0;while(c[k]<=x)k+
 static void draw(int m){for(int r=0;r<REELS;r++)for(int y=0;y<ROWS;y++)g[r][y]=pick(cw[m][r]);}
 static int count(int q){int n=0;for(int r=0;r<REELS;r++)for(int y=0;y<ROWS;y++)n+=g[r][y]==q;return n;}
 static double scp(int n){if(n>SCTOP)n=SCTOP;return SCP[n];}
-#if KIND==7
+#if KIND==7||KIND==14
 static double ways(void){double t=0;for(int a=0;a<NPAY;a++){int w=1,n=0,first=0;for(;n<5;n++){int c=0;for(int y=0;y<ROWS;y++){c+=g[n][y]==a||g[n][y]==WILD;if(!n)first+=g[0][y]==a;}if(!c||!first)break;w*=c;}if(n>=3)t+=PAY[a][n]*w;}return t/WDIV;}
+#endif
+#if KIND==14
+#elif KIND==7
 static int PRE=0;static double casc(int m){double t=0;if(PRE)PRE=0;else draw(m);for(int n=0;n<40;n++){double p=ways();if(p<=0)break;t+=p*LAD[m][n<4?n:3];int rm[NS]={0},len[NS]={0};for(int a=0;a<NPAY;a++){int k=0,f=0;for(int y=0;y<ROWS;y++)f|=g[0][y]==a;if(!f)continue;for(;k<5;k++){int c=0;for(int y=0;y<ROWS;y++)c|=g[k][y]==a||g[k][y]==WILD;if(!c)break;}if(k>=3){rm[a]=1;len[a]=k;}}
   int wl=0;for(int a=0;a<NPAY;a++)if(rm[a]&&len[a]>wl)wl=len[a];for(int r=0;r<5;r++){int k=ROWS-1;for(int y=ROWS-1;y>=0;y--){int s_=g[r][y],go=s_==WILD?r<wl:(s_<NPAY&&rm[s_]&&r<len[s_]);if(!go)g[r][k--]=s_;}for(;k>=0;k--)g[r][k]=pick(rr[m][r]);}}return t;}
-#elif KIND!=3
+#elif KIND==15
+static double clus(int*gone){double t=0;int seen[30]={0};memset(gone,0,30*sizeof(int));for(int i=0;i<30;i++){int a=g[i/5][i%5];if(a>=NPAY||seen[i])continue;int st[30],sp=0,list[30],n=0,in[30]={0};st[sp++]=i;in[i]=1;while(sp){int k=st[--sp];list[n++]=k;int r=k/5,y=k%5,nb[4]={r<5?k+5:-1,r>0?k-5:-1,y<4?k+1:-1,y>0?k-1:-1};for(int j=0;j<4;j++){int q=nb[j];if(q<0||in[q])continue;int x=g[q/5][q%5];if(x==a||x==WILD){in[q]=1;st[sp++]=q;}}}
+  for(int j=0;j<n;j++)if(g[list[j]/5][list[j]%5]==a)seen[list[j]]=1;double p=PAY[a][n];if(p>0){t+=p;for(int j=0;j<n;j++)gone[list[j]]=1;}}return t;}
+static double tide(int m,int*x){double t=0;int go[30];for(int n=0;n<40;n++){double p=clus(go);if(p<=0)break;t+=p**x;if(m&&*x<MMAX)++*x;for(int r=0;r<6;r++){int k=4;for(int y=4;y>=0;y--)if(!go[r*5+y])g[r][k--]=g[r][y];for(;k>=0;k--)g[r][k]=pick(rr[m][r]);}}return t;}
+#elif KIND!=3&&KIND!=14
 static double lines(int k,int ex){double t=0;for(int l=0;l<NL;l++){int a=-1,n=0;for(;n<5;n++){int x=(k>>n&1)?WILD:g[n][L[l][n]];if(x==WILD)continue;if(a<0){if(x>=NPAY||x==ex){a=-2;break;}a=x;}else if(x!=a)break;}if(a>=0&&n>=3)t+=PAY[a][n];}return t/NL;}
 #endif
-#if KIND==9||KIND==11
+#if KIND==9||KIND==11||KIND==12||KIND==14
 static inline int wpick(){double x=rnd()*GT;int k=0;while(k<NG-1&&x>=GW[k])x-=GW[k++];return k;}
 #endif
 #if KIND==9
@@ -65,6 +73,14 @@ int main(int c,char**v){long N=atol(v[1]);uint64_t z=strtoull(v[2],0,10)*0x9E377
     int sc=count(SCAT);myst();t=lines(0,-1)+scp(sc);if(sc>=3){nb++;int h[5][5]={{0}};for(int n=0;n<SPINS;n++){draw(1);for(int r=0;r<5;r++)for(int y=0;y<ROWS;y++){if(h[r][y])g[r][y]=EXTRA;else if(g[r][y]==EXTRA)h[r][y]=1;}myst();b+=lines(0,-1);}}
 #elif KIND==10
     t=both();int sc=count(SCAT);t+=scp(sc);if(sc>=3){nb++;for(int n=0;n<SPINS;n++)for(int q=0;;q++){draw(1);double p=both();b+=p;if(p>0||q>=RMAX)break;}}
+#elif KIND==12
+    t=lines(0,-1);int sc=count(SCAT);t+=scp(sc);if(sc>=3){nb++;for(int n=0;n<SPINS;n++){draw(1);double mv[5][5];for(int r=0;r<5;r++)for(int y=0;y<ROWS;y++)mv[r][y]=g[r][y]==WILD?GV[wpick()]:0;double u=0;for(int l=0;l<NL;l++){int a=-1,q=0;double x=0;for(;q<5;q++){int z=g[q][L[l][q]];if(z==WILD){x+=mv[q][L[l][q]];continue;}if(a<0){if(z>=NPAY){a=-2;break;}a=z;}else if(z!=a)break;}if(a>=0&&q>=3)u+=PAY[a][q]*(x>0?x:1);}b+=u/NL;}}
+#elif KIND==13
+    t=lines(0,-1);int sc=count(SCAT);t+=scp(sc);if(sc>=3){nb++;int h[5][5]={{0}};for(int n=0;n<SPINS;n++){draw(1);int nx[5][5]={{0}};for(int r=0;r<5;r++){for(int y=0;y<ROWS;y++)if(h[r][y])g[r][y]=EXTRA;int top=g[r][0]==EXTRA;for(int y=0;y<ROWS;y++)if(top)g[r][y]=WILD;else if(g[r][y]==EXTRA){g[r][y]=WILD;nx[r][y-1]=1;}}memcpy(h,nx,sizeof h);b+=lines(0,-1);}}
+#elif KIND==14
+    t=ways();int sc=count(SCAT);t+=scp(sc);if(sc>=3){nb++;for(int n=0;n<SPINS;n++){draw(1);int z=2+wpick(),f=(int)(rnd()*(5-z+1));for(int y=0;y<ROWS;y++){double x=rnd()*TT;int a=0;while(a<NPAY-1&&x>=TW[a])x-=TW[a++];for(int r=f;r<f+z;r++)g[r][y]=a;}b+=ways();}}
+#elif KIND==15
+    int sc=count(SCAT),x=1;t=scp(sc)+tide(0,&x);if(sc>=3){nb++;x=1;for(int n=0;n<SPINS;n++){draw(1);b+=tide(1,&x);}}
 #elif KIND==11
     t=lines(0,-1);int sc=count(SCAT);t+=scp(sc);if(sc>=3){nb++;for(int n=0;n<SPINS;n++){draw(1);int a=wpick();for(int r=1;r<4;r++)for(int y=0;y<ROWS;y++)g[r][y]=a;b+=lines(0,-1);}}
 #else

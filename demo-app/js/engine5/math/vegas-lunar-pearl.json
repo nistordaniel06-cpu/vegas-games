@@ -1,0 +1,76 @@
+{
+ "id": "vegas-lunar-pearl",
+ "version": 1,
+ "evaluator": "cluster-tide",
+ "family": "grid",
+ "title": "Vegas Lunar Pearl",
+ "board": { "reels": 6, "rows": 5 },
+ "lines": 0,
+ "symbols": {
+  "nightdiamond": "low",
+  "lilacblossom": "low",
+  "icydrop": "low",
+  "pinkheartgem": "low",
+  "silvercloud": "high",
+  "nightshell": "high",
+  "moonmoth": "high",
+  "violetpearl": "high",
+  "crescentpearl": "wild",
+  "fullmoon": "scatter"
+ },
+ "weights": {
+  "base": [
+   { "nightdiamond": 24, "lilacblossom": 21, "icydrop": 17, "pinkheartgem": 13, "silvercloud": 10, "nightshell": 8, "moonmoth": 6, "violetpearl": 4, "crescentpearl": 2.2, "fullmoon": 1.756 },
+   { "nightdiamond": 24, "lilacblossom": 21, "icydrop": 17, "pinkheartgem": 13, "silvercloud": 10, "nightshell": 8, "moonmoth": 6, "violetpearl": 4, "crescentpearl": 2.2, "fullmoon": 1.756 },
+   { "nightdiamond": 24, "lilacblossom": 21, "icydrop": 17, "pinkheartgem": 13, "silvercloud": 10, "nightshell": 8, "moonmoth": 6, "violetpearl": 4, "crescentpearl": 2.2, "fullmoon": 1.756 },
+   { "nightdiamond": 24, "lilacblossom": 21, "icydrop": 17, "pinkheartgem": 13, "silvercloud": 10, "nightshell": 8, "moonmoth": 6, "violetpearl": 4, "crescentpearl": 2.2, "fullmoon": 1.756 },
+   { "nightdiamond": 24, "lilacblossom": 21, "icydrop": 17, "pinkheartgem": 13, "silvercloud": 10, "nightshell": 8, "moonmoth": 6, "violetpearl": 4, "crescentpearl": 2.2, "fullmoon": 1.756 },
+   { "nightdiamond": 24, "lilacblossom": 21, "icydrop": 17, "pinkheartgem": 13, "silvercloud": 10, "nightshell": 8, "moonmoth": 6, "violetpearl": 4, "crescentpearl": 2.2, "fullmoon": 1.756 }
+  ],
+  "free": [
+   { "nightdiamond": 24, "lilacblossom": 21, "icydrop": 17, "pinkheartgem": 13, "silvercloud": 10, "nightshell": 8, "moonmoth": 6, "violetpearl": 4, "crescentpearl": 5.5 },
+   { "nightdiamond": 24, "lilacblossom": 21, "icydrop": 17, "pinkheartgem": 13, "silvercloud": 10, "nightshell": 8, "moonmoth": 6, "violetpearl": 4, "crescentpearl": 5.5 },
+   { "nightdiamond": 24, "lilacblossom": 21, "icydrop": 17, "pinkheartgem": 13, "silvercloud": 10, "nightshell": 8, "moonmoth": 6, "violetpearl": 4, "crescentpearl": 5.5 },
+   { "nightdiamond": 24, "lilacblossom": 21, "icydrop": 17, "pinkheartgem": 13, "silvercloud": 10, "nightshell": 8, "moonmoth": 6, "violetpearl": 4, "crescentpearl": 5.5 },
+   { "nightdiamond": 24, "lilacblossom": 21, "icydrop": 17, "pinkheartgem": 13, "silvercloud": 10, "nightshell": 8, "moonmoth": 6, "violetpearl": 4, "crescentpearl": 5.5 },
+   { "nightdiamond": 24, "lilacblossom": 21, "icydrop": 17, "pinkheartgem": 13, "silvercloud": 10, "nightshell": 8, "moonmoth": 6, "violetpearl": 4, "crescentpearl": 5.5 }
+  ]
+ },
+ "paytable": {
+  "nightdiamond": { "5": 0.6, "6": 1, "7": 1.2, "8": 2, "10": 3, "12": 6, "15": 20, "20": 60 },
+  "lilacblossom": { "5": 0.6, "6": 1, "7": 1.2, "8": 2, "10": 3, "12": 6, "15": 20, "20": 60 },
+  "icydrop": { "5": 1, "6": 1.5, "7": 2, "8": 3, "10": 5, "12": 10, "15": 30, "20": 100 },
+  "pinkheartgem": { "5": 2, "6": 2.5, "7": 4, "8": 5, "10": 8, "12": 16, "15": 50, "20": 120 },
+  "silvercloud": { "5": 2.5, "6": 4, "7": 5, "8": 8, "10": 12, "12": 25, "15": 60, "20": 200 },
+  "nightshell": { "5": 4, "6": 5, "7": 8, "8": 10, "10": 20, "12": 40, "15": 100, "20": 300 },
+  "moonmoth": { "5": 6, "6": 9, "7": 12, "8": 20, "10": 30, "12": 60, "15": 150, "20": 500 },
+  "violetpearl": { "5": 12, "6": 18, "7": 25, "8": 40, "10": 60, "12": 120, "15": 300, "20": 750 }
+ },
+ "wild": {
+  "sym": "crescentpearl",
+  "notFor": [
+   "fullmoon"
+  ]
+ },
+ "scatter": {
+  "sym": "fullmoon",
+  "pays": { "3": 2, "4": 5, "5": 20, "6": 100 }
+ },
+ "cascade": { "maxSteps": 40 },
+ "freeSpins": {
+  "trigger": {
+   "sym": "fullmoon",
+   "count": 3
+  },
+  "spins": 8,
+  "tide": { "max": 30 }
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9588,
+  "simRounds": 60000000,
+  "note": "r36.88+: calibrated with tools/engine5/csim (exact C copy of the rules)."
+ }
+}

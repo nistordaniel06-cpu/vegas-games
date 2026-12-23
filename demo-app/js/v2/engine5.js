@@ -11,12 +11,13 @@ import { ClusterScatterEvaluator } from '../engine5/evaluators/cluster-scatter.j
 import { HoldAndSpinEvaluator } from '../engine5/evaluators/hold-and-spin.js';
 import { StickyWildEvaluator } from '../engine5/evaluators/sticky-wild.js';
 import { RisingMultiplierEvaluator, RespinWildEvaluator, WalkingWildEvaluator, WaysCascadeEvaluator } from '../engine5/evaluators/collection.js';
+import { WildMultiplierEvaluator, PawnPromotionEvaluator, TwinReelsEvaluator, ClusterTideEvaluator } from '../engine5/evaluators/collection4.js';
 import { SymbolForgeEvaluator, MysteryShieldEvaluator, RewindEvaluator, GiantSymbolEvaluator } from '../engine5/evaluators/collection3.js';
 import { MATH } from '../engine5/math/packed.js';
 
 const round2 = v => Math.round(v * 100) / 100;
 const sum = a => round2(a.reduce((t, x) => t + x.amount, 0));
-const EVAL = { 'standard-line': StandardLineEvaluator, 'cluster-scatter': ClusterScatterEvaluator, 'hold-and-spin': HoldAndSpinEvaluator, 'sticky-wild': StickyWildEvaluator, 'rising-multiplier': RisingMultiplierEvaluator, 'respin-wild': RespinWildEvaluator, 'walking-wild': WalkingWildEvaluator, 'ways-cascade': WaysCascadeEvaluator, 'symbol-forge': SymbolForgeEvaluator, 'mystery-shield': MysteryShieldEvaluator, 'rewind': RewindEvaluator, 'giant-symbol': GiantSymbolEvaluator };
+const EVAL = { 'standard-line': StandardLineEvaluator, 'cluster-scatter': ClusterScatterEvaluator, 'hold-and-spin': HoldAndSpinEvaluator, 'sticky-wild': StickyWildEvaluator, 'rising-multiplier': RisingMultiplierEvaluator, 'respin-wild': RespinWildEvaluator, 'walking-wild': WalkingWildEvaluator, 'ways-cascade': WaysCascadeEvaluator, 'symbol-forge': SymbolForgeEvaluator, 'mystery-shield': MysteryShieldEvaluator, 'rewind': RewindEvaluator, 'giant-symbol': GiantSymbolEvaluator, 'wild-multiplier': WildMultiplierEvaluator, 'pawn-promotion': PawnPromotionEvaluator, 'twin-reels': TwinReelsEvaluator, 'cluster-tide': ClusterTideEvaluator };
 
 // every random number of a round comes from ctx.rand (server RNG or the Practice RNG), never from a second source
 class RandRNG extends RNGService {
@@ -34,6 +35,11 @@ const NAMES = {
   neonlemon: 'Lemon', neonplum: 'Plum', nightcherry: 'Cherries', bluediamond: 'Blue Diamond', rubyheart: 'Ruby Heart', chromebell: 'Chrome Bell', redchip: 'Red Chip', onyxspade: 'Onyx Spade', chromering: 'Chrome Ring', onyxseven: 'Onyx Seven', neonstar: 'Neon Star', onyxdie: 'Onyx Die',
   pearlmoon: 'Pearl Moon', bluestargem: 'Blue Star', greencrystal: 'Green Crystal', redplanet: 'Red Planet', silvermoon: 'Silver Moon', goldsun: 'Gold Sun', compass: 'Compass', telescope: 'Telescope', ringplanet: 'Ringed Planet', astrolabe: 'Astrolabe', comet: 'Comet', obsdome: 'Observatory',
   pearlclaw: 'Pearl', turqoval: 'Turquoise', ambergothic: 'Amber', emeraldshield: 'Emerald', sapphirehex: 'Sapphire', garnetkite: 'Garnet', goldcrown: 'Pale Crown', ravenfeather: 'Raven Feather', ivorywing: 'Ivory Wing', wingdiamond: 'Winged Diamond', ravenseal: 'Raven Seal', glassprism: 'Prism',
+  // r36.91 pack 4
+  umbertopaz: 'Topaz', scarletruby: 'Ruby', sunring: 'Sun Ring', firefan: 'Fire Fan', bronzegong: 'Gong', firebowl: 'Fire Bowl', sunchalice: 'Chalice', sunsceptre: 'Sceptre', lioncrown: 'Crown', solardisc: 'Solar Medallion', sunlion: 'Lion', palacegate: 'Palace Gate',
+  violetrosette: 'Rosette', amethystround: 'Amethyst', violetcandle: 'Candle', chessboard: 'Chess Board', chessclock: 'Chess Clock', goldrook: 'Rook', crystalbishop: 'Bishop', goldknight: 'Knight', crystalqueen: 'Queen', crystalking: 'King', laurelwreath: 'Laurel Wreath', ivorypawn: 'Pawn',
+  yellowcitrine: 'Citrine', cobaltbead: 'Cobalt Bead', bronzefountain: 'Fountain', lemonsprig: 'Lemons', mosaicstar: 'Mosaic Star', courtsunflower: 'Sunflower', enamelbird: 'Songbird', bronzelyre: 'Lyre', goldamphora: 'Amphora', noonsapphire: 'Sapphire', goldsundial: 'Sundial', sundisk: 'Sun Disk',
+  nightdiamond: 'Night Diamond', lilacblossom: 'Blossom', icydrop: 'Ice Drop', pinkheartgem: 'Pink Heart', silvercloud: 'Silver Cloud', nightshell: 'Night Shell', moonmoth: 'Moon Moth', violetpearl: 'Violet Pearl', crescentpearl: 'Crescent', fullmoon: 'Full Moon',
   // r36.90 pack 3
   jadering: 'Jade Ring', emeraldhex: 'Emerald', ironchain: 'Iron Chain', greencoal: 'Green Coal', forgetongs: 'Tongs', goldingot: 'Gold Ingots', forgelantern: 'Forge Lantern', smithhammer: 'Hammer', ironshoe: 'Horseshoe', cloverwild: 'Clover Horseshoe', forgeanvil: 'Anvil', goldnail: 'Gold Nail',
   velvetpouch: 'Velvet Pouch', walltorch: 'Torch', castlekey: 'Castle Key', rubybrooch: 'Brooch', warbanner: 'Banner', steelgauntlet: 'Gauntlet', warhorn: 'War Horn', rubychalice: 'Chalice', knighthelm: 'Helmet', oathsword: 'Oath Sword', castlegate: 'Castle Gate', rubyshield: 'Ruby Shield',
@@ -139,6 +145,24 @@ function playPack3(def, ctx) {
     else if (s.held) steps.push({ ...f, ...shield, ...(s.held.length ? { heldCells: s.held, heldSym: MATH[def.id].mystery.sym } : {}), bar: bar + (s.cells.length ? ` · ${s.cells.length} SHIELD${s.cells.length > 1 ? 'S' : ''}` : '') });
     else if (s.giant) steps.push({ ...f, giant: s.giant, bar });
     else steps.push({ ...f, turn: s.turn, ...(s.back ? { back: true } : {}), bar: bar + (s.turn ? ` · TURNED BACK ${s.turn}×` : '') });
+  }
+  return finish(def, ctx, steps, !!fs);
+}
+
+// ---------- r36.91 pack 4: Lions with multipliers, climbing Pawns, twin reels, clusters with a rising tide ----------
+function playPack4(def, ctx) {
+  const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake), fs = r.freeSpins.awarded, steps = []; let n = 0;
+  for (const s of r.steps) {
+    const free = s.type === 'free'; if (free) n++; const bar = `FREE SPIN ${n}/${fs}`;
+    if (s.screens) { s.screens.forEach((q, i) => {
+      const wins = [...q.wins.map(toWin), ...(i ? [] : s.scatter.map(toWin))], total = round2(wins.reduce((a, w) => a + w.amount, 0)), tide = free ? { mult: q.mult, bar: `${bar} · TIDE x${q.mult}` } : {};
+      if (i) steps.push({ type: 'tumble', n: i, removed: q.removed, drops: q.drops, grid: q.grid, wins, total, ...tide });
+      else steps.push({ type: free ? 'feature' : 'spin', grid: q.grid, stops: null, wins, total, ...(free ? { n, of: fs, ...tide } : triggerOf(ev, def, q.grid, fs)) }); }); continue; }
+    const wins = s.wins.map(toWin); if (!free) { steps.push({ type: 'spin', grid: s.grid, stops: null, wins, total: s.total, ...triggerOf(ev, def, s.grid, fs) }); continue; }
+    const f = { type: 'feature', n, of: fs, grid: s.grid, stops: null, wins, total: s.total, bar };
+    if (s.mults) steps.push({ ...f, ...(Object.keys(s.mults).length ? { wildx: s.mults } : {}) });
+    else if (s.crowned) steps.push({ ...f, ...(s.held.length ? { heldCells: s.held, heldSym: MATH[def.id].freeSpins.pawn.sym, heldCls: 'climbing' } : {}), ...(s.crowned.length ? { expand: s.crowned, pick: MATH[def.id].wild.sym, expandMsg: s.crowned.length > 1 ? 'PAWNS PROMOTED!' : 'PAWN PROMOTED!' } : {}), bar: bar + (s.pawns ? ` · ${s.pawns} PAWN${s.pawns > 1 ? 'S' : ''} ON THE WAY` : '') });
+    else steps.push({ ...f, twin: s.twin, bar: `${bar} · ${s.twin.size} TWIN REELS` });
   }
   return finish(def, ctx, steps, !!fs);
 }
@@ -331,6 +355,27 @@ export const ENGINE5 = [
       feature: '3, 4 or 5 Sky Gates anywhere pay 2×, 10× or 50× your total stake and give 10 free spins, which start when you press START. In the free spins reels 2, 3 and 4 turn as one and stop on a single giant symbol that fills all 9 places. The giant symbol can also be the Ember Codex, which is wild.',
       ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
     features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playPack3 },
+  // ---- r36.91: pack 4 ----
+  { ...line('vegas-solar-roar', {
+      howWin: 'Matching symbols on one of the 20 fixed lines, from the first reel to the right, win from 3 in a row. The Lion is wild on reels 2, 3 and 4 and stands in for every symbol except the Palace Gate.',
+      feature: '3, 4 or 5 Palace Gates anywhere pay 2×, 10× or 50× your total stake and give 10 free spins, which start when you press START. In the free spins every Lion carries a multiplier: x2, x3 or x5. A win that uses a Lion is multiplied by it; if a line uses more Lions, their multipliers are added together. There are more Lions in the free spins.',
+      ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
+    features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playPack4 },
+  { ...line('vegas-royal-gambit', {
+      howWin: 'Matching symbols on one of the 40 fixed lines on 5 reels and 4 rows, from the first reel to the right, win from 3 in a row. The King is wild on reels 2, 3 and 4 and stands in for every symbol except the Laurel Wreath.',
+      feature: '3, 4 or 5 Laurel Wreaths anywhere pay 2×, 10× or 50× your total stake and give 10 free spins, which start when you press START. In the free spins Pawns land on reels 2, 3 and 4. A Pawn is wild and climbs one row on every spin. On the top row it is promoted: it becomes a King and fills its whole reel with Kings for that spin, and then the reel is free again.',
+      ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
+    lineShapes: MATH['vegas-royal-gambit'].lineShapes, features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playPack4 },
+  { ...line('vegas-sapphire-noon', {
+      howWin: `There are no lines: a win is the same symbol on 3 or more neighbouring reels, starting from the first one, in any row. Every path through matching places is one way, up to 243. The award is the number in the table × the number of ways × your total stake ÷ ${MATH['vegas-sapphire-noon'].waysDiv}. The Sundial is wild on reels 2, 3 and 4 and stands in for every symbol except the Sun Disk.`,
+      feature: '3, 4 or 5 Sun Disks anywhere pay 2×, 10× or 50× your total stake and give 10 free spins, which start when you press START. On every free spin 2, 3, 4 or all 5 neighbouring reels are twins: they stop on exactly the same symbols, so one match can grow into many ways.',
+      ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
+    family: 'ways', lines: 0, ways: 243, waysDiv: MATH['vegas-sapphire-noon'].waysDiv, label: '243 WAYS', features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playPack4 },
+  { ...line('vegas-lunar-pearl', {
+      howWin: 'There are no lines: 5 or more of the same symbol that touch each other, side by side or one above the other, win. The award grows with the size of the group; each number in the table counts up to the next one and is a multiple of your total stake. The Crescent is wild and joins every group it touches, but not the Full Moon.',
+      feature: `Winning symbols leave, the rest fall and new ones drop in, and the new screen is paid too. 3, 4, 5 or 6 Full Moons on the first screen pay 2×, 5×, 20× or 100× your total stake and give 8 free spins, which start when you press START. In the free spins the tide multiplier starts at x1 and rises by 1 after every winning screen, up to x${MATH['vegas-lunar-pearl'].freeSpins.tide.max}. It never falls back until the last free spin.`,
+      ending: 'A spin ends on the first screen without a win. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
+    family: 'grid', lines: 0, label: '6×5 · CLUSTERS', features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playPack4 },
   { ...base, id: 'sweet-tumble', family: 'grid', board: MATH['sweet-tumble'].board, lines: 0, label: '6×5 · PAY ANYWHERE', title: MATH['sweet-tumble'].title,
     symbols: symbolsOf(MATH['sweet-tumble']), entries: entriesOf(MATH['sweet-tumble']), scatters: [{ sym: 'lollipop', name: 'Lollipop' }], orb: 'bomb', engine5: true,
     weights: MATH['sweet-tumble'].weights.base, fill: MATH['sweet-tumble'].weights.base, minCount: MATH['sweet-tumble'].minCluster,

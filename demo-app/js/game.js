@@ -192,7 +192,7 @@ function mount(g, opts) {
     clearInterval(cycleTimer);
     q('[data-lines]').innerHTML = ''; q('.wlayer')?.remove(); $$('.sym.wq', root).forEach(e => e.classList.remove('wq'));
     $$('.heldcell.vlabel', root).forEach(e => e.remove());
-    q('.giant')?.remove(); $$('.reel.under', root).forEach(e => e.classList.remove('under'));
+    q('.giant')?.remove(); q('.twinbox')?.remove(); $$('.reel.under', root).forEach(e => e.classList.remove('under'));
     $$('.sym', root).forEach(e => e.classList.remove('win', 'dim'));
     $$('.reel', root).forEach(e => e.classList.remove('exp', 'fire'));
     $$('.sym.burn', root).forEach(e => e.classList.remove('burn', 'lit'));
@@ -233,7 +233,7 @@ function mount(g, opts) {
       if (w.kind === 'collect') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-lines]').innerHTML = ''; q('[data-msg]').textContent = `BONUS WIN ${st.fmt(w.amount)}`; return; }
       const e = def && w.entry ? def.entries.find(x => x.id === w.entry) : null;
       const name = (e?.name || symName(w.sym || w.entry)).replace(/ \(.*\)/, '');
-      q('[data-msg]').textContent = w.scatter || w.kind === 'scatter' ? `${w.count} × ${symName(w.sym).replace(/ \(.*\)/, '')} anywhere = ${st.fmt(w.amount)}` : w.ways ? `${w.count} × ${name} · ${w.ways} ways = ${st.fmt(w.amount)}` : `Line ${w.line + 1} · ${w.count} × ${name} = ${st.fmt(w.amount)}`;
+      q('[data-msg]').textContent = w.scatter || w.kind === 'scatter' ? `${w.count} × ${symName(w.sym).replace(/ \(.*\)/, '')} anywhere = ${st.fmt(w.amount)}` : w.ways ? `${w.count} × ${name} · ${w.ways} way${w.ways > 1 ? 's' : ''} = ${st.fmt(w.amount)}` : `Line ${w.line + 1} · ${w.count} × ${name}${w.x > 1 ? ` · x${w.x}` : ''} = ${st.fmt(w.amount)}`;
     };
     // Highlight once, after the last reel is aligned and its first still frame has been drawn clear.
     clearInterval(cycleTimer);
@@ -482,6 +482,8 @@ function mount(g, opts) {
   // r36.90 Vegas Ember Codex: one symbol over reels 2 to 4. While they turn it is a strip of big pictures, then the real one lands
   const giantBox = G => { q('.giant')?.remove(); const box = q('[data-reels]').getBoundingClientRect(), a = q(`[data-strip="${G.reel}"]`).parentElement.getBoundingClientRect(), b = q(`[data-strip="${G.reel + G.size - 1}"]`).parentElement.getBoundingClientRect(), d = document.createElement('div'); d.className = 'giant';
     d.style.cssText = `left:${(a.left - box.left) / box.width * 100}%;width:${(b.right - a.left) / box.width * 100}%;top:${(a.top - box.top) / box.height * 100}%;height:${a.height / box.height * 100}%`; for (let r = G.reel; r < G.reel + G.size; r++) q(`[data-strip="${r}"]`).parentElement.classList.add('under'); q('[data-reels]').append(d); return d; };
+  // r36.91 Vegas Sapphire Noon: a golden band around the reels that stop on the same symbols
+  const twinBox = T => { q('.twinbox')?.remove(); const box = q('[data-reels]').getBoundingClientRect(), a = q(`[data-strip="${T.reel}"]`).parentElement.getBoundingClientRect(), b = q(`[data-strip="${T.reel + T.size - 1}"]`).parentElement.getBoundingClientRect(), d = document.createElement('div'); d.className = 'twinbox'; d.style.cssText = `left:${(a.left - box.left) / box.width * 100}%;width:${(b.right - a.left) / box.width * 100}%;top:0;height:100%`; q('[data-reels]').append(d); };
   const giantSpin = G => { const d = giantBox(G), pool = Object.keys(def.symbols).filter(s => !def.scatters.some(x => x.sym === s)).sort(() => Math.random() - .5).slice(0, 3); d.classList.add('spin'); d.innerHTML = `<div>${[...pool, pool[0]].map(s => `<img src="${symSrc(s)}" alt="">`).join('')}</div>`; };
   const giantLand = G => { const d = q('.giant') || giantBox(G); d.classList.remove('spin'); d.classList.add('land'); d.innerHTML = `<img src="${symSrc(G.sym)}" alt="${esc(symName(G.sym))}">`; sfx.giant(); };
   // value labels on cells (value bells in the base game)
@@ -772,8 +774,9 @@ function mount(g, opts) {
         const fsb = q('[data-fsbar]'); fsb.hidden = false; fsb.className = 'fsbar'; fsb.textContent = stp.bar || `FEATURE SPIN ${stp.n}/${stp.of}`;
         q('[data-msg]').textContent = stp.heldReels ? `FEATURE SPIN ${stp.n}/${stp.of} · ${stp.heldReels.length} LOCKED` : `FREE SPIN ${stp.n}/${stp.of}`;
         await wait(stp.n === 1 ? 700 : 400);
-        const shields = stp.heldCells ? overlay(stp.heldCells, 'shielded') : []; shields.forEach(e => { e.firstChild.src = symSrc(stp.heldSym); });   // r36.90: locked Shields stand still while the reels turn
+        const shields = stp.heldCells ? overlay(stp.heldCells, stp.heldCls || 'shielded') : []; shields.forEach(e => { e.firstChild.src = symSrc(stp.heldSym); });   // r36.90: locked Shields stand still while the reels turn
         if (stp.giant) giantSpin(stp.giant);
+        if (stp.twin) twinBox(stp.twin);
         ctl.start(set.speed, stp.heldReels || []);
         await ctl.land(stp.grid);
         shields.forEach(e => e.remove());
@@ -781,11 +784,13 @@ function mount(g, opts) {
         grid = stp.grid;
         if (stp.giant) { giantLand(stp.giant); await wait(set.speed === 3 ? 250 : 550); if (!alive) return; }
         if (stp.morph) { await morph(stp); if (!alive) return; }
+        if (stp.twin) { q('[data-msg]').textContent = `${stp.twin.size} TWIN REELS`; q('.twinbox')?.classList.add('on'); sfx.twin(); await wait(set.speed === 3 ? 200 : 450); if (!alive) return; }   // r36.91
+        if (stp.wildx) { labels = valueLabels(stp.wildx, stake, k, true); q('[data-msg]').textContent = `LION x${Object.values(stp.wildx).join(' · x')}`; sfx.roar(); await wait(set.speed === 3 ? 300 : 700); if (!alive) return; }   // r36.91
         if (stp.back) { q('[data-msg]').textContent = 'TIME TURNS BACK!'; sfx.rewind(); const R = q('[data-reels]'); R.classList.add('rewind'); await wait(set.speed === 3 ? 420 : 900); R.classList.remove('rewind'); if (!alive) return; continue; }   // r36.90: this spin did not count
         if (stp.retrigger && !stp.heldReels) { q('[data-msg]').textContent = `+${stp.retrigger} FREE SPINS · ${stp.of} IN TOTAL`; sfx.bonus(); await wait(1100); }   // r36.6
         if (stp.newly?.length) { q('[data-msg]').textContent = def.stickMsg || 'STACK LOCKED!'; await expand(stp.newly); }
         if (stp.up?.length) { stp.up.forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = `MULTIPLIER x${stp.mult}!`; sfx.coin(); await wait(set.speed === 3 ? 350 : 800); }   // r36.89: a Rosebud raised it
-        if (stp.expand?.length) { q('[data-msg]').textContent = `${symName(stp.pick).toUpperCase()} EXPANDS!`; await expand(stp.expand, stp.pick); }
+        if (stp.expand?.length) { q('[data-msg]').textContent = stp.expandMsg || `${symName(stp.pick).toUpperCase()} EXPANDS!`; await expand(stp.expand, stp.pick); }
         if (stp.mirrored?.length) {               // night spins: mirrored diamonds on the outer reels
           for (const [r, row] of stp.mirrored) { const e = cellEl(r, row); if (e) { e.dataset.s = 'm-diamond'; e.firstChild.src = symSrc('m-diamond'); e.classList.add('mirror'); } }
           grid = stp.view; q('[data-msg]').textContent = 'MIRRORED DIAMONDS'; sfx.coin(); await wait(700);
