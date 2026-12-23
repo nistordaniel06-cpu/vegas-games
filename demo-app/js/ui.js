@@ -58,7 +58,7 @@ export function confirmBox(title, text, okLabel = 'Confirm') {
 // r36.92: these covers carry the name of the game in the picture, so the lobby does not write it a second time over it
 export const TITLED = new Set(['vegas-frost-vault', 'vegas-magma-grove', 'vegas-final-whistle', 'vegas-velvet-orbit', 'vegas-rose-bazaar', 'vegas-onyx-avenue', 'vegas-comet-atlas', 'vegas-raven-prism', 'vegas-clover-forge', 'vegas-oath-of-steel', 'vegas-dune-clock', 'vegas-ember-codex', 'vegas-solar-roar', 'vegas-royal-gambit', 'vegas-sapphire-noon', 'vegas-lunar-pearl',
   'vegas-ruby-trio-5', 'vegas-stacked-sevens-40', 'vegas-star-return-10', 'vegas-lucky-dice-20', 'vegas-fortune-wheel-10', 'vegas-horseshoe-30', 'vegas-royal-stacks-100', 'vegas-retro-bars-1',
-  'vegas-desert-queen-20', 'vegas-splash-fruits-20', 'vegas-ways-27', 'vegas-star-signs-20']);
+  'vegas-desert-queen-20', 'vegas-splash-fruits-20', 'vegas-ways-27', 'vegas-star-signs-20', 'vegas-bonanza', 'vegas-olimp-gates', 'vegas-pirate-choice-20', 'vegas-dragon-coins-20', 'vegas-joker-reels-5', 'vegas-hot-chilli-30']);
 export function cover(g) {
   const r = entry(g), sub = g.label || (g.mode === 'ways' ? '243 WAYS' : g.lines === 1 ? '1 LINE' : g.lines + ' LINES');
   if (r.coverImage) return `<div class="cover img${TITLED.has(g.id) ? ' titled' : ''}"><img src="${r.coverImage}" alt="${TITLED.has(g.id) ? esc(g.title) : ''}" loading="lazy" decoding="async">${TITLED.has(g.id) ? '' : `<span class="poster-title">${esc(g.title)}</span>`}<span class="poster-lines${sub.length > 12 ? ' long' : ''}">${sub}</span>${g.badge ? `<span class="badge">${g.badge}</span>` : ''}</div>`;

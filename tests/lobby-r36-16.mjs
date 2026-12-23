@@ -32,7 +32,7 @@ await p.goto(BASE + '/#/slots'); await p.waitForSelector('.sl-cats'); await p.wa
 ok(await p.locator('.sl-cats').count() === 1 && await p.locator('[data-vol], [data-studio], [data-sort]').count() === 0, 'Slots: one row of categories, no volatility / sort / studio rows');
 const secs = await p.$$eval('[data-sec]', s => s.map(x => x.dataset.sec));
 ok(['popular', 'new', 'fruit', 'jackpot', 'bonus', 'buy', 'hold', 'tumble', 'all'].every(x => secs.includes(x)), 'All: a section per category (Popular, New, Classic Fruits, Jackpot, Bonus Games, Bonus Buy, Hold & Spin, Tumbles & Ways) + all slots', secs.join());
-const shown = await p.$$eval('[data-sec="all"] .tile', t => t.length), total = 68;   // r36.24: + Burning Vegas 20, 40, 100; r36.25: + Shining Vegas 10; r36.78: + Vegas Golden Bells 40
+const shown = await p.$$eval('[data-sec="all"] .tile', t => t.length), total = 74;   // r36.24: + Burning Vegas 20, 40, 100; r36.25: + Shining Vegas 10; r36.78: + Vegas Golden Bells 40
 ok(shown === total, `All slots grid lists every slot (${shown})`);
 await p.screenshot({ path: OUT + '/slots-all.png' });
 await p.click('[data-sec="fruit"] .sl-see'); await p.waitForTimeout(400);

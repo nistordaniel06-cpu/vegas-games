@@ -148,3 +148,65 @@ export class ThirdReelEvaluator extends ClassicEvaluator {
     return out(this.def, bet, steps, 0, { respins: steps.length - 1 });
   }
 }
+
+// ---------- r36.98, pack D ----------
+/** Vegas Pirate Choice 20: 3 or more Maps let the player choose the free spins: many with single wins, or few with multiplied wins (the same average) */
+export class ChoiceFreeEvaluator extends ClassicEvaluator {
+  options(n) { const c = Math.min(n, 5); return this.def.freeSpins.options.map(o => ({ spins: o.by[c], mult: o.mult })); }
+  play(rng, bet) {
+    const grid = this.draw(rng), wins = [...this.evaluateLines(grid, bet), ...this.evaluateScatter(grid, bet)], hit = this.starts(grid);
+    return { ...out(this.def, bet, [{ type: 'spin', grid, wins, total: add(wins) }]), cells: hit, ...(hit ? { choice: this.options(hit.length) } : {}) };
+  }
+  /** the free spins of the chosen option */
+  free(rng, bet, { spins, mult }) {
+    const fs = this.def.freeSpins, line = bet / this.def.lines, steps = []; let awarded = spins;
+    for (let n = 1; n <= awarded; n++) {
+      const grid = this.draw(rng, 'free'), extra = this.starts(grid) && awarded + fs.extra <= fs.max ? fs.extra : 0;
+      const wins = [...this.evaluateLines(grid, bet).map(w => ({ ...w, x: mult, amount: this.credit(line, w.mult * mult) })), ...this.evaluateScatter(grid, bet).map(w => ({ ...w, x: mult, amount: this.credit(bet, w.mult * mult) }))];
+      awarded += extra; steps.push({ type: 'free', grid, mult, wins, total: add(wins), ...(extra ? { retrigger: extra } : {}) });
+    }
+    return steps;
+  }
+}
+
+/** Vegas Dragon Coins 20: 5 or more Coins lock; exactly 3 more spins for the free places; a reel full of Coins pays its sum twice */
+export class CoinLockEvaluator extends ClassicEvaluator {
+  play(rng, bet) {
+    const C = this.def.coins, { reels, rows } = this.def.board, grid = this.draw(rng), wins = this.evaluateLines(grid, bet), prize = () => Number(rng.pick(C.values)), cells = this.scatterCells(grid, C.sym);
+    const start = cells.map(cell => ({ cell, value: prize() })), steps = [{ type: 'spin', grid, wins, total: add(wins), ...(start.length ? { coins: start } : {}) }];
+    if (start.length < C.trigger) return out(this.def, bet, steps);
+    const all = new Map(start.map(p => [p.cell.join(), p])), log = [];
+    for (let left = C.spins - 1; left >= 0; left--) {
+      const landed = []; if (all.size === reels * rows) break;
+      for (let r = 0; r < reels; r++) for (let y = 0; y < rows; y++) if (!all.has(r + ',' + y) && rng.next() < C.land) { const p = { cell: [r, y], value: prize() }; all.set(r + ',' + y, p); landed.push(p); }
+      log.push({ left, landed });
+    }
+    const list = [...all.values()], full = Array.from({ length: reels }, (_, r) => r).filter(r => list.filter(p => p.cell[0] === r).length === rows);
+    const mult = list.reduce((t, p) => t + p.value * (full.includes(p.cell[0]) ? C.reelMult : 1), 0), total = this.credit(bet, mult);
+    steps.push({ type: 'hold', start, log, list, full, mult, total }); return out(this.def, bet, steps);
+  }
+}
+
+/** Vegas Joker Reels 5: Jokers on exactly two reels fill both; after the spin is paid they stay and the third reel turns once more */
+export class JokerReelsEvaluator extends ClassicEvaluator {
+  play(rng, bet) {
+    const J = this.def.wild.sym, grid = this.draw(rng), at = [0, 1, 2].filter(r => grid[r].includes(J)), two = at.length === 2, fill = g => g.map((c, r) => at.includes(r) ? c.map(() => J) : c);
+    const w = this.evaluateLines(two ? fill(grid) : grid, bet), steps = [{ type: 'spin', grid, ...(two ? { newly: at } : {}), wins: w, total: add(w) }];
+    if (two) { const g = fill(this.draw(rng)), v = this.evaluateLines(g, bet); steps.push({ type: 'respin', grid: g, held: at, newly: [], wins: v, total: add(v) }); }
+    return out(this.def, bet, steps, 0, { respins: steps.length - 1 });
+  }
+}
+
+/** Vegas Hot Chilli 30: in the free spins every Chilli fills its reel, and each Chilli reel on a winning line doubles it (×2, ×4, ×8) */
+export class ChilliReelsEvaluator extends ClassicEvaluator {
+  play(rng, bet) {
+    const def = this.def, fs = def.freeSpins, W = def.wild.sym, line = bet / def.lines, grid = this.draw(rng), wins = [...this.evaluateLines(grid, bet), ...this.evaluateScatter(grid, bet)], hit = this.starts(grid);
+    const steps = [{ type: 'spin', grid, wins, total: add(wins) }], initial = hit ? spinsFor(fs, hit.length) : 0; let awarded = initial;
+    for (let n = 1; n <= awarded; n++) {
+      const g = this.draw(rng, 'free'), sc = this.starts(g), extra = sc ? Math.min(spinsFor(fs, sc.length), fs.max - awarded) : 0, reels = g.map((c, r) => c.includes(W) ? r : -1).filter(r => r >= 0), view = g.map((c, r) => reels.includes(r) ? c.map(() => W) : c);
+      const w = [...this.evaluateLines(view, bet).map(q => { const x = 2 ** q.cells.filter(([r]) => reels.includes(r)).length; return x > 1 ? { ...q, x, amount: this.credit(line, q.mult * x) } : q; }), ...this.evaluateScatter(g, bet)];
+      awarded += extra; steps.push({ type: 'free', grid: g, chilli: reels.length, ...(reels.length ? { newly: reels } : {}), wins: w, total: add(w), ...(extra ? { retrigger: extra } : {}) });
+    }
+    return out(def, bet, steps, awarded, { freeSpins: { awarded, initial, special: null } });
+  }
+}

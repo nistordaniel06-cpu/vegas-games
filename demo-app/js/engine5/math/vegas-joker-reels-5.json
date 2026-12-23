@@ -1,0 +1,77 @@
+{
+ "id": "vegas-joker-reels-5",
+ "version": 1,
+ "evaluator": "joker-reels",
+ "family": "classic",
+ "title": "Vegas Joker Reels 5",
+ "board": { "reels": 3, "rows": 3 },
+ "lines": 5,
+ "lineShapes": [
+  [
+   1,
+   1,
+   1
+  ],
+  [
+   0,
+   0,
+   0
+  ],
+  [
+   2,
+   2,
+   2
+  ],
+  [
+   0,
+   1,
+   2
+  ],
+  [
+   2,
+   1,
+   0
+  ]
+ ],
+ "symbols": {
+  "jrcherry": "low",
+  "jrlemon": "low",
+  "jrorange": "low",
+  "jrpear": "low",
+  "jrmelon": "high",
+  "jrbell": "high",
+  "jrclover": "high",
+  "jrseven": "high",
+  "jrjoker": "high"
+ },
+ "weights": {
+  "base": [
+   { "jrcherry": 26, "jrlemon": 23, "jrorange": 19, "jrpear": 14, "jrmelon": 10, "jrbell": 7, "jrclover": 5, "jrseven": 3.5, "jrjoker": 2.226 },
+   { "jrcherry": 26, "jrlemon": 23, "jrorange": 19, "jrpear": 14, "jrmelon": 10, "jrbell": 7, "jrclover": 5, "jrseven": 3.5, "jrjoker": 2.226 },
+   { "jrcherry": 26, "jrlemon": 23, "jrorange": 19, "jrpear": 14, "jrmelon": 10, "jrbell": 7, "jrclover": 5, "jrseven": 3.5, "jrjoker": 2.226 }
+  ]
+ },
+ "paytable": {
+  "jrcherry": { "3": 5 },
+  "jrlemon": { "3": 8 },
+  "jrorange": { "3": 10 },
+  "jrpear": { "3": 15 },
+  "jrmelon": { "3": 25 },
+  "jrbell": { "3": 40 },
+  "jrclover": { "3": 60 },
+  "jrseven": { "3": 150 },
+  "jrjoker": { "3": 1000 }
+ },
+ "wild": {
+  "sym": "jrjoker",
+  "notFor": []
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9612,
+  "simRounds": 60000000,
+  "note": "r36.94: calibrated with tools/engine5/csim/classic.c, a separate copy of the rules."
+ }
+}

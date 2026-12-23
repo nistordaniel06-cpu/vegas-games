@@ -1,0 +1,92 @@
+{
+ "id": "vegas-pirate-choice-20",
+ "version": 1,
+ "evaluator": "choice-free",
+ "family": "classic",
+ "title": "Vegas Pirate Choice 20",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 20,
+ "symbols": {
+  "pcten": "low",
+  "pcjack": "low",
+  "pcqueen": "low",
+  "pcking": "low",
+  "pcace": "low",
+  "pcglass": "high",
+  "pccompass": "high",
+  "pchat": "high",
+  "pcparrot": "high",
+  "pccaptain": "high",
+  "pcwheel": "wild",
+  "pcmap": "scatter"
+ },
+ "weights": {
+  "base": [
+   { "pcten": 15, "pcjack": 15, "pcqueen": 15, "pcking": 14, "pcace": 11, "pcglass": 11, "pccompass": 9, "pchat": 8, "pcparrot": 5.5, "pccaptain": 4, "pcmap": 4.1 },
+   { "pcten": 15, "pcjack": 15, "pcqueen": 15, "pcking": 14, "pcace": 11, "pcglass": 11, "pccompass": 9, "pchat": 8, "pcparrot": 5.5, "pccaptain": 4, "pcmap": 4.1, "pcwheel": 4.162 },
+   { "pcten": 15, "pcjack": 15, "pcqueen": 15, "pcking": 14, "pcace": 11, "pcglass": 11, "pccompass": 9, "pchat": 8, "pcparrot": 5.5, "pccaptain": 4, "pcmap": 4.1, "pcwheel": 4.162 },
+   { "pcten": 15, "pcjack": 15, "pcqueen": 15, "pcking": 14, "pcace": 11, "pcglass": 11, "pccompass": 9, "pchat": 8, "pcparrot": 5.5, "pccaptain": 4, "pcmap": 4.1, "pcwheel": 4.162 },
+   { "pcten": 15, "pcjack": 15, "pcqueen": 15, "pcking": 14, "pcace": 11, "pcglass": 11, "pccompass": 9, "pchat": 8, "pcparrot": 5.5, "pccaptain": 4, "pcmap": 4.1 }
+  ],
+  "free": [
+   { "pcten": 15, "pcjack": 15, "pcqueen": 15, "pcking": 14, "pcace": 11, "pcglass": 11, "pccompass": 9, "pchat": 8, "pcparrot": 5.5, "pccaptain": 4, "pcmap": 4.1 },
+   { "pcten": 15, "pcjack": 15, "pcqueen": 15, "pcking": 14, "pcace": 11, "pcglass": 11, "pccompass": 9, "pchat": 8, "pcparrot": 5.5, "pccaptain": 4, "pcmap": 4.1, "pcwheel": 4.162 },
+   { "pcten": 15, "pcjack": 15, "pcqueen": 15, "pcking": 14, "pcace": 11, "pcglass": 11, "pccompass": 9, "pchat": 8, "pcparrot": 5.5, "pccaptain": 4, "pcmap": 4.1, "pcwheel": 4.162 },
+   { "pcten": 15, "pcjack": 15, "pcqueen": 15, "pcking": 14, "pcace": 11, "pcglass": 11, "pccompass": 9, "pchat": 8, "pcparrot": 5.5, "pccaptain": 4, "pcmap": 4.1, "pcwheel": 4.162 },
+   { "pcten": 15, "pcjack": 15, "pcqueen": 15, "pcking": 14, "pcace": 11, "pcglass": 11, "pccompass": 9, "pchat": 8, "pcparrot": 5.5, "pccaptain": 4, "pcmap": 4.1 }
+  ]
+ },
+ "paytable": {
+  "pcten": { "3": 15, "4": 40, "5": 150 },
+  "pcjack": { "3": 15, "4": 40, "5": 150 },
+  "pcqueen": { "3": 15, "4": 40, "5": 150 },
+  "pcking": { "3": 20, "4": 60, "5": 200 },
+  "pcace": { "3": 30, "4": 80, "5": 300 },
+  "pcglass": { "3": 30, "4": 80, "5": 300 },
+  "pccompass": { "3": 40, "4": 125, "5": 500 },
+  "pchat": { "3": 60, "4": 200, "5": 750 },
+  "pcparrot": { "3": 100, "4": 400, "5": 1500 },
+  "pccaptain": { "3": 150, "4": 1000, "5": 5000 }
+ },
+ "wild": {
+  "sym": "pcwheel",
+  "notFor": [
+   "pcmap"
+  ]
+ },
+ "scatter": {
+  "sym": "pcmap",
+  "pays": { "3": 2, "4": 10, "5": 50 }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "pcmap",
+   "count": 3
+  },
+  "spins": 10,
+  "options": [
+   {
+    "mult": 1,
+    "by": { "3": 20, "4": 30, "5": 40 }
+   },
+   {
+    "mult": 2,
+    "by": { "3": 10, "4": 15, "5": 20 }
+   },
+   {
+    "mult": 5,
+    "by": { "3": 4, "4": 6, "5": 8 }
+   }
+  ],
+  "extra": 5,
+  "max": 100
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9606,
+  "simRounds": 60000000,
+  "note": "r36.94: calibrated with tools/engine5/csim/classic.c, a separate copy of the rules."
+ }
+}

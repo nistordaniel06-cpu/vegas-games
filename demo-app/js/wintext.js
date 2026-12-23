@@ -2,12 +2,12 @@
 // gold digits. Every picture has its words as hidden text next to it, for screen readers and for the case where it does not load.
 import { esc } from './ui.js';
 const D = '/assets/ui/win/', W = { 1: .59, 2: .705, 3: .715, 4: .78, 5: .7, 6: .73, 7: .735, 8: .74, 9: .735, 0: .75, '€': .86, '.': .3, ',': .255, '+': .865 }, F = { '€': 'e', '.': 'd', ',': 'c', '+': 'p' };
-export const ART = { 'BIG WIN': 'big', 'MEGA WIN': 'mega', 'EPIC WIN': 'epic', 'FREE SPINS': 'free', 'FREE SPINS WIN': 'free', 'YOU WON': 'you', JACKPOT: 'jack',
+export const ART = { 'BIG WIN': 'big', 'MEGA WIN': 'mega', 'EPIC WIN': 'epic', 'SUPER WIN': 'super', 'DIVINE WIN': 'divine', 'MAX WIN': 'max', 'COIN BONUS': 'coin', 'FREE SPINS': 'free', 'FREE SPINS WIN': 'free', 'YOU WON': 'you', JACKPOT: 'jack',
   'BELL BONUS': 'bell', 'CLOVER BONUS': 'clover', PENALTIES: 'penalty', 'DICE THROW': 'dice', 'FORTUNE WHEEL': 'wheel', 'HOLD & RESPIN': 'hold', 'BONUS WIN': 'bonus', MINI: 't-mini', MINOR: 't-minor', MAJOR: 't-major', GRAND: 't-grand' };
 /** the picture behind each bonus (r36.97) */
-export const BONUS_BG = { 'BELL BONUS': 'b-bell', 'CLOVER BONUS': 'b-clover', PENALTIES: 'b-pen', 'DICE THROW': 'b-dice', 'FORTUNE WHEEL': 'b-wheel' };
+export const BONUS_BG = { 'COIN BONUS': 'b-coin', 'BELL BONUS': 'b-bell', 'CLOVER BONUS': 'b-clover', PENALTIES: 'b-pen', 'DICE THROW': 'b-dice', 'FORTUNE WHEEL': 'b-wheel' };
 export const winArt = n => n ? `${D}${n}.webp` : null;
-const RATIO = { big: 640 / 531, mega: 640 / 469, epic: 640 / 608, free: 640 / 519, you: 640 / 523, jack: 640 / 251, bell: 640 / 417, clover: 640 / 422, penalty: 640 / 398, dice: 640 / 437, wheel: 640 / 418, hold: 640 / 394, bonus: 640 / 479, 't-mini': 433 / 149, 't-minor': 611 / 149, 't-major': 604 / 149, 't-grand': 603 / 150 };
+const RATIO = { super: 640 / 525, max: 640 / 510, divine: 640 / 474, coin: 640 / 416, big: 640 / 531, mega: 640 / 469, epic: 640 / 608, free: 640 / 519, you: 640 / 523, jack: 640 / 251, bell: 640 / 417, clover: 640 / 422, penalty: 640 / 398, dice: 640 / 437, wheel: 640 / 418, hold: 640 / 394, bonus: 640 / 479, 't-mini': 433 / 149, 't-minor': 611 / 149, 't-major': 604 / 149, 't-grand': 603 / 150 };
 /** a title as art: two halves fly in and meet, then a light runs over the letters */
 export function lettering(words, cls = '') {
   const a = ART[words]; if (!a) return `<b class="wt-plain">${esc(words)}</b>`;

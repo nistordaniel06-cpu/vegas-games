@@ -7,11 +7,11 @@ let ok = 0, bad = 0; const T = (n, c, x = '') => { c ? ok++ : bad++; console.log
 const { GAMES } = await import(root + 'demo-app/js/data.js'); const C = await import(root + 'demo-app/js/collections.js');
 const ids = l => l.map(g => g.id);
 T('Hold & Spin collection is Crown Bell Link 40', ids(C.collection(GAMES, 'hold')).join() === 'crown-bell-link-40');
-T('Bonus Buy collection is Sweet Tumble', ids(C.collection(GAMES, 'buy')).join() === 'sweet-tumble');
+T('Bonus Buy collection: Sweet Tumble, Vegas Bonanza, Vegas Olimp Gates', ids(C.collection(GAMES, 'buy')).sort().join() === 'sweet-tumble,vegas-bonanza,vegas-olimp-gates');
 T('New and Hot collections follow the badges', C.collection(GAMES, 'new').every(g => g.badge === 'NEW') && C.collection(GAMES, 'hot').every(g => g.badge === 'HOT') && C.collection(GAMES, 'hot').length > 3);
 T('Classic Fruit has only classic fruit games', C.collection(GAMES, 'fruit').length > 5 && C.collection(GAMES, 'fruit').every(g => g.tags.includes('classic')));
 const hi = C.applyFilters(GAMES, { vol: 'high' }); T('volatility filter keeps only High', hi.length > 3 && hi.every(g => g.vol === 'high'));
-T('two features must both match', C.applyFilters(GAMES, { feat: ['tumble', 'buy'] }).map(g => g.id).join() === 'sweet-tumble');
+T('two features must both match', C.applyFilters(GAMES, { feat: ['tumble', 'buy'] }).map(g => g.id).sort().join() === 'sweet-tumble,vegas-bonanza,vegas-olimp-gates');
 T('A–Z sort is alphabetical', (() => { const l = C.applyFilters(GAMES, { sort: 'az' }).map(g => g.title); return l.join() === [...l].sort((a, b) => a.localeCompare(b)).join(); })());
 T('no filter keeps every game', C.applyFilters(GAMES, {}).length === GAMES.length);
 T('no RTP anywhere in the labels', ![...C.VOLS, ...C.FEATS, ...C.SORTS, ...C.COLLECTIONS].some(x => /rtp|return/i.test(JSON.stringify(x[1] || x.name))));
@@ -22,7 +22,7 @@ const c = await b.newContext({ ...devices['iPhone 13'] });
 await c.addInitScript(() => { localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); if (!sessionStorage.getItem('vg-daily')) sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); });
 const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
 await p.goto(`http://localhost:${PORT}/#/`); await p.waitForTimeout(2000);
-T('lobby shows the Hot and Classic Fruit rows (r36.50: rows with fewer than 3 slots stay hidden: Bonus Buy, Hold & Spin)', (await p.locator('[data-col]').evaluateAll(a => a.map(x => x.dataset.col))).join() === 'hot,fruit');
+T('lobby shows the Hot and Classic Fruit rows (r36.50: Bonus Buy and rows with fewer than 3 slots stay hidden)', (await p.locator('[data-col]').evaluateAll(a => a.map(x => x.dataset.col))).join() === 'hot,fruit');
 await p.fill('#lsq', 'crown'); await p.press('#lsq', 'Enter'); await p.waitForTimeout(800);
 T('lobby search opens the slots page with the text', /#\/slots\?q=crown/.test(await p.evaluate(() => location.hash)) && (await p.locator('[data-body] .grid .tile').count()) >= 2);
 // r36.16: one category row on the Slots page; volatility, features, sort and studios are in the Filters sheet

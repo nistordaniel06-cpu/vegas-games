@@ -1,5 +1,5 @@
 // Fast, separately written copy of evaluators/classics.js for calibration (see calibrate-classic.py). Usage: ./p <rounds> <seed>
-// KIND 1 full-screen, 2 stacked-reels, 3 star-return, 4 dice-toss, 5 fortune-wheel, 6 triple-free, 7 third-reel, 8 queen-free, 9 splash-wild, 10 small-ways
+// KIND 1 full-screen, 2 stacked-reels, 3 star-return, 4 dice-toss, 5 fortune-wheel, 6 triple-free, 7 third-reel, 8 queen-free, 9 splash-wild, 10 small-ways, 11 choice-free, 12 coin-lock, 13 joker-reels, 14 chilli-reels
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -52,6 +52,19 @@ int main(int c,char**v){long N=atol(v[1]);uint64_t z=strtoull(v[2],0,10)*0x9E377
 #elif KIND==10
     stack();int f=1,fl=0;for(int r=0;r<REELS;r++)for(int y=0;y<ROWS;y++)f&=g[r][y]==g[0][0];for(int y=0;y<ROWS;y++)fl+=g[1][y]==WILD;
     for(int a=0;a<NPAY;a++){int c0=0,c1=0,c2=0;for(int y=0;y<ROWS;y++){c0+=g[0][y]==a;c1+=g[1][y]==a;c2+=g[2][y]==a;}t+=PAY[a][3]*c0*(c1+fl*WM)*c2/WDIV;}if(f){nb++;b=t*FULLX;t=0;}
+#elif KIND==11
+    int n=count(SCAT);t=lines(0)+scp(n);if(n>=3){nb++;int o=OPT>=0?OPT:(int)(it%3),aw=OB[o][n>5?5:n];for(int i=1;i<=aw;i++){draw();n=count(SCAT);if(n>=3&&aw+EXTRA<=FMAX)aw+=EXTRA;b+=(lines(0)+scp(n))*OM[o];}}
+#elif KIND==12
+    t=lines(0);if(count(SCAT)>=COINS){nb++;double sum[REELS]={0};int on[REELS][ROWS],c_[REELS]={0};for(int r=0;r<REELS;r++)for(int y=0;y<ROWS;y++)if((on[r][y]=g[r][y]==SCAT)){sum[r]+=CV[pk(CVW,NCV)];c_[r]++;}
+      for(int q=0;q<CSPINS;q++)for(int r=0;r<REELS;r++)for(int y=0;y<ROWS;y++)if(!on[r][y]&&rnd()<LAND){on[r][y]=1;c_[r]++;sum[r]+=CV[pk(CVW,NCV)];}
+      for(int r=0;r<REELS;r++)b+=sum[r]*(c_[r]==ROWS?CMULT:1);}
+#elif KIND==13
+    int h=0;for(int r=0;r<REELS;r++)for(int y=0;y<ROWS;y++)if(g[r][y]==WILD)h|=1<<r;if(__builtin_popcount(h)==2){nb++;t=lines(h);draw();b=lines(h);}else t=lines(0);
+#elif KIND==14
+    int n=count(SCAT);t=lines(0)+scp(n);if(n>=3){nb++;int aw=SPB[n>5?5:n];for(int i=1;i<=aw;i++){draw();n=count(SCAT);if(n>=3){aw+=SPB[n>5?5:n];if(aw>FMAX)aw=FMAX;}
+      int h=0;for(int r=0;r<REELS;r++)for(int y=0;y<ROWS;y++)if(g[r][y]==WILD)h|=1<<r;double p=0;
+      for(int l=0;l<NL;l++){int a=-1,m=0,x=0;for(;m<REELS;m++){int e=h>>m&1?WILD:g[m][L[l][m]];if(e==WILD){x++;continue;}if(a<0){if(e>=NPAY)break;a=e;}else if(e!=a)break;}if(a>=0)p+=PAY[a][m]*(1<<x);}
+      b+=p/NL+scp(n);}}
 #elif KIND==7
     #define ANY(a) (a>=ANY0&&a<ANY0+3)
     for(int q=0;q<2;q++){int a=g[0][1],e=g[1][1],f=g[2][1];double p=lines(0);if(ANY(a)&&ANY(e)&&ANY(f)&&p<ANYX)p=ANYX;if(q)b=p;else t=p;if(q||p>0||a!=e)break;nb++;int k0[ROWS],k1[ROWS];memcpy(k0,g[0],sizeof k0);memcpy(k1,g[1],sizeof k1);draw();memcpy(g[0],k0,sizeof k0);memcpy(g[1],k1,sizeof k1);}

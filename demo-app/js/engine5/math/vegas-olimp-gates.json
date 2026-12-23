@@ -1,0 +1,179 @@
+{
+ "id": "vegas-olimp-gates",
+ "version": 1,
+ "evaluator": "pay-anywhere",
+ "family": "grid",
+ "title": "Vegas Olimp Gates",
+ "board": {
+  "reels": 6,
+  "rows": 5
+ },
+ "lines": 0,
+ "minCluster": 8,
+ "symbols": {
+  "ogsapphire": "low",
+  "ogviolet": "low",
+  "ogturquoise": "low",
+  "ogtopaz": "low",
+  "ogruby": "low",
+  "oghourglass": "high",
+  "ogring": "high",
+  "ogamphora": "high",
+  "ogwreath": "high",
+  "ogstorm": "scatter",
+  "ogorb": "orb"
+ },
+ "weights": {
+  "base": {
+   "ogsapphire": 21,
+   "ogviolet": 18.5,
+   "ogturquoise": 16,
+   "ogtopaz": 13.5,
+   "ogruby": 11.5,
+   "oghourglass": 9.5,
+   "ogring": 8,
+   "ogamphora": 6.5,
+   "ogwreath": 5,
+   "ogstorm": 2.304,
+   "ogorb": 0.55
+  },
+  "free": {
+   "ogsapphire": 21,
+   "ogviolet": 18.5,
+   "ogturquoise": 16,
+   "ogtopaz": 13.5,
+   "ogruby": 11.5,
+   "oghourglass": 9.5,
+   "ogring": 8,
+   "ogamphora": 6.5,
+   "ogwreath": 5,
+   "ogstorm": 1.6,
+   "ogorb": 4.4151
+  }
+ },
+ "paytable": {
+  "ogsapphire": {
+   "8": 0.3,
+   "10": 0.8,
+   "12": 2.5
+  },
+  "ogviolet": {
+   "8": 0.4,
+   "10": 1,
+   "12": 4
+  },
+  "ogturquoise": {
+   "8": 0.6,
+   "10": 1.2,
+   "12": 5
+  },
+  "ogtopaz": {
+   "8": 0.8,
+   "10": 1.5,
+   "12": 7
+  },
+  "ogruby": {
+   "8": 1.1,
+   "10": 2,
+   "12": 9
+  },
+  "oghourglass": {
+   "8": 1.6,
+   "10": 3.5,
+   "12": 12
+  },
+  "ogring": {
+   "8": 2.2,
+   "10": 6,
+   "12": 15
+  },
+  "ogamphora": {
+   "8": 2.8,
+   "10": 9,
+   "12": 24
+  },
+  "ogwreath": {
+   "8": 9,
+   "10": 22,
+   "12": 55
+  }
+ },
+ "scatter": {
+  "sym": "ogstorm",
+  "pays": {
+   "4": 2,
+   "5": 8,
+   "6": 80
+  }
+ },
+ "bomb": {
+  "sym": "ogorb",
+  "base": true,
+  "values": {
+   "all": {
+    "2": 34,
+    "3": 24,
+    "4": 15,
+    "5": 11,
+    "6": 8,
+    "8": 6,
+    "10": 4.5,
+    "12": 3,
+    "15": 2,
+    "20": 1.2,
+    "25": 0.8,
+    "50": 0.3,
+    "100": 0.1,
+    "250": 0.02,
+    "500": 0.006,
+    "1000": 0.002
+   }
+  }
+ },
+ "bets": [
+  {
+   "id": "normal",
+   "name": "NORMAL",
+   "cost": 1,
+   "set": "base"
+  }
+ ],
+ "buys": [
+  {
+   "id": "free",
+   "name": "15 FREE SPINS",
+   "cost": 100,
+   "spins": 15,
+   "set": "free"
+  }
+ ],
+ "freeSpins": {
+  "trigger": {
+   "sym": "ogstorm",
+   "count": 4
+  },
+  "spins": 15,
+  "retrigger": {
+   "count": 3,
+   "spins": 5
+  },
+  "max": 60,
+  "persist": true
+ },
+ "maxWin": 15000,
+ "tumble": {
+  "maxSteps": 60
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "ways": {
+   "free-buy": 0.96,
+   "normal": 0.9609
+  },
+  "measured": 0.9609,
+  "simRounds": 100000000,
+  "note": "r36.98: calibrated with tools/engine5/csim/anywhere.c, a separate copy of the rules."
+ }
+}

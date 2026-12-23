@@ -4,13 +4,14 @@
 import json,subprocess,sys,os,re,tempfile
 H=os.path.dirname(os.path.abspath(__file__)); gid=sys.argv[1]; N=int(sys.argv[2]) if len(sys.argv)>2 and sys.argv[2].isdigit() else 60_000_000
 F=f'{H}/../../../demo-app/js/engine5/math/{gid}.json'; d=json.load(open(F)); A=lambda x:'{'+','.join(map(str,x))+'}'
-kind={'full-screen':1,'stacked-reels':2,'star-return':3,'dice-toss':4,'fortune-wheel':5,'triple-free':6,'third-reel':7,'queen-free':8,'splash-wild':9,'small-ways':10}[d['evaluator']]
+kind={'full-screen':1,'stacked-reels':2,'star-return':3,'dice-toss':4,'fortune-wheel':5,'triple-free':6,'third-reel':7,'queen-free':8,'splash-wild':9,'small-ways':10,'choice-free':11,'coin-lock':12,'joker-reels':13,'chilli-reels':14}[d['evaluator']]
 KNOB=sys.argv[sys.argv.index('--knob')+1] if '--knob' in sys.argv else {1:'rtseven',2:None,3:'returnstar',4:'dicewild',5:'fwcrown',6:d.get('wild',{}).get('sym'),7:'rbseven'}.get(kind) or d['wild']['sym']
-pay=list(d['paytable']); wild=d.get('wild',{}).get('sym'); sc=(d.get('trigger') or d.get('scatter') or {}).get('sym'); syms=pay+[x for x in(wild,sc) if x and x not in pay]
+pay=list(d['paytable']); wild=d.get('wild',{}).get('sym'); sc=(d.get('trigger') or d.get('scatter') or d.get('coins') or {}).get('sym'); syms=pay+[x for x in(wild,sc) if x and x not in pay]
 R,Y=d['board']['reels'],d['board']['rows']; core=open(H+'/../../../demo-app/js/v2/core.js').read(); LN=json.loads(re.sub(r',\s*\]',']',re.sub(r'//.*','',core[core.index('[',core.index('export const LINES')):core.index('];',core.index('export const LINES'))+1])))
-T=tempfile.mkdtemp()
+T=tempfile.mkdtemp(); OPT=int(sys.argv[sys.argv.index('--option')+1]) if '--option' in sys.argv else -1   # -1: the choices take turns
 def build(k):
     st=d.get('stack') or {'p':[0]*R}; w=lambda r,s:(k if s==KNOB and s in d['weights']['base'][r] else d['weights']['base'][r].get(s,0)); sp=(d.get('dice',{}).get('by') or d.get('scatter',{}).get('pays') or {}); fs=d.get('freeSpins',{}); wh=d.get('wheel') or [{'x':0,'w':1}]
+    cv=d.get('coins',{}).get('values') or {'0':1}; ops=fs.get('options') or [{'mult':1,'by':{}}]*3
     h=f"""#define KIND {kind}
 #define REELS {R}
 #define ROWS {Y}
@@ -32,6 +33,15 @@ def build(k):
 #define FX {fs.get('mult',1)}
 #define ANY0 {pay.index(d['anyOf']['syms'][0]) if 'anyOf' in d else 99}
 #define ANYX {d.get('anyOf',{}).get('mult',0)}
+#define COINS {d.get('coins',{}).get('trigger',0)}
+#define CSPINS {d.get('coins',{}).get('spins',0)}
+#define LAND {d.get('coins',{}).get('land',0)}
+#define CMULT {d.get('coins',{}).get('reelMult',1)}
+#define NCV {len(cv)}
+#define OPT {OPT}
+#define EXTRA {fs.get('extra',0)}
+static const double CV[NCV]={A(cv)},CVW[NCV]={A(cv.values())};
+static const int OB[3][6]={A(A((o['by'].get(str(i),0) for i in range(6))) for o in ops)};static const double OM[3]={A(o['mult'] for o in ops)};
 static const double W[REELS][NS]={A(A(w(r,s) for s in syms) for r in range(R))},SCP[6]={A(sp.get(str(i),0) for i in range(6))},STP[REELS]={A(st['p'])},STW[NPAY]={A((st.get('weights') or {}).get(s,0) for s in pay)},WX[NW]={A(x['x'] for x in wh)},WW[NW]={A(x['w'] for x in wh)};
 static const int SPB[6]={A((fs.get('by') or {}).get(str(i),fs.get('spins',0) if i>2 else 0) for i in range(6))};
 static const double XW[NPAY]={A((fs.get('expanding') or {}).get('weights',{}).get(s,0) for s in pay)};

@@ -4,6 +4,12 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
+  { id: '2026-12-23h', date: '23 December 2026', title: 'Six new games', cta: ['Play Vegas Bonanza', '#/game/vegas-bonanza'], items: [
+    ['/assets/slots/vegas-bonanza/symbols/bnlolly.webp', 'Vegas Bonanza', 'Falling sweets and Orbs up to x2,500.'],
+    ['/assets/slots/vegas-olimp-gates/symbols/ogstorm.webp', 'Vegas Olimp Gates', 'A total multiplier that grows.'],
+    ['/assets/slots/vegas-pirate-choice-20/symbols/pccaptain.webp', 'Pirate Choice, Dragon Coins', 'Choose your spins, lock the Coins.'],
+    ['/assets/slots/vegas-hot-chilli-30/symbols/hcchilli.webp', 'Joker Reels, Hot Chilli', 'Joker respins and Chilli reels.']
+  ] },
   { id: '2026-12-23g', date: '23 December 2026', title: 'Every bonus is a show', cta: ['Play Vegas Golden Bells 40', '#/game/vegas-golden-bells-40'], items: [
     ['/assets/ui/win/bell.webp', 'New bonus scenes', 'Bells, Clovers, penalties, dice and the wheel.'],
     ['/assets/ui/win/bonus.webp', 'A big finish', 'Every bonus ends with its total in gold.'],

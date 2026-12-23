@@ -100,7 +100,7 @@ export const SHOP_ITEMS = [
 let coinRate = 0;   // coins per €1 staked, from the last settings read (0 while the shop is off)
 export function defaultSettings() {
   return {
-    games: Object.fromEntries(GAMES.map((g, i) => [g.id, { enabled: true, badge: g.badge, order: i, minBet: g.minBet ?? STAKES[0], maxBet: 100, payout: 100, title: g.title, jackpot: g.jpHome || 'vegas' }])),
+    games: Object.fromEntries(GAMES.map((g, i) => [g.id, { enabled: true, badge: g.badge, order: i, minBet: g.minBet ?? STAKES[0], maxBet: g.maxBet ?? 100, payout: 100, title: g.title, jackpot: g.jpHome || 'vegas' }])),
     promos: PROMOS.map(p => ({ ...p, enabled: true })),
     wheel: { cooldownHours: 24, extraAfter: 100, segments: WHEEL.map(w => ({ ...w })) },
     events: [],                                               // r36: event tournaments (admin), see _promo.js
@@ -189,7 +189,7 @@ export function gameFor(s, id) {
   const g = GAMES.find(x => x.id === id); if (!g) return null;
   const c = s.games[id] || {}, pv = s.payouts?.games?.[id];
   const pct = pv?.pct ?? c.payout ?? 100;
-  return { ...g, jackpot: [...JP_KEYS, 'none'].includes(c.jackpot) ? c.jackpot : 'vegas', title: c.title || g.title, badge: c.badge ?? g.badge, enabled: c.enabled !== false, minBet: c.minBet ?? g.minBet ?? STAKES[0], maxBet: c.maxBet ?? 100, payout: pct, payoutRev: pv?.rev ?? 0, order: c.order ?? 0, baseScale: g.scale, scale: g.scale * pct / 100 };
+  return { ...g, jackpot: [...JP_KEYS, 'none'].includes(c.jackpot) ? c.jackpot : 'vegas', title: c.title || g.title, badge: c.badge ?? g.badge, enabled: c.enabled !== false, minBet: c.minBet ?? g.minBet ?? STAKES[0], maxBet: c.maxBet ?? g.maxBet ?? 100, payout: pct, payoutRev: pv?.rev ?? 0, order: c.order ?? 0, baseScale: g.scale, scale: g.scale * pct / 100 };
 }
 export async function payouts() { const d = await getDoc('cfg', 'payout'); return d ? d.data : { games: {} }; }
 // settings for opening a round: cached settings + the payout factors read now (no 15 s cache delay)

@@ -56,7 +56,7 @@ export function playRound(id, stake, rand, opts = {}) {
   const def = RULES[id];
   const ante = !!opts.ante && !!def.ante && !opts.noFeature && !opts.buy;
   const k = opts.k ?? kOf(def, opts.choice, opts.noFeature, ante, !!opts.buy);
-  const r = def.play(def, { stake: round2(stake), rand, strips: stripsOf(def, ante), ante, k, state: opts.state || null, choice: opts.choice, paid: opts.paid, buy: opts.buy, noFeature: !!opts.noFeature });
+  const r = def.play(def, { stake: round2(stake), rand, strips: stripsOf(def, ante), ante, k, state: opts.state || null, choice: opts.choice, paid: opts.paid, buy: opts.buy, way: opts.way || 0, noFeature: !!opts.noFeature });
   if (def.wheel && !opts.noFeature && !opts.buy) addWheel(def, r, stake, k, rand);
   r.k = k; if (ante) r.ante = true;      // the pay factor this round used: the screen shows token values with exactly it
   return r;

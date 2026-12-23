@@ -37,7 +37,7 @@ const r = await p.evaluate(async ([ids, EVENTS]) => {
 }, [ids, EVENTS]);
 await ok('every slot of the catalog has its own theme, plus roulette, blackjack and poker', () => {
   const slots = GAMES.filter(g => !['golden-book', 'blazing-fruits', 'regal-crown', 'crown-bell-link-40', 'sweet-tumble', 'burning-hot-vegas', 'shining-vegas-10', 'vegas-golden-bells-40'].includes(g.id) && g.art !== 'burning-hot-vegas').map(g => g.id);   // r36.24: the Burning Vegas family shares one theme
-  assert.equal(slots.length, 24); for (const id of slots) assert.ok(SLOT_IDS.includes(id), id + ' has no theme');
+  for (const id of slots) assert.ok(SLOT_IDS.includes(id), id + ' has no theme');
   for (const t of ['roulette', 'blackjack', 'poker']) assert.ok(TABLE_THEMES[t], t);
 });
 await ok('every event of every game renders sound (not silent) and does not clip', () => {

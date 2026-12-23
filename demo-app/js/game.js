@@ -17,7 +17,7 @@ import { countPlay } from './reco.js';
 import { onRound } from './badges.js';
 import { addWager } from './levels.js';
 import { TIERS as BIGS, bigWinTier, isBigWin } from './bigwin.js';
-import { sceneIntro, sceneEnd, sceneBonus, sceneTotal, sceneJackpot } from './freescene.js';
+import { sceneIntro, sceneEnd, sceneBonus, sceneTotal, sceneJackpot, sceneChoice } from './freescene.js';
 import { ART, BONUS_BG, winArt, lettering, gold, preload, DIGITS } from './wintext.js';
 import { COUNTS, WINS, DROPS, cfgOf, stopReason, bonusStarted } from './autoplay.js';
 import { noteRound, startGameTally, endGameTally, setBusyProbe, setReminder, reminderMin } from './rg.js';
@@ -73,13 +73,15 @@ function mount(g, opts) {
   const def = RULES[g.id];                                 // v2 rules for migrated titles, else original engine
   if (def?.bookReveal) ['cover', 'open', 'leaf'].forEach(n => { const i = new Image(); i.src = `/assets/games/bonus/gb-book-${n}.webp`; });   // r36.8: the book art is ready before the bonus
   const symName = s => (def?.symbols[s] || SYMBOL_NAMES[s] || s);
-  const hasBuy = def ? !!(def.features.buy || def.features.buyRound) : g.buy, hasGamble = def ? !!def.features.gamble : true;
+  const hasBuy = def?.buys ? false : def ? !!(def.features.buy || def.features.buyRound) : g.buy, hasGamble = def ? !!def.features.gamble : true;
   const minBet = g.minBet ?? STAKES[0], maxBet = g.maxBet ?? STAKES[STAKES.length - 1];
   const ladder = STAKES.filter(v => v >= minBet && v <= maxBet);
   let mode = opts.demo || !st.me() ? 'demo' : 'real';
   // r36.9: Ante Bet and the 'repeat last stake' button were removed at the owner's request; old saved choices are cleared
   const anteOn = false; try { localStorage.removeItem('vg-ante-' + g.id); localStorage.removeItem('vg-bet-prev'); } catch {}
-  const costOf = (stake, o = {}) => o.buy ? st.round2(g.buyCost * stake) : anteOn && def?.ante ? st.round2(def.ante.cost * stake) : stake;
+  // r36.98 Special Bets (def.bets) and several features to buy (def.buys): the server reads the price again from the rules
+  const wayOf = () => { const w = set.ways?.[g.id]; return def?.bets?.[w] ? w : 0; };
+  const costOf = (stake, o = {}) => o.buy ? st.round2((def?.buys?.[o.buy - 1]?.cost ?? g.buyCost) * stake) : wayOf() ? st.round2(def.bets[wayOf()].cost * stake) : anteOn && def?.ante ? st.round2(def.ante.cost * stake) : stake;
   let bet = Number(localStorage.getItem('vg-bet')) || ladder[0];
   if (!ladder.includes(bet)) bet = ladder[0];
   // previous stake: one tap goes back to it ("Repeat last stake")
@@ -107,6 +109,7 @@ function mount(g, opts) {
   root.className = 'game theme-' + reg.themeId + (g.fx ? ' fx-' + g.fx : '');
   root.setAttribute('aria-label', g.title);
   if (def?.holdOnReels) root.classList.add('gbells', ...(def.token === 'goldclover' ? ['gclover'] : []));   // r36.87: the Golden Bells family shares its look
+  if (def?.orbArt) root.classList.add('anyw', ...(def.lord ? ['haslord'] : []));
   root.dataset.gid = g.id;   // r36.79: per-game looks in CSS (Vegas Golden Bells 40 reels)
   root.style.cssText = `--cols:${COLS};--rows:${ROWS};--tbg:${reg.theme.bg};--treel:${reg.theme.reel};--tpat:${reg.theme.pattern};--tglow:${reg.theme.glow}`;
   if (reg.background) { root.style.setProperty('--tbgimg', `url(${reg.background})`); root.classList.add('hasbg'); if (reg.backgroundWide) { root.style.setProperty('--tbgimgw', `url(${reg.backgroundWide})`); root.classList.add('haswide'); } }
@@ -158,6 +161,10 @@ function mount(g, opts) {
   const autoStopBtn = document.createElement('button'); autoStopBtn.type = 'button'; autoStopBtn.className = 'autostop'; autoStopBtn.dataset.autostop = ''; autoStopBtn.hidden = true;   // always on screen while autoplay runs, above the big-win screen
   autoStopBtn.addEventListener('click', e => { e.stopPropagation(); auto = 0; render(); });
   root.append(autoStopBtn);
+  if (def?.lord) { const L = document.createElement('div'); L.className = 'lord'; L.setAttribute('aria-hidden', 'true'); L.innerHTML = `<img src="/assets/slots/${g.id}/lord.webp" alt="" draggable="false"><i class="lglow"></i><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M8 14 30 34 22 40 52 62 44 67 92 96 58 70 66 64 36 42 44 36z"/></svg>`; root.prepend(L); const M = L.cloneNode(true); M.classList.add('mini'); root.querySelector('.g-logo').prepend(M); }
+  if (def?.logo) { const im = root.querySelector('.g-logo img'); im.src = def.logo; im.alt = g.title; im.classList.add('glet'); }
+  // the storm lord throws a bolt (only a picture; the result is already decided)
+  const cast = () => { if (def?.lord && !reduced()) $$('.lord', root).forEach(L => { L.classList.remove('cast'); void L.offsetWidth; L.classList.add('cast'); }); };
   document.body.append(root); const endAmbient = startAmbient(root, g.id, () => st.isReduced());   // r36.89: living background
   document.body.style.overflow = 'hidden';
   const q = s => root.querySelector(s);
@@ -243,14 +250,14 @@ function mount(g, opts) {
   }
   // Big win (20x stake and up): coins rain over the whole game while the amount counts up. Tap to skip.
   function celebrate(win, stake, title) {
-    const T = bigWinTier(win, stake), level = Math.max(1, T.level), still = reduced();   // still = prefers-reduced-motion: no particles, no counting, no pop
-    const name = title || ['', 'BIG WIN', 'MEGA WIN', 'EPIC WIN'][level];
+    const LV = def?.tiers || BIGS, T = bigWinTier(win, stake, LV), level = Math.max(1, T.level), still = reduced();   // still = prefers-reduced-motion: no particles, no counting, no pop
+    const name = title || T.name || 'BIG WIN', vis = n => Math.min(3, n); cast();
     const th = (reg.background || '').match(/theme-(\w+)\.webp/)?.[1] || { crimson: 'velvet', ember: 'velvet', royal: 'palace', olympus: 'palace' }[reg.themeId] || reg.themeId || 'temple';
-    const o = document.createElement('div'); o.className = `bigwin2 l${level}${still ? ' still' : ''}`; o.dataset.level = level; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', `${name} ${st.fmt(win)}`); o.dataset.th = th;
+    const o = document.createElement('div'); o.className = `bigwin2 l${vis(level)}${still ? ' still' : ''}`; o.dataset.level = level; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', `${name} ${st.fmt(win)}`); o.dataset.th = th;
 // r36.96: titles and digits are Canva art; a Mega or Epic win starts as BIG WIN and climbs while the amount counts up
-    const tiers = title ? [] : BIGS.slice(0, level), climb = !still && tiers.length > 1; let stage = 0;
-    const setStage = n => { stage = n; const w = title || BIGS[n - 1].name; o.className = `bigwin2 l${n}${still ? ' still' : ''}${n > 1 && climb ? ' up' + n : ''}`; o.dataset.level = level; o.querySelector('.bw-t').innerHTML = lettering(w); o.querySelector('.bw-bg').style.backgroundImage = `url(/assets/ui/win/bg-${n}.webp)`; if (climb && n > 1) { const f = o.querySelector('.bw-flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); sfx.bonus(); for (let k = 0; k < 26; k++) burst(); } };
-    preload(['big', 'mega', 'epic'].slice(0, level), DIGITS, Array.from({ length: level }, (_, k) => `bg-${k + 1}`));
+    const tiers = title ? [] : LV.slice(0, level), climb = !still && tiers.length > 1; let stage = 0;
+    const setStage = n => { stage = n; const w = title || LV[n - 1].name; o.className = `bigwin2 l${vis(n)}${still ? ' still' : ''}${n > 1 && climb ? ' up' + vis(n) : ''}`; if (n > 1) cast(); o.dataset.level = level; o.querySelector('.bw-t').innerHTML = lettering(w); o.querySelector('.bw-bg').style.backgroundImage = `url(/assets/ui/win/bg-${vis(n)}.webp)`; if (climb && n > 1) { const f = o.querySelector('.bw-flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); sfx.bonus(); for (let k = 0; k < 26; k++) burst(); } };
+    preload(LV.slice(0, level).map(t => ART[t.name]), DIGITS, Array.from({ length: vis(level) }, (_, k) => `bg-${k + 1}`));
     o.innerHTML = `<div class="bw-bg"></div><div class="bw-rays"></div><canvas></canvas><i class="bw-flash"></i><div class="bw-in"><b class="bw-t"></b><span class="bw-n num" data-count></span><small>TAP TO CONTINUE</small><button type="button" class="btn btn-gold btn-sm bw-share" data-bwshare>Share my win</button></div><button type="button" class="bw-skip" data-skip>Skip</button>`;
     const count = v => gold(o.querySelector('[data-count]'), st.fmt(v)); count(0);
     root.append(o);
@@ -258,7 +265,7 @@ function mount(g, opts) {
     const W = cv.width = root.clientWidth * dpr, H = cv.height = root.clientHeight * dpr;
     const coin = new Image(); coin.src = '/img/ui/coin.webp';
     const part = level > 1 && !title ? 'diamond' : THEME_PART[th], ic = part ? new Image() : null; if (ic) ic.src = `/assets/ui/${part}.webp`;          // every theme rains its own symbol among the coins
-    const P = [], N = still ? 0 : [0, 70, 110, 160][level], dur = still ? 0 : [0, 3400, 5400, 7600][level];
+    const P = [], N = still ? 0 : [0, 70, 110, 160][vis(level)], dur = still ? 0 : [0, 3400, 5400, 7600][vis(level)] + Math.max(0, level - 3) * 1400;
     // where the amount stands at each moment: every tier gets its own stretch, the last one eases out to the full amount
     const marks = climb ? tiers.map(k => Math.min(win, stake * k.at)).slice(1) : [], legs = [...marks, win];
     const at = p => { const n = legs.length, x = p * n, k = Math.min(n - 1, Math.floor(x)), from = k ? legs[k - 1] : 0, q = Math.min(1, x - k); return from + (legs[k] - from) * (k === n - 1 ? 1 - Math.pow(1 - q, 2.2) : q); };
@@ -266,7 +273,7 @@ function mount(g, opts) {
     setStage(climb ? 1 : title ? 1 : level); if (!still) for (let i = 0; i < 24; i++) burst();
     const add = () => P.push({ x: Math.random() * W, y: -40 * dpr - Math.random() * H * 1.3, vx: (Math.random() - .5) * 2 * dpr, vy: (2 + Math.random() * 4) * dpr, r: (14 + Math.random() * 16) * dpr, a: Math.random() * 6.28, va: .08 + Math.random() * .2 });
     for (let i = 0; i < N; i++) add();
-    sfx.fanfare(level);
+    sfx.fanfare(vis(level));
     if (still) count(win);
     let done = false, counted = false, t0 = performance.now(), lastTick = 0, lastDraw = 0;
     return new Promise(resolve => {
@@ -374,12 +381,38 @@ function mount(g, opts) {
       gx.hidden = false; const p = pairOf();
       gx.innerHTML = `<span class="gxl">LINK REELS</span>${def.choices.map(c => `<button class="gxb ${c === p ? 'on' : ''}" data-pair="${c}" ${busy ? 'disabled' : ''} aria-pressed="${c === p}">${c + 1}–${c + 2}</button>`).join('')}`;
       $$('.reel', root).forEach((e, r) => e.classList.toggle('linked', r === p || r === p + 1));
-    } else if (def.stateful) {
+    } else if (def.orbArt) paintPanel(gx);
+    else if (def.stateful) {
       gx.hidden = false; const v = vineOf();
       gx.innerHTML = `<span class="gxl">VINE</span><span class="vine">${[0, 1, 2].map(i => `<i class="${i < v ? 'on' : ''}"></i>`).join('')}</span><span class="gxl dim">${v}/3 · WILD REEL 3 AT 3/3</span>`;
     }
     fit();
   }
+  // r36.98 Vegas Bonanza and Vegas Olimp Gates: buy, special bets, last results; in the free spins the same row shows how they stand
+  const inf = { mult: 0, left: 0, win: 0 }, histKey = 'vg-hist:' + g.id, hist = () => { try { return JSON.parse(localStorage.getItem(histKey)) || []; } catch { return []; } };
+  const pushHist = r => { try { localStorage.setItem(histKey, JSON.stringify([r, ...hist()].slice(0, 20))); } catch {} };
+  const histRow = r => `<li class="${r.w >= r.c * 20 ? 'big' : r.w > 0 ? 'won' : ''}"><span>${st.fmt(r.c)}${r.t ? ` <i>${esc(r.t)}</i>` : ''}</span><b>${r.w > 0 ? st.fmt(r.w) : '–'}</b></li>`;
+  function paintPanel(gx) {
+    gx.hidden = false; const w = def.bets[wayOf()], lock = busy || auto > 0, h = hist(), k = [bet, w.id, lock, h.length, h[0]?.at].join();
+    if (gx.dataset.k === k) return; gx.dataset.k = k;
+    gx.innerHTML = `<div class="gxa"><button type="button" class="pb buyf" data-buyf ${lock ? 'disabled' : ''}><small>BUY</small><b>${def.buys.length > 1 ? 'FEATURE' : 'FREE SPINS'}</b></button>${def.bets.length > 1 ? `<button type="button" class="pb wayb${wayOf() ? ' on' : ''}" data-ways ${lock ? 'disabled' : ''}><small>${wayOf() ? esc(w.name) : 'SPECIAL'}</small><b>${wayOf() ? st.fmt(costOf(bet)) + ' / SPIN' : 'BETS'}</b></button>` : ''}<button type="button" class="pb histb" data-hist><small>LAST</small><b>RESULTS</b></button></div>
+      <div class="gxi"><span><small>${def.persist ? 'TOTAL MULTIPLIER' : 'ORBS'}</small><b data-im></b></span><span><small>SPINS LEFT</small><b data-il></b></span><span><small>SPIN WIN</small><b data-iw></b></span></div><ul class="gxh" aria-label="Last results">${h.slice(0, 7).map(histRow).join('')}</ul>`; paintInf();
+  }
+  function paintInf(x) { Object.assign(inf, x); const m = q('[data-im]'); if (!m) return; const t = `x${inf.mult || (def.persist ? 0 : 0)}`; if (m.textContent !== t) { m.textContent = t; m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); } q('[data-il]').textContent = inf.left; q('[data-iw]').textContent = st.fmt(inf.win); }
+  const optCards = (list, cur, price) => `<div class="optc">${list.map((x, i) => `<button type="button" data-opt="${i}" ${cur == null ? '' : `aria-pressed="${i === cur}"`}><b>${esc(x.name)}</b><small>${esc(x.note)}</small><strong>${price(x)}</strong></button>`).join('')}</div>`;
+  const NOTES = { normal: 'The normal game.', double: 'Free spins almost twice as often.', orbs: 'Sugar Orbs in the normal spins too.', super: 'Free spins about 8 times as often.', free: 'Start the free spins now.', extra: 'Five spins more from the start.', plus: '10 spins; every Orb carries x20 or more.' };
+  function buyMenu() {
+    if (busy || auto > 0) return; const list = def.buys.map(x => ({ ...x, note: NOTES[x.id] || '' })), go = async i => { const x = list[i], cost = costOf(bet, { buy: i + 1 });
+      if (mode === 'real' && !acct()) { location.hash = '#/auth'; return; }
+      if (await confirmBox(x.name, `Start ${x.name.toLowerCase()} now for ${st.fmt(cost)} (${x.cost}× your stake of ${st.fmt(bet)})?`, 'Buy') && alive && !busy) { sfx.bonus(); doSpin({ buy: i + 1 }); } };
+    if (list.length === 1) return go(0);
+    modal('Buy Feature', `<p class="vgp-note">Stake ${st.fmt(bet)}. You confirm the price on the next screen.</p>${optCards(list, null, x => st.fmt(st.round2(x.cost * bet)))}`, (b, close) => b.addEventListener('click', e => { const o = e.target.closest('[data-opt]'); if (o) { close(); go(+o.dataset.opt); } }), null, { vgp: true, center: true, cls: 'optbox pinkb' });
+  }
+  function wayMenu() {
+    if (busy || auto > 0) return;
+    modal('Special Bets', `<p class="vgp-note">Every spin costs the price shown until you change it back. Prizes count from your stake of ${st.fmt(bet)}.</p>${optCards(def.bets.map(x => ({ ...x, note: NOTES[x.id] || '' })), wayOf(), x => st.fmt(st.round2(x.cost * bet)) + ' / spin')}`, (b, close) => b.addEventListener('click', e => { const o = e.target.closest('[data-opt]'); if (!o) return; set.ways = { ...(set.ways || {}), [g.id]: +o.dataset.opt }; st.save(); sfx.click(); close(); render(); }), null, { vgp: true, center: true, cls: 'optbox cyanb' });
+  }
+  root.addEventListener('click', e => { const t = e.target; if (t.closest('[data-buyf]')) { sfx.click(); buyMenu(); } else if (t.closest('[data-ways]')) { sfx.click(); wayMenu(); } else if (t.closest('[data-hist]')) { sfx.click(); const h = hist(); modal('Last results', h.length ? `<ul class="gxh all">${h.map(histRow).join('')}</ul>` : '<p class="vgp-note">Play a round and its result appears here.</p>', null, null, { vgp: true, center: true, cls: 'optbox violetb' }); } });
   { const qr = q('[data-qbets]'); qr.addEventListener('scroll', () => stakeEdges(qr), { passive: true }); }   // r36.3 edge hints
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-pair]'); if (!b || busy) return;
@@ -390,6 +423,11 @@ function mount(g, opts) {
   let chooser = null;
   function askChoice(round, stake, k) {
     return new Promise(resolve => {
+      if (round.pending.kind === 'freechoice') {   // r36.98: three cards on the picture of the free spins
+        root.style.setProperty('--fsc', `url(${reg.freeScene})`); q('[data-msg]').textContent = 'CHOOSE YOUR FREE SPINS'; const s0 = round.steps[0], [r0, y0] = s0.triggerCells[0];
+        const o = sceneChoice({ img: reg.freeScene, sym: symSrc(s0.grid[r0][y0]), count: Math.min(5, round.pending.count), options: round.pending.options, still: reduced() }); chooser = o; root.append(o);
+        o.querySelectorAll('[data-choose]').forEach(b => b.onclick = () => { sfx.click(); o.querySelectorAll('button').forEach(x => { x.disabled = true; }); b.classList.add('chosen'); resolve(+b.dataset.choose); }); return;
+      }
       if (!chooser) { chooser = document.createElement('div'); chooser.className = 'pickboard'; q('[data-reels]').append(chooser); }
       const pd = round.pending;
       if (pd.kind === 'chests') {
@@ -442,7 +480,8 @@ function mount(g, opts) {
           chooser?.remove(); chooser = null; return null;
         }
       }
-      for (const stp of next.steps.slice(round.steps.length)) await showChoice(stp, stake, k);
+      if (def.choiceFree) { const o = chooser; chooser = null; await wait(350); root.classList.add('freeplay'); o?.classList.add('out'); setTimeout(() => o?.remove(), 380); await present({ ...next, k, steps: next.steps.slice(round.steps.length) }, stake, st.round2(round.steps.reduce((t, x) => t + x.total, 0))); if (!alive) return null; }
+      else for (const stp of next.steps.slice(round.steps.length)) await showChoice(stp, stake, k);
       round = next;
     }
     chooser?.remove(); chooser = null;
@@ -503,7 +542,7 @@ function mount(g, opts) {
   const valueLabels = (values, stake, k, orb) => Object.entries(values || {}).map(([kk, v]) => {
     const [r, row] = kk.split(',').map(Number), d = overlay([[r, row]], 'vlabel')[0];
     d.style.fontSize = Math.max(10, Math.min(18, parseFloat(d.style.width) * .19)).toFixed(1) + 'px';
-    if (orb) { d.classList.add('orbx'); d.innerHTML = `<b>x${v}</b>`; } else d.innerHTML = `<b>${st.fmt(Math.round(v * stake * k * 100) / 100)}</b>`; return d;
+    if (orb) { d.classList.add('orbx'); d.innerHTML = def.orbArt ? `<img src="${symSrc(def.orbArt(v))}" alt=""><b>x${v}</b>` : `<b>x${v}</b>`; if (def.orbArt) d.classList.add('orbf'); } else d.innerHTML = `<b>${st.fmt(Math.round(v * stake * k * 100) / 100)}</b>`; return d;
   });
   // Hold & Respin board drawn over the reels
   let board = null;
@@ -612,7 +651,7 @@ function mount(g, opts) {
     await new Promise(r => { o.onclick = r; setTimeout(r, fast ? 1400 : 2900); }); o.classList.add('out'); setTimeout(() => o.remove(), 380);
   }
   const holdTitle = () => def?.holdOnReels ? def.bonusName || 'BELL BONUS' : 'HOLD & RESPIN';
-  const holdNote = () => { const one = (def.bonusOne || 'Bell').toUpperCase(), sub = def.bonusSub || '3 RESPINS'; return `${sub}\nA NEW ${one} BRINGS ALL ${parseInt(sub, 10) || 3} BACK`; };
+  const holdNote = () => { if (def.bonusNote) return def.bonusNote; const one = (def.bonusOne || 'Bell').toUpperCase(), sub = def.bonusSub || '3 RESPINS'; return `${sub}\nA NEW ${one} BRINGS ALL ${parseInt(sub, 10) || 3} BACK`; };
   // r36.87: a bonus does not run off by itself: it waits for START (the button here or the big spin button) and starts alone
   // only after 30 seconds. The win is already stored by the server, so waiting or leaving loses nothing.
   // Automated checks and replays go on after a moment; tests of this screen set window.__vgGate.
@@ -739,16 +778,20 @@ function mount(g, opts) {
     catch {} finally { holdMusic.stop(); rb.remove(); replaying = false; busy = false; }
     if (!alive) return; clearLines(); grid = keep; drawStatic(); q('[data-win]').textContent = win0; q('[data-msg]').textContent = 'PLACE YOUR STAKE'; setBal(balance()); render();
   }
-  async function present(round, stake) {
+  // new Orbs on this screen: the lord throws a bolt; in Vegas Bonanza the row shows what they add up to
+  function orbsIn(stp, prev) { const n = Object.keys(stp.values || {}).length; if (n > Object.keys(prev?.values || {}).length) { cast(); sfx.coin(); } if (!def.persist) paintInf({ mult: Object.values(stp.values || {}).reduce((a, v) => a + v, 0) }); }
+  async function present(round, stake, before = null) {   // before: the round goes on after a choice; what it has paid so far
     const k = round.k ?? kOf(def) * (g.payout ?? 100) / 100;
     let labels = [];
     const tokenSym = def?.token || (g.id === 'lucky-clover-link' ? 'clover-coin' : 'gbell');
-    let shownTotal = 0, flames = [], holdLeft = 0;
+    const pace = def?.orbArt ? [1100, 800, 420][(set.speed || 1) - 1] : 1200; let shownTotal = before || 0, spinWin = 0, flames = [], holdLeft = 0;
     const label = { respin: 'RESPIN', replay: 'FREE REPLAY' };
-    root.classList.remove('freeplay'); if (isBigWin(round.total || 0, stake)) preload('big', 'bg-1', DIGITS, bigWinTier(round.total, stake).level > 1 ? ['mega', 'bg-2'] : []); if (reg.freeScene && round.steps.some(x => x.type === 'feature')) { new Image().src = reg.freeScene; preload('free', 'you', DIGITS); } { const t = round.steps.some(x => x.type === 'hold') ? holdTitle() : { dice: 'DICE THROW', wheel: 'FORTUNE WHEEL' }[round.steps.find(x => x.type === 'prize')?.kind]; if (t) preload([ART[t], BONUS_BG[t]].filter(Boolean), 'bonus', DIGITS); }   // r36.95: the scene is ready before the bonus
+    if (before == null) root.classList.remove('freeplay'); if (def?.orbArt) paintInf({ mult: 0, left: 0, win: 0 }); if (isBigWin(round.total || 0, stake)) preload('big', 'bg-1', DIGITS, bigWinTier(round.total, stake).level > 1 ? ['mega', 'bg-2'] : []); if (reg.freeScene && round.steps.some(x => x.type === 'feature')) { new Image().src = reg.freeScene; preload('free', 'you', DIGITS); } { const t = round.steps.some(x => x.type === 'hold') ? holdTitle() : { dice: 'DICE THROW', wheel: 'FORTUNE WHEEL' }[round.steps.find(x => x.type === 'prize')?.kind]; if (t) preload([ART[t], BONUS_BG[t]].filter(Boolean), 'bonus', DIGITS); }   // r36.95: the scene is ready before the bonus
     for (let i = 0; i < round.steps.length && alive; i++) {
       const stp = round.steps[i];
-      labels.forEach(l => l.remove()); labels = [];
+      const roll = def?.orbArt && stp.type === 'tumble';   // r36.98: the numbers stay on the Orbs until they fall
+      if (!roll) { labels.forEach(l => l.remove()); labels = []; }
+      if (def?.orbArt) spinWin = Math.round(((['tumble', 'meter'].includes(stp.type) ? spinWin : 0) + stp.total) * 100) / 100;
       if (stp.type === 'hold') {
         clearLines();
         if (board && def?.holdOnReels) { await holdRespin(stp, holdLeft, stake, k, tokenSym); holdLeft = stp.left; if (!alive) return; continue; }
@@ -765,6 +808,11 @@ function mount(g, opts) {
         holdMusic.stop();
         holdBoard({ ...stp, fresh: [], done: true }, stake, k, tokenSym);
         board.classList.add('done');
+        if (stp.fullReels && def?.holdOnReels) {   // r36.98: a reel full of Coins pays twice
+          q('[data-msg]').textContent = `FULL REEL x${stp.fullMult}!`; sfx.bonus();
+          for (const kk of Object.keys(stp.board)) if (stp.fullReels.includes(+kk.split(',')[0])) { const c = board.querySelector(`[data-k="${kk}"]`); if (c) { c.querySelector('b').textContent = bellTag(stp.board[kk], 'cash', stake, k); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } }
+          await wait(set.speed === 3 ? 500 : 1200); if (!alive) return;
+        }
         shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
         if (def?.holdOnReels) await coinShower(stp.total, stp);
         q('[data-msg]').textContent = `${stp.full ? (stp.fullMult ? `FULL BOARD x${stp.fullMult}! ` : 'FULL BOARD! ') : ''}BONUS WIN ${st.fmt(stp.total)}${stp.pools?.length ? ' + ' + stp.pools.map(l => l.toUpperCase()).join(' + ') : ''}`; q('[data-win]').textContent = st.fmt(shownTotal);
@@ -778,9 +826,9 @@ function mount(g, opts) {
         clearInterval(cycleTimer); q('[data-lines]').innerHTML = '';
         $$('.sym', root).forEach(e => e.classList.remove('dim', 'win'));
         (stp.removed || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('gone'));
-        labels.forEach(l => l.remove()); labels = [];
+        if (!roll) { labels.forEach(l => l.remove()); labels = []; }
         await wait(set.speed === 3 ? 200 : 340);
-        if (!alive) return;
+        if (!alive) return; if (roll) { labels.forEach(l => l.remove()); labels = []; }
         ctl.draw(stp.grid); grid = stp.grid; $$('.sym.gone', root).forEach(e => e.classList.remove('gone'));
         const rmBy = {}; (stp.removed || []).forEach(([r, row]) => { (rmBy[r] ||= []).push(row); });
         for (const [r, rows] of Object.entries(rmBy)) {
@@ -791,10 +839,11 @@ function mount(g, opts) {
         $$('.sym.fall', root).forEach(e => e.classList.remove('fall'));
         q('[data-msg]').textContent = `TUMBLE ${stp.n}${stp.mult > 1 ? ` · x${stp.mult}` : ''}`;
         if (stp.mult > 1 && !stp.values) { const f = q('[data-fsbar]'); if (f) { f.hidden = false; f.className = 'fsbar'; f.textContent = stp.bar || `FREE SPIN · MULTIPLIER x${stp.mult}`; } }   // r33: grid free spins show the multiplier that pays this screen
-        if (stp.values) { labels = valueLabels(stp.values, stake, k, true); if (stp.meter !== round.steps[i - 1]?.meter) meterPill(stp.meter); }
+        if (stp.values) { labels = valueLabels(stp.values, stake, k, true); if (def.orbArt) { labels.forEach(l => l.classList.add('still')); orbsIn(stp, round.steps[i - 1]); } else if (stp.meter !== round.steps[i - 1]?.meter) meterPill(stp.meter); }
         shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
         if (stp.total > 0) { sfx.win(false); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
-        await wait(stp.total > 0 ? 1200 : 450);
+        if (def?.orbArt) paintInf({ win: spinWin });
+        await wait(stp.total > 0 ? pace : 450);
         continue;
       }
       if (stp.type === 'tour') {
@@ -806,6 +855,15 @@ function mount(g, opts) {
         q('[data-msg]').textContent = `STOP ${stp.n} · ${st.fmt(stp.total)}`; q('[data-win]').textContent = st.fmt(shownTotal);
         sfx.coin(); await wait(set.speed === 3 ? 1100 : 1800);
         if (stp.n === stp.of) { q('[data-msg]').textContent = `TOUR WIN ${st.fmt(stp.subtotal)}`; await wait(1200); card.remove(); }
+        continue;
+      }
+      if (stp.type === 'meter' && def?.orbArt) {   // r36.98: the Orbs are added up (and, in Vegas Olimp Gates, go into the total), then multiply the spin
+        clearInterval(cycleTimer); clearLines(); labels = valueLabels(stp.values, stake, k, true); labels.forEach(l => l.classList.add('still', 'go')); cast(); sfx.bonus();
+        const vs = Object.values(stp.values), box = document.createElement('div'), sums = stp.before != null ? (stp.before ? `x${stp.before} + x${stp.added}` : vs.length > 1 ? vs.map(v => 'x' + v).join(' + ') : '') : vs.length > 1 ? vs.map(v => 'x' + v).join(' + ') : '';
+        box.className = 'mshow'; box.innerHTML = `${sums ? `<small>${sums}</small>` : ''}<b>x${stp.meter}</b><em>${st.fmt(stp.base)} × ${stp.meter}</em>`; q('[data-reels]').append(box);
+        paintInf({ mult: stp.meter }); q('[data-msg]').textContent = `${st.fmt(stp.base)} × ${stp.meter}`; await wait([1300, 950, 600][(set.speed || 1) - 1]); if (!alive) return;
+        shownTotal = Math.round((shownTotal + stp.total) * 100) / 100; box.querySelector('em').textContent = `= ${st.fmt(spinWin)}`; box.classList.add('sum'); q('[data-win]').textContent = st.fmt(shownTotal); paintInf({ win: spinWin }); q('[data-msg]').textContent = `SPIN WIN ${st.fmt(spinWin)}`; sfx.win(true);
+        await wait([1200, 850, 500][(set.speed || 1) - 1]); box.classList.add('out'); setTimeout(() => box.remove(), 250);
         continue;
       }
       if (stp.type === 'meter') {
@@ -828,6 +886,7 @@ function mount(g, opts) {
         clearLines();
         labels.forEach(l => l.remove()); labels = [];
         (stp.heldReels || []).forEach(r => q(`[data-strip="${r}"]`).parentElement.classList.add('exp'));
+        if (def?.orbArt) paintInf({ mult: stp.held || 0, left: stp.left - (stp.retrigger || 0), win: 0 });
         const fsb = q('[data-fsbar]'); fsb.hidden = false; fsb.className = 'fsbar'; fsb.textContent = stp.bar || `FEATURE SPIN ${stp.n}/${stp.of}`;
         q('[data-msg]').textContent = stp.heldReels ? `FEATURE SPIN ${stp.n}/${stp.of} · ${stp.heldReels.length} LOCKED` : `FREE SPIN ${stp.n}/${stp.of}`;
         await wait(stp.n === 1 ? 700 : 400);
@@ -844,7 +903,7 @@ function mount(g, opts) {
         if (stp.twin) { q('[data-msg]').textContent = `${stp.twin.size} TWIN REELS`; q('.twinbox')?.classList.add('on'); sfx.twin(); await wait(set.speed === 3 ? 200 : 450); if (!alive) return; }   // r36.91
         if (stp.wildx) { labels = valueLabels(stp.wildx, stake, k, true); q('[data-msg]').textContent = `LION x${Object.values(stp.wildx).join(' · x')}`; sfx.roar(); await wait(set.speed === 3 ? 300 : 700); if (!alive) return; }   // r36.91
         if (stp.back) { q('[data-msg]').textContent = 'TIME TURNS BACK!'; sfx.rewind(); const R = q('[data-reels]'); R.classList.add('rewind'); await wait(set.speed === 3 ? 420 : 900); R.classList.remove('rewind'); if (!alive) return; continue; }   // r36.90: this spin did not count
-        if (stp.retrigger && !stp.heldReels) { q('[data-msg]').textContent = `+${stp.retrigger} FREE SPINS · ${stp.of} IN TOTAL`; sfx.bonus(); await wait(1100); }   // r36.6
+        if (stp.retrigger && !stp.heldReels) { q('[data-msg]').textContent = `+${stp.retrigger} FREE SPINS · ${stp.of} IN TOTAL`; sfx.bonus(); if (def?.orbArt) { paintInf({ left: stp.left }); cast(); } await wait(1100); }   // r36.6
         if (stp.newly?.length) { q('[data-msg]').textContent = def.stickMsg || 'STACK LOCKED!'; await expand(stp.newly); }
         if (stp.up?.length) { stp.up.forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = `MULTIPLIER x${stp.mult}!`; sfx.coin(); await wait(set.speed === 3 ? 350 : 800); }   // r36.89: a Rosebud raised it
         if (stp.expand?.length) { q('[data-msg]').textContent = stp.expandMsg || `${symName(stp.pick).toUpperCase()} EXPANDS!`; await expand(stp.expand, stp.pick); }
@@ -852,11 +911,12 @@ function mount(g, opts) {
           for (const [r, row] of stp.mirrored) { const e = cellEl(r, row); if (e) { e.dataset.s = 'm-diamond'; e.firstChild.src = symSrc('m-diamond'); e.classList.add('mirror'); } }
           grid = stp.view; q('[data-msg]').textContent = 'MIRRORED DIAMONDS'; sfx.coin(); await wait(700);
         }
-        if (stp.values) { labels = valueLabels(stp.values, stake, k, !!def.orb); if (def.orb && stp.meter) meterPill(stp.meter); }
+        if (stp.values) { labels = valueLabels(stp.values, stake, k, !!def.orb); if (def.orbArt) orbsIn(stp); else if (def.orb && stp.meter) meterPill(stp.meter); }
+        if (def?.orbArt) paintInf({ win: spinWin });
         if (stp.captains?.length && Object.keys(stp.values || {}).length) { stp.captains.forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = stp.captains.length > 1 ? 'FISHERMEN COLLECT ONCE!' : 'FISHERMAN COLLECTS!'; sfx.bonus(); await wait(800); }
         shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
         if (stp.total > 0) { sfx.win(false); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
-        await wait(stp.total > 0 ? 1400 : 650);
+        await wait(def?.orbArt ? (stp.total > 0 ? pace : set.speed === 3 ? 250 : 550) : stp.total > 0 ? 1400 : 650);
         $$('.sym.mirror', root).forEach(e => e.classList.remove('mirror'));
         continue;
       }
@@ -903,12 +963,12 @@ function mount(g, opts) {
       if (lineTotal > 0) { sfx.win(lineTotal >= stake * 10, lineTotal / stake); showWins({ wins: stp.wins.filter(w => w.kind !== 'wheel') }); q('[data-win]').textContent = st.fmt(shownTotal); }
       if (stp.wheel) { await wait(lineTotal > 0 ? 900 : 300); if (!alive) return; await bonusWheel(stp.wheel); if (!alive) return; shownTotal = Math.round((shownTotal + wheelAmt) * 100) / 100; q('[data-win]').textContent = st.fmt(shownTotal); }
       if (stp.ignite) flames = overlay(stp.ignite, 'flame');
-      if (stp.values) { labels = valueLabels(stp.values, stake, k, !!def.orb); if (def.orb && stp.meter) meterPill(stp.meter); }
+      if (stp.values) { labels = valueLabels(stp.values, stake, k, !!def.orb); if (def.orbArt) orbsIn(stp); else if (def.orb && stp.meter) meterPill(stp.meter); }
       if (stp.vineStep) { q('[data-msg]').textContent = `VINE STEP ${stp.vine}/3`; sfx.coin(); await wait(700); }
       if (stp.trigger) { (stp.triggerCells || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('win'));
         // r36.6: say how many free spins this trigger gives (retriggers are announced on their own spin)
         const ff = round.steps.find(x => x.type === 'feature'), nfs = stp.freeSpins || (ff && !ff.heldReels ? ff.of - (ff.retrigger || 0) : 0);
-        q('[data-msg]').textContent = nfs > 0 ? `BONUS! ${nfs} FREE SPINS` : 'BONUS!'; sfx.bonus(); await wait(1200); if (!alive) return; if (ff) { await (nfs > 0 ? freeStart(stp, nfs) : freeGate('BONUS')); if (!alive) return; } if (stp.pick) await (def?.bookReveal ? bookReveal(stp.pick, nfs) : revealPick(stp.pick)); }
+        q('[data-msg]').textContent = nfs > 0 ? `BONUS! ${nfs} FREE SPINS` : 'BONUS!'; sfx.bonus(); cast(); await wait(1200); if (!alive) return; if (ff) { await (nfs > 0 ? freeStart(stp, nfs) : freeGate('BONUS')); if (!alive) return; } if (stp.pick) await (def?.bookReveal ? bookReveal(stp.pick, nfs) : revealPick(stp.pick)); }
       if (i < round.steps.length - 1) await wait(stp.total > 0 ? 1300 : 500);
     }
     if (root.classList.contains('freeplay')) { await freeEnd(round.steps, stake); if (!alive) return; }
@@ -947,7 +1007,7 @@ function mount(g, opts) {
           // test hook (Practice only): window.__vgFixture = { gameId: fixture } replays a rules fixture
           const fxh = window.__vgFixture?.[g.id];
           const choice = def.choices ? pairOf() : undefined, kk = kOf(def, choice, false, anteOn && !o.buy, !!o.buy) * (g.payout ?? 100) / 100, sk = String(stake);
-          const forced = window.__vgRound?.[g.id], rd = forced ? structuredClone(forced) : fxh ? replayRound(def, stake, { ...fxh, ...(def.stateful ? { state: S.guest.vstate?.[g.id]?.[sk] || fxh.state } : {}) }, kk) : playRound(g.id, stake, rng, { k: kk, choice, ante: anteOn && !o.buy, state: S.guest.vstate?.[g.id]?.[sk] || null, paid: true, buy: !!o.buy }), stp = rd.steps[rd.steps.length - 1];
+          const forced = window.__vgRound?.[g.id], rd = forced ? structuredClone(forced) : fxh ? replayRound(def, stake, { ...fxh, ...(def.stateful ? { state: S.guest.vstate?.[g.id]?.[sk] || fxh.state } : {}) }, kk) : playRound(g.id, stake, rng, { k: kk, choice, ante: anteOn && !o.buy, state: S.guest.vstate?.[g.id]?.[sk] || null, paid: true, buy: o.buy || false, way: o.buy ? 0 : wayOf() }), stp = rd.steps[rd.steps.length - 1];
           if (rd.nextState) { S.guest.vstate ||= {}; (S.guest.vstate[g.id] ||= {})[sk] = rd.nextState; }
           if (rd.done === false) { S.guest.pending ||= {}; S.guest.pending[g.id] = { round: rd, stake }; }
           res = { round: rd, grid: stp.grid, wins: stp.wins, scatter: null, expanded: [], total: rd.done === false ? 0 : rd.total, freeSpins: 0 };
@@ -966,7 +1026,7 @@ function mount(g, opts) {
       } else {
         const nonce = (crypto.randomUUID?.() || String(Math.random()).slice(2) + Date.now()).replace(/[^\w-]/g, '');
         const tq = performance.now(); let retried = false;
-        try { res = await st.api('spin', { game: g.id, bet, useFree: set.useFree, nonce, ...(o.buy ? { buy: true } : {}), ...(anteOn && def?.ante && !o.buy ? { ante: true } : {}), ...(def?.choices ? { pair: pairOf() } : {}) }, { timeout: 20000 }); }
+        try { res = await st.api('spin', { game: g.id, bet, useFree: set.useFree, nonce, ...(o.buy ? { buy: o.buy } : wayOf() ? { way: wayOf() } : {}), ...(anteOn && def?.ante && !o.buy ? { ante: true } : {}), ...(def?.choices ? { pair: pairOf() } : {}) }, { timeout: 20000 }); }
         catch (e) {
           if (e.status) throw e;
           // lost answer: ask whether the server recorded this exact round; never place another stake
@@ -1015,6 +1075,7 @@ function mount(g, opts) {
     if (!alive) return;
     busy = false;
     lastWin = res.total; saveLast(res, stake); { const bst = res.round?.steps?.filter(x => ['collect', 'feature', 'hold', 'tour', 'prize'].includes(x.type)) || []; noteGame(g.id, mode, { stake, paid: charged, win: Math.round((res.total + jpAmt(res)) * 100) / 100, round: res.round, k: res.round?.k ?? (def ? kOf(def) * (g.payout ?? 100) / 100 : 1), ...(bst.length ? { bonus: Math.round(bst.reduce((t, x) => t + (x.total || 0), 0) * 100) / 100 } : {}) }); }
+    if (def?.orbArt) pushHist({ c: charged, w: res.total, t: o.buy ? 'BUY' : res.round?.feature ? 'FREE SPINS' : '', at: Date.now() });
     if (mode === 'demo') logRound(g.id, stake, res.total, kind === 'feature');
     if (kind !== 'feature') countPlay(g.id);
     if (kind !== 'feature') onRound(stake, res.total);
@@ -1337,16 +1398,17 @@ function mount(g, opts) {
     const body = q('.g-body'), m = q('.machine'), reels = q('[data-reels]');
     if (!body || !m || ctl.running) return;
     const cs = getComputedStyle(body), gap = parseFloat(cs.rowGap) || 8;
+    const pc = root.classList.contains('anyw') && innerWidth >= 1000 && innerWidth > innerHeight && innerHeight >= 600;   // r36.98: on a computer the 6×5 games have their controls beside the reels
     const others = [...body.children].filter(e => e !== m && !e.hidden && e.offsetParent !== null);
     const used = others.reduce((a, e) => a + e.getBoundingClientRect().height, 0) + gap * others.length;
     let availH = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used - 4;
     const asp = COLS / (ROWS * 1.017), innerW = body.clientWidth - 16;
     // r36.92: the reels take the whole width of the screen in every slot. The painted frame is drawn as a slim band around
     // them (FT px, `border-image` in app.css) instead of growing with the picture, and the controls give way step by step
-    const W = body.clientWidth, side0 = root.classList.contains('full') && innerWidth > innerHeight && innerHeight < 600;   // a phone on its side: the controls stand beside the reels
+    const W = body.clientWidth, side0 = pc || root.classList.contains('full') && innerWidth > innerHeight && innerHeight < 600;   // a phone on its side: the controls stand beside the reels
     if (side0) availH = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 4;
-    const FT = FR ? Math.round(Math.max(11, Math.min(20, Math.min(W, 640) * .034))) : 6, maxW = full ? 900 : 620;
-    const wide = side0 ? W - 186 - FT * 2 : W - FT * 2 + (FR && innerW < 700 ? 6 : -2);   // on a phone the outer edge of the frame may touch the edge of the screen
+    const FT = FR ? Math.round(Math.max(11, Math.min(20, Math.min(W, 640) * .034))) : 6, maxW = full || pc ? 900 : 620;
+    const wide = side0 ? W - (pc ? 300 : 186) - FT * 2 : W - FT * 2 + (FR && innerW < 700 ? 6 : -2);   // on a phone the outer edge of the frame may touch the edge of the screen
     let w = Math.max(150, Math.floor(Math.min(wide, maxW, (availH - FT * 2) * asp)));
     const lvl = root.classList.contains('tight') ? 2 : root.classList.contains('compact') ? 1 : 0;
     if (lvl < 2 && w < Math.min(wide, maxW) - 1 && innerW < 700 && !side0) { root.classList.add(lvl ? 'tight' : 'compact'); fitW = 0; return requestAnimationFrame(fit); }

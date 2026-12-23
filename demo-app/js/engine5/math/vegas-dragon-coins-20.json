@@ -1,0 +1,62 @@
+{
+ "id": "vegas-dragon-coins-20",
+ "version": 1,
+ "evaluator": "coin-lock",
+ "family": "classic",
+ "title": "Vegas Dragon Coins 20",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 20,
+ "symbols": {
+  "dcup": "low",
+  "dcfan": "low",
+  "dclantern": "low",
+  "dcdrum": "low",
+  "dckoi": "high",
+  "dcturtle": "high",
+  "dclion": "high",
+  "dcdragon": "high",
+  "dcpearl": "wild",
+  "dccoin": "coin"
+ },
+ "weights": {
+  "base": [
+   { "dcup": 17, "dcfan": 17, "dclantern": 16, "dcdrum": 15, "dckoi": 11, "dcturtle": 9, "dclion": 6, "dcdragon": 4, "dccoin": 10.5 },
+   { "dcup": 17, "dcfan": 17, "dclantern": 16, "dcdrum": 15, "dckoi": 11, "dcturtle": 9, "dclion": 6, "dcdragon": 4, "dccoin": 10.5, "dcpearl": 5.687 },
+   { "dcup": 17, "dcfan": 17, "dclantern": 16, "dcdrum": 15, "dckoi": 11, "dcturtle": 9, "dclion": 6, "dcdragon": 4, "dccoin": 10.5, "dcpearl": 5.687 },
+   { "dcup": 17, "dcfan": 17, "dclantern": 16, "dcdrum": 15, "dckoi": 11, "dcturtle": 9, "dclion": 6, "dcdragon": 4, "dccoin": 10.5, "dcpearl": 5.687 },
+   { "dcup": 17, "dcfan": 17, "dclantern": 16, "dcdrum": 15, "dckoi": 11, "dcturtle": 9, "dclion": 6, "dcdragon": 4, "dccoin": 10.5 }
+  ]
+ },
+ "paytable": {
+  "dcup": { "3": 10, "4": 25, "5": 100 },
+  "dcfan": { "3": 10, "4": 25, "5": 100 },
+  "dclantern": { "3": 12, "4": 30, "5": 120 },
+  "dcdrum": { "3": 15, "4": 40, "5": 160 },
+  "dckoi": { "3": 25, "4": 80, "5": 300 },
+  "dcturtle": { "3": 40, "4": 120, "5": 500 },
+  "dclion": { "3": 75, "4": 250, "5": 1000 },
+  "dcdragon": { "3": 150, "4": 750, "5": 3000 }
+ },
+ "wild": {
+  "sym": "dcpearl",
+  "notFor": [
+   "dccoin"
+  ]
+ },
+ "coins": {
+  "sym": "dccoin",
+  "trigger": 5,
+  "spins": 3,
+  "land": 0.09,
+  "reelMult": 2,
+  "values": { "1": 50, "2": 25, "3": 12, "5": 7, "8": 3, "10": 2, "25": 0.6, "50": 0.15 }
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9598,
+  "simRounds": 60000000,
+  "note": "r36.94: calibrated with tools/engine5/csim/classic.c, a separate copy of the rules."
+ }
+}

@@ -1036,6 +1036,15 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r36.98 — Vegas Bonanza, Vegas Olimp Gates and four classics (pack D)
+- `evaluators/anywhere.js` (`pay-anywhere`): 6×5, 8+ equal symbols anywhere, tumbles, orbs. `weights` holds one set of reels per way to play; `bets` (Special Bets) and `buys` (features) name the set and the price; `freeSpins.persist` = running total multiplier (Olimp Gates); `maxWin` stops the round (25,000× / 15,000×).
+- Server: `spin` takes `buy` = 1-based number in `def.buys` (an old `true` = the first) and `way` = index in `def.bets`. The price is always read from the rules. Stakes €0.20–€20 by default for these two games (Admin → Games can change it).
+- Pack D in `evaluators/classics.js`: `choice-free` (Pirate Choice 20: 20/30/40 spins ×1, 10/15/20 ×2, 4/6/8 ×5, +5 on a retrigger, so the average is equal; open round through `pending` and `A.choose`), `coin-lock` (Dragon Coins 20: 5+ Coins, exactly 3 more spins, full reel ×2), `joker-reels` (Joker Reels 5), `chilli-reels` (Hot Chilli 30: ×2 per Chilli reel on the line).
+- Calibration: `python3 tools/engine5/csim/calibrate-anywhere.py <id> b0..b3|y0..y2 [rounds] [--write]` (own C copy `anywhere.c`); pack D with `calibrate-classic.py` (kinds 11–14, `--option n` for one choice). 60–100 M rounds each, target 96% of the price paid.
+- Screen: per-game win tiers (`def.tiers`, with SUPER, DIVINE and MAX WIN), orb numbers on their art (`def.orbArt`), the row under the reels (buy, special bets, last results; in the free spins multiplier, spins left, spin win), the storm lord (`def.lord`), controls beside the reels on computers.
+- Names of the first two games were chosen by the owner; both are close to names used by other studios and need a legal check before a commercial launch. To rename: `title` in the math JSON, `data.js`, the lettering `assets/ui/win/logo-*.webp` and `cover.webp`. The ids can stay.
+- Test: `r36-98.mjs`.
+
 ## r36.97 — scenes for every bonus
 
 - `freescene.js`: `sceneBonus` (start), `sceneTotal` (BONUS WIN with the total) and `sceneJackpot` (one picture per level, Collect). Used by the Bell and Clover bonuses, the penalties of Final Whistle, the dice, the prize wheel and, with the picture of the game, the older hold and respin slots. The bonus picture stays behind the reels (`.game.freeplay`).
