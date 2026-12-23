@@ -29,7 +29,7 @@ for (const [label, g] of [['lines slot', eng5], ['grid slot', classic]]) {
   const p = await open({}, g.id);
   for (const [win, stake, level, name] of [[5, 0.2, 1, 'BIG WIN'], [12, 0.2, 2, 'MEGA WIN'], [30, 0.2, 3, 'EPIC WIN']]) {
     await fire(p, win, stake); await p.waitForTimeout(700);
-    const info = await p.evaluate(() => { const o = document.querySelector('.bigwin2'); return o && { cls: o.className, t: o.querySelector('.bw-t').textContent, n: o.querySelector('[data-count]').textContent, cv: !!o.querySelector('canvas'), sk: !!o.querySelector('[data-skip]') }; });
+    const info = await p.evaluate(() => { const o = document.querySelector('.bigwin2'); return o && { cls: 'l' + o.dataset.level, t: (o.getAttribute('aria-label') || '').replace(/ €.*/, ''), n: o.querySelector('[data-count]').textContent, cv: !!o.querySelector('canvas'), sk: !!o.querySelector('[data-skip]') }; });
     T(`${label}: ${win / stake}× shows ${name} with a Skip button and a coin canvas`, info && info.cls.includes('l' + level) && info.t === name && info.cv && info.sk, JSON.stringify(info));
     const num = t => Number((t || '0').replace(/[^0-9.]/g, '')), cnt = () => p.evaluate(() => document.querySelector('.bigwin2 [data-count]')?.textContent);
     const c1 = num(await cnt()); await p.waitForTimeout(900); const c2 = num(await cnt());

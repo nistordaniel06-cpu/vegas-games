@@ -1,3 +1,4 @@
+import { lettering } from '../wintext.js';
 import { reactions } from './live-react.js';
 import { netWatch } from './live-net.js';
 // European roulette (single zero), phone first (r36.11 redesign). The whole betting table is on one screen, upright:
@@ -183,7 +184,7 @@ export async function mount(ctx) {
   let winT = 0;
   function winShow(amount, mult) {
     const el = q('[data-win]'); clearTimeout(winT);
-    el.innerHTML = `<div class="rw-in"><i class="rw-burst"></i><b class="rw-t">${mult >= 10 ? 'BIG WIN' : 'WIN'}</b><span class="rw-a">+${eur(amount)}</span></div>`;
+    el.innerHTML = `<div class="rw-in"><i class="rw-burst"></i><b class="rw-t">${mult >= 10 ? lettering('BIG WIN') : 'WIN'}</b><span class="rw-a">+${eur(amount)}</span></div>`;
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); el.classList.toggle('big', mult >= 10);
     el.onclick = () => { el.classList.remove('on'); };
     winT = setTimeout(() => el.classList.remove('on'), reduced() ? 1600 : 2600);

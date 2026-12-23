@@ -83,8 +83,8 @@ p = await page(); await p.goto(BASE + '/#/game/shining-vegas-10?demo&intro'); aw
 ok(await p.$eval('.gload', e => e.classList.contains('skin') && getComputedStyle(e).backgroundImage.includes('load-crown')).catch(() => false), 'the game opens on its own loading art');
 p = await page(); await p.goto(BASE + '/#/game/shining-vegas-10?demo'); await p.waitForTimeout(3500);
 await p.evaluate(() => { document.querySelector('.game').__celebrate(30, 1); }); await p.waitForTimeout(900);
-const bw = await p.evaluate(() => ({ plate: document.querySelector('.bigwin2 .bw-plate')?.getAttribute('src'), share: !!document.querySelector('.bigwin2 [data-bwshare]') }));
-ok(bw.plate === '/assets/games/skins/plate-crown.webp' && bw.share, 'big win: the title sits on the crown plate and has "Share my win"', JSON.stringify(bw));
+const bw = await p.evaluate(() => ({ plate: document.querySelector('.bigwin2 .wt')?.dataset.art, share: !!document.querySelector('.bigwin2 [data-bwshare]') }));
+ok(!!bw.plate && bw.share, 'big win: the title is Canva lettering (r36.96) and has "Share my win"', JSON.stringify(bw));
 await p.screenshot({ path: '/tmp/out/p2-bigwin.png' }).catch(() => {});
 const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }).catch(() => null), p.click('[data-bwshare]')]);
 let size = 0; if (dl) { const f = await dl.path(); size = (await import('node:fs')).statSync(f).size; (await import('node:fs')).copyFileSync(f, '/tmp/out/p2-share.jpg'); }

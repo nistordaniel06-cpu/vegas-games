@@ -1028,3 +1028,10 @@ The owner asked for the game to be identical to his video. The original's art, l
 - **Client** (`freescene.js`): full-screen opening scene with the bonus symbols, the number of spins and START; `free.webp` of the game stays behind the reels (`.game.freeplay`); a card with the total closes the bonus, unless the big-win screen follows. Games without `free.webp` use their own background.
 - **Art**: 17 free-spins scenes, 4 symbol sets, 4 covers and 7 backgrounds from Canva (also the final backgrounds of Horseshoe, Royal Stacks and Retro Bars); frames drawn in code.
 - Names are our own proposals and need a legal check before a commercial launch. Test: `r36-95.mjs`.
+
+## r36.96 — Canva letters and moving win screens
+
+- `js/wintext.js`: titles as art (`lettering()`: BIG WIN, MEGA WIN, EPIC WIN, FREE SPINS, YOU WON, JACKPOT) and gold digits (`gold()`), in `assets/ui/win/`. Each keeps its words as hidden text. The halves of a title fly in and meet, a light runs over the letters, stars twinkle; reduced motion shows them still.
+- **Win screen**: own full-screen picture per tier, coins behind the letters, a coin burst and a shake. A Mega or Epic win starts as BIG WIN and climbs at 20×, 50× and 100× the stake; the amount passes each limit at that moment. Skip goes straight to the final title and amount. Tiers and money are unchanged.
+- Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
+- Test: `r36-96.mjs`.

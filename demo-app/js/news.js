@@ -4,6 +4,11 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
+  { id: '2026-12-23f', date: '23 December 2026', title: 'Bigger, brighter wins', cta: ['Play Vegas Horseshoe 30', '#/game/vegas-horseshoe-30'], items: [
+    ['/assets/ui/win/big.webp', 'New win screens', 'BIG, MEGA and EPIC WIN in moving 3D letters.'],
+    ['/assets/ui/win/epic.webp', 'Watch it climb', 'A large win goes from BIG to MEGA to EPIC.'],
+    ['/assets/ui/win/free.webp', 'Free spins in gold', 'New letters for the start and the total.']
+  ] },
   { id: '2026-12-23e', date: '23 December 2026', title: 'A new look for free spins', cta: ['Play Vegas Desert Queen 20', '#/game/vegas-desert-queen-20'], items: [
     ['/assets/slots/vegas-star-signs-20/symbols/suncalm.webp', 'Every bonus has its own scene', 'New pictures for the free spins in 17 slots.'],
     ['/assets/slots/vegas-horseshoe-30/symbols/hsstable.webp', '4 symbols, 15 free spins', 'And 5 give 20, in 7 slots.'],

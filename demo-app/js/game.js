@@ -16,8 +16,9 @@ import { logRound, roundsBox } from './rounds.js';
 import { countPlay } from './reco.js';
 import { onRound } from './badges.js';
 import { addWager } from './levels.js';
-import { bigWinTier, isBigWin } from './bigwin.js';
+import { TIERS as BIGS, bigWinTier, isBigWin } from './bigwin.js';
 import { sceneIntro, sceneEnd } from './freescene.js';
+import { ART, lettering, gold, preload, DIGITS } from './wintext.js';
 import { COUNTS, WINS, DROPS, cfgOf, stopReason, bonusStarted } from './autoplay.js';
 import { noteRound, startGameTally, endGameTally, setBusyProbe, setReminder, reminderMin } from './rg.js';
 import { sizeSeg, setUiSize } from './uisize.js';
@@ -246,33 +247,43 @@ function mount(g, opts) {
     const name = title || ['', 'BIG WIN', 'MEGA WIN', 'EPIC WIN'][level];
     const th = (reg.background || '').match(/theme-(\w+)\.webp/)?.[1] || { crimson: 'velvet', ember: 'velvet', royal: 'palace', olympus: 'palace' }[reg.themeId] || reg.themeId || 'temple';
     const o = document.createElement('div'); o.className = `bigwin2 l${level}${still ? ' still' : ''}`; o.dataset.level = level; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', `${name} ${st.fmt(win)}`); o.dataset.th = th;
-    o.innerHTML = `<canvas></canvas><div class="bw-in"><div class="bw-rays"></div>${g.skin ? `<div class="bw-tw skin-${g.skin}"><img class="bw-plate" src="/assets/games/skins/plate-${g.skin}.webp" alt="" draggable="false"><b class="bw-t">${name}</b></div>` : `<b class="bw-t">${name}</b>`}<span class="bw-n num" data-count>${st.fmt(0)}</span><small>TAP TO CONTINUE</small><button type="button" class="btn btn-gold btn-sm bw-share" data-bwshare>Share my win</button></div><button type="button" class="bw-skip" data-skip>Skip</button>`;
+// r36.96: titles and digits are Canva art; a Mega or Epic win starts as BIG WIN and climbs while the amount counts up
+    const tiers = title ? [] : BIGS.slice(0, level), climb = !still && tiers.length > 1; let stage = 0;
+    const setStage = n => { stage = n; const w = title || BIGS[n - 1].name; o.className = `bigwin2 l${n}${still ? ' still' : ''}${n > 1 && climb ? ' up' + n : ''}`; o.dataset.level = level; o.querySelector('.bw-t').innerHTML = lettering(w); o.querySelector('.bw-bg').style.backgroundImage = `url(/assets/ui/win/bg-${n}.webp)`; if (climb && n > 1) { const f = o.querySelector('.bw-flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); sfx.bonus(); for (let k = 0; k < 26; k++) burst(); } };
+    preload(['big', 'mega', 'epic'].slice(0, level), DIGITS, Array.from({ length: level }, (_, k) => `bg-${k + 1}`));
+    o.innerHTML = `<div class="bw-bg"></div><div class="bw-rays"></div><canvas></canvas><i class="bw-flash"></i><div class="bw-in"><b class="bw-t"></b><span class="bw-n num" data-count></span><small>TAP TO CONTINUE</small><button type="button" class="btn btn-gold btn-sm bw-share" data-bwshare>Share my win</button></div><button type="button" class="bw-skip" data-skip>Skip</button>`;
+    const count = v => gold(o.querySelector('[data-count]'), st.fmt(v)); count(0);
     root.append(o);
     const cv = o.querySelector('canvas'), cx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
     const W = cv.width = root.clientWidth * dpr, H = cv.height = root.clientHeight * dpr;
     const coin = new Image(); coin.src = '/img/ui/coin.webp';
-    const ic = THEME_PART[th] ? new Image() : null; if (ic) ic.src = `/assets/ui/${THEME_PART[th]}.webp`;          // every theme rains its own symbol among the coins
-    const P = [], N = still ? 0 : [0, 70, 110, 160][level], dur = still ? 0 : [0, 3200, 4600, 6000][level];
+    const part = level > 1 && !title ? 'diamond' : THEME_PART[th], ic = part ? new Image() : null; if (ic) ic.src = `/assets/ui/${part}.webp`;          // every theme rains its own symbol among the coins
+    const P = [], N = still ? 0 : [0, 70, 110, 160][level], dur = still ? 0 : [0, 3400, 5400, 7600][level];
+    // where the amount stands at each moment: every tier gets its own stretch, the last one eases out to the full amount
+    const marks = climb ? tiers.map(k => Math.min(win, stake * k.at)).slice(1) : [], legs = [...marks, win];
+    const at = p => { const n = legs.length, x = p * n, k = Math.min(n - 1, Math.floor(x)), from = k ? legs[k - 1] : 0, q = Math.min(1, x - k); return from + (legs[k] - from) * (k === n - 1 ? 1 - Math.pow(1 - q, 2.2) : q); };
+    const burst = () => P.push({ x: W / 2, y: H * .4, vx: (Math.random() - .5) * 26 * dpr, vy: -(3 + Math.random() * 11) * dpr, r: (13 + Math.random() * 15) * dpr, a: Math.random() * 6.28, va: .1 + Math.random() * .2, once: true });
+    setStage(climb ? 1 : title ? 1 : level); if (!still) for (let i = 0; i < 24; i++) burst();
     const add = () => P.push({ x: Math.random() * W, y: -40 * dpr - Math.random() * H * 1.3, vx: (Math.random() - .5) * 2 * dpr, vy: (2 + Math.random() * 4) * dpr, r: (14 + Math.random() * 16) * dpr, a: Math.random() * 6.28, va: .08 + Math.random() * .2 });
     for (let i = 0; i < N; i++) add();
     sfx.fanfare(level);
-    if (still) o.querySelector('[data-count]').textContent = st.fmt(win);
-    let done = false, counted = false, t0 = performance.now(), lastTick = 0;
+    if (still) count(win);
+    let done = false, counted = false, t0 = performance.now(), lastTick = 0, lastDraw = 0;
     return new Promise(resolve => {
-      let end = () => { if (done) return; done = true; o.querySelector('[data-count]').textContent = st.fmt(win); o.classList.add('out'); setTimeout(() => { o.remove(); resolve(); }, 450); };
+      let end = () => { if (done) return; done = true; count(win); if (stage !== level && !title) setStage(level); o.classList.add('out'); setTimeout(() => { o.remove(); resolve(); }, 450); };
       o.querySelector('[data-bwshare]').addEventListener('click', e => { e.stopPropagation(); shareWin(g, reg, win, name).catch(() => toast('Could not make the picture.', 'red')); });   // r36.30
       o.addEventListener('click', () => { if (performance.now() - t0 > 350) end(); });
       o.querySelector('[data-skip]').addEventListener('click', e => { e.stopPropagation(); end(); });   // Skip ends at once and shows the final amount
       const onEsc = e => { if (e.key === 'Escape') { e.preventDefault(); end(); } };
       document.addEventListener('keydown', onEsc); const endOrig = end; end = () => { document.removeEventListener('keydown', onEsc); endOrig(); };
       (function frame(t) {
-        const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 2.2);
-        const el = o.querySelector('[data-count]'); if (el && !done && !still) el.textContent = st.fmt(Math.round(win * e * 100) / 100);
+        const p = Math.min(1, (t - t0) / dur);
+        if (!done && !still && (p === 1 || t - lastDraw > 40)) { lastDraw = t; const v = p === 1 ? win : Math.round(at(p) * 100) / 100; count(v); if (climb && stage < level && p >= stage / level) setStage(stage + 1); }
         if (!done && !still && t - lastTick > 90 && p < 1) { lastTick = t; sfx.tick(Math.floor(t / 90)); }
         cx.clearRect(0, 0, W, H);
         for (const c of P) {
           c.vy += .18 * dpr; c.x += c.vx; c.y += c.vy; c.a += c.va;
-          if (c.y > H + 40 * dpr && p < .85) { Object.assign(c, { y: -40 * dpr, x: Math.random() * W, vy: (2 + Math.random() * 3) * dpr }); }
+          if (c.y > H + 40 * dpr && p < .85 && !c.once) { Object.assign(c, { y: -40 * dpr, x: Math.random() * W, vy: (2 + Math.random() * 3) * dpr }); }
           const sx = Math.abs(Math.cos(c.a));
           const im = ic?.complete && c.r % 3 < 1 ? ic : coin, k = im === ic ? .7 : 1;
           if (im.complete) { cx.save(); cx.translate(c.x, c.y); cx.scale(Math.max(.12, sx), 1); cx.drawImage(im, -c.r * k, -c.r * k, c.r * 2 * k, c.r * 2 * k); cx.restore(); }
@@ -617,14 +628,15 @@ function mount(g, opts) {
     const cells = stp.triggerCells || [], [r0, y0] = cells[0] || [], sym = r0 == null ? null : stp.grid[r0][y0]; if (!sym || !symSrc(sym)) return freeGate(`${spins} FREE SPINS`);
     if (reg.freeScene) root.style.setProperty('--fsc', `url(${reg.freeScene})`);
     if (!(navigator.webdriver && !window.__vgGate)) {
-      const by = def?.freeBy || def?.fsx?.spinsBy, o = sceneIntro({ id: g.id, img: reg.freeScene, sym: symSrc(sym), cells: cells.length, spins, by, still: reduced() }); root.append(o);
+      const by = def?.freeBy || def?.fsx?.spinsBy, o = sceneIntro({ id: g.id, img: reg.freeScene, sym: symSrc(sym), cells: cells.length, spins, by, still: reduced() }); gold(o.querySelector('.fsc-n'), spins); root.append(o);
       await startGate(o.querySelector('.sg-card')); root.classList.add('freeplay'); o.classList.add('out'); setTimeout(() => o.remove(), 380);
     } else root.classList.add('freeplay');
   }
   async function freeEnd(steps, stake) {
     const f = steps.filter(s => s.type === 'feature'), amount = Math.round(f.reduce((t, s) => t + (s.total || 0), 0) * 100) / 100;
     if (alive && amount > 0 && !(navigator.webdriver && !window.__vgGate) && !isBigWin(steps.reduce((t, s) => t + (s.total || 0), 0), stake)) {   // a big win has its own screen
-      const o = sceneEnd({ img: reg.freeScene, spins: f[f.length - 1].of || f.length, amount: st.fmt(amount) }); root.append(o); sfx.win(true);
+      const o = sceneEnd({ img: reg.freeScene, spins: f[f.length - 1].of || f.length, amount: st.fmt(amount) }), n = o.querySelector('.fsc-n'), t0 = performance.now(), T = reduced() ? 1 : set.speed === 3 ? 450 : 900; root.append(o); sfx.win(true);
+      (function up(t) { const p = Math.min(1, Math.max(0, (t - t0) / T)); gold(n, st.fmt(Math.round(amount * p * 100) / 100)); if (p < 1 && o.isConnected) requestAnimationFrame(up); })(reduced() ? t0 + 1 : t0);
       await new Promise(r => { o.onclick = r; setTimeout(r, set.speed === 3 ? 1300 : 2400); }); o.classList.add('out'); setTimeout(() => o.remove(), 380);
     }
     root.classList.remove('freeplay');
@@ -730,7 +742,7 @@ function mount(g, opts) {
     const tokenSym = def?.token || (g.id === 'lucky-clover-link' ? 'clover-coin' : 'gbell');
     let shownTotal = 0, flames = [], holdLeft = 0;
     const label = { respin: 'RESPIN', replay: 'FREE REPLAY' };
-    root.classList.remove('freeplay'); if (reg.freeScene && round.steps.some(x => x.type === 'feature')) new Image().src = reg.freeScene;   // r36.95: the scene is ready before the bonus
+    root.classList.remove('freeplay'); if (isBigWin(round.total || 0, stake)) preload('big', 'bg-1', DIGITS, bigWinTier(round.total, stake).level > 1 ? ['mega', 'bg-2'] : []); if (reg.freeScene && round.steps.some(x => x.type === 'feature')) { new Image().src = reg.freeScene; preload('free', 'you', DIGITS); }   // r36.95: the scene is ready before the bonus
     for (let i = 0; i < round.steps.length && alive; i++) {
       const stp = round.steps[i];
       labels.forEach(l => l.remove()); labels = [];
@@ -1027,7 +1039,7 @@ function mount(g, opts) {
   async function jackpotWin(jp) {
     auto = 0; sfx.jackpot(jp.tier); confetti();
     setBal(mode === 'demo' ? S.guest.demo : st.total(acct()));
-    await new Promise(res => modal(`${jp.tier.toUpperCase()} JACKPOT!`, `<div style="text-align:center"><div class="jpbig">${SUIT[jp.tier]}</div><p style="font:800 40px/1.1 var(--fd)" class="goldtext num">${st.fmt(jp.amount)}</p><p class="muted">${esc((JACKPOTS[g.jackpot] || JACKPOTS.bell).name)} · added to your balance</p><button class="btn btn-gold btn-block" data-close>Collect</button></div>`, null, res));
+    await new Promise(res => modal(`${jp.tier.toUpperCase()} JACKPOT!`, `<div style="text-align:center"><div class="jp-art">${lettering('JACKPOT')}</div><p class="jp-sum num" data-jpsum></p><p class="muted">${esc((JACKPOTS[g.jackpot] || JACKPOTS.bell).name)} · added to your balance</p><button class="btn btn-gold btn-block" data-close>Collect</button></div>`, d => { const e = (d?.querySelector ? d : document).querySelector('[data-jpsum]') || document.querySelector('[data-jpsum]'); if (e) gold(e, st.fmt(jp.amount)); }, res));
   }
 
   // ---------- gamble x2 ----------
@@ -1453,7 +1465,7 @@ async function shareWin(g, reg, win, name) {
   const grad = y => { const gr = x.createLinearGradient(0, y - 60, 0, y + 10); gr.addColorStop(0, '#fff7cf'); gr.addColorStop(.5, '#ffd34a'); gr.addColorStop(1, '#c98a18'); return gr; };
   x.textAlign = 'center'; x.lineJoin = 'round';
   const text = (t, y, size, fill) => { x.font = `900 ${size}px Oswald, Impact, 'Arial Black', sans-serif`; x.lineWidth = size / 7; x.strokeStyle = '#3a0a00'; x.strokeText(t, S / 2, y); x.fillStyle = fill || grad(y); x.fillText(t, S / 2, y); };
-  text(name, 790, 96); text(st.fmt(win), 900, 110); text(g.title.toUpperCase(), 975, 44, '#fff2cf');
+  try { const a = ART[name], im = a && await load(`/assets/ui/win/${a}.webp`); if (!im) throw 0; const w = 165 * im.width / im.height; x.drawImage(im, (S - w) / 2, 640, w, 165); } catch { text(name, 790, 96); } text(st.fmt(win), 900, 110); text(g.title.toUpperCase(), 975, 44, '#fff2cf');
   x.font = '600 28px sans-serif'; x.fillStyle = '#f3e7c9'; x.fillText(location.host, S / 2, 1040);
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)), file = new File([blob], `vegas-games-${g.id}-win.jpg`, { type: 'image/jpeg' });
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text: `${name} on ${g.title}!` }); return; } catch (e) { if (e.name === 'AbortError') return; } }
