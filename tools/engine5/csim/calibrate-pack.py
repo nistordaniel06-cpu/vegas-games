@@ -15,8 +15,8 @@ hd=f"""#define KIND {kind}
 #define SCAT {syms.index(st)}
 #define KNOB {syms.index(kb)}
 #define SCTOP {top}
-#define SPINS {fs['spins']}
 #define KNOBFREE {1 if kind==1 else 0}
+static const int SPB[{top+1}]={A((fs.get('by') or {}).get(str(i),fs['spins']) for i in range(top+1))};
 static const double SCP[{top+1}]={A(sc['pays'].get(str(i),0) for i in range(top+1))};
 static const double W[2][{R}][NS]={A(A(A(w(m,r).get(s,0) for s in syms) for r in range(R)) for m in('base','free' if 'free' in d['weights'] else 'base'))};
 """
@@ -41,7 +41,7 @@ def run(k,n,seed=1):
     ps=[subprocess.Popen([T+'/p',str(n//2),str(seed*10+i),repr(k)],stdout=subprocess.PIPE,text=True) for i in(0,1)]; o=[p.communicate()[0] for p in ps]; return sum(float(x.split()[1]) for x in o)/2,o[0]
 k=w('base',1)[kb]; tgt=d['rtp']['target']
 if '--write' in sys.argv:
-    lo,hi=k*.4,k*2.2
+    lo,hi=k*.3,k*2.2
     for i in range(15):
         k=(lo+hi)/2; r,_=run(k,N//10 if i<8 else N//2,7+i)
         if r>tgt: hi=k

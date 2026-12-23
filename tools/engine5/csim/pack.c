@@ -10,6 +10,7 @@
 #include <stdint.h>
 #include <math.h>
 #include "game.h"
+#define SPINS SPB[sc>SCTOP?SCTOP:sc]   /* free spins by number of scatters */
 static uint64_t s[4]; static inline uint64_t rl(uint64_t x,int k){return x<<k|x>>(64-k);}
 static inline double rnd(){uint64_t r=rl(s[1]*5,7)*9,t=s[1]<<17;s[2]^=s[0];s[3]^=s[1];s[1]^=s[2];s[0]^=s[3];s[2]^=t;s[3]=rl(s[3],45);return (r>>11)*(1.0/9007199254740992.0);}
 static double cw[2][6][NS],rw[2][NS],rr[2][6][NS]; static int g[6][5];
@@ -94,7 +95,7 @@ int main(int c,char**v){long N=atol(v[1]);uint64_t z=strtoull(v[2],0,10)*0x9E377
 #if KIND==2
       int h=0;for(int n=0;n<SPINS;n++){draw(1);for(int r=1;r<4;r++)for(int y=0;y<ROWS;y++)if(g[r][y]==WILD)h|=1<<r;b+=lines(h,-1);}
 #else
-      double x=rnd()*XT;int e=0;for(;x>=XW[e];e++)x-=XW[e];int left=SPINS,gd=0;while(left>0&&gd++<200){left--;draw(1);b+=lines(0,e);int q=count(SCAT);b+=scp(q);if(q>=3)left+=SPINS;int rr=0;for(int r=0;r<5;r++){int f=0;for(int y=0;y<ROWS;y++)f|=g[r][y]==e;rr+=f;}if(rr>=3)b+=PAY[e][rr];}
+      double x=rnd()*XT;int e=0;for(;x>=XW[e];e++)x-=XW[e];int left=SPINS,gd=0;while(left>0&&gd++<200){left--;draw(1);b+=lines(0,e);int q=count(SCAT);b+=scp(q);if(q>=3)left+=SPB[q>SCTOP?SCTOP:q];int rr=0;for(int r=0;r<5;r++){int f=0;for(int y=0;y<ROWS;y++)f|=g[r][y]==e;rr+=f;}if(rr>=3)b+=PAY[e][rr];}
 #endif
     }
 #endif

@@ -1,9 +1,9 @@
 // r36.94: eight classic slots. One small rule each, decided completely on the server. Steps: 'spin' first, then 'free'
 // (free spins), 'respin' or 'prize' (a wheel or two dice). Own rules text, paytables and line shapes.
-import { round2 } from './base.js';
+import { round2, spinsFor } from './base.js';
 import { StandardLineEvaluator } from './standard-line.js';
 const add = a => round2(a.reduce((t, x) => t + (x.amount ?? x.total), 0));
-const out = (def, bet, steps, awarded = 0, extra = {}) => ({ game: def.id, v: def.version, bet, steps, total: round2(steps.reduce((t, x) => t + x.total, 0)), freeSpins: { awarded, initial: awarded ? def.freeSpins.spins : 0, special: null }, ...extra, done: true });
+const out = (def, bet, steps, awarded = 0, extra = {}) => ({ game: def.id, v: def.version, bet, steps, total: round2(steps.reduce((t, x) => t + x.total, 0)), freeSpins: { awarded, initial: awarded, special: null }, ...extra, done: true });
 
 export class ClassicEvaluator extends StandardLineEvaluator {
   /** reels where one symbol fills the whole reel: def.stack = { p: chance per reel, sym | weights, one: the same symbol for the whole screen } */
@@ -82,16 +82,56 @@ export class FortuneWheelEvaluator extends ClassicEvaluator {
   }
 }
 
-/** Vegas Horseshoe 30: 10 free spins with every win tripled; 3 more Stables add 10 */
+/** Vegas Horseshoe 30 and Vegas Star Signs 20: free spins (by number of scatters) with every win multiplied; scatters on a free spin add more */
 export class TripleFreeEvaluator extends ClassicEvaluator {
   play(rng, bet) {
-    const def = this.def, fs = def.freeSpins, line = bet / def.lines, steps = [this.spin(rng, bet)]; let awarded = this.starts(steps[0].grid) ? fs.spins : 0;
+    const def = this.def, fs = def.freeSpins, line = bet / def.lines, steps = [this.spin(rng, bet)], hit = this.starts(steps[0].rawGrid || steps[0].grid), initial = hit ? spinsFor(fs, hit.length) : 0; let awarded = initial;
     for (let n = 1; n <= awarded; n++) {
-      const grid = this.draw(rng, 'free'), again = this.starts(grid) && awarded + fs.spins <= fs.max;
-      const wins = [...this.evaluateLines(grid, bet).map(w => ({ ...w, x: fs.mult, amount: this.credit(line, w.mult * fs.mult) })), ...this.evaluateScatter(grid, bet).map(w => ({ ...w, x: fs.mult, amount: this.credit(bet, w.mult * fs.mult) }))];
-      if (again) awarded += fs.spins; steps.push({ type: 'free', grid, mult: fs.mult, wins, total: add(wins), ...(again ? { retrigger: fs.spins } : {}) });
+      const grid = this.draw(rng, 'free'), sc = this.starts(grid), extra = sc ? Math.min(spinsFor(fs, sc.length), fs.max - awarded) : 0, ex = this.expandWilds(grid, bet);
+      const wins = [...this.evaluateLines(ex.grid, bet).map(w => ({ ...w, x: fs.mult, amount: this.credit(line, w.mult * fs.mult) })), ...this.evaluateScatter(grid, bet).map(w => ({ ...w, x: fs.mult, amount: this.credit(bet, w.mult * fs.mult) }))];
+      awarded += extra; steps.push({ type: 'free', grid, mult: fs.mult, ...(ex.expanded.length ? { newly: ex.expanded } : {}), wins, total: add(wins), ...(extra ? { retrigger: extra } : {}) });
     }
-    return out(def, bet, steps, awarded);
+    return out(def, bet, steps, awarded, { freeSpins: { awarded, initial, special: null } });
+  }
+}
+
+/** Vegas Desert Queen 20: a line that uses the Queen (wild) pays double; in the free spins one chosen symbol fills its reels and pays on every line */
+export class QueenFreeEvaluator extends ClassicEvaluator {
+  lineWins(grid, bet, skip = []) {
+    const W = this.def.wild, line = bet / this.def.lines;
+    return this.evaluateLines(grid, bet, skip).map(w => w.cells.some(([r, y]) => grid[r][y] === W.sym) ? { ...w, x: W.mult, amount: this.credit(line, w.mult * W.mult) } : w);
+  }
+  play(rng, bet) {
+    const def = this.def, fs = def.freeSpins, grid = this.draw(rng), wins = [...this.lineWins(grid, bet), ...this.evaluateScatter(grid, bet)], steps = [{ type: 'spin', grid, wins, total: add(wins) }];
+    const hit = this.starts(grid), initial = hit ? spinsFor(fs, hit.length) : 0, special = hit ? rng.pick(fs.expanding.weights) : null; let awarded = initial;
+    for (let n = 1; n <= awarded; n++) {
+      const g = this.draw(rng, 'free'), sc = this.starts(g), extra = sc ? Math.min(spinsFor(fs, sc.length), fs.max - awarded) : 0;
+      const w = [...this.lineWins(g, bet, [special]), ...this.evaluateScatter(g, bet), ...this.evaluateSpecial(g, bet, special)];
+      awarded += extra; steps.push({ type: 'free', grid: g, special, wins: w, total: add(w), ...(extra ? { retrigger: extra } : {}) });
+    }
+    return out(def, bet, steps, awarded, { freeSpins: { awarded, initial, special } });
+  }
+}
+
+/** Vegas Splash Fruits 20: the Splash lands on reels 2 to 4 and turns itself and all its neighbours into wilds */
+export class SplashWildEvaluator extends ClassicEvaluator {
+  play(rng, bet) {
+    const W = this.def.wild.sym, grid = this.draw(rng), at = this.scatterCells(grid, W), view = at.length ? grid.map((col, r) => col.map((s, y) => at.some(([a, b]) => Math.abs(a - r) < 2 && Math.abs(b - y) < 2) ? W : s)) : grid;
+    const wins = this.evaluateLines(view, bet); return out(this.def, bet, [{ type: 'spin', grid, ...(at.length ? { view } : {}), wins, total: add(wins) }]);
+  }
+}
+
+/** Vegas Ways 27: 3×3 without lines, every path pays; the Flame Diamond on reel 2 is wild and the ways through it count double; a full screen doubles again */
+export class SmallWaysEvaluator extends ClassicEvaluator {
+  constructor(def) { super({ ...def, lines: 1, lineShapes: [[0, 0, 0]] }); this.def = def; }
+  play(rng, bet) {
+    const { grid } = this.drawStacks(rng), { wild, waysDiv, paytable, fullMult } = this.def, wins = [], full = grid.every(c => c.every(s => s === grid[0][0]));
+    for (const s of this.paying) {
+      const rows = grid.map(col => col.map((x, y) => x === s || x === wild.sym ? y : -1).filter(y => y >= 0)); if (rows.some(x => !x.length)) continue;
+      const flames = grid[1].filter(x => x === wild.sym).length, ways = rows[0].length * (rows[1].length + flames * (wild.mult - 1)) * rows[2].length, mult = paytable[s][3] * ways;
+      wins.push({ kind: 'ways', sym: s, count: 3, ways, mult, ...(full ? { x: fullMult } : {}), cells: rows.flatMap((c, r) => c.map(y => [r, y])), amount: this.credit(bet / waysDiv, mult * (full ? fullMult : 1)) });
+    }
+    return out(this.def, bet, [{ type: 'spin', grid, ...(full ? { full: fullMult } : {}), wins, total: add(wins) }]);
   }
 }
 

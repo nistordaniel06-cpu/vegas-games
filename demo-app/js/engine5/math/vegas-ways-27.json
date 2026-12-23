@@ -1,0 +1,60 @@
+{
+ "id": "vegas-ways-27",
+ "version": 1,
+ "evaluator": "small-ways",
+ "family": "classic",
+ "title": "Vegas Ways 27",
+ "board": { "reels": 3, "rows": 3 },
+ "lines": 0,
+ "symbols": {
+  "wycherry": "low",
+  "wylemon": "low",
+  "wyorange": "low",
+  "wyplum": "low",
+  "wybell": "high",
+  "wybar": "high",
+  "wyshoe": "high",
+  "wyseven": "high",
+  "flamediamond": "wild"
+ },
+ "weights": {
+  "base": [
+   { "wycherry": 24, "wylemon": 21, "wyorange": 18, "wyplum": 14, "wybell": 9, "wybar": 7, "wyshoe": 5, "wyseven": 3.5 },
+   { "wycherry": 24, "wylemon": 21, "wyorange": 18, "wyplum": 14, "wybell": 9, "wybar": 7, "wyshoe": 5, "wyseven": 3.5, "flamediamond": 4.819 },
+   { "wycherry": 24, "wylemon": 21, "wyorange": 18, "wyplum": 14, "wybell": 9, "wybar": 7, "wyshoe": 5, "wyseven": 3.5 }
+  ]
+ },
+ "paytable": {
+  "wycherry": { "3": 4 },
+  "wylemon": { "3": 6 },
+  "wyorange": { "3": 8 },
+  "wyplum": { "3": 12 },
+  "wybell": { "3": 25 },
+  "wybar": { "3": 40 },
+  "wyshoe": { "3": 70 },
+  "wyseven": { "3": 160 }
+ },
+ "waysDiv": 10,
+ "wild": {
+  "sym": "flamediamond",
+  "notFor": [],
+  "mult": 2
+ },
+ "stack": {
+  "p": [
+   0.12,
+   0.12,
+   0.12
+  ],
+  "weights": { "wycherry": 24, "wylemon": 21, "wyorange": 18, "wyplum": 14, "wybell": 9, "wybar": 7, "wyshoe": 5, "wyseven": 3.5 }
+ },
+ "fullMult": 2,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9595,
+  "simRounds": 100000000,
+  "note": "r36.94: calibrated with tools/engine5/csim/classic.c, a separate copy of the rules."
+ }
+}

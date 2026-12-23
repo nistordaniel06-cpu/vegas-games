@@ -1,5 +1,5 @@
 // Fast, separately written copy of evaluators/classics.js for calibration (see calibrate-classic.py). Usage: ./p <rounds> <seed>
-// KIND 1 full-screen, 2 stacked-reels, 3 star-return, 4 dice-toss, 5 fortune-wheel, 6 triple-free, 7 third-reel
+// KIND 1 full-screen, 2 stacked-reels, 3 star-return, 4 dice-toss, 5 fortune-wheel, 6 triple-free, 7 third-reel, 8 queen-free, 9 splash-wild, 10 small-ways
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,6 +19,10 @@ static double line(int l,int mask,int back){int v[REELS];for(int i=0;i<REELS;i++
   return b;}
 static double lines(int mask){double t=0;for(int l=0;l<NL;l++)t+=line(l,mask,0);return t/NL;}
 static double both(int m){double t=0;for(int l=0;l<NL;l++)t+=line(l,m,0)+line(l,m,1);return t/NL;}
+// ifHelps: a reel with a wild fills only when that adds to the line pay
+static int linking(void){int k=0;for(int r=0;r<REELS;r++)for(int y=0;y<ROWS;y++)if(g[r][y]==WILD)k|=1<<r;for(int i=0;i<4&&k;i++){double p=lines(k);int nx=0;for(int r=0;r<REELS;r++)if(k>>r&1&&lines(k&~(1<<r))<p-1e-9)nx|=1<<r;if(nx==k)break;k=nx;}return k;}
+// lines without symbol `ex`; a line that uses a wild counts WM times
+static double qlines(int ex){double t=0;for(int l=0;l<NL;l++){int a=-1,n=0,w=0;for(;n<REELS;n++){int x=g[n][L[l][n]];if(x==WILD){w++;continue;}if(a<0){if(x>=NPAY||x==ex){a=-2;break;}a=x;}else if(x!=a)break;}if(a>=0){double p=PAY[a][n];t+=w?p*WM:p;}}return t/NL;}
 static double scp(int n){return SCP[n>5?5:n];}
 static void stack(void){int o=STSYM;if(o<0&&STONE)o=pk(STW,NPAY);for(int r=0;r<REELS;r++)if(rnd()<STP[r]){int a=o>=0?o:pk(STW,NPAY);for(int y=0;y<ROWS;y++)g[r][y]=a;}}
 int main(int c,char**v){long N=atol(v[1]);uint64_t z=strtoull(v[2],0,10)*0x9E3779B97F4A7C15ull+1;for(int i=0;i<4;i++){z+=0x9E3779B97F4A7C15ull;uint64_t q=z;q=(q^q>>30)*0xBF58476D1CE4E5B9ull;q=(q^q>>27)*0x94D049BB133111EBull;s[i]=q^q>>31;}
@@ -38,7 +42,16 @@ int main(int c,char**v){long N=atol(v[1]);uint64_t z=strtoull(v[2],0,10)*0x9E377
 #elif KIND==5
     t=lines(0);if(count(SCAT)>=3){nb++;b=WX[pk(WW,NW)];}
 #elif KIND==6
-    int n=count(SCAT);t=lines(0)+scp(n);if(n>=3){nb++;int aw=SPINS;for(int i=1;i<=aw;i++){draw();n=count(SCAT);if(n>=3&&aw+SPINS<=FMAX)aw+=SPINS;b+=(lines(0)+scp(n))*FX;}}
+    int n=count(SCAT),h=EXPW?linking():0;t=lines(h)+scp(n);if(n>=3){nb++;int aw=SPB[n>5?5:n];for(int i=1;i<=aw;i++){draw();n=count(SCAT);if(n>=3){aw+=SPB[n>5?5:n];if(aw>FMAX)aw=FMAX;}h=EXPW?linking():0;b+=(lines(h)+scp(n))*FX;}}
+#elif KIND==8
+    int n=count(SCAT);t=qlines(-1)+scp(n);if(n>=3){nb++;int aw=SPB[n>5?5:n],e=pk(XW,NPAY);for(int i=1;i<=aw;i++){draw();n=count(SCAT);if(n>=3){aw+=SPB[n>5?5:n];if(aw>FMAX)aw=FMAX;}
+      int rr=0;for(int r=0;r<REELS;r++){int f=0;for(int y=0;y<ROWS;y++)f|=g[r][y]==e;rr+=f;}b+=qlines(e)+scp(n)+(rr>=3?PAY[e][rr]:0);}}
+#elif KIND==9
+    int o[REELS][ROWS];memcpy(o,g,sizeof g);for(int r=0;r<REELS;r++)for(int y=0;y<ROWS;y++)if(o[r][y]==WILD){for(int a=r-1;a<=r+1;a++)for(int c_=y-1;c_<=y+1;c_++)if(a>=0&&a<REELS&&c_>=0&&c_<ROWS)g[a][c_]=WILD;}
+    double p=lines(0);if(count(WILD)){nb++;b=p;}else t=p;
+#elif KIND==10
+    stack();int f=1,fl=0;for(int r=0;r<REELS;r++)for(int y=0;y<ROWS;y++)f&=g[r][y]==g[0][0];for(int y=0;y<ROWS;y++)fl+=g[1][y]==WILD;
+    for(int a=0;a<NPAY;a++){int c0=0,c1=0,c2=0;for(int y=0;y<ROWS;y++){c0+=g[0][y]==a;c1+=g[1][y]==a;c2+=g[2][y]==a;}t+=PAY[a][3]*c0*(c1+fl*WM)*c2/WDIV;}if(f){nb++;b=t*FULLX;t=0;}
 #elif KIND==7
     #define ANY(a) (a>=ANY0&&a<ANY0+3)
     for(int q=0;q<2;q++){int a=g[0][1],e=g[1][1],f=g[2][1];double p=lines(0);if(ANY(a)&&ANY(e)&&ANY(f)&&p<ANYX)p=ANYX;if(q)b=p;else t=p;if(q||p>0||a!=e)break;nb++;int k0[ROWS],k1[ROWS];memcpy(k0,g[0],sizeof k0);memcpy(k1,g[1],sizeof k1);draw();memcpy(g[0],k0,sizeof k0);memcpy(g[1],k1,sizeof k1);}

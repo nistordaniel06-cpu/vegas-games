@@ -1,0 +1,87 @@
+{
+ "id": "vegas-star-signs-20",
+ "version": 1,
+ "evaluator": "triple-free",
+ "family": "classic",
+ "title": "Vegas Star Signs 20",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 20,
+ "symbols": {
+  "signfish": "low",
+  "signscales": "low",
+  "signwater": "low",
+  "signbow": "low",
+  "signcrab": "low",
+  "signram": "high",
+  "signtwins": "high",
+  "signscorpion": "high",
+  "signbull": "high",
+  "signlion": "high",
+  "suncalm": "wild",
+  "silvermoonface": "scatter"
+ },
+ "weights": {
+  "base": [
+   { "signfish": 15, "signscales": 15, "signwater": 15, "signbow": 14, "signcrab": 11, "signram": 11, "signtwins": 9, "signscorpion": 8, "signbull": 5.5, "signlion": 4, "silvermoonface": 3.8 },
+   { "signfish": 15, "signscales": 15, "signwater": 15, "signbow": 14, "signcrab": 11, "signram": 11, "signtwins": 9, "signscorpion": 8, "signbull": 5.5, "signlion": 4, "silvermoonface": 3.8, "suncalm": 2.454 },
+   { "signfish": 15, "signscales": 15, "signwater": 15, "signbow": 14, "signcrab": 11, "signram": 11, "signtwins": 9, "signscorpion": 8, "signbull": 5.5, "signlion": 4, "silvermoonface": 3.8, "suncalm": 2.454 },
+   { "signfish": 15, "signscales": 15, "signwater": 15, "signbow": 14, "signcrab": 11, "signram": 11, "signtwins": 9, "signscorpion": 8, "signbull": 5.5, "signlion": 4, "silvermoonface": 3.8, "suncalm": 2.454 },
+   { "signfish": 15, "signscales": 15, "signwater": 15, "signbow": 14, "signcrab": 11, "signram": 11, "signtwins": 9, "signscorpion": 8, "signbull": 5.5, "signlion": 4, "silvermoonface": 3.8 }
+  ],
+  "free": [
+   { "signfish": 15, "signscales": 15, "signwater": 15, "signbow": 14, "signcrab": 11, "signram": 11, "signtwins": 9, "signscorpion": 8, "signbull": 5.5, "signlion": 4, "silvermoonface": 3.8 },
+   { "signfish": 15, "signscales": 15, "signwater": 15, "signbow": 14, "signcrab": 11, "signram": 11, "signtwins": 9, "signscorpion": 8, "signbull": 5.5, "signlion": 4, "silvermoonface": 3.8, "suncalm": 2.454 },
+   { "signfish": 15, "signscales": 15, "signwater": 15, "signbow": 14, "signcrab": 11, "signram": 11, "signtwins": 9, "signscorpion": 8, "signbull": 5.5, "signlion": 4, "silvermoonface": 3.8, "suncalm": 2.454 },
+   { "signfish": 15, "signscales": 15, "signwater": 15, "signbow": 14, "signcrab": 11, "signram": 11, "signtwins": 9, "signscorpion": 8, "signbull": 5.5, "signlion": 4, "silvermoonface": 3.8, "suncalm": 2.454 },
+   { "signfish": 15, "signscales": 15, "signwater": 15, "signbow": 14, "signcrab": 11, "signram": 11, "signtwins": 9, "signscorpion": 8, "signbull": 5.5, "signlion": 4, "silvermoonface": 3.8 }
+  ]
+ },
+ "paytable": {
+  "signfish": { "3": 10, "4": 30, "5": 120 },
+  "signscales": { "3": 10, "4": 30, "5": 120 },
+  "signwater": { "3": 10, "4": 30, "5": 120 },
+  "signbow": { "3": 12, "4": 40, "5": 150 },
+  "signcrab": { "3": 20, "4": 60, "5": 250 },
+  "signram": { "3": 20, "4": 60, "5": 250 },
+  "signtwins": { "3": 25, "4": 100, "5": 400 },
+  "signscorpion": { "3": 40, "4": 150, "5": 500 },
+  "signbull": { "3": 60, "4": 250, "5": 1200 },
+  "signlion": { "3": 100, "4": 600, "5": 3000 }
+ },
+ "wild": {
+  "sym": "suncalm",
+  "notFor": [
+   "silvermoonface"
+  ],
+  "expand": {
+   "reels": [
+    1,
+    2,
+    3
+   ],
+   "mode": "ifHelps"
+  }
+ },
+ "scatter": {
+  "sym": "silvermoonface",
+  "pays": { "3": 2, "4": 10, "5": 50 }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "silvermoonface",
+   "count": 3
+  },
+  "spins": 10,
+  "by": { "3": 10, "4": 15, "5": 20 },
+  "mult": 2,
+  "max": 100
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9592,
+  "simRounds": 100000000,
+  "note": "r36.94: calibrated with tools/engine5/csim/classic.c, a separate copy of the rules."
+ }
+}

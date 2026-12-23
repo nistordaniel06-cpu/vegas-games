@@ -21,3 +21,6 @@ export class PaylineEvaluator {
   play(/* rng, bet, opts */) { throw new Error(`${this.constructor.name}.play is not implemented.`); }
   static sum(wins) { return round2(wins.reduce((a, w) => a + w.amount, 0)); }
 }
+
+/** r36.95: free spins given by `n` scatters: fs.by = { 3: 10, 4: 15, 5: 20 }; without it always fs.spins */
+export const spinsFor = (fs, n) => { if (!fs.by) return fs.spins; let c = Math.min(n, Math.max(...Object.keys(fs.by).map(Number))); while (c > 0 && !fs.by[c]) c--; return fs.by[c] || fs.spins; };

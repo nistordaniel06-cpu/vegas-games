@@ -1,6 +1,6 @@
 // r36.89: the rules of pack 2 of the collection. All of them decide the whole round at once (on the server) and keep the
 // step format of StandardLineEvaluator ('spin' first, then 'free'), so the adapter in v2/engine5.js can show them.
-import { round2 } from './base.js';
+import { round2, spinsFor } from './base.js';
 import { StandardLineEvaluator } from './standard-line.js';
 const add = a => round2(a.reduce((t, x) => t + (x.amount ?? x.total), 0));
 const out = (def, bet, steps, awarded, extra = {}) => ({ game: def.id, v: def.version, bet, steps, total: round2(steps.reduce((t, x) => t + x.total, 0)), freeSpins: { awarded, initial: awarded, special: null }, ...extra, done: true });
@@ -8,13 +8,13 @@ const out = (def, bet, steps, awarded, extra = {}) => ({ game: def.id, v: def.ve
 /** Vegas Rose Bazaar: in the free spins every Rosebud that lands raises the multiplier for that spin and for the rest of them */
 export class RisingMultiplierEvaluator extends StandardLineEvaluator {
   play(rng, bet) {
-    const def = this.def, fs = def.freeSpins, steps = [this.spin(rng, bet)], on = this.scatterCells(steps[0].grid, fs.trigger.sym).length >= fs.trigger.count; let mult = fs.rise.start;
-    for (let n = 0; on && n < fs.spins; n++) {
+    const def = this.def, fs = def.freeSpins, steps = [this.spin(rng, bet)], sc = this.scatterCells(steps[0].grid, fs.trigger.sym).length, spins = sc >= fs.trigger.count ? spinsFor(fs, sc) : 0; let mult = fs.rise.start;
+    for (let n = 0; n < spins; n++) {
       const grid = this.draw(rng, 'free'), up = this.scatterCells(grid, fs.rise.sym); mult = Math.min(fs.rise.max, mult + up.length * fs.rise.step);
       const wins = this.evaluateLines(grid, bet).map(w => ({ ...w, amount: round2(w.amount * mult), x: mult }));
       steps.push({ type: 'free', grid, mult, up, wins, total: add(wins) });
     }
-    return out(def, bet, steps, on ? fs.spins : 0);
+    return out(def, bet, steps, spins);
   }
 }
 

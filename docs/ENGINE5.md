@@ -1020,3 +1020,11 @@ The owner asked for the game to be identical to his video. The original's art, l
 - **Client**: step type `prize` (3D dice or the wheel, after START), `fullx`, `stack`/`stacked`, `oneMore`; 3-reel boards. Eight sound themes from one builder (`classic()` in `themes.js`), eight living backgrounds.
 - **Art**: symbols, covers and five backgrounds from Canva; frames drawn in code; the backgrounds of Horseshoe, Royal Stacks and Retro Bars are made from their covers (Canva credits were used up) and can be replaced later.
 - Names are our own proposals and need a legal check before a commercial launch. Test: `r36-94.mjs`.
+
+## r36.95 — free-spins scenes, spins by number of symbols, classic slots pack C
+
+- **Spins by count**: `freeSpins.by = { 3: 10, 4: 15, 5: 20 }` in the math JSON (`spinsFor` in `evaluators/base.js`), for the trigger and for retriggers. In Horseshoe 30, Velvet Orbit, Rose Bazaar, Solar Roar, Sapphire Noon, Desert Queen 20 and Star Signs 20. All seven calibrated again on 96% (`csim`, 60–100 M rounds).
+- **Rules** (`evaluators/classics.js`): **Desert Queen 20** `queen-free` (Queen wild on reels 2–4, a line with a Queen pays double; one symbol fills its reels in the free spins; bonus 1 in 110, 45× on average). **Splash Fruits 20** `splash-wild` (the Splash and its up to 8 neighbours turn wild; 1 in 80). **Ways 27** `small-ways` (3×3, 27 ways, the Flame Diamond on reel 2 counts double, a full screen ×2). **Star Signs 20** `triple-free` (Suns fill their reel when they link a win, free spins ×2; 1 in 78, 18×). Highest round seen in simulation: 2,514×, 1,985×, 864×, 2,350×.
+- **Client** (`freescene.js`): full-screen opening scene with the bonus symbols, the number of spins and START; `free.webp` of the game stays behind the reels (`.game.freeplay`); a card with the total closes the bonus, unless the big-win screen follows. Games without `free.webp` use their own background.
+- **Art**: 17 free-spins scenes, 4 symbol sets, 4 covers and 7 backgrounds from Canva (also the final backgrounds of Horseshoe, Royal Stacks and Retro Bars); frames drawn in code.
+- Names are our own proposals and need a legal check before a commercial launch. Test: `r36-95.mjs`.

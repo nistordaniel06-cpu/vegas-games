@@ -17,6 +17,7 @@ import { countPlay } from './reco.js';
 import { onRound } from './badges.js';
 import { addWager } from './levels.js';
 import { bigWinTier, isBigWin } from './bigwin.js';
+import { sceneIntro, sceneEnd } from './freescene.js';
 import { COUNTS, WINS, DROPS, cfgOf, stopReason, bonusStarted } from './autoplay.js';
 import { noteRound, startGameTally, endGameTally, setBusyProbe, setReminder, reminderMin } from './rg.js';
 import { sizeSeg, setUiSize } from './uisize.js';
@@ -611,6 +612,23 @@ function mount(g, opts) {
     const o = document.createElement('div'); o.className = 'bbintro plain'; o.innerHTML = `<div class="sg-card"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`; q('[data-reels]').append(o);
     await startGate(o.firstElementChild); o.remove();
   }
+  // r36.95 free spins: a full-screen scene, its picture behind the reels until the last spin, then a card with the total
+  async function freeStart(stp, spins) {
+    const cells = stp.triggerCells || [], [r0, y0] = cells[0] || [], sym = r0 == null ? null : stp.grid[r0][y0]; if (!sym || !symSrc(sym)) return freeGate(`${spins} FREE SPINS`);
+    if (reg.freeScene) root.style.setProperty('--fsc', `url(${reg.freeScene})`);
+    if (!(navigator.webdriver && !window.__vgGate)) {
+      const by = def?.freeBy || def?.fsx?.spinsBy, o = sceneIntro({ id: g.id, img: reg.freeScene, sym: symSrc(sym), cells: cells.length, spins, by, still: reduced() }); root.append(o);
+      await startGate(o.querySelector('.sg-card')); root.classList.add('freeplay'); o.classList.add('out'); setTimeout(() => o.remove(), 380);
+    } else root.classList.add('freeplay');
+  }
+  async function freeEnd(steps, stake) {
+    const f = steps.filter(s => s.type === 'feature'), amount = Math.round(f.reduce((t, s) => t + (s.total || 0), 0) * 100) / 100;
+    if (alive && amount > 0 && !(navigator.webdriver && !window.__vgGate) && !isBigWin(steps.reduce((t, s) => t + (s.total || 0), 0), stake)) {   // a big win has its own screen
+      const o = sceneEnd({ img: reg.freeScene, spins: f[f.length - 1].of || f.length, amount: st.fmt(amount) }); root.append(o); sfx.win(true);
+      await new Promise(r => { o.onclick = r; setTimeout(r, set.speed === 3 ? 1300 : 2400); }); o.classList.add('out'); setTimeout(() => o.remove(), 380);
+    }
+    root.classList.remove('freeplay');
+  }
   async function coinShower(amount, stp) {
     const o = document.createElement('div'); o.className = 'coinrain'; const n = reduced() ? 0 : 26;
     o.innerHTML = Array.from({ length: n }, (_, i) => `<img src="${artDir}coin.webp" alt="" style="left:${(Math.random() * 92).toFixed(1)}%;animation-delay:${(Math.random() * 1.2).toFixed(2)}s;animation-duration:${(1.4 + Math.random() * .9).toFixed(2)}s;width:${(9 + Math.random() * 8).toFixed(1)}%">`).join('')
@@ -712,6 +730,7 @@ function mount(g, opts) {
     const tokenSym = def?.token || (g.id === 'lucky-clover-link' ? 'clover-coin' : 'gbell');
     let shownTotal = 0, flames = [], holdLeft = 0;
     const label = { respin: 'RESPIN', replay: 'FREE REPLAY' };
+    root.classList.remove('freeplay'); if (reg.freeScene && round.steps.some(x => x.type === 'feature')) new Image().src = reg.freeScene;   // r36.95: the scene is ready before the bonus
     for (let i = 0; i < round.steps.length && alive; i++) {
       const stp = round.steps[i];
       labels.forEach(l => l.remove()); labels = [];
@@ -871,9 +890,10 @@ function mount(g, opts) {
       if (stp.trigger) { (stp.triggerCells || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('win'));
         // r36.6: say how many free spins this trigger gives (retriggers are announced on their own spin)
         const ff = round.steps.find(x => x.type === 'feature'), nfs = stp.freeSpins || (ff && !ff.heldReels ? ff.of - (ff.retrigger || 0) : 0);
-        q('[data-msg]').textContent = nfs > 0 ? `BONUS! ${nfs} FREE SPINS` : 'BONUS!'; sfx.bonus(); await wait(1200); if (!alive) return; if (ff) { await freeGate(nfs > 0 ? `${nfs} FREE SPINS` : 'BONUS'); if (!alive) return; } if (stp.pick) await (def?.bookReveal ? bookReveal(stp.pick, nfs) : revealPick(stp.pick)); }
+        q('[data-msg]').textContent = nfs > 0 ? `BONUS! ${nfs} FREE SPINS` : 'BONUS!'; sfx.bonus(); await wait(1200); if (!alive) return; if (ff) { await (nfs > 0 ? freeStart(stp, nfs) : freeGate('BONUS')); if (!alive) return; } if (stp.pick) await (def?.bookReveal ? bookReveal(stp.pick, nfs) : revealPick(stp.pick)); }
       if (i < round.steps.length - 1) await wait(stp.total > 0 ? 1300 : 500);
     }
+    if (root.classList.contains('freeplay')) { await freeEnd(round.steps, stake); if (!alive) return; }
     flames.forEach(f => f.remove()); q('.spbadge')?.remove();   // r36.8: the special-symbol badge ends with the free spins
     // value labels stay on their bells until the next spin starts (clearLines removes them)
     if (round.steps.length > 1) {

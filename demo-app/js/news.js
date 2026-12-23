@@ -4,6 +4,11 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
+  { id: '2026-12-23e', date: '23 December 2026', title: 'A new look for free spins', cta: ['Play Vegas Desert Queen 20', '#/game/vegas-desert-queen-20'], items: [
+    ['/assets/slots/vegas-star-signs-20/symbols/suncalm.webp', 'Every bonus has its own scene', 'New pictures for the free spins in 17 slots.'],
+    ['/assets/slots/vegas-horseshoe-30/symbols/hsstable.webp', '4 symbols, 15 free spins', 'And 5 give 20, in 7 slots.'],
+    ['/assets/slots/vegas-desert-queen-20/symbols/desertqueen.webp', 'Four new classics', 'Desert Queen, Splash Fruits, Ways 27, Star Signs.']
+  ] },
   { id: '2026-12-23d', date: '23 December 2026', title: 'Eight classic slots', cta: ['Play Vegas Ruby Trio 5', '#/game/vegas-ruby-trio-5'], items: [
     ['/assets/slots/vegas-ruby-trio-5/symbols/rtseven.webp', 'Three-reel classics', 'Ruby Trio 5 and Retro Bars 1.'],
     ['/assets/slots/vegas-lucky-dice-20/symbols/golddie.webp', 'Dice and a prize wheel', 'Lucky Dice 20 and Fortune Wheel 10.'],

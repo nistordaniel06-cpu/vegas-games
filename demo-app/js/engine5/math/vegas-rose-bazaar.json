@@ -1,6 +1,6 @@
 {
  "id": "vegas-rose-bazaar",
- "version": 1,
+ "version": 2,
  "evaluator": "rising-multiplier",
  "family": "classic",
  "title": "Vegas Rose Bazaar",
@@ -22,11 +22,11 @@
  },
  "weights": {
   "base": [
-   { "lemoncandy": 15, "mintleaf": 15, "violetcookie": 14, "cherrycandy": 13, "apricot": 12, "baklava": 10, "rosejelly": 9, "teapot": 8, "pistachio": 6.5, "rosebowl": 4.5, "lantern": 3.71 },
-   { "lemoncandy": 15, "mintleaf": 15, "violetcookie": 14, "cherrycandy": 13, "apricot": 12, "baklava": 10, "rosejelly": 9, "teapot": 8, "pistachio": 6.5, "rosebowl": 4.5, "rosebud": 5, "lantern": 3.71 },
-   { "lemoncandy": 15, "mintleaf": 15, "violetcookie": 14, "cherrycandy": 13, "apricot": 12, "baklava": 10, "rosejelly": 9, "teapot": 8, "pistachio": 6.5, "rosebowl": 4.5, "rosebud": 5, "lantern": 3.71 },
-   { "lemoncandy": 15, "mintleaf": 15, "violetcookie": 14, "cherrycandy": 13, "apricot": 12, "baklava": 10, "rosejelly": 9, "teapot": 8, "pistachio": 6.5, "rosebowl": 4.5, "rosebud": 5, "lantern": 3.71 },
-   { "lemoncandy": 15, "mintleaf": 15, "violetcookie": 14, "cherrycandy": 13, "apricot": 12, "baklava": 10, "rosejelly": 9, "teapot": 8, "pistachio": 6.5, "rosebowl": 4.5, "rosebud": 5, "lantern": 3.71 }
+   { "lemoncandy": 15, "mintleaf": 15, "violetcookie": 14, "cherrycandy": 13, "apricot": 12, "baklava": 10, "rosejelly": 9, "teapot": 8, "pistachio": 6.5, "rosebowl": 4.5, "lantern": 3.582 },
+   { "lemoncandy": 15, "mintleaf": 15, "violetcookie": 14, "cherrycandy": 13, "apricot": 12, "baklava": 10, "rosejelly": 9, "teapot": 8, "pistachio": 6.5, "rosebowl": 4.5, "rosebud": 5, "lantern": 3.582 },
+   { "lemoncandy": 15, "mintleaf": 15, "violetcookie": 14, "cherrycandy": 13, "apricot": 12, "baklava": 10, "rosejelly": 9, "teapot": 8, "pistachio": 6.5, "rosebowl": 4.5, "rosebud": 5, "lantern": 3.582 },
+   { "lemoncandy": 15, "mintleaf": 15, "violetcookie": 14, "cherrycandy": 13, "apricot": 12, "baklava": 10, "rosejelly": 9, "teapot": 8, "pistachio": 6.5, "rosebowl": 4.5, "rosebud": 5, "lantern": 3.582 },
+   { "lemoncandy": 15, "mintleaf": 15, "violetcookie": 14, "cherrycandy": 13, "apricot": 12, "baklava": 10, "rosejelly": 9, "teapot": 8, "pistachio": 6.5, "rosebowl": 4.5, "rosebud": 5, "lantern": 3.582 }
   ],
   "free": [
    { "lemoncandy": 15, "mintleaf": 15, "violetcookie": 14, "cherrycandy": 13, "apricot": 12, "baklava": 10, "rosejelly": 9, "teapot": 8, "pistachio": 6.5, "rosebowl": 4.5 },
@@ -69,13 +69,14 @@
    "start": 1,
    "step": 1,
    "max": 25
-  }
+  },
+  "by": { "3": 10, "4": 15, "5": 20 }
  },
  "gamble": true,
  "rtp": {
   "target": 0.96,
   "scale": 1,
-  "measured": 0.9607,
+  "measured": 0.9584,
   "simRounds": 60000000,
   "note": "r36.88+: calibrated with tools/engine5/csim (exact C copy of the rules)."
  }

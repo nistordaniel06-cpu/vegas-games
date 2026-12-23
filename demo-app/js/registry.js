@@ -36,7 +36,8 @@ const BY_ID = {
   'vegas-rose-bazaar': 'neon', 'vegas-onyx-avenue': 'crimson', 'vegas-comet-atlas': 'reef', 'vegas-raven-prism': 'olympus',   // pack 2
   'vegas-clover-forge': 'royal', 'vegas-oath-of-steel': 'crimson', 'vegas-dune-clock': 'reef', 'vegas-ember-codex': 'ember',   // r36.90: pack 3
   'vegas-solar-roar': 'ember', 'vegas-royal-gambit': 'neon', 'vegas-sapphire-noon': 'reef', 'vegas-lunar-pearl': 'neon',
-  'vegas-ruby-trio-5': 'crimson', 'vegas-stacked-sevens-40': 'ember', 'vegas-star-return-10': 'reef', 'vegas-lucky-dice-20': 'royal', 'vegas-fortune-wheel-10': 'crimson', 'vegas-horseshoe-30': 'ember', 'vegas-royal-stacks-100': 'neon', 'vegas-retro-bars-1': 'crimson'   // r36.91: pack 4
+  'vegas-ruby-trio-5': 'crimson', 'vegas-stacked-sevens-40': 'ember', 'vegas-star-return-10': 'reef', 'vegas-lucky-dice-20': 'royal', 'vegas-fortune-wheel-10': 'crimson', 'vegas-horseshoe-30': 'ember', 'vegas-royal-stacks-100': 'neon', 'vegas-retro-bars-1': 'crimson',
+  'vegas-desert-queen-20': 'ember', 'vegas-splash-fruits-20': 'reef', 'vegas-ways-27': 'crimson', 'vegas-star-signs-20': 'neon'   // r36.91: pack 4
 };
 
 let available = new Set(), frames = {}, gamesManifest = null;
@@ -61,6 +62,7 @@ export function entry(g) {
     reelBackground: has(base + 'reels.webp') ? '/' + base + 'reels.webp' : null,
     background: has(own + 'background.webp') ? '/' + own + 'background.webp' : has(base + 'background.webp') ? '/' + base + 'background.webp' : (bgKey(g.id) ? `/assets/games/bg/theme-${bgKey(g.id)}.webp` : null),
     backgroundWide: has(own + 'background-wide.webp') ? '/' + own + 'background-wide.webp' : null,   // r36.88: a phone on its side and computers
+    freeScene: has(own + 'free.webp') ? '/' + own + 'free.webp' : null,   // r36.95: the picture of the free spins
     symbolImages: symbols,
     frame: frames[art] && has(base + 'frame.webp') ? { img: '/' + base + 'frame.webp', ...frames[art] } : null
   };

@@ -124,7 +124,7 @@ export class StandardLineEvaluator extends PaylineEvaluator {
   play(rng, bet, opts = {}) {
     const def = this.def, steps = [this.spin(rng, bet)];
     const fs = def.freeSpins; let awarded = 0, initial = 0, special = null;
-    const spinsFor = n => { const t = opts.spinsBy; if (!t) return fs.spins; let c = Math.min(n, Math.max(...Object.keys(t).map(Number))); while (c > 0 && !t[c]) c--; return t[c] || fs.spins; };
+    const spinsFor = n => { const t = opts.spinsBy || fs.by; if (!t) return fs.spins; let c = Math.min(n, Math.max(...Object.keys(t).map(Number))); while (c > 0 && !t[c]) c--; return t[c] || fs.spins; };
     if (fs) {
       const trig = this.scatterCells(steps[0].grid, fs.trigger.sym).length;
       if (trig >= fs.trigger.count) {

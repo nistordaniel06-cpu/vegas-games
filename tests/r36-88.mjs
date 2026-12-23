@@ -5,7 +5,7 @@ const { RULES, playRound } = await import('../demo-app/js/v2/index.js'); const {
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' — ' + d)); };
 const P1 = ['vegas-frost-vault', 'vegas-magma-grove', 'vegas-final-whistle', 'vegas-velvet-orbit'], CL = ['vegas-golden-clover-20', 'vegas-golden-clover-100'], ALL = [...P1, ...CL], N = +process.argv[2] || 150000;
 let a = 21, b = 0x9e3779b9; const rand = () => { let t = a ^ (a << 11); a = b; b = (b ^ (b >>> 19)) ^ (t ^ (t >>> 8)); return (b >>> 0) / 4294967296; }, r2 = v => Math.round(v * 100) / 100;
-ok(GAMES.length === 56 && ALL.every(id => GAMES.some(g => g.id === id) && RULES[id] && THEMES[id]), '56 slots; the six of r36.88 have rules, math and sounds');
+ok(GAMES.length >= 56 && ALL.every(id => GAMES.some(g => g.id === id) && RULES[id] && THEMES[id]), 'the six of r36.88 have rules, math and sounds');
 ok(ALL.every(id => Math.abs(MATH[id].rtp.measured - .96) < .003 && MATH[id].rtp.simRounds >= 6e7), 'each measured on 60 million rounds or more, within 0.3 points of 96%', ALL.map(i => MATH[i].rtp.measured + '/' + MATH[i].rtp.simRounds).join(' '));
 ok(MATH['vegas-golden-bells-40'].version === 2 && !MATH['vegas-golden-bells-40'].hold.prizes.some(p => p.kind === 'extra'), 'Vegas Golden Bells 40 is unchanged (no +1)');
 const man = JSON.parse(fs.readFileSync(new URL('../demo-app/assets/slots/manifest.json', import.meta.url))), has = f => man.files.includes(f) && fs.existsSync(new URL('../demo-app/' + f, import.meta.url));

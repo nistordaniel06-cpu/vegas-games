@@ -1,6 +1,6 @@
 {
  "id": "vegas-velvet-orbit",
- "version": 1,
+ "version": 2,
  "evaluator": "standard-line",
  "family": "classic",
  "title": "Vegas Velvet Orbit",
@@ -21,18 +21,18 @@
  },
  "weights": {
   "base": [
-   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 },
-   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 },
-   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 },
-   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 },
-   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 }
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.122 },
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.122 },
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.122 },
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.122 },
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.122 }
   ],
   "free": [
-   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 },
-   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 },
-   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 },
-   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 },
-   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.149 }
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.122 },
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.122 },
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.122 },
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.122 },
+   { "musicnote": 10, "enamelfan": 10, "moonpearl": 9.5, "bluestar": 9, "pinkheart": 9, "lozenge": 5.5, "headphones": 4.5, "microphone": 3.8, "cocktail": 3.2, "vinyl": 2, "discoball": 2.122 }
   ]
  },
  "paytable": {
@@ -75,14 +75,15 @@
     "cocktail": { "3": 50, "4": 250, "5": 1200 },
     "vinyl": { "3": 100, "4": 600, "5": 3000 }
    }
-  }
+  },
+  "by": { "3": 10, "4": 15, "5": 20 }
  },
  "gamble": true,
  "rtp": {
   "target": 0.96,
   "scale": 1,
-  "measured": 0.9596,
+  "measured": 0.9606,
   "simRounds": 60000000,
-  "note": "r36.88: calibrated with tools/engine5/csim (exact C copy of the rules)."
+  "note": "r36.88+: calibrated with tools/engine5/csim (exact C copy of the rules)."
  }
 }

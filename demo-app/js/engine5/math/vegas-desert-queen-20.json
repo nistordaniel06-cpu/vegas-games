@@ -1,0 +1,94 @@
+{
+ "id": "vegas-desert-queen-20",
+ "version": 1,
+ "evaluator": "queen-free",
+ "family": "classic",
+ "title": "Vegas Desert Queen 20",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 20,
+ "symbols": {
+  "dqten": "low",
+  "dqjack": "low",
+  "dqqueen": "low",
+  "dqking": "low",
+  "dqace": "low",
+  "dqlamp": "high",
+  "dqscarab": "high",
+  "dqeye": "high",
+  "dqcat": "high",
+  "dqfalcon": "high",
+  "desertqueen": "wild",
+  "dqbook": "scatter"
+ },
+ "weights": {
+  "base": [
+   { "dqten": 17, "dqjack": 17, "dqqueen": 16, "dqking": 15, "dqace": 14, "dqlamp": 10, "dqscarab": 9, "dqeye": 8, "dqcat": 6, "dqfalcon": 4, "dqbook": 3.6 },
+   { "dqten": 17, "dqjack": 17, "dqqueen": 16, "dqking": 15, "dqace": 14, "dqlamp": 10, "dqscarab": 9, "dqeye": 8, "dqcat": 6, "dqfalcon": 4, "dqbook": 3.6, "desertqueen": 2.894 },
+   { "dqten": 17, "dqjack": 17, "dqqueen": 16, "dqking": 15, "dqace": 14, "dqlamp": 10, "dqscarab": 9, "dqeye": 8, "dqcat": 6, "dqfalcon": 4, "dqbook": 3.6, "desertqueen": 2.894 },
+   { "dqten": 17, "dqjack": 17, "dqqueen": 16, "dqking": 15, "dqace": 14, "dqlamp": 10, "dqscarab": 9, "dqeye": 8, "dqcat": 6, "dqfalcon": 4, "dqbook": 3.6, "desertqueen": 2.894 },
+   { "dqten": 17, "dqjack": 17, "dqqueen": 16, "dqking": 15, "dqace": 14, "dqlamp": 10, "dqscarab": 9, "dqeye": 8, "dqcat": 6, "dqfalcon": 4, "dqbook": 3.6 }
+  ],
+  "free": [
+   { "dqten": 17, "dqjack": 17, "dqqueen": 16, "dqking": 15, "dqace": 14, "dqlamp": 10, "dqscarab": 9, "dqeye": 8, "dqcat": 6, "dqfalcon": 4, "dqbook": 3.6 },
+   { "dqten": 17, "dqjack": 17, "dqqueen": 16, "dqking": 15, "dqace": 14, "dqlamp": 10, "dqscarab": 9, "dqeye": 8, "dqcat": 6, "dqfalcon": 4, "dqbook": 3.6, "desertqueen": 2.894 },
+   { "dqten": 17, "dqjack": 17, "dqqueen": 16, "dqking": 15, "dqace": 14, "dqlamp": 10, "dqscarab": 9, "dqeye": 8, "dqcat": 6, "dqfalcon": 4, "dqbook": 3.6, "desertqueen": 2.894 },
+   { "dqten": 17, "dqjack": 17, "dqqueen": 16, "dqking": 15, "dqace": 14, "dqlamp": 10, "dqscarab": 9, "dqeye": 8, "dqcat": 6, "dqfalcon": 4, "dqbook": 3.6, "desertqueen": 2.894 },
+   { "dqten": 17, "dqjack": 17, "dqqueen": 16, "dqking": 15, "dqace": 14, "dqlamp": 10, "dqscarab": 9, "dqeye": 8, "dqcat": 6, "dqfalcon": 4, "dqbook": 3.6 }
+  ]
+ },
+ "paytable": {
+  "dqten": { "3": 10, "4": 35, "5": 125 },
+  "dqjack": { "3": 10, "4": 35, "5": 125 },
+  "dqqueen": { "3": 10, "4": 35, "5": 125 },
+  "dqking": { "3": 12, "4": 45, "5": 150 },
+  "dqace": { "3": 12, "4": 45, "5": 150 },
+  "dqlamp": { "3": 20, "4": 75, "5": 300 },
+  "dqscarab": { "3": 25, "4": 100, "5": 400 },
+  "dqeye": { "3": 30, "4": 125, "5": 500 },
+  "dqcat": { "3": 50, "4": 200, "5": 1000 },
+  "dqfalcon": { "3": 100, "4": 500, "5": 2500 }
+ },
+ "wild": {
+  "sym": "desertqueen",
+  "notFor": [
+   "dqbook"
+  ],
+  "mult": 2
+ },
+ "scatter": {
+  "sym": "dqbook",
+  "pays": { "3": 2, "4": 20, "5": 200 }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "dqbook",
+   "count": 3
+  },
+  "spins": 10,
+  "by": { "3": 10, "4": 15, "5": 20 },
+  "max": 100,
+  "expanding": {
+   "weights": { "dqten": 10, "dqjack": 10, "dqqueen": 10, "dqking": 9, "dqace": 9, "dqlamp": 7, "dqscarab": 6, "dqeye": 5, "dqcat": 4, "dqfalcon": 3 },
+   "pays": {
+    "dqten": { "3": 10, "4": 35, "5": 125 },
+    "dqjack": { "3": 10, "4": 35, "5": 125 },
+    "dqqueen": { "3": 10, "4": 35, "5": 125 },
+    "dqking": { "3": 12, "4": 45, "5": 150 },
+    "dqace": { "3": 12, "4": 45, "5": 150 },
+    "dqlamp": { "3": 20, "4": 75, "5": 300 },
+    "dqscarab": { "3": 25, "4": 100, "5": 400 },
+    "dqeye": { "3": 30, "4": 125, "5": 500 },
+    "dqcat": { "3": 50, "4": 200, "5": 1000 },
+    "dqfalcon": { "3": 100, "4": 500, "5": 2500 }
+   }
+  }
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9607,
+  "simRounds": 100000000,
+  "note": "r36.94: calibrated with tools/engine5/csim/classic.c, a separate copy of the rules."
+ }
+}

@@ -1,6 +1,6 @@
 {
  "id": "vegas-solar-roar",
- "version": 1,
+ "version": 2,
  "evaluator": "wild-multiplier",
  "family": "classic",
  "title": "Vegas Solar Roar",
@@ -22,11 +22,11 @@
  },
  "weights": {
   "base": [
-   { "umbertopaz": 14, "scarletruby": 14, "sunring": 14, "firefan": 13, "bronzegong": 12, "firebowl": 11, "sunchalice": 9, "sunsceptre": 7.5, "lioncrown": 6, "solardisc": 4, "palacegate": 3.713 },
-   { "umbertopaz": 14, "scarletruby": 14, "sunring": 14, "firefan": 13, "bronzegong": 12, "firebowl": 11, "sunchalice": 9, "sunsceptre": 7.5, "lioncrown": 6, "solardisc": 4, "sunlion": 5, "palacegate": 3.713 },
-   { "umbertopaz": 14, "scarletruby": 14, "sunring": 14, "firefan": 13, "bronzegong": 12, "firebowl": 11, "sunchalice": 9, "sunsceptre": 7.5, "lioncrown": 6, "solardisc": 4, "sunlion": 5, "palacegate": 3.713 },
-   { "umbertopaz": 14, "scarletruby": 14, "sunring": 14, "firefan": 13, "bronzegong": 12, "firebowl": 11, "sunchalice": 9, "sunsceptre": 7.5, "lioncrown": 6, "solardisc": 4, "sunlion": 5, "palacegate": 3.713 },
-   { "umbertopaz": 14, "scarletruby": 14, "sunring": 14, "firefan": 13, "bronzegong": 12, "firebowl": 11, "sunchalice": 9, "sunsceptre": 7.5, "lioncrown": 6, "solardisc": 4, "palacegate": 3.713 }
+   { "umbertopaz": 14, "scarletruby": 14, "sunring": 14, "firefan": 13, "bronzegong": 12, "firebowl": 11, "sunchalice": 9, "sunsceptre": 7.5, "lioncrown": 6, "solardisc": 4, "palacegate": 3.642 },
+   { "umbertopaz": 14, "scarletruby": 14, "sunring": 14, "firefan": 13, "bronzegong": 12, "firebowl": 11, "sunchalice": 9, "sunsceptre": 7.5, "lioncrown": 6, "solardisc": 4, "sunlion": 5, "palacegate": 3.642 },
+   { "umbertopaz": 14, "scarletruby": 14, "sunring": 14, "firefan": 13, "bronzegong": 12, "firebowl": 11, "sunchalice": 9, "sunsceptre": 7.5, "lioncrown": 6, "solardisc": 4, "sunlion": 5, "palacegate": 3.642 },
+   { "umbertopaz": 14, "scarletruby": 14, "sunring": 14, "firefan": 13, "bronzegong": 12, "firebowl": 11, "sunchalice": 9, "sunsceptre": 7.5, "lioncrown": 6, "solardisc": 4, "sunlion": 5, "palacegate": 3.642 },
+   { "umbertopaz": 14, "scarletruby": 14, "sunring": 14, "firefan": 13, "bronzegong": 12, "firebowl": 11, "sunchalice": 9, "sunsceptre": 7.5, "lioncrown": 6, "solardisc": 4, "palacegate": 3.642 }
   ],
   "free": [
    { "umbertopaz": 14, "scarletruby": 14, "sunring": 14, "firefan": 13, "bronzegong": 12, "firebowl": 11, "sunchalice": 9, "sunsceptre": 7.5, "lioncrown": 6, "solardisc": 4 },
@@ -66,13 +66,14 @@
   "spins": 10,
   "wildMult": {
    "weights": { "2": 60, "3": 30, "5": 10 }
-  }
+  },
+  "by": { "3": 10, "4": 15, "5": 20 }
  },
  "gamble": true,
  "rtp": {
   "target": 0.96,
   "scale": 1,
-  "measured": 0.9596,
+  "measured": 0.9579,
   "simRounds": 60000000,
   "note": "r36.88+: calibrated with tools/engine5/csim (exact C copy of the rules)."
  }

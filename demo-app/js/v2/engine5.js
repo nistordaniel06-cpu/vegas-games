@@ -11,14 +11,14 @@ import { ClusterScatterEvaluator } from '../engine5/evaluators/cluster-scatter.j
 import { HoldAndSpinEvaluator } from '../engine5/evaluators/hold-and-spin.js';
 import { StickyWildEvaluator } from '../engine5/evaluators/sticky-wild.js';
 import { RisingMultiplierEvaluator, RespinWildEvaluator, WalkingWildEvaluator, WaysCascadeEvaluator } from '../engine5/evaluators/collection.js';
-import { FullScreenEvaluator, StackedReelsEvaluator, StarReturnEvaluator, DiceTossEvaluator, FortuneWheelEvaluator, TripleFreeEvaluator, ThirdReelEvaluator } from '../engine5/evaluators/classics.js';
+import { FullScreenEvaluator, StackedReelsEvaluator, StarReturnEvaluator, DiceTossEvaluator, FortuneWheelEvaluator, TripleFreeEvaluator, ThirdReelEvaluator, QueenFreeEvaluator, SplashWildEvaluator, SmallWaysEvaluator } from '../engine5/evaluators/classics.js';
 import { WildMultiplierEvaluator, PawnPromotionEvaluator, TwinReelsEvaluator, ClusterTideEvaluator } from '../engine5/evaluators/collection4.js';
 import { SymbolForgeEvaluator, MysteryShieldEvaluator, RewindEvaluator, GiantSymbolEvaluator } from '../engine5/evaluators/collection3.js';
 import { MATH } from '../engine5/math/packed.js';
 
 const round2 = v => Math.round(v * 100) / 100;
 const sum = a => round2(a.reduce((t, x) => t + x.amount, 0));
-const EVAL = { 'full-screen': FullScreenEvaluator, 'stacked-reels': StackedReelsEvaluator, 'star-return': StarReturnEvaluator, 'dice-toss': DiceTossEvaluator, 'fortune-wheel': FortuneWheelEvaluator, 'triple-free': TripleFreeEvaluator, 'third-reel': ThirdReelEvaluator, 'standard-line': StandardLineEvaluator, 'cluster-scatter': ClusterScatterEvaluator, 'hold-and-spin': HoldAndSpinEvaluator, 'sticky-wild': StickyWildEvaluator, 'rising-multiplier': RisingMultiplierEvaluator, 'respin-wild': RespinWildEvaluator, 'walking-wild': WalkingWildEvaluator, 'ways-cascade': WaysCascadeEvaluator, 'symbol-forge': SymbolForgeEvaluator, 'mystery-shield': MysteryShieldEvaluator, 'rewind': RewindEvaluator, 'giant-symbol': GiantSymbolEvaluator, 'wild-multiplier': WildMultiplierEvaluator, 'pawn-promotion': PawnPromotionEvaluator, 'twin-reels': TwinReelsEvaluator, 'cluster-tide': ClusterTideEvaluator };
+const EVAL = { 'full-screen': FullScreenEvaluator, 'stacked-reels': StackedReelsEvaluator, 'star-return': StarReturnEvaluator, 'dice-toss': DiceTossEvaluator, 'fortune-wheel': FortuneWheelEvaluator, 'triple-free': TripleFreeEvaluator, 'third-reel': ThirdReelEvaluator, 'queen-free': QueenFreeEvaluator, 'splash-wild': SplashWildEvaluator, 'small-ways': SmallWaysEvaluator, 'standard-line': StandardLineEvaluator, 'cluster-scatter': ClusterScatterEvaluator, 'hold-and-spin': HoldAndSpinEvaluator, 'sticky-wild': StickyWildEvaluator, 'rising-multiplier': RisingMultiplierEvaluator, 'respin-wild': RespinWildEvaluator, 'walking-wild': WalkingWildEvaluator, 'ways-cascade': WaysCascadeEvaluator, 'symbol-forge': SymbolForgeEvaluator, 'mystery-shield': MysteryShieldEvaluator, 'rewind': RewindEvaluator, 'giant-symbol': GiantSymbolEvaluator, 'wild-multiplier': WildMultiplierEvaluator, 'pawn-promotion': PawnPromotionEvaluator, 'twin-reels': TwinReelsEvaluator, 'cluster-tide': ClusterTideEvaluator };
 
 // every random number of a round comes from ctx.rand (server RNG or the Practice RNG), never from a second source
 class RandRNG extends RNGService {
@@ -31,6 +31,11 @@ const NAMES = {
   cherry: 'Cherry', lemon: 'Lemon', orange: 'Orange', plum: 'Plum', grape: 'Grapes', watermelon: 'Watermelon', seven: 'Red 7', star: 'Gold Star',
   apple: 'Apple', bell: 'Golden Bell', clover: 'Clover', crown: 'Crown', bellcoin: 'Bell Coin', dollar: 'Dollar', goldbell: 'Golden Bell', goldclover: 'Golden Clover', bar: 'BAR',
   banana: 'Banana', blue: 'Blue Candy', green: 'Green Candy', purple: 'Purple Candy', heart: 'Heart Candy', lollipop: 'Lollipop', bomb: 'Multiplier Bomb',
+  // r36.95 classic slots, pack C
+  dqten: 'Ten', dqjack: 'Jack', dqqueen: 'Queen', dqking: 'King', dqace: 'Ace', dqlamp: 'Clay Lamp', dqscarab: 'Turquoise Scarab', dqeye: 'Lapis Eye', dqcat: 'Golden Cat', dqfalcon: 'Golden Falcon', desertqueen: 'Desert Queen', dqbook: 'Desert Book',
+  spcherry: 'Cherries', splemon: 'Lemon', sporange: 'Orange', splime: 'Lime', spgrapes: 'Grapes', spberry: 'Strawberry', spbell: 'Ice Bell', spseven: 'Ice Seven', splashstar: 'Splash',
+  wycherry: 'Cherries', wylemon: 'Lemon', wyorange: 'Orange', wyplum: 'Plum', wybell: 'Ribbon Bell', wybar: 'BAR', wyshoe: 'Horseshoe', wyseven: 'Red Seven', flamediamond: 'Flame Diamond',
+  signfish: 'Fish', signscales: 'Scales', signwater: 'Water Jug', signbow: 'Bow', signcrab: 'Crab', signram: 'Ram', signtwins: 'Twins', signscorpion: 'Scorpion', signbull: 'Bull', signlion: 'Lion', suncalm: 'Sun', silvermoonface: 'Moon',
   // r36.94 classic slots
   rtcherry: 'Cherries', rtlemon: 'Lemon', rtorange: 'Orange', rtplum: 'Plum', rtgrapes: 'Grapes', rtmelon: 'Watermelon', rtbell: 'Gold Bell', rtseven: 'Ruby Seven',
   sscherry: 'Cherries', sslemon: 'Lemon', ssorange: 'Orange', ssplum: 'Plum', ssgrapes: 'Grapes', ssmelon: 'Watermelon', ssbell: 'Gold Bell', blazeseven: 'Blazing Seven', goldstar: 'Gold Star',
@@ -181,11 +186,15 @@ function playPack4(def, ctx) {
 function playClassic(def, ctx) {
   const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake), fs = r.freeSpins, steps = []; let n = 0, of = fs.initial, bonus = !!fs.awarded;
   for (const s of r.steps) {
-    const wins = s.wins.map(toWin), st = { grid: s.grid, stops: null, wins, total: s.total };
-    if (s.type === 'spin') steps.push({ type: 'spin', ...st, ...(s.full ? { fullx: s.full } : {}), ...(s.stacked ? { stack: s.stack, stacked: s.stacked } : {}), ...(s.newly?.length ? { expanded: s.newly } : {}), ...(r.cells ? { trigger: true, triggerCells: r.cells } : {}), ...triggerOf(ev, def, s.grid, fs.initial) });
+    const wins = s.wins.map(toWin), st = { grid: s.rawGrid || s.grid, stops: null, wins, total: s.total };
+    if (s.type === 'spin') steps.push({ type: 'spin', ...st, ...(s.expanded ? { expanded: s.expanded } : {}), ...(s.view ? { ...morphOf(s), morphMsg: 'SPLASH!' } : {}), ...(fs.special ? { pick: fs.special } : {}), ...(s.full ? { fullx: s.full } : {}), ...(s.stacked ? { stack: s.stack, stacked: s.stacked } : {}), ...(s.newly?.length ? { expanded: s.newly } : {}), ...(r.cells ? { trigger: true, triggerCells: r.cells } : {}), ...triggerOf(ev, def, s.rawGrid || s.grid, fs.initial) });
     else if (s.type === 'respin') steps.push({ type: 'respin', ...st, heldReels: s.held, ...(def.wild ? { expanded: [...s.held, ...s.newly] } : { oneMore: true }) });
     else if (s.type === 'prize') { bonus = true; steps.push({ type: 'prize', kind: s.kind, mult: s.mult, ...(s.kind === 'dice' ? { dice: s.dice, by: s.by, double: s.double } : { index: s.index, segments: s.segments }), wins, total: s.total }); }
-    else { n++; if (s.retrigger) of += s.retrigger; steps.push({ type: 'feature', n, of, ...st, mult: s.mult, ...(s.retrigger ? { retrigger: s.retrigger } : {}), bar: `FREE SPIN ${n}/${of} · ALL WINS x${s.mult}` }); }
+    else {
+      n++; if (s.retrigger) of += s.retrigger; const more = s.retrigger ? { retrigger: s.retrigger } : {}, bar = `FREE SPIN ${n}/${of}`;
+      if (s.special) steps.push({ type: 'feature', n, of, ...st, pick: s.special, expand: [...new Set(wins.filter(w => w.kind === 'expand').flatMap(w => w.cells.map(x => x[0])))], ...more, bar: `${NAMES[s.special].toUpperCase()} · ${bar}` });
+      else steps.push({ type: 'feature', n, of, ...st, mult: s.mult, ...(s.newly ? { newly: s.newly } : {}), ...more, bar: `${bar} · ALL WINS x${s.mult}` });
+    }
   }
   return finish(def, ctx, steps, bonus);
 }
@@ -261,7 +270,7 @@ const base = { version: 1, payBasis: 'stake', fixtures: [], features: { gamble: 
 const line = (id, text) => ({
   ...base, id, family: 'lines', board: MATH[id].board, lines: MATH[id].lines, label: `${MATH[id].lines} LINES`, title: MATH[id].title,
   symbols: symbolsOf(MATH[id]), entries: entriesOf(MATH[id]), scatters: [MATH[id].scatter, ...(MATH[id].scatters || [])].filter(Boolean).map(x => ({ sym: x.sym, name: NAMES[x.sym] })),
-  wild: MATH[id].wild?.sym, expandWild: !!MATH[id].wild?.expand, weights: MATH[id].weights.base, engine5: true, ...text
+  wild: MATH[id].wild?.sym, expandWild: !!MATH[id].wild?.expand, weights: MATH[id].weights.base, engine5: true, freeBy: MATH[id].freeSpins?.by, ...text
 });
 
 // r36.87: the Golden Bells family (same rules; lines, prizes and the bonus symbol differ)
@@ -333,13 +342,13 @@ export const ENGINE5 = [
     lineShapes: m.lineShapes, features: { gamble: true, jackpot: true, gambleAfterFeature: true }, token: 'football', tokenJp: 'football-jp', holdOnReels: true, bonusName: 'PENALTIES', bonusOne: 'Football', bonusSub: '3 SHOTS', trigger: h.trigger, play: playHold }; })(),
   { ...line('vegas-velvet-orbit', {
       howWin: 'Matching symbols on one of the 20 fixed lines, from the first reel to the right, win from 3 in a row. The Disco Ball is wild on every reel and also scatter: 3, 4 or 5 anywhere pay 2×, 15× or 150× your total stake.',
-      feature: '3 or more Disco Balls start 10 free spins, which start when you press START. The spotlight first picks one symbol: in the free spins, whenever it lands on 3 or more reels it fills those reels and pays on all 20 lines, even with gaps between them. 3 or more Disco Balls in the free spins add 10 more.',
+      feature: '3 Disco Balls give 10 free spins, 4 give 15 and 5 give 20; they start when you press START. The spotlight first picks one symbol: in the free spins, whenever it lands on 3 or more reels it fills those reels and pays on all 20 lines, even with gaps between them. 3, 4 or 5 Disco Balls in the free spins add 10, 15 or 20 more.',
       ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
     features: { gamble: true, jackpot: true, freeSpinsRound: true, gambleAfterFeature: true }, play: playLines },
   // ---- r36.89: pack 2 ----
   { ...line('vegas-rose-bazaar', {
       howWin: 'Matching symbols on one of the 20 fixed lines, from the first reel to the right, win from 3 in a row. The Rosebud is wild on reels 2 to 5 and stands in for every symbol except the Lantern.',
-      feature: '3, 4 or 5 Lanterns anywhere pay 2×, 10× or 50× your total stake and give 10 free spins, which start when you press START. In the free spins every Rosebud that lands adds 1 to the multiplier, up to x25. The multiplier counts at once, for that spin and for all the spins that follow, and multiplies every win.',
+      feature: '3, 4 or 5 Lanterns anywhere pay 2×, 10× or 50× your total stake and give 10, 15 or 20 free spins, which start when you press START. In the free spins every Rosebud that lands adds 1 to the multiplier, up to x25. The multiplier counts at once, for that spin and for all the spins that follow, and multiplies every win.',
       ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
     features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playPack2 },
   { ...line('vegas-onyx-avenue', {
@@ -381,7 +390,7 @@ export const ENGINE5 = [
   // ---- r36.91: pack 4 ----
   { ...line('vegas-solar-roar', {
       howWin: 'Matching symbols on one of the 20 fixed lines, from the first reel to the right, win from 3 in a row. The Lion is wild on reels 2, 3 and 4 and stands in for every symbol except the Palace Gate.',
-      feature: '3, 4 or 5 Palace Gates anywhere pay 2×, 10× or 50× your total stake and give 10 free spins, which start when you press START. In the free spins every Lion carries a multiplier: x2, x3 or x5. A win that uses a Lion is multiplied by it; if a line uses more Lions, their multipliers are added together. There are more Lions in the free spins.',
+      feature: '3, 4 or 5 Palace Gates anywhere pay 2×, 10× or 50× your total stake and give 10, 15 or 20 free spins, which start when you press START. In the free spins every Lion carries a multiplier: x2, x3 or x5. A win that uses a Lion is multiplied by it; if a line uses more Lions, their multipliers are added together. There are more Lions in the free spins.',
       ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
     features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playPack4 },
   { ...line('vegas-royal-gambit', {
@@ -391,7 +400,7 @@ export const ENGINE5 = [
     lineShapes: MATH['vegas-royal-gambit'].lineShapes, features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playPack4 },
   { ...line('vegas-sapphire-noon', {
       howWin: `There are no lines: a win is the same symbol on 3 or more neighbouring reels, starting from the first one, in any row. Every path through matching places is one way, up to 243. The award is the number in the table × the number of ways × your total stake ÷ ${MATH['vegas-sapphire-noon'].waysDiv}. The Sundial is wild on reels 2, 3 and 4 and stands in for every symbol except the Sun Disk.`,
-      feature: '3, 4 or 5 Sun Disks anywhere pay 2×, 10× or 50× your total stake and give 10 free spins, which start when you press START. On every free spin 2, 3, 4 or all 5 neighbouring reels are twins: they stop on exactly the same symbols, so one match can grow into many ways.',
+      feature: '3, 4 or 5 Sun Disks anywhere pay 2×, 10× or 50× your total stake and give 10, 15 or 20 free spins, which start when you press START. On every free spin 2, 3, 4 or all 5 neighbouring reels are twins: they stop on exactly the same symbols, so one match can grow into many ways.',
       ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
     family: 'ways', lines: 0, ways: 243, waysDiv: MATH['vegas-sapphire-noon'].waysDiv, label: '243 WAYS', features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playPack4 },
   { ...line('vegas-lunar-pearl', {
@@ -427,7 +436,7 @@ export const ENGINE5 = [
     features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playClassic },
   { ...line('vegas-horseshoe-30', {
       howWin: 'Matching symbols on one of the 30 fixed lines, from the first reel to the right, win from 3 in a row. The Lucky Horseshoe is wild on reels 2, 3 and 4 and stands in for every symbol except the Stable Door.',
-      feature: '3, 4 or 5 Stable Doors anywhere pay 3×, 15× or 100× your total stake and give 10 free spins, which start when you press START. Every win in the free spins is paid three times. 3 or more Stable Doors on a free spin add 10 more, up to 100 in one round.',
+      feature: '3, 4 or 5 Stable Doors anywhere pay 3×, 15× or 100× your total stake and give 10, 15 or 20 free spins, which start when you press START. Every win in the free spins is paid three times. 3, 4 or 5 Stable Doors on a free spin add 10, 15 or 20 more, up to 100 in one round.',
       ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
     features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playClassic },
   { ...line('vegas-royal-stacks-100', {
@@ -440,6 +449,27 @@ export const ENGINE5 = [
       feature: 'When the first two reels stop on the same symbol and there is no win, the third reel turns once more, free: ONE MORE CHANCE.',
       ending: 'The round ends after the respin, if there was one. After a win you can gamble it on the colour of a card.' }),
     lineShapes: MATH['vegas-retro-bars-1'].lineShapes, label: '1 LINE', features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playClassic },
+  // ---- r36.95: pack C ----
+  { ...line('vegas-desert-queen-20', {
+      howWin: 'Matching symbols on one of the 20 fixed lines, from the first reel to the right, win from 3 in a row. The Desert Queen is wild on reels 2, 3 and 4 and stands in for every symbol except the Desert Book. A line win that uses a Queen pays double.',
+      feature: '3, 4 or 5 Desert Books anywhere pay 2×, 20× or 200× your total stake and give 10, 15 or 20 free spins, which start when you press START. The Book first picks one symbol: in the free spins, whenever it lands on 3 or more reels it fills those reels and pays on all 20 lines, even with gaps between them. 3, 4 or 5 Books on a free spin add 10, 15 or 20 more, up to 100 in one round.',
+      ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
+    features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playClassic },
+  { ...line('vegas-splash-fruits-20', {
+      howWin: 'Matching symbols on one of the 20 fixed lines, from the first reel to the right, win from 3 in a row.',
+      feature: 'The Splash lands on reels 2, 3 and 4. It is wild and it splashes: every place around it, up to 8, turns wild too before the spin is paid.',
+      ending: 'Every round is one spin. After a win you can gamble it on the colour of a card.' }),
+    features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playClassic },
+  { ...line('vegas-ways-27', {
+      howWin: `There are no lines: a win is the same symbol on all 3 reels, in any row. Every path through matching places is one way, up to 27. The award is the number in the table × the number of ways × your total stake ÷ ${MATH['vegas-ways-27'].waysDiv}.`,
+      feature: 'The Flame Diamond lands on reel 2. It is wild, and every way through it counts double. One symbol can fill a whole reel; when all 9 places show the same symbol, the whole win is doubled: FULL SCREEN x2.',
+      ending: 'Every round is one spin. After a win you can gamble it on the colour of a card.' }),
+    lineShapes: [[1, 1, 1]], family: 'ways', lines: 0, ways: 27, waysDiv: MATH['vegas-ways-27'].waysDiv, label: '27 WAYS', features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playClassic },
+  { ...line('vegas-star-signs-20', {
+      howWin: 'Matching signs on one of the 20 fixed lines, from the first reel to the right, win from 3 in a row. The Sun is wild on reels 2, 3 and 4 and stands in for every symbol except the Moon. When a Sun links a win it fills its whole reel.',
+      feature: '3, 4 or 5 Moons anywhere pay 2×, 10× or 50× your total stake and give 10, 15 or 20 free spins, which start when you press START. Every win in the free spins is doubled. 3, 4 or 5 Moons on a free spin add 10, 15 or 20 more, up to 100 in one round.',
+      ending: 'The round ends after the last free spin. Every win is added and paid once. After a win you can gamble it on the colour of a card.' }),
+    stickMsg: 'THE SUN SHINES!', features: { gamble: true, jackpot: true, gambleAfterFeature: true }, play: playClassic },
   { ...base, id: 'sweet-tumble', family: 'grid', board: MATH['sweet-tumble'].board, lines: 0, label: '6×5 · PAY ANYWHERE', title: MATH['sweet-tumble'].title,
     symbols: symbolsOf(MATH['sweet-tumble']), entries: entriesOf(MATH['sweet-tumble']), scatters: [{ sym: 'lollipop', name: 'Lollipop' }], orb: 'bomb', engine5: true,
     weights: MATH['sweet-tumble'].weights.base, fill: MATH['sweet-tumble'].weights.base, minCount: MATH['sweet-tumble'].minCluster,

@@ -19,7 +19,7 @@ const keep = {}; for (const id of ALL) { const m = MATH[id], sc = m.freeSpins.tr
   for (let i = 0; i < N; i++) { const r = playRound(id, 1, rand, { paid: true }), F = r.steps.filter(s => s.type === 'feature'), n0 = r.steps[0].grid.flat().filter(x => x === sc).length; S += r.total; S2 += r.total ** 2;
     if (Math.abs(r.steps.reduce((t, x) => t + x.total, 0) - r.total) > .011) bad++; for (const s of r.steps) { if (Math.abs(sum(s.wins) - s.total) > .011) bad++; for (const w of s.wins) if (Math.abs(w.amount * 100 - Math.round(w.amount * 100)) > 1e-6) cents++; }
     if (r.feature) bon++; if (r.feature && r.total > 12 && r.total < 150 && r.steps.length < 40 && (id !== ROAR || F.some(s => s.wildx && s.wins.some(w => w.x > 1))) && (id !== GAMBIT || (F.some(s => s.expand) && F.some(s => s.heldCells))) && (id !== LUNAR || r.steps.some(s => s.mult > 4))) keep[id] ||= r;
-    if (!!r.feature !== n0 >= 3 || F.length !== (r.feature ? m.freeSpins.spins : 0)) no('spins');
+    if (!!r.feature !== n0 >= 3 || F.length !== (r.feature ? m.freeSpins.by?.[Math.min(5, n0)] || m.freeSpins.spins : 0)) no('spins');
     let held = [], tide = 1, prev = null;
     for (const s of r.steps) { const free = r.steps.indexOf(s) && s.n && s.of, sw = s === r.steps[0] && n0 >= 3 ? m.scatter.pays[Math.min(Math.max(...Object.keys(m.scatter.pays).map(Number)), n0)] : 0; let x = 0;
       if (id === ROAR) { if (s.type === 'feature') { const L = s.grid.flatMap((c, q) => c.flatMap((v, y) => v === W ? [q + ',' + y] : [])); seen += L.length; if (String(Object.keys(s.wildx || {}).sort()) !== String(L.sort()) || Object.values(s.wildx || {}).some(v => ![2, 3, 5].includes(v))) no('lions'); } x = lines(s.grid, s.wildx); }

@@ -1,21 +1,24 @@
 // r36.91: the rules of pack 4 of the collection. The whole round is decided at once (on the server); steps are 'spin' first, then 'free'.
-import { round2, PaylineEvaluator } from './base.js';
+import { round2, PaylineEvaluator, spinsFor } from './base.js';
 import { StandardLineEvaluator } from './standard-line.js';
 import { WaysCascadeEvaluator } from './collection.js';
 const add = a => round2(a.reduce((t, x) => t + (x.amount ?? x.total), 0));
 const out = (def, bet, steps, awarded) => ({ game: def.id, v: def.version, bet, steps, total: round2(steps.reduce((t, x) => t + x.total, 0)), freeSpins: { awarded, initial: awarded, special: null }, done: true });
 const starts = (ev, grid) => { const t = ev.def.freeSpins.trigger; return ev.scatterCells(grid, t.sym).length >= t.count; };
 
+/** r36.95: how many free spins this screen starts (0 = none) */
+const spinsOf = (ev, grid) => { const fs = ev.def.freeSpins, n = ev.scatterCells(grid, fs.trigger.sym).length; return n >= fs.trigger.count ? spinsFor(fs, n) : 0; };
+
 /** Vegas Solar Roar: in the free spins every Lion (wild) carries a multiplier; those on one winning line are added together */
 export class WildMultiplierEvaluator extends StandardLineEvaluator {
   play(rng, bet) {
-    const def = this.def, fs = def.freeSpins, W = def.wild.sym, steps = [this.spin(rng, bet)], on = starts(this, steps[0].grid), line = bet / def.lines;
-    for (let n = 0; on && n < fs.spins; n++) {
+    const def = this.def, fs = def.freeSpins, W = def.wild.sym, steps = [this.spin(rng, bet)], spins = spinsOf(this, steps[0].grid), line = bet / def.lines;
+    for (let n = 0; n < spins; n++) {
       const grid = this.draw(rng, 'free'), mults = {}; this.scatterCells(grid, W).forEach(c => { mults[c.join()] = +rng.pick(fs.wildMult.weights); });
       const wins = this.evaluateLines(grid, bet).map(w => { const x = w.cells.reduce((t, c) => t + (mults[c.join()] || 0), 0) || 1; return x > 1 ? { ...w, x, amount: this.credit(line, w.mult * x) } : w; });
       steps.push({ type: 'free', grid, mults, wins, total: add(wins) });
     }
-    return out(def, bet, steps, on ? fs.spins : 0);
+    return out(def, bet, steps, spins);
   }
 }
 
@@ -37,13 +40,13 @@ export class PawnPromotionEvaluator extends StandardLineEvaluator {
 export class TwinReelsEvaluator extends WaysCascadeEvaluator {
   play(rng, bet) {
     const def = this.def, fs = def.freeSpins, first = this.draw(rng, 'base'), pay = (grid, sc) => { const wins = [...this.evaluateWays(grid, bet, 1), ...(sc ? this.evaluateScatter(grid, bet) : [])]; return { wins, total: add(wins) }; };
-    const steps = [{ type: 'spin', grid: first, ...pay(first, true) }], on = starts(this, first), R = def.board.reels;
-    for (let n = 0; on && n < fs.spins; n++) {
+    const steps = [{ type: 'spin', grid: first, ...pay(first, true) }], spins = spinsOf(this, first), R = def.board.reels;
+    for (let n = 0; n < spins; n++) {
       const g = this.draw(rng, 'free'), size = +rng.pick(fs.twin.weights), from = Math.floor(rng.next() * (R - size + 1)) % (R - size + 1);
       const same = Array.from({ length: def.board.rows }, () => rng.pick(fs.twin.symbols)), grid = g.map((col, r) => r >= from && r < from + size ? [...same] : col);
       steps.push({ type: 'free', grid, twin: { reel: from, size }, ...pay(grid, false) });
     }
-    return out(def, bet, steps, on ? fs.spins : 0);
+    return out(def, bet, steps, spins);
   }
 }
 

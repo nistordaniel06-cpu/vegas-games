@@ -1,6 +1,6 @@
 {
  "id": "vegas-horseshoe-30",
- "version": 1,
+ "version": 2,
  "evaluator": "triple-free",
  "family": "classic",
  "title": "Vegas Horseshoe 30",
@@ -22,16 +22,16 @@
  "weights": {
   "base": [
    { "hsapple": 17, "hscarrot": 17, "hswheat": 16, "hslantern": 14, "hssaddle": 11, "hsboots": 9, "hshat": 7, "hsbell": 5.5, "hshorse": 3.5, "hsstable": 3.6 },
-   { "hsapple": 17, "hscarrot": 17, "hswheat": 16, "hslantern": 14, "hssaddle": 11, "hsboots": 9, "hshat": 7, "hsbell": 5.5, "hshorse": 3.5, "hsstable": 3.6, "luckyshoe": 3.882 },
-   { "hsapple": 17, "hscarrot": 17, "hswheat": 16, "hslantern": 14, "hssaddle": 11, "hsboots": 9, "hshat": 7, "hsbell": 5.5, "hshorse": 3.5, "hsstable": 3.6, "luckyshoe": 3.882 },
-   { "hsapple": 17, "hscarrot": 17, "hswheat": 16, "hslantern": 14, "hssaddle": 11, "hsboots": 9, "hshat": 7, "hsbell": 5.5, "hshorse": 3.5, "hsstable": 3.6, "luckyshoe": 3.882 },
+   { "hsapple": 17, "hscarrot": 17, "hswheat": 16, "hslantern": 14, "hssaddle": 11, "hsboots": 9, "hshat": 7, "hsbell": 5.5, "hshorse": 3.5, "hsstable": 3.6, "luckyshoe": 3.708 },
+   { "hsapple": 17, "hscarrot": 17, "hswheat": 16, "hslantern": 14, "hssaddle": 11, "hsboots": 9, "hshat": 7, "hsbell": 5.5, "hshorse": 3.5, "hsstable": 3.6, "luckyshoe": 3.708 },
+   { "hsapple": 17, "hscarrot": 17, "hswheat": 16, "hslantern": 14, "hssaddle": 11, "hsboots": 9, "hshat": 7, "hsbell": 5.5, "hshorse": 3.5, "hsstable": 3.6, "luckyshoe": 3.708 },
    { "hsapple": 17, "hscarrot": 17, "hswheat": 16, "hslantern": 14, "hssaddle": 11, "hsboots": 9, "hshat": 7, "hsbell": 5.5, "hshorse": 3.5, "hsstable": 3.6 }
   ],
   "free": [
    { "hsapple": 17, "hscarrot": 17, "hswheat": 16, "hslantern": 14, "hssaddle": 11, "hsboots": 9, "hshat": 7, "hsbell": 5.5, "hshorse": 3.5, "hsstable": 3.6 },
-   { "hsapple": 17, "hscarrot": 17, "hswheat": 16, "hslantern": 14, "hssaddle": 11, "hsboots": 9, "hshat": 7, "hsbell": 5.5, "hshorse": 3.5, "hsstable": 3.6, "luckyshoe": 3.882 },
-   { "hsapple": 17, "hscarrot": 17, "hswheat": 16, "hslantern": 14, "hssaddle": 11, "hsboots": 9, "hshat": 7, "hsbell": 5.5, "hshorse": 3.5, "hsstable": 3.6, "luckyshoe": 3.882 },
-   { "hsapple": 17, "hscarrot": 17, "hswheat": 16, "hslantern": 14, "hssaddle": 11, "hsboots": 9, "hshat": 7, "hsbell": 5.5, "hshorse": 3.5, "hsstable": 3.6, "luckyshoe": 3.882 },
+   { "hsapple": 17, "hscarrot": 17, "hswheat": 16, "hslantern": 14, "hssaddle": 11, "hsboots": 9, "hshat": 7, "hsbell": 5.5, "hshorse": 3.5, "hsstable": 3.6, "luckyshoe": 3.708 },
+   { "hsapple": 17, "hscarrot": 17, "hswheat": 16, "hslantern": 14, "hssaddle": 11, "hsboots": 9, "hshat": 7, "hsbell": 5.5, "hshorse": 3.5, "hsstable": 3.6, "luckyshoe": 3.708 },
+   { "hsapple": 17, "hscarrot": 17, "hswheat": 16, "hslantern": 14, "hssaddle": 11, "hsboots": 9, "hshat": 7, "hsbell": 5.5, "hshorse": 3.5, "hsstable": 3.6, "luckyshoe": 3.708 },
    { "hsapple": 17, "hscarrot": 17, "hswheat": 16, "hslantern": 14, "hssaddle": 11, "hsboots": 9, "hshat": 7, "hsbell": 5.5, "hshorse": 3.5, "hsstable": 3.6 }
   ]
  },
@@ -63,14 +63,15 @@
   },
   "spins": 10,
   "mult": 3,
-  "max": 100
+  "max": 100,
+  "by": { "3": 10, "4": 15, "5": 20 }
  },
  "gamble": true,
  "rtp": {
   "target": 0.96,
   "scale": 1,
-  "measured": 0.9591,
-  "simRounds": 100000000,
+  "measured": 0.9599,
+  "simRounds": 60000000,
   "note": "r36.94: calibrated with tools/engine5/csim/classic.c, a separate copy of the rules."
  }
 }
