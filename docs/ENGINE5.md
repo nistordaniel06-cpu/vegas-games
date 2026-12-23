@@ -1002,3 +1002,13 @@ The owner asked for the game to be identical to his video. The original's art, l
 - **Controls, portrait**: speed button centred under Spin, trophy at the left edge, Buy Bonus at the right edge. On a computer the trophy and speed share one row.
 - **Covers**: the 16 collection covers carry their title in the art, so the lobby no longer writes it again (`TITLED` in `ui.js`). The info button sits under the heart, clear of the NEW label. New collection games must be added to `TITLED`.
 - Test: `r36-92.mjs` (all slots on three phone sizes, covers, computer).
+
+## r36.93 — security and speed
+
+- **Sign-in limits** (`api/_guard.js`): 5 wrong tries per account and connection → 15 minutes pause (admin, player, PIN, phone code, password checks); 30 per connection over all accounts; 60 per account over all connections, which never stops a device the owner already used. The try is counted before the check, so parallel guesses do not slip through. Counters are documents of kind `guard` in `sess`, removed by `expire_sessions`; no database migration.
+- **Phone code for staff** (TOTP, RFC 6238): Settings → Code from your phone. Optional per account until its owner switches it on. Key sealed with AES-GCM, 10 one-time recovery codes stored as HMAC, a code works once. An owner can remove it for another staff account (Staff → Edit). The key depends on `VGD_SECRET`: if that is ever changed, only recovery codes work until the phone code is set up again.
+- **Known devices**: a random number per browser, stored scrambled. A new device at the admin sign-in raises an alert; players get a note. Settings lists signed-in devices.
+- **Request limits** in memory per server instance: 20/s for play, 25/s for tables, 1/s for sign-in, chat, deposits; 20 new accounts per 15 minutes and connection. Off in local tests unless `VGD_LIMITS=1`.
+- **Speed**: covers 420 px, icons at their real size, seasonal and promo art recompressed (Home images ~2.0 MB → ~0.84 MB), hero slides fetched one by one, a slot opened from a link fetches its modules at once and no longer draws the slots list behind it on phones.
+- **Top 10**: places of switched-off slots are filled with the next ones that are on.
+- Tests: `security-r36-93.mjs`, `admin-security-r36-93.mjs`.

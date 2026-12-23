@@ -247,7 +247,7 @@ export const note = (a, text) => { a.notes = [{ at: now(), text, read: false }, 
 export function tierOf(s, points) { let t = s.vip[0]; for (const v of s.vip) if (points >= v.at) t = v; return t; }
 
 export function publicAccount(a) {
-  const { salt, pass, pin, credits, rounds, last, adminNotes, pending, gambleLast, depIdem, wdIdem, ...rest } = a;   // never send staff notes or round cache to players
+  const { salt, pass, pin, devs, credits, rounds, last, adminNotes, pending, gambleLast, depIdem, wdIdem, ...rest } = a;   // never send staff notes or round cache to players
   // open bonus rounds: the player sees the round so far, never what is still hidden (chest awards, vault seals)
   const open = Object.fromEntries(Object.entries(pending || {}).map(([gid, p]) => { const { hidden, ...round } = p.round; return [gid, { round, stake: p.stake, nonce: p.nonce }]; }));
   // wallet parts: eligible (withdrawable Cash), play (Cash that can't be withdrawn), reserved (held for withdrawals)

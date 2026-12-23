@@ -85,8 +85,10 @@ export const visibleGames = () => GAMES.filter(g => g.enabled !== false);
 
 // ---------- auth ----------
 export const pwChecks = p => ({ len: p.length >= 8, mix: /\d/.test(p) && /[A-Za-z]/.test(p), up: /[A-Z]/.test(p) });
-export async function register(f) { const j = await api('register', f); S.token = j.token; save(); return j.account; }
-export async function login(f) { const j = await api('login', f); S.token = j.token; save(); return j.account; }
+export async function register(f) { const j = await api('register', { ...f, did: deviceId() }); S.token = j.token; save(); return j.account; }
+// r36.93: a random number that lets the server recognise this browser at sign-in (it stores only a scrambled form of it)
+export function deviceId() { let d = ''; try { d = localStorage.getItem('vg-did') || ''; if (!/^[a-f0-9]{32}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''); localStorage.setItem('vg-did', d); } } catch {} return d; }
+export async function login(f) { const j = await api('login', { ...f, did: deviceId() }); S.token = j.token; save(); return j.account; }
 export async function logout() { try { await api('logout'); } catch {} S.token = null; S.account = null; save(); }
 
 export const unread = () => me()?.notes?.filter(n => !n.read).length || 0;

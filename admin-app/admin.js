@@ -73,15 +73,18 @@ const confirmBox = (title, text, ok = 'Confirm') => new Promise(res => {
 const busy = async (btn, fn) => { if (btn) btn.disabled = true; try { return await fn(); } catch (e) { toast(e.message, 'red'); } finally { if (btn) btn.disabled = false; } };
 
 // ---------------- login ----------------
+// r36.93: a random number that lets the server recognise this browser (it keeps only a scrambled form of it)
+function deviceId() { let d = ''; try { d = localStorage.getItem('vga-did') || ''; if (!/^[a-f0-9]{32}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''); localStorage.setItem('vga-did', d); } } catch {} return d; }
 function loginView(err = '') {
   app.innerHTML = `<div class="login"><div class="box card"><img class="logo" src="img/logo-sm.webp" alt="Vegas Games"><h1 class="goldtext">ADMIN PANEL</h1><p class="muted">Staff only. All actions are logged.</p>
     <form data-f><label class="lbl" for="u">Username</label><input class="inp" id="u" name="u" autocomplete="username" required>
     <label class="lbl" for="p">Password</label><input class="inp" id="p" name="p" type="password" autocomplete="current-password" required>
+    <div data-c2 hidden><label class="lbl" for="code">${LR('6-digit code from your phone (or a recovery code)', 'Codul de 6 cifre din telefon (sau un cod de rezervă)')}</label><input class="inp" id="code" name="code" inputmode="text" autocomplete="one-time-code" maxlength="12" autocapitalize="characters"></div>
     <div class="err" role="alert">${esc(err)}</div><button class="btn btn-red btn-block" style="margin-top:6px">Sign in</button></form></div></div>`;
   $('[data-f]').onsubmit = async e => {
     e.preventDefault(); const f = e.target, b = $('button', f); b.disabled = true;
-    try { const j = await api('login', { username: f.u.value, password: f.p.value }); token = j.token; TOK.setItem('vga-token', token); me = j.admin; const next = sessionStorage.getItem('vga-next'); sessionStorage.removeItem('vga-next'); if (next && next !== location.hash) location.hash = next; else if (!next) location.hash = '#/dashboard'; render(); }
-    catch (err) { b.disabled = false; $('.err', f).textContent = err.message; }
+    try { const j = await api('login', { username: f.u.value, password: f.p.value, code: f.code.value.trim() || undefined, did: deviceId() }); token = j.token; TOK.setItem('vga-token', token); me = j.admin; const next = sessionStorage.getItem('vga-next'); sessionStorage.removeItem('vga-next'); if (next && next !== location.hash) location.hash = next; else if (!next) location.hash = '#/dashboard'; render(); }
+    catch (err) { b.disabled = false; const two = err.code === 'need2' || err.code === 'bad2'; if (two) { $('[data-c2]', f).hidden = false; f.code.value = ''; f.code.focus(); } $('.err', f).textContent = err.code === 'need2' ? '' : err.message; }
   };
 }
 function changePwView() {
@@ -896,17 +899,17 @@ async function audit() {
 async function admins() {
   const c = shell(navName('admins'));
   const j = await api('admins');
-  c.innerHTML = `<div class="card"><h2>Staff accounts</h2><div class="tblwrap"><table><thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Last login</th><th>Created</th><th></th></tr></thead><tbody>${j.rows.map(a => `<tr><td><b>${esc(a.username)}</b>${a.mustChange ? ' <span class="badge b-dim">must set password</span>' : ''}</td><td><span class="badge b-gold">${a.role.toUpperCase()}</span></td><td>${a.disabled ? '<span class="badge b-bad">DISABLED</span>' : '<span class="badge b-ok">ACTIVE</span>'}</td><td>${when(a.lastLogin)}</td><td>${when(a.created)}</td><td><button class="btn btn-sm btn-dark" data-edit="${esc(a.username)}">Edit</button></td></tr>`).join('')}</tbody></table></div>
+  c.innerHTML = `<div class="card"><h2>Staff accounts</h2><div class="tblwrap"><table><thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Last login</th><th>Created</th><th></th></tr></thead><tbody>${j.rows.map(a => `<tr><td><b>${esc(a.username)}</b>${a.mustChange ? ' <span class="badge b-dim">must set password</span>' : ''}</td><td><span class="badge b-gold">${a.role.toUpperCase()}</span></td><td>${a.disabled ? '<span class="badge b-bad">DISABLED</span>' : '<span class="badge b-ok">ACTIVE</span>'}${a.code2 ? ` <span class="badge b-gold">${LR('PHONE CODE', 'COD TELEFON')}</span>` : ''}</td><td>${when(a.lastLogin)}</td><td>${when(a.created)}</td><td><button class="btn btn-sm btn-dark" data-edit="${esc(a.username)}">Edit</button></td></tr>`).join('')}</tbody></table></div>
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-gold" data-new>+ New admin</button></div></div>
   <div class="card"><h2>Roles</h2><table><tbody><tr><td><b>Support</b></td><td class="muted">Dashboard, players (view), notes, messages to one player, activity, reports.</td></tr><tr><td><b>Admin</b></td><td class="muted">Everything in Support, plus balances, blocks, password resets, games, promotions, wheel, missions, jackpots, VIP, messages to all, audit log.</td></tr><tr><td><b>Owner</b></td><td class="muted">Everything, plus staff accounts, maintenance mode and deleting players.</td></tr></tbody></table></div>`;
   const form = a => modal(a ? 'Edit ' + a.username : 'New admin', `
     <label class="lbl">Username</label><input class="inp" data-u value="${esc(a?.username || '')}" ${a ? 'disabled' : ''} maxlength="20">
     <label class="lbl">Role</label><select class="inp" data-r>${['support', 'admin', 'owner'].map(r => `<option ${a?.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
     <label class="lbl">${a ? 'New temporary password (optional)' : 'Temporary password'}</label><input class="inp" data-p type="text" autocomplete="off" placeholder="8+ chars, 1 number, 1 uppercase">
-    ${a ? `<label class="row" style="margin-top:10px"><input type="checkbox" data-d ${a.disabled ? 'checked' : ''}> Disabled (can't sign in)</label>` : ''}
+    ${a ? `<label class="row" style="margin-top:10px"><input type="checkbox" data-d ${a.disabled ? 'checked' : ''}> Disabled (can't sign in)</label>${a.code2 && a.username !== me.username ? `<label class="row" style="margin-top:10px"><input type="checkbox" data-c2off> ${LR('Remove the phone code (lost phone)', 'Scoate codul din telefon (telefon pierdut)')}</label>` : ''}` : ''}
     <p class="muted" style="font-size:12px">They must choose their own password at first sign-in.</p>
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-gold" data-s>Save</button></div>`, (b, close) => {
-    $('[data-s]', b).onclick = e => busy(e.target, async () => { await api('saveAdmin', { username: $('[data-u]', b).value, role: $('[data-r]', b).value, password: $('[data-p]', b).value || undefined, disabled: $('[data-d]', b)?.checked || false }); toast('Saved.'); close(); admins(); });
+    $('[data-s]', b).onclick = e => busy(e.target, async () => { await api('saveAdmin', { username: $('[data-u]', b).value, role: $('[data-r]', b).value, password: $('[data-p]', b).value || undefined, disabled: $('[data-d]', b)?.checked || false, code2Off: $('[data-c2off]', b)?.checked || undefined }); toast('Saved.'); close(); admins(); });
   });
   $('[data-new]').onclick = () => form(null);
   $$('[data-edit]').forEach(b => b.onclick = () => form(j.rows.find(a => a.username === b.dataset.edit)));
@@ -918,13 +921,53 @@ async function settings() {
     <div class="langs" role="radiogroup" aria-label="${t('lang.title')}">${LANGS.map(([id, name]) => `<button class="btn btn-dark" role="radio" aria-checked="${id === lang()}" data-lang="${id}" lang="${id}">${name}</button>`).join('')}</div><p class="muted" style="font-size:12px;margin-bottom:0">${t('lang.partial')}</p></div>
   ${can('owner') ? `<div class="card"><h2>Maintenance mode</h2><p class="muted">When on, players can't spin or register and see this message on every page.</p><div class="row"><button class="switch" role="switch" data-on aria-checked="${!!s.maintenance.on}" aria-label="Maintenance mode"></button><input class="inp grow" data-msg maxlength="200" value="${esc(s.maintenance.message)}"><button class="btn btn-red" data-sm>Save</button></div></div>` : ''}
   <div class="card" data-devcard><h2>Notifications on this phone</h2><p class="muted">Loading…</p></div>
+  <div class="card" data-c2card><h2>${LR('Code from your phone', 'Cod din telefon')}</h2></div>
+  <div class="card" data-sescard><h2>${LR('Signed-in devices', 'Dispozitive conectate')}</h2><p class="muted">Loading…</p></div>
   <div class="card"><h2>My password</h2><div class="form"><div><label class="lbl">Current password</label><input class="inp" type="password" data-c autocomplete="current-password"></div><div><label class="lbl">New password</label><input class="inp" type="password" data-n autocomplete="new-password"></div></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-gold" data-sp>Change password</button></div></div>
   <div class="card"><h2>About this panel</h2><p class="muted">Casino: <a href="${CASINO}" target="_blank" rel="noopener">${CASINO}</a>. Balances are EUR. Every staff action is written to the audit log. Admin sessions end after 12 hours.</p></div>`;
   $$('[data-lang]').forEach(b => b.onclick = () => busy(b, async () => { const l = b.dataset.lang; localStorage.setItem('vga-lang', l); await api('prefs', { lang: l }); toast(t('lang.saved')); render(); }));
   $('[data-on]')?.addEventListener('click', e => e.target.setAttribute('aria-checked', String(e.target.getAttribute('aria-checked') !== 'true')));
   $('[data-sm]')?.addEventListener('click', e => save('maintenance', { on: $('[data-on]').getAttribute('aria-checked') === 'true', message: $('[data-msg]').value }, e.target));
   $('[data-sp]').onclick = e => busy(e.target, async () => { await api('password', { current: $('[data-c]').value, next: $('[data-n]').value }); toast('Password changed.'); $('[data-c]').value = $('[data-n]').value = ''; });
-  deviceCard($('[data-devcard]'));
+  deviceCard($('[data-devcard]')); code2Card($('[data-c2card]')); sessionCard($('[data-sescard]'));
+}
+// ---- r36.93: devices signed in with this staff account ----
+async function sessionCard(box, j) {
+  try { j ||= await api('mySessions'); } catch (e) { box.innerHTML = `<h2>${LR('Signed-in devices', 'Dispozitive conectate')}</h2><p class="muted">${esc(e.message)}</p>`; return; }
+  if (!box.isConnected) return;
+  box.innerHTML = `<h2>${LR('Signed-in devices', 'Dispozitive conectate')}</h2><p class="muted">${LR('A new device raises an alert. If you do not know one, sign it out and change your password.', 'Un dispozitiv nou trimite o alertă. Dacă nu recunoști unul, deconectează-l și schimbă-ți parola.')}</p>
+    ${j.rows.map(r => `<div class="row" data-ses style="padding:8px 0;border-top:1px solid #ffffff14"><span class="grow"><b>${esc(r.dev)}</b> ${r.current ? `<span class="badge b-ok">${LR('THIS DEVICE', 'ACEST DISPOZITIV')}</span>` : ''}<br><small class="muted">${r.at ? when(r.at) : ''}</small></span>${r.current ? '' : `<button class="btn btn-sm btn-dark" data-end="${esc(r.id)}">${LR('Sign out', 'Deconectează')}</button>`}</div>`).join('')}
+    ${j.rows.length > 1 ? `<button class="btn btn-red btn-block" style="margin-top:10px" data-end="others">${LR('Sign out all other devices', 'Deconectează toate celelalte')}</button>` : ''}`;
+  $$('[data-end]', box).forEach(b => b.onclick = () => busy(b, async () => { sessionCard(box, await api('endMySession', { id: b.dataset.end })); toast(LR('Signed out.', 'Deconectat.')); }));
+}
+// ---- r36.93: a code from an authenticator app at sign-in ----
+function code2Card(box) {
+  const on = me.code2;
+  box.innerHTML = `<h2>${LR('Code from your phone', 'Cod din telefon')} <span class="badge ${on ? 'b-ok' : 'b-dim'}">${on ? LR('ON', 'PORNIT') : LR('OFF', 'OPRIT')}</span></h2>
+    <p class="muted">${on ? LR('Signing in needs your password and a code from your authenticator app.', 'La intrare ai nevoie de parolă și de un cod din aplicația de coduri.') : LR('With this on, a stolen password alone is not enough to get in. You need any authenticator app on your phone.', 'Când e pornit, o parolă furată nu mai ajunge pentru a intra. Ai nevoie de orice aplicație de tip authenticator pe telefon.')}</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn ${on ? 'btn-dark' : 'btn-gold'}" data-c2go>${on ? LR('Turn off', 'Oprește') : LR('Turn on', 'Pornește')}</button></div>`;
+  $('[data-c2go]', box).onclick = () => on ? code2Off(box) : code2On(box);
+}
+function code2Off(box) {
+  modal(LR('Turn off the phone code', 'Oprește codul din telefon'), `<label class="lbl">${LR('Password', 'Parola')}</label><input class="inp" type="password" data-pw autocomplete="current-password"><label class="lbl">${LR('Code from your phone or a recovery code', 'Codul din telefon sau un cod de rezervă')}</label><input class="inp" data-cd autocomplete="one-time-code" maxlength="12"><button class="btn btn-red btn-block" style="margin-top:12px" data-ok>${LR('Turn off', 'Oprește')}</button>`, (b, close) => {
+    $('[data-ok]', b).onclick = e => busy(e.target, async () => { await api('code2Off', { password: $('[data-pw]', b).value, code: $('[data-cd]', b).value }); close(); code2Card(box); toast(LR('The phone code is off.', 'Codul din telefon e oprit.')); });
+  });
+}
+function code2On(box) {
+  modal(LR('Turn on the phone code', 'Pornește codul din telefon'), `<label class="lbl">${LR('Your password', 'Parola ta')}</label><input class="inp" type="password" data-pw autocomplete="current-password"><button class="btn btn-gold btn-block" style="margin-top:12px" data-ok>${LR('Continue', 'Continuă')}</button>`, (b, close) => {
+    $('[data-ok]', b).onclick = e => busy(e.target, async () => {
+      const j = await api('code2Start', { password: $('[data-pw]', b).value }), { default: qrcode } = await import('./qrcode.js'), q = qrcode(0, 'M'); q.addData(j.uri); q.make();
+      b.innerHTML = `<p>${LR('1. Add the account to your authenticator app.', '1. Adaugă contul în aplicația de coduri.')}</p><p><a class="btn btn-gold btn-block" data-open href="${esc(j.uri)}">${LR('Open in the app on this phone', 'Deschide în aplicația de pe acest telefon')}</a></p>
+        <div style="background:#fff;border-radius:10px;padding:8px;width:210px;max-width:70%;margin:10px auto" data-qr>${q.createSvgTag({ scalable: true, margin: 2 })}</div>
+        <p class="muted" style="font-size:12px;text-align:center">${LR('Or type this key by hand:', 'Sau scrie manual cheia:')}<br><code data-key style="word-break:break-all;user-select:all;font-size:14px">${esc(j.secret.replace(/(.{4})/g, '$1 ').trim())}</code></p>
+        <label class="lbl">${LR('2. Type the 6-digit code the app shows', '2. Scrie codul de 6 cifre din aplicație')}</label><input class="inp" data-cd inputmode="numeric" maxlength="7" autocomplete="one-time-code"><button class="btn btn-gold btn-block" style="margin-top:12px" data-ok2>${LR('Confirm', 'Confirmă')}</button>`;
+      $('[data-ok2]', b).onclick = e2 => busy(e2.target, async () => {
+        const r = await api('code2On', { code: $('[data-cd]', b).value });
+        b.innerHTML = `<p><b>${LR('The phone code is on. Save these 10 recovery codes now.', 'Codul din telefon e pornit. Salvează acum aceste 10 coduri de rezervă.')}</b></p><p class="muted">${LR('Each one works once, if you lose your phone. They are not shown again.', 'Fiecare merge o singură dată, dacă pierzi telefonul. Nu mai apar a doua oară.')}</p><pre data-codes style="font-size:16px;line-height:1.7;text-align:center;user-select:all">${r.codes.join('\n')}</pre><button class="btn btn-dark btn-block" data-cp>${LR('Copy', 'Copiază')}</button><button class="btn btn-gold btn-block" style="margin-top:8px" data-done>${LR('I saved them', 'Le-am salvat')}</button>`;
+        $('[data-cp]', b).onclick = () => navigator.clipboard?.writeText(r.codes.join('\n')).then(() => toast(LR('Copied.', 'Copiat.')), () => {}); $('[data-done]', b).onclick = close; code2Card(box); sessionCard($('[data-sescard]'));
+      });
+    });
+  });
 }
 
 

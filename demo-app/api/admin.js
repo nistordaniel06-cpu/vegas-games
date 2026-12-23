@@ -4,9 +4,10 @@ import * as PR from './_promo.js';
 import {
   cors, body, Fail, send, hashPw, randHex, safeEq, checkPw, newSession, readSession, endSession, endAllSessions,
   settings, saveSettings, defaultSettings, tierOf, pools, poolUpdate, pid, total, note, publicAccount, events, audit,
-  call, getDoc, putDoc, update, delDoc, round2, now, GAMES, TIERS, STAKES, payouts, gameFor, bannerLink, SHOP_ITEMS, defaultFooter
+  devLabel, listSessions, call, getDoc, putDoc, update, delDoc, round2, now, GAMES, TIERS, STAKES, payouts, gameFor, bannerLink, SHOP_ITEMS, defaultFooter
 } from './_core.js';
 import { PREVIEW } from './_db.js';
+import * as GU from './_guard.js';
 import { RULES, kOf, replayRound } from '../js/v2/index.js';
 import { ADMIN_CATS, autoCats, topOrder } from '../js/collections.js';
 import { TOP10, BANNER_ART, BANNER_LINKS, HOME_SECTIONS } from '../js/data.js';
@@ -27,29 +28,85 @@ async function who(req) {
   if (!d || d.data.disabled) throw new Fail('Please log in again.', 401);
   return { ...d.data, sessionId: ses.id };
 }
-const pubAdmin = a => ({ username: a.username, role: a.role, created: a.created, lastLogin: a.lastLogin, disabled: !!a.disabled, mustChange: !!a.mustChange, lang: a.lang || null });
+const pubAdmin = a => ({ username: a.username, role: a.role, created: a.created, lastLogin: a.lastLogin, disabled: !!a.disabled, mustChange: !!a.mustChange, lang: a.lang || null, code2: !!a.totp?.on });
 const LANGS = ['en', 'ro', 'de', 'fr', 'it', 'es'];
 
 const A = {};
 
+// r36.93: 5 wrong tries → 15 minutes pause, a code from the phone when the account uses one, and an alert for a new device
+const lockAlert = (req, id) => async () => {
+  const S = await import('./_support.js'); await audit({ username: id, role: 'none' }, 'login_locked', id, { device: devLabel(req) });
+  await S.raiseAlert({ source: 'Admin sign-in', reason: `${GU.LOCK.tries} wrong attempts at the admin panel sign-in (${devLabel(req)})`, severity: 'high', account: id });
+};
 A.login = async (req, b) => {
-  const id = pid(b.username), d = await getDoc('admin', id);
-  if (!d || d.data.disabled || !safeEq(await hashPw(String(b.password || ''), d.data.salt), d.data.pass)) {
+  const id = pid(b.username), d = await getDoc('admin', id), a = d && !d.data.disabled ? d.data : null, known = GU.knows(a, b), dev = devLabel(req);
+  let need2 = false, used = null, fresh = false;
+  const ok = await GU.guarded(req, 'admin', id, async () => {
+    if (!(await GU.checkPass(a, b.password))) return false;
+    if (a.totp?.on && !b.code) { need2 = true; return 'more'; }
+    const r = await update('admin', id, x => {
+      if (x.totp?.on) { used = GU.useCode(x, b.code); if (!used) return { abort: true }; }
+      fresh = GU.seeDevice(x, req, b); x.lastLogin = now();
+    });
+    return !r.abort && !r.missing;
+  }, { known, onLock: a ? lockAlert(req, id) : undefined });
+  if (need2) throw new Fail('Enter the 6-digit code from your phone.', 401, { code: 'need2' });
+  if (!ok) {
     await new Promise(r => setTimeout(r, 600));
-    throw new Fail('Wrong username or password.', 401);
+    if (a?.totp?.on && b.code && await GU.checkPass(a, b.password)) throw new Fail('Wrong code. Use the newest one from your phone.', 401, { code: 'bad2' });
+    throw new Fail('Wrong username or password.', 401, { code: 'badlogin' });
   }
-  await update('admin', id, a => { a.lastLogin = now(); });
-  await audit(d.data, 'login', id);
-  return { token: await newSession('admin', id, 12), admin: pubAdmin(d.data) };
+  await audit(a, 'login', id, { device: dev, ...(used === 'recovery' ? { recovery: true } : {}) });
+  if (fresh || used === 'recovery') await import('./_support.js').then(S => S.raiseAlert({ source: 'Admin sign-in', reason: used === 'recovery' ? `A recovery code was used to sign in to the admin panel (${dev})` : `New device signed in to the admin panel: ${dev}`, severity: used === 'recovery' ? 'high' : 'medium', account: id })).catch(() => {});
+  return { token: await newSession('admin', id, 12, { dev }), admin: pubAdmin((await getDoc('admin', id)).data) };
+};
+// ---- signed-in devices of this staff account ----
+A.mySessions = async req => { const adm = await who(req); return { rows: (await listSessions('admin', pid(adm.username))).map(x => ({ id: x.id.slice(0, 16), dev: x.dev || 'Unknown device', at: x.at || null, current: x.id === adm.sessionId })).sort((x, y) => y.current - x.current || (y.at || 0) - (x.at || 0)) }; };
+A.endMySession = async (req, b) => {
+  const adm = await who(req), rows = await listSessions('admin', pid(adm.username));
+  const out = b.id === 'others' ? rows.filter(x => x.id !== adm.sessionId) : rows.filter(x => x.id.slice(0, 16) === String(b.id || '') && x.id !== adm.sessionId);
+  for (const x of out) await endSession(x.id);
+  await audit(adm, 'session_end', adm.username, { n: out.length }); return A.mySessions(req);
+};
+// ---- code from the phone (authenticator app): start → scan the key, on → confirm with a code, off → password and code ----
+const myPass = async (req, adm, pw) => { if (!(await GU.guarded(req, 'adminpw', pid(adm.username), () => GU.checkPass(adm, pw)))) throw new Fail('Your current password is not correct.', 400, { code: 'pw' }); };
+A.code2Start = async (req, b) => {
+  const adm = await who(req); await myPass(req, adm, b.password);
+  if (adm.totp?.on) throw new Fail('The phone code is already on.', 400, { code: 'code2on' });
+  const secret = GU.newSecret(); await update('admin', pid(adm.username), a => { a.totp = { on: false, sec: GU.seal(secret), at: now() }; });
+  const label = encodeURIComponent('Vegas Games Admin:' + adm.username);
+  return { secret, uri: `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent('Vegas Games Admin')}&digits=6&period=30` };
+};
+A.code2On = async (req, b) => {
+  const adm = await who(req), codes = GU.newCodes();
+  const ok = await GU.guarded(req, 'admin2', pid(adm.username), async () => {
+    const r = await update('admin', pid(adm.username), a => {
+      if (!a.totp || a.totp.on || now() - a.totp.at > 30 * 60e3) return { abort: true };
+      const s = GU.totpStep(GU.open(a.totp.sec), b.code); if (!s) return { abort: true };
+      a.totp = { on: true, sec: a.totp.sec, at: now(), last: s, codes: codes.map(GU.codeHash) };
+    }); return !r.abort;
+  });
+  if (!ok) throw new Fail('Wrong code. Use the newest one from your phone.', 400, { code: 'bad2' });
+  for (const x of await listSessions('admin', pid(adm.username))) if (x.id !== adm.sessionId) await endSession(x.id);
+  await audit(adm, 'code2_on', adm.username); return { codes, admin: pubAdmin((await getDoc('admin', pid(adm.username))).data) };
+};
+A.code2Off = async (req, b) => {
+  const adm = await who(req); await myPass(req, adm, b.password);
+  const ok = await GU.guarded(req, 'admin2', pid(adm.username), async () => !(await update('admin', pid(adm.username), a => { if (!GU.useCode(a, b.code)) return { abort: true }; a.totp = null; })).abort);
+  if (!ok) throw new Fail('Wrong code. Use the newest one from your phone.', 400, { code: 'bad2' });
+  await audit(adm, 'code2_off', adm.username);
+  await import('./_support.js').then(S => S.raiseAlert({ source: 'Admin sign-in', reason: 'The phone code was switched off for this admin account', severity: 'high', account: pid(adm.username) })).catch(() => {});
+  return { admin: pubAdmin((await getDoc('admin', pid(adm.username))).data) };
 };
 A.logout = async (req, b) => { const s = await readSession(req, 'admin'); if (b?.endpoint) await import('./_support.js').then(S => S.deviceDrop(b.endpoint)).catch(() => {}); if (s) await endSession(s.id); return { ok: true }; };
 A.me = async req => ({ admin: pubAdmin(await who(req)) });
 A.password = async (req, b) => {
   const adm = await who(req);
-  if (!safeEq(await hashPw(String(b.current || ''), adm.salt), adm.pass)) throw new Fail('Your current password is not correct.');
+  await myPass(req, adm, b.current);
   checkPw(b.next, 'New password');
   const salt = randHex(16), pass = await hashPw(b.next, salt);
   const r = await update('admin', pid(adm.username), a => { a.salt = salt; a.pass = pass; a.mustChange = false; });
+  for (const x of await listSessions('admin', pid(adm.username))) if (x.id !== adm.sessionId) await endSession(x.id);   // other devices sign in again
   await audit(adm, 'password_change', adm.username);
   return { admin: pubAdmin(r.data) };
 };
@@ -578,7 +635,8 @@ A.saveAdmin = async (req, b) => {
     await audit(adm, 'admin_create', id, { role });
   } else {
     if (id === pid(adm.username) && (role !== 'owner' || b.disabled)) throw new Fail('You can\'t lower or disable your own account.');
-    await update('admin', id, a => { a.role = role; a.disabled = !!b.disabled; });
+    await update('admin', id, a => { a.role = role; a.disabled = !!b.disabled; if (b.code2Off && id !== pid(adm.username)) a.totp = null; });
+    if (b.code2Off && id !== pid(adm.username)) { await endAllSessions('admin', id); await audit(adm, 'code2_reset', id); }
     if (b.password) { checkPw(b.password); const salt = randHex(16), pass = await hashPw(b.password, salt); await update('admin', id, a => { a.salt = salt; a.pass = pass; a.mustChange = true; }); }
     if (b.disabled) await endAllSessions('admin', id);
     await audit(adm, 'admin_update', id, { role, disabled: !!b.disabled, password: !!b.password });
@@ -617,7 +675,8 @@ export default async function handler(req, res) {
   try {
     const b = await body(req);
     const fn = A[b.a];
-    if (!fn || req.method !== 'POST') throw new Fail('Unknown action.', 404);
+    if (!Object.hasOwn(A, b.a) || req.method !== 'POST') throw new Fail('Unknown action.', 404);
+    GU.throttle(req, 'admin', 20, 80);
     const adm = b.a === 'login' || b.a === 'logout' || b.a === 'me' || b.a === 'password' ? null : await who(req);
     if (adm?.mustChange) throw new Fail('Change your password first.', 428);
     send(res, 200, await fn(req, b));

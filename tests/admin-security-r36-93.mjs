@@ -1,0 +1,16 @@
+// r36.93: phone code and signed-in devices in the admin panel (dev servers on :8765 and :8766, account e2eowner)
+import { chromium, devices } from 'playwright-core'; import { totp } from '../demo-app/api/_guard.js';
+let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' — ' + d)); }, OUT = process.env.OUT || '/tmp';
+const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }), errs = [], c = await br.newContext(devices['Pixel 7']); await c.addInitScript(() => localStorage.setItem('vga-lang', 'ro'));
+const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); const U = 'http://localhost:8766';
+const signIn = async code => { await p.fill('#u', 'e2eowner'); await p.fill('#p', 'Owner123x'); if (code) await p.fill('#code', code); await p.click('.login button'); };
+await p.goto(U); await p.waitForSelector('#u'); ok(await p.isHidden('[data-c2]'), 'the sign-in page asks only for name and password'); await signIn(); await p.waitForSelector('.login', { state: 'detached' });
+await p.goto(U + '/#/settings'); await p.waitForSelector('[data-ses]'); ok(await p.locator('[data-ses]').count() >= 1, 'this device is in the list'); await p.locator('[data-c2card]').scrollIntoViewIfNeeded(); await p.screenshot({ path: OUT + '/sec1.png' });
+await p.click('[data-c2go]'); await p.fill('.modal [data-pw]', 'Owner123x'); await p.click('.modal [data-ok]'); await p.waitForSelector('[data-qr] svg'); const key = (await p.textContent('[data-key]')).replace(/\s/g, ''); await p.waitForTimeout(300); await p.screenshot({ path: OUT + '/sec2.png' }); ok(key.length === 32, 'QR, app link and key are shown');
+const T = () => totp(key, Math.floor(Date.now() / 30e3)); await p.fill('.modal [data-cd]', T()); await p.click('[data-ok2]'); await p.waitForSelector('[data-codes]'); ok((await p.textContent('[data-codes]')).trim().split('\n').length === 10, '10 recovery codes'); const rc = (await p.textContent('[data-codes]')).trim().split('\n'); await p.screenshot({ path: OUT + '/sec3.png' }); await p.click('[data-done]');
+ok(/PORNIT/.test(await p.textContent('[data-c2card]')), 'the card shows it is on');
+await p.evaluate(() => sessionStorage.clear()); await p.goto(U + '/?x'); await p.waitForSelector('#u'); await signIn(); await p.waitForSelector('[data-c2]:not([hidden])'); await p.screenshot({ path: OUT + '/sec4.png' }); ok(true, 'the next sign-in asks for the code');
+await p.fill('#code', '000000'); await p.click('.login button'); await p.waitForFunction(() => /Cod greșit/.test(document.querySelector('.err').textContent)); ok(true, 'a wrong code is explained in Romanian');
+await p.fill('#code', rc[0]); await p.click('.login button'); await p.waitForSelector('.login', { state: 'detached' }); ok(true, 'a recovery code lets the owner in');
+await p.goto(U + '/#/settings'); await p.waitForSelector('[data-c2go]'); await p.click('[data-c2go]'); await p.fill('.modal [data-pw]', 'Owner123x'); await p.fill('.modal [data-cd]', rc[1]); await p.click('.modal [data-ok]'); await p.waitForFunction(() => /OPRIT/.test(document.querySelector('[data-c2card]').textContent)); ok(true, 'and it can be turned off');
+ok(!errs.length, 'no page errors', errs.join()); await br.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

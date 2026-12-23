@@ -1,6 +1,7 @@
 // Table games API: POST /api/table { a, ...args } with the player's Bearer token (same login as /api/play).
 // Blackjack and roulette rounds and poker seats are decided and stored here; see _tables.js and _poker.js.
 import { cors, body, Fail, send, readSession, getDoc, settings, now, timeUp } from './_core.js';
+import { throttle } from './_guard.js';
 import * as TB from './_tables.js';
 import * as PK from './_poker.js';
 import * as MP from './_mp.js';
@@ -87,7 +88,8 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return send(res, 204, {});
   try {
     const b = req.method === 'GET' ? Object.fromEntries(new URL(req.url, 'http://x').searchParams) : await body(req);
-    const fn = A[b.a];
+    const fn = Object.hasOwn(A, b.a) ? A[b.a] : null;
+    throttle(req, 'table', 25, 80);
     if (!fn) throw new Fail('Unknown action.', 404);
     send(res, 200, await fn(req, b));
   } catch (e) {

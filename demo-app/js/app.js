@@ -76,7 +76,7 @@ function routeBase() { const h = location.hash.split('?')[0] || '#/'; return '#/
 function shell() {
   const base = routeBase(), cur = h => (h === base || (h === '#/menu' && ['#/account', '#/auth', '#/notifications'].includes(base))) ? 'aria-current="page"' : '';
   const a = st.me(), n = st.unread(), rwN = todayRewards(a).length;
-  $('[data-side]').innerHTML = `<a href="#/" aria-label="Vegas Games home" class="side-logo"><img class="logo" src="img/logo.webp" alt="Vegas Games"></a>
+  $('[data-side]').innerHTML = `<a href="#/" aria-label="Vegas Games home" class="side-logo"><img class="logo" src="img/logo.webp" alt="Vegas Games" loading="lazy"></a>
     ${NAV.map(([h, k, i]) => `<a href="${h}" ${cur(h)}>${I[i]}<span>${t(k)}</span></a>`).join('')}
     <button data-chat>${I.support}<span>${t('nav.support')}</span></button>
     <a href="#/account/limits">${I.hand}<span>${t('nav.rg')}</span></a>
@@ -132,6 +132,7 @@ const SEASON = { christmas: { title: 'MERRY', strong: 'CHRISTMAS', line: 'The fe
 function applySeason(p0) {
   const app = document.querySelector('.app'); if (!app) return;
   const s = SEASON[st.conf().season] && p0 !== 'game' && p0 !== 'table' ? st.conf().season : '';   // nothing over a game or a table
+  if (p0 !== 'game' && p0 !== 'table') try { localStorage.setItem('vg-season', s); } catch {}
   ['christmas', 'easter', 'newyear'].forEach(k => app.classList.toggle('season-' + k, s === k));
   let g = document.querySelector('.season-fx');
   if (!s) { g?.remove(); return; }
@@ -179,7 +180,7 @@ function render() {
     return;
   }
   if (p0 === 'game') {
-    if (!under && !view.querySelector('.grid,.hero')) slots(new URLSearchParams());
+    if (!under && !view.querySelector('.grid,.hero') && innerWidth >= 1024) setTimeout(() => { if (!under && /^#\/game\b/.test(location.hash) && !view.querySelector('.grid,.hero')) slots(new URLSearchParams()); }, 2500);   // r36.93: opened from a link: the list behind the game waits (computers) or is drawn on the way back (phones)
     if (under) view.classList.add('waiting');
     openGame(p1, { demo: q.has('demo') });
     return;
@@ -245,7 +246,8 @@ function home() {
   const newest = list.filter(g => g.badge === 'NEW');
   const popular = list.filter(g => g.badge === 'HOT').concat(list.filter(g => !g.badge)).slice(0, 12);
   const jpTotal = () => Object.keys(JACKPOTS).map(k => `<span><i class="jn">${esc((st.conf().jackpots?.[k]?.name || JACKPOTS[k].name).toUpperCase())}</i> · ${SUIT.grand} <i class="jl">GRAND</i> <b class="num" data-pool="${k}.grand">${st.fmt(st.pools()[k]?.grand)}</b></span>`).join('');
-  const top = topOrder(st.conf().lobby, TOP10).map(byId).filter(g => g && g.enabled !== false).slice(0, 10);   // r36.27: the admin can set the Top 10
+  // r36.93: places left by slots that are switched off are filled with the next ones that are on, so the row is never empty
+  const top = [...new Set([...topOrder(st.conf().lobby, TOP10).map(byId), ...popular, ...list])].filter(g => g && g.enabled !== false).slice(0, 10);   // r36.27: the admin can set the Top 10
   let recent = []; try { recent = JSON.parse(localStorage.getItem('vg-recent') || '[]').map(byId).filter(g => g && g.enabled !== false).slice(0, 8); } catch {}
   const recentSec = recent.length ? `<section class="sec" data-hs="recent"><div class="sec-h"><h2>Continue <span class="goldtext">playing</span></h2></div><div class="rail">${recent.map(g => tile(g)).join('')}</div></section>` : '';
   const favGames = st.favs().map(byId).filter(g => g && g.enabled !== false).slice(0, 12);
@@ -299,10 +301,11 @@ function home() {
   let i = 0, x0 = null;
   const track = $('[data-track]'), dots = $$('[data-dot]');
   // the first slide's picture is fetched with the page; the others a moment later (or at the first touch), so they do not compete with it
-  { const warm = () => $$('[data-pbg]', track).forEach(sl => { sl.style.setProperty('--pbg', `url(${sl.dataset.pbg})`); sl.removeAttribute('data-pbg'); });
-    track?.addEventListener('pointerdown', warm, { once: true, passive: true }); setTimeout(warm, 2500); }
+  // r36.93: only the slide that comes next is fetched, one by one
+  const warm = n => { const sl = track?.children[(n + promos.length) % promos.length]; if (sl?.dataset.pbg) { sl.style.setProperty('--pbg', `url(${sl.dataset.pbg})`); sl.removeAttribute('data-pbg'); } };
+  if (promos.length) { track?.addEventListener('pointerdown', () => { warm(i + 1); warm(i - 1); }, { passive: true }); setTimeout(() => warm(i + 1), 3500); }
   if (promos.length) {
-    const show = n => { i = (n + promos.length) % promos.length; track.style.transform = `translateX(${-i * 100}%)`; dots.forEach((d, k) => d.setAttribute('aria-current', String(k === i))); };
+    const show = n => { i = (n + promos.length) % promos.length; warm(i); if (n) warm(i + 1); track.style.transform = `translateX(${-i * 100}%)`; dots.forEach((d, k) => d.setAttribute('aria-current', String(k === i))); };
     show(0);
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const timer = still ? 0 : setInterval(() => show(i + 1), 6000); later(() => clearInterval(timer));

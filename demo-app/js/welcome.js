@@ -21,7 +21,7 @@ export function claimWelcome(g, offer, today) {
   w.seen = today; st.save();
 }
 export function markSeen(g, today) { const w = (g.welcome ||= { day: 0, last: null, seen: null }); if (w.seen !== today) { w.seen = today; st.save(); } }
-const cards = (cur, done) => `<div class="daily">${WELCOME.map((v, i) => `<div class="dd ${i + 1 < cur || (done && i + 1 === cur) ? 'got' : ''} ${i + 1 === cur ? 'cur' : ''}"><small>DAY ${i + 1}</small><img src="/img/daily/coins.png" alt="" draggable="false"><b>${st.fmt(v)}</b></div>`).join('')}</div>`;
+const cards = (cur, done) => `<div class="daily">${WELCOME.map((v, i) => `<div class="dd ${i + 1 < cur || (done && i + 1 === cur) ? 'got' : ''} ${i + 1 === cur ? 'cur' : ''}"><small>DAY ${i + 1}</small><img src="/img/daily/coins.webp" alt="" draggable="false"><b>${st.fmt(v)}</b></div>`).join('')}</div>`;
 let shown = false;
 export function maybeWelcome() {
   const g = st.state().guest; if (!g || st.me() || shown || document.querySelector('.modal,.game') || termsPending()) return;

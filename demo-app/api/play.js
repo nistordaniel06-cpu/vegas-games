@@ -1,5 +1,6 @@
 // Player API: POST /api/play { a: action, ...args } with "Authorization: Bearer <token>" once logged in.
 // Every Real-mode balance change happens here; the browser only shows results.
+import * as GU from './_guard.js';
 import { buildReels, spin as engineSpin, gambleDraw, FREE_SPINS } from '../js/engine.js';
 import { RULES, playRound, kOf, resolveRound, publicRound } from '../js/v2/index.js';
 import {
@@ -94,12 +95,13 @@ A.register = async (req, b) => {
   checkPw(b.password);
   if (b.password !== b.confirm) throw new Fail('Passwords must match.');
   if (!b.adult) throw new Fail('You must be 18 or older and accept the terms.');
+  await GU.signupLimit(req);
   const id = pid(username);
   const dupe = await import('./_db.js').then(m => m.call('list', { col: 'player', q: email, limit: 20 }));
   if (dupe.rows.some(r => String(r.data.email).toLowerCase() === email.toLowerCase())) throw new Fail('An account with this email already exists.');
   const a = newAccount(s, { username, email });
   if (b.ref) { const rid = pid(String(b.ref).slice(0, 20)); if (rid && rid !== id && (await getDoc('player', rid))) { a.refBy = rid; a.refN = 0; } }   // r36.46 invited by a friend
-  a.salt = randHex(16); a.pass = await hashPw(b.password, a.salt);
+  a.salt = randHex(16); a.pass = await hashPw(b.password, a.salt); GU.seeDevice(a, req, b);
   try { await putDoc('player', id, a, { create: true }); } catch { throw new Fail('This username is taken.'); }
   { const g = gift(s); await events([{ kind: 'register', username: id }, ...(g.cash + g.bonus > 0 ? [{ kind: 'bonus', username: id, amount: g.cash + g.bonus, meta: { why: 'Sign-up' } }] : [])]); }
   // admin notice from an existing event source: a new registration
@@ -109,16 +111,22 @@ A.register = async (req, b) => {
 
 A.login = async (req, b) => {
   const id = pid(b.username), d = await getDoc('player', id);
-  if (!d || !safeEq(await hashPw(String(b.password || ''), d.data.salt), d.data.pass)) throw new Fail('Wrong username or password.');
+  // r36.93: 5 wrong tries (password or PIN) → 15 minutes pause
+  let bad = null;
+  const ok = await GU.guarded(req, 'player', id, async () => {
+    if (!(await GU.checkPass(d?.data, b.password))) return false;
+    if (d.data.pin && b.pin && !safeEq(await hashPw(String(b.pin), d.data.salt + 'pin'), d.data.pin)) { bad = 'pin'; return false; }
+    return d.data.pin && !b.pin ? 'more' : true;
+  }, { known: GU.knows(d?.data, b) });
+  if (!ok) throw bad ? new Fail('Wrong PIN.', 400, { needPin: true }) : new Fail('Wrong username or password.');
   const a = d.data;
   if (a.status === 'closed') throw new Fail('This account was closed by its owner. Contact support to reopen it.', 403);
   if (a.status === 'blocked') throw new Fail('This account is blocked' + (a.blockReason ? ': ' + a.blockReason : '.'), 403);
   if (a.excludedUntil > now()) throw new Fail('This account is self-excluded until ' + new Date(a.excludedUntil).toLocaleDateString('en-GB') + '.', 403);
   if (a.pin) {
     if (!b.pin) throw new Fail('Enter your 6-digit login PIN.', 400, { needPin: true });
-    if (!safeEq(await hashPw(String(b.pin), a.salt + 'pin'), a.pin)) throw new Fail('Wrong PIN.', 400, { needPin: true });
   }
-  await update('player', id, x => { x.lastSeen = now(); });
+  await update('player', id, x => { x.lastSeen = now(); if (GU.seeDevice(x, req, b)) note(x, `New sign-in on your account from ${devLabel(req)}. If this was not you, change your password.`); });
   return { token: await newSession('player', id, 24 * 30, { dev: devLabel(req) }), account: publicAccount(a) };
 };
 
@@ -573,7 +581,7 @@ A.profile = async (req, b) => {
 
 A.password = async (req, b) => {
   const ses = await me(req), d = await getDoc('player', ses.u);
-  if (!safeEq(await hashPw(String(b.current || ''), d.data.salt), d.data.pass)) throw new Fail('Your current password is not correct.');
+  if (!(await GU.guarded(req, 'playerpw', ses.u, () => GU.checkPass(d.data, b.current)))) throw new Fail('Your current password is not correct.');
   checkPw(b.next, 'New password');
   const pass = await hashPw(b.next, d.data.salt);
   await update('player', ses.u, a => { a.pass = pass; note(a, 'Your password was changed.'); });
@@ -751,12 +759,12 @@ A.shopBuy = async (req, b) => {
 A.myData = async req => {
   const ses = await me(req), a = (await getDoc('player', ses.u)).data, { call } = await import('./_db.js');
   const [rows, devs] = await Promise.all([call('events', { username: ses.u, before: null, limit: 1000 }), listSessions('player', ses.u)]);
-  const { salt, pass, pin, adminNotes, pending, rounds, gambleLast, depIdem, wdIdem, ...acc } = a;
+  const { salt, pass, pin, devs: _known, adminNotes, pending, rounds, gambleLast, depIdem, wdIdem, ...acc } = a;
   return { exported: new Date().toISOString(), about: 'Your Vegas Games data: profile, settings, balances and limits, plus the last 1,000 records of your activity (rounds, payments, bonuses).', account: { ...acc, pin: !!pin }, devices: devs.map(x => ({ dev: x.dev || '', at: x.at || null })), activity: rows };
 };
 A.closeAccount = async (req, b) => {
   const ses = await me(req), d = await getDoc('player', ses.u);
-  if (!d || !safeEq(await hashPw(String(b.password || ''), d.data.salt), d.data.pass)) throw new Fail('Wrong password.', 400, { code: 'pw' });
+  if (!d || !(await GU.guarded(req, 'playerpw', ses.u, () => GU.checkPass(d.data, b.password)))) throw new Fail('Wrong password.', 400, { code: 'pw' });
   await update('player', ses.u, a => {
     if ((a.cash || 0) > 0.004 || (a.reserved || 0) > 0.004) throw new Fail('Withdraw your Cash first. An account with Cash or a withdrawal in progress can\'t be closed.', 400, { code: 'cash' });
     a.status = 'closed'; a.closedAt = now(); a.closeReason = String(b.reason || '').slice(0, 80);
@@ -819,7 +827,8 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return send(res, 204, {});
   try {
     const b = req.method === 'GET' ? Object.fromEntries(new URL(req.url, 'http://x').searchParams) : await body(req);
-    const fn = A[b.a];
+    const fn = Object.hasOwn(A, b.a) ? A[b.a] : null;
+    GU.throttle(req); if (['login', 'register', 'password', 'closeAccount', 'dep', 'chat', 'promo', 'promoCode'].includes(b.a)) GU.throttle(req, 'slow', 1, 15);
     if (!fn) throw new Fail('Unknown action.', 404);
     send(res, 200, await fn(req, b));
   } catch (e) {
