@@ -4,6 +4,12 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
+  { id: '2026-12-25f', date: '25 December 2026', title: 'Eight big bonuses', cta: ['Play Vegas Treasure Dig 25', '#/game/vegas-treasure-dig-25'], items: [
+    ['/assets/slots/vegas-treasure-dig-25/symbols/tdmap.webp', 'Treasure Dig 25', 'You dig until the third Rock.'],
+    ['/assets/slots/vegas-mine-cart-20/symbols/mccart.webp', 'Mine Cart, Gold Magnet', 'Two new coin bonuses.'],
+    ['/assets/slots/vegas-gold-train/symbols/gtdriver.webp', 'Gold Train, Rolling Ways', 'Up to 46,656 ways.'],
+    ['/assets/slots/vegas-mask-thief-20/symbols/mtthief.webp', 'Mask Thief, Night Howl, Tower Climb', 'Bigger free spins.']
+  ] },
   { id: '2026-12-25e', date: '25 December 2026', title: 'Sweets, honey, sevens', cta: ['Play Vegas Sugar Trail', '#/game/vegas-sugar-trail'], items: [
     ['/assets/slots/vegas-sugar-trail/symbols/stcaramel.webp', 'Sugar Trail', 'The Caramel leaves wilds where it walked.'],
     ['/assets/slots/vegas-honey-hive/symbols/hhqueen.webp', 'Honey Hive', 'Every Honey in a group doubles it.'],

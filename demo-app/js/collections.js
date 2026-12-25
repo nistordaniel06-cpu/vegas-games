@@ -11,7 +11,7 @@ export const FEATS = [
   ['bonus', 'Bonus Round', g => !!g.scatter || (g.tags || []).includes('bonus') || !!g.buyRound],
   ['buy', 'Bonus Buy', g => !!(g.buy || g.buyRound)],
   ['ways', 'Ways', g => g.mode === 'ways'],
-  ['tumble', 'Tumble', g => g.mode === 'grid'],
+  ['tumble', 'Tumble', g => g.mode === 'grid' || !!g.tags?.includes('falls')],
   ['hold', 'Hold & Spin', g => (g.set || []).includes('bellcoin')],
   ['jackpot', 'Progressive jackpot', g => g.jpOld === 'cards']   // r36.51
 ];

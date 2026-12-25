@@ -1,0 +1,192 @@
+{
+ "id": "vegas-mine-cart-20",
+ "version": 1,
+ "evaluator": "lock",
+ "family": "classic",
+ "title": "Vegas Mine Cart 20",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 20,
+ "symbols": {
+  "mcrope": "low",
+  "mcshovel": "low",
+  "mclamp": "low",
+  "mchelmet": "low",
+  "mcpick": "low",
+  "mcamethyst": "high",
+  "mcemerald": "high",
+  "mcruby": "high",
+  "mcdiamond": "high",
+  "mcminer": "high",
+  "mchammer": "wild",
+  "mccart": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "mcrope": 15,
+    "mcshovel": 15,
+    "mclamp": 14,
+    "mchelmet": 14,
+    "mcpick": 12,
+    "mcamethyst": 10,
+    "mcemerald": 9,
+    "mcruby": 8,
+    "mcdiamond": 5.5,
+    "mcminer": 4,
+    "mccart": 12.2777
+   },
+   {
+    "mcrope": 15,
+    "mcshovel": 15,
+    "mclamp": 14,
+    "mchelmet": 14,
+    "mcpick": 12,
+    "mcamethyst": 10,
+    "mcemerald": 9,
+    "mcruby": 8,
+    "mcdiamond": 5.5,
+    "mcminer": 4,
+    "mccart": 12.2777,
+    "mchammer": 2.2
+   },
+   {
+    "mcrope": 15,
+    "mcshovel": 15,
+    "mclamp": 14,
+    "mchelmet": 14,
+    "mcpick": 12,
+    "mcamethyst": 10,
+    "mcemerald": 9,
+    "mcruby": 8,
+    "mcdiamond": 5.5,
+    "mcminer": 4,
+    "mccart": 12.2777,
+    "mchammer": 2.2
+   },
+   {
+    "mcrope": 15,
+    "mcshovel": 15,
+    "mclamp": 14,
+    "mchelmet": 14,
+    "mcpick": 12,
+    "mcamethyst": 10,
+    "mcemerald": 9,
+    "mcruby": 8,
+    "mcdiamond": 5.5,
+    "mcminer": 4,
+    "mccart": 12.2777,
+    "mchammer": 2.2
+   },
+   {
+    "mcrope": 15,
+    "mcshovel": 15,
+    "mclamp": 14,
+    "mchelmet": 14,
+    "mcpick": 12,
+    "mcamethyst": 10,
+    "mcemerald": 9,
+    "mcruby": 8,
+    "mcdiamond": 5.5,
+    "mcminer": 4,
+    "mccart": 12.2777
+   }
+  ]
+ },
+ "paytable": {
+  "mcrope": {
+   "3": 16,
+   "4": 48,
+   "5": 190
+  },
+  "mcshovel": {
+   "3": 16,
+   "4": 48,
+   "5": 190
+  },
+  "mclamp": {
+   "3": 19,
+   "4": 65,
+   "5": 240
+  },
+  "mchelmet": {
+   "3": 19,
+   "4": 65,
+   "5": 240
+  },
+  "mcpick": {
+   "3": 29,
+   "4": 90,
+   "5": 350
+  },
+  "mcamethyst": {
+   "3": 40,
+   "4": 130,
+   "5": 500
+  },
+  "mcemerald": {
+   "3": 55,
+   "4": 175,
+   "5": 700
+  },
+  "mcruby": {
+   "3": 70,
+   "4": 240,
+   "5": 950
+  },
+  "mcdiamond": {
+   "3": 110,
+   "4": 400,
+   "5": 1600
+  },
+  "mcminer": {
+   "3": 210,
+   "4": 800,
+   "5": 4000
+  }
+ },
+ "wild": {
+  "sym": "mchammer",
+  "notFor": [
+   "mccart"
+  ]
+ },
+ "trigger": {
+  "sym": "mccart",
+  "count": 5
+ },
+ "lock": {
+  "spins": 3,
+  "p": 0.078,
+  "rows": 6,
+  "values": {
+   "1": 40,
+   "2": 25,
+   "3": 14,
+   "5": 10,
+   "8": 5,
+   "10": 3.5,
+   "15": 1.5,
+   "25": 0.7,
+   "50": 0.25
+  }
+ },
+ "buys": [
+  {
+   "id": "bonus",
+   "name": "THE MINE",
+   "cost": 37
+  }
+ ],
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.963,
+  "simRounds": 24000000,
+  "note": "calibrated with tools/engine5/csim/packn.c, a separate copy of the rules."
+ }
+}

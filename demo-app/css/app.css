@@ -1171,7 +1171,7 @@ body.chat-on{overflow:hidden}
 .game .qbets button[aria-pressed=true]::after{content:"";position:absolute;top:-7px;right:-6px;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#fff3b0,#f2c45a 45%,#b5822a);box-shadow:0 0 0 2px #2a0a10,0 2px 5px #000b;display:block}
 .game .qbets button[aria-pressed=true]::before{content:"";position:absolute;top:-1px;right:1px;width:7px;height:4px;border-left:2.5px solid #3a1406;border-bottom:2.5px solid #3a1406;transform:rotate(-45deg);z-index:1}
 /* Round 13: lobby jackpot bar in the gold marquee frame. The caps keep their proportions (nine-slice),
-   only the dark centre stretches; the text scrolls inside the centre and is cut before the side lights. */
+   */
 .jtick.jt2{--jt:42px;height:var(--jt);padding:0;border:0;border-radius:0;background:none;box-shadow:none;display:block;overflow:visible;
   border-style:solid;border-image:url(/img/skin/jtick-frame.webp) 0 92 fill / 0 calc(var(--jt) * .9583) stretch;filter:drop-shadow(0 4px 10px #000a)}
 .jtick.jt2 .jtick-v{height:100%;margin:0 calc(var(--jt) * 1.02);overflow:hidden;display:flex;align-items:center;
@@ -1183,7 +1183,7 @@ body.chat-on{overflow:hidden}
 .jtick.jt2 .jl,.jtick.jt2 b{color:#ffd24a;text-shadow:0 0 8px #ffbf2e88,0 1px 0 #6a3a00}
 .jtick.jt2 .suitimg{width:1.05em;height:1.05em}
 /* Round 14: steady loading screens. The logos no longer scale or animate a filter (on iPhone that
-   alternated between the two ends of the animation); the light pulses on a separate layer, opacity only. */
+   */
 .boot{position:relative}
 .boot img{width:220px;height:auto;aspect-ratio:360/236;animation:none;position:relative;filter:drop-shadow(0 0 14px #f5b82e66)}
 .boot::before{content:"";position:absolute;left:50%;top:50%;width:300px;height:220px;margin:-110px 0 0 -150px;border-radius:50%;background:radial-gradient(closest-side,#ffcf5a55,transparent);animation:glowfade 1.6s ease-in-out infinite alternate;pointer-events:none}
@@ -1196,7 +1196,7 @@ body.chat-on{overflow:hidden}
 .gamble .gpick,.gamble .glostz{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
 .gamble .gpick[hidden],.gamble .glostz[hidden]{display:none}
 /* Round 14: no animated filter/box-shadow on win or x2 (iPhone stepped between the two ends instead of
-   animating). The winning symbols keep a gentle beat (transform only, GPU-composited) with a fixed glow. */
+   */
 @keyframes pulse{to{transform:scale(1.07)}}
 .sym.win img{filter:drop-shadow(0 0 7px #ffd34acc);will-change:transform;transform-origin:50% 50%}
 .game .rbtn.sk.x2{animation:none;position:relative;isolation:isolate}
@@ -1206,13 +1206,12 @@ body.chat-on{overflow:hidden}
 .vgdiag{position:fixed;left:4px;right:4px;top:calc(env(safe-area-inset-top) + 2px);z-index:99999;font:600 10px/1.35 ui-monospace,Menlo,monospace;color:#9fff9f;background:#000c;border:1px solid #3a8a3a;border-radius:6px;padding:4px 6px;pointer-events:auto;white-space:normal;word-break:break-all}
 .vgdiag button{font:700 11px system-ui;padding:3px 8px;margin-top:3px;border-radius:5px;border:1px solid #3a8a3a;background:#0a2a0a;color:#cfffcf}
 /* Round 15: the "shadow" when the reels settle. Non-winning symbols used opacity .28 plus a desaturate
-   filter, switched on in the frame after the last reel stopped (−62 % brightness on iPhone). Now one
-   effect only, milder, faded in after the board is still; removed at once when the next spin starts. */
+   */
 .sym.dim{opacity:.6;filter:none;transition:opacity .22s ease-out}
 .sym{transition:none}
 @media (prefers-reduced-motion:reduce){.sym.dim{transition:none}}
 /* Round 16: the winning symbol stays still — its outline (cell frame), the line and the dimming of the
-   others carry the win; no scale beat and no layer change on the image (it re-rasterised on iPhone). */
+   */
 .sym.win img{animation:none;will-change:auto;transform:none}
 /* diagnostic switch (?fx=1): compare on the phone, same round */
 html.fx-oldwin .sym.win img{animation:pulse .55s ease-in-out infinite alternate;will-change:transform}
@@ -1259,8 +1258,7 @@ html.fx-nowin .sym.win::before,html.fx-nowin [data-lines]{display:none}
 .notice.red{border-color:#ff6b6b55;background:#ff6b6b12;color:#ffd0d0}
 
 /* ---- lobby: repeating symbol pattern behind the sections (r19) ---- */
-/* lobby backdrop: one picture (777 machine on the right, symbols on black), placed behind the categories and Top 10 Slots;
-   --lbg-y is set by the lobby to the top of the categories, the rest of the page continues in black */
+/* lobby backdrop: one picture (777 machine on the right, symbols on black), placed behind the categories and */
 .main.lobbybg{min-height:100dvh;background-color:#000;background-image:url(/img/skin/lobby-bg.webp);background-repeat:no-repeat;background-attachment:scroll;
   background-size:100% auto;background-position:right 0 top var(--lbg-y,420px)}
 .main.lobbybg .quick span,.main.lobbybg .sec-h h2,.main.lobbybg .sec-h a,.main.lobbybg .tile .name{text-shadow:0 1px 2px #000,0 0 8px #000}
@@ -1312,9 +1310,7 @@ html.fx-nowin .sym.win::before,html.fx-nowin [data-lines]{display:none}
 .hb.k-collector b{color:#ffe3fb;text-shadow:0 0 6px #c026d3}
 .hb.k-collector::after{content:'COLLECT';position:absolute;top:2%;left:0;right:0;text-align:center;font:800 .42em/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff;text-shadow:0 0 4px #c026d3,0 1px 2px #000}
 
-/* app background: an online-casino backdrop (wine red light rays, gold bokeh, deep violet floor) behind every page.
-   Cards keep their own opaque colours, so only the gaps show it; game and table screens paint their own scene on top.
-   On the lobby the 777 picture is blended over it (its black parts let the backdrop through). */
+/* app background: an online-casino backdrop (wine red light rays, gold bokeh, deep violet floor) behind */
 .app{position:relative;isolation:isolate}
 .app::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:#090705 url(/img/bg/casino-bg.webp) center top/cover no-repeat}
 .main.lobbybg{position:relative;background:none}
@@ -1412,7 +1408,7 @@ html.ui-large .qbets button{height:64px}html.ui-compact .qbets button{height:48p
 html.ui-large .grid{grid-template-columns:repeat(2,minmax(0,1fr))}html.ui-compact .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 
 /* r31 (1): casino-hall backdrop (Canva-generated, original) on the lobby, the menu and the sign-in page.
-   A dark gradient on top keeps cards, texts and buttons readable (contrast is tested in tests/hall-bg.mjs). */
+   */
 .app.hall::before{background:radial-gradient(ellipse 75% 55% at 50% 52%,#090705b0,#09070500),linear-gradient(180deg,#090705a8 0%,#09070570 28%,#090705a6 62%,#090705e0 100%),#090705 url(/img/skin/hall-m.webp) center top/cover no-repeat}
 @media (min-width:900px){.app.hall::before{background:radial-gradient(ellipse 60% 55% at 50% 52%,#090705c0,#09070500),linear-gradient(180deg,#090705a0 0%,#09070570 40%,#090705c8 100%),#090705 url(/img/skin/hall-d.webp) center top/cover no-repeat}}
 .app.hall .main.lobbybg::before{display:none}
@@ -2196,6 +2192,17 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .game[data-gid="vegas-magma-grove"] .reel.exp{background:none}.sg-card>b{margin-bottom:6px}
 /* r36.89 living backgrounds: under everything of the game, over its picture */
 .game.living{isolation:isolate}.game .ambient{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+/* r37.07 pack N: reels of changing height, the railway above the reels, the coin boards, the island */
+.game.rolling .machine .reel{--off:calc(6 - var(--n,6));clip-path:inset(0 0 calc(var(--off)/6*100%) 0 round 8px);transform:translateY(calc(var(--off)/12*100%));transition:clip-path .22s,transform .22s;background:linear-gradient(180deg,#ffffff14,#0000 30%),#0008}
+.game.rolling .sym,.game.train .sym{grid-template:100%/100%}.game.rolling .strip .sym img,.game.train .strip .sym img{width:92%!important;height:92%!important;object-fit:contain;place-self:center}
+.fsc-t .wt-plain{display:block;margin-top:.45em}
+.wayspill{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);z-index:5;padding:1px 12px;border-radius:999px;background:linear-gradient(#5c0d1e,#2a040d);border:1px solid #ffd76a;color:#ffe9a8;font:800 13px/1.2 var(--fd);letter-spacing:.04em;white-space:nowrap;pointer-events:none}.wayspill.bump{animation:wpb .3s ease-out}@keyframes wpb{0%{transform:translateX(-50%) scale(1.25)}}
+.game.train .machine .reel{clip-path:inset(20% 0 0 0)}.game.train .machine .reels.here .reel{clip-path:none}
+.game.train .reels::before{content:"";position:absolute;left:0;right:0;top:0;height:20%;z-index:0;background:linear-gradient(#0000 78%,#d8dde6 78%,#7b8492 82%,#0000 82%,#0000 88%,#c9ced8 88%,#6d7582 93%,#0000 93%),repeating-linear-gradient(90deg,#0000 0 10px,#5a3416 10px 20px) 0 100%/100% 24% no-repeat,linear-gradient(#3a1408,#190805);pointer-events:none}
+.railway{position:absolute;left:0;right:0;top:0;height:20%;overflow:hidden;z-index:3;pointer-events:none}.rw-t{position:absolute;inset:0}.rw-t img{position:absolute;width:16.667%;object-fit:contain;object-position:50% 100%}.rw-w{bottom:2%;height:46%}.rw-e{bottom:2%;height:94%}.rw-c{top:4%;height:74%}.rw-t.go img{animation:rwb .16s linear infinite alternate}@keyframes rwb{to{transform:translateY(-2px)}}
+.sym.thief{z-index:3;filter:drop-shadow(0 0 10px #ffd76a)}
+.fsbar .flr{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:6px;font-style:normal;background:#0007;color:#d8cfee}.fsbar .flr.was{color:#ffd76a}.fsbar .flr.on{background:#ffd34a;color:#22103f;box-shadow:0 0 10px #ffd34a}
+@media (prefers-reduced-motion:reduce){.lk.pop,.dg-f,.lockb.done .lk.on,.wayspill.bump{animation:none!important}.game.rolling .machine .reel{transition:none}}
 /* r37.06 symbols that travel over the board; two tables; honeycomb */
 .slidel{position:absolute;inset:0;z-index:4;pointer-events:none}.slidel img{position:absolute;object-fit:contain;filter:drop-shadow(0 5px 6px #000a)}
 .game.twintables .sym{grid-template:100%/100%}.game.twintables .strip .sym img{width:94%!important;height:94%!important;object-fit:contain;place-self:center}

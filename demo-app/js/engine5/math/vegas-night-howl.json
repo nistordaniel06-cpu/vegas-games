@@ -1,0 +1,302 @@
+{
+ "id": "vegas-night-howl",
+ "version": 1,
+ "evaluator": "night-howl",
+ "family": "classic",
+ "title": "Vegas Night Howl",
+ "board": {
+  "reels": 6,
+  "rows": 4
+ },
+ "lines": 0,
+ "symbols": {
+  "nhcone": "low",
+  "nhmushroom": "low",
+  "nhberry": "low",
+  "nhfeather": "low",
+  "nhowl": "low",
+  "nhfox": "high",
+  "nhdeer": "high",
+  "nhbear": "high",
+  "nhamulet": "high",
+  "nhfire": "high",
+  "nhwolf": "wild",
+  "nhmoon": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "nhcone": 14,
+    "nhmushroom": 14,
+    "nhberry": 14,
+    "nhfeather": 13,
+    "nhowl": 12,
+    "nhfox": 11,
+    "nhdeer": 9,
+    "nhbear": 8,
+    "nhamulet": 6,
+    "nhfire": 4.5,
+    "nhmoon": 1.4939
+   },
+   {
+    "nhcone": 14,
+    "nhmushroom": 14,
+    "nhberry": 14,
+    "nhfeather": 13,
+    "nhowl": 12,
+    "nhfox": 11,
+    "nhdeer": 9,
+    "nhbear": 8,
+    "nhamulet": 6,
+    "nhfire": 4.5,
+    "nhmoon": 1.4939,
+    "nhwolf": 1
+   },
+   {
+    "nhcone": 14,
+    "nhmushroom": 14,
+    "nhberry": 14,
+    "nhfeather": 13,
+    "nhowl": 12,
+    "nhfox": 11,
+    "nhdeer": 9,
+    "nhbear": 8,
+    "nhamulet": 6,
+    "nhfire": 4.5,
+    "nhmoon": 1.4939,
+    "nhwolf": 1
+   },
+   {
+    "nhcone": 14,
+    "nhmushroom": 14,
+    "nhberry": 14,
+    "nhfeather": 13,
+    "nhowl": 12,
+    "nhfox": 11,
+    "nhdeer": 9,
+    "nhbear": 8,
+    "nhamulet": 6,
+    "nhfire": 4.5,
+    "nhmoon": 1.4939,
+    "nhwolf": 1
+   },
+   {
+    "nhcone": 14,
+    "nhmushroom": 14,
+    "nhberry": 14,
+    "nhfeather": 13,
+    "nhowl": 12,
+    "nhfox": 11,
+    "nhdeer": 9,
+    "nhbear": 8,
+    "nhamulet": 6,
+    "nhfire": 4.5,
+    "nhmoon": 1.4939,
+    "nhwolf": 1
+   },
+   {
+    "nhcone": 14,
+    "nhmushroom": 14,
+    "nhberry": 14,
+    "nhfeather": 13,
+    "nhowl": 12,
+    "nhfox": 11,
+    "nhdeer": 9,
+    "nhbear": 8,
+    "nhamulet": 6,
+    "nhfire": 4.5,
+    "nhmoon": 1.4939
+   }
+  ],
+  "free": [
+   {
+    "nhcone": 14,
+    "nhmushroom": 14,
+    "nhberry": 14,
+    "nhfeather": 13,
+    "nhowl": 12,
+    "nhfox": 11,
+    "nhdeer": 9,
+    "nhbear": 8,
+    "nhamulet": 6,
+    "nhfire": 4.5
+   },
+   {
+    "nhcone": 14,
+    "nhmushroom": 14,
+    "nhberry": 14,
+    "nhfeather": 13,
+    "nhowl": 12,
+    "nhfox": 11,
+    "nhdeer": 9,
+    "nhbear": 8,
+    "nhamulet": 6,
+    "nhfire": 4.5,
+    "nhwolf": 0.4
+   },
+   {
+    "nhcone": 14,
+    "nhmushroom": 14,
+    "nhberry": 14,
+    "nhfeather": 13,
+    "nhowl": 12,
+    "nhfox": 11,
+    "nhdeer": 9,
+    "nhbear": 8,
+    "nhamulet": 6,
+    "nhfire": 4.5,
+    "nhwolf": 0.4
+   },
+   {
+    "nhcone": 14,
+    "nhmushroom": 14,
+    "nhberry": 14,
+    "nhfeather": 13,
+    "nhowl": 12,
+    "nhfox": 11,
+    "nhdeer": 9,
+    "nhbear": 8,
+    "nhamulet": 6,
+    "nhfire": 4.5,
+    "nhwolf": 0.4
+   },
+   {
+    "nhcone": 14,
+    "nhmushroom": 14,
+    "nhberry": 14,
+    "nhfeather": 13,
+    "nhowl": 12,
+    "nhfox": 11,
+    "nhdeer": 9,
+    "nhbear": 8,
+    "nhamulet": 6,
+    "nhfire": 4.5,
+    "nhwolf": 0.4
+   },
+   {
+    "nhcone": 14,
+    "nhmushroom": 14,
+    "nhberry": 14,
+    "nhfeather": 13,
+    "nhowl": 12,
+    "nhfox": 11,
+    "nhdeer": 9,
+    "nhbear": 8,
+    "nhamulet": 6,
+    "nhfire": 4.5
+   }
+  ]
+ },
+ "paytable": {
+  "nhcone": {
+   "3": 2,
+   "4": 4,
+   "5": 8,
+   "6": 20
+  },
+  "nhmushroom": {
+   "3": 2,
+   "4": 4,
+   "5": 8,
+   "6": 20
+  },
+  "nhberry": {
+   "3": 2,
+   "4": 5,
+   "5": 10,
+   "6": 25
+  },
+  "nhfeather": {
+   "3": 2,
+   "4": 5,
+   "5": 10,
+   "6": 25
+  },
+  "nhowl": {
+   "3": 3,
+   "4": 6,
+   "5": 15,
+   "6": 40
+  },
+  "nhfox": {
+   "3": 4,
+   "4": 8,
+   "5": 20,
+   "6": 50
+  },
+  "nhdeer": {
+   "3": 5,
+   "4": 12,
+   "5": 30,
+   "6": 80
+  },
+  "nhbear": {
+   "3": 6,
+   "4": 15,
+   "5": 40,
+   "6": 120
+  },
+  "nhamulet": {
+   "3": 8,
+   "4": 25,
+   "5": 80,
+   "6": 250
+  },
+  "nhfire": {
+   "3": 15,
+   "4": 50,
+   "5": 200,
+   "6": 800
+  }
+ },
+ "waysDiv": 50,
+ "wild": {
+  "sym": "nhwolf",
+  "notFor": [
+   "nhmoon"
+  ]
+ },
+ "howl": {
+  "p": 0.04,
+  "count": 2,
+  "reels": [
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "scatter": {
+  "sym": "nhmoon",
+  "pays": {
+   "3": 1,
+   "4": 5,
+   "5": 20,
+   "6": 100
+  }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "nhmoon",
+   "count": 3
+  },
+  "spins": 10
+ },
+ "buys": [
+  {
+   "id": "free",
+   "name": "10 FREE SPINS",
+   "spins": 10,
+   "cost": 98
+  }
+ ],
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9636,
+  "simRounds": 24000000,
+  "note": "calibrated with tools/engine5/csim/packn.c, a separate copy of the rules."
+ }
+}

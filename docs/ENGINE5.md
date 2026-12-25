@@ -1036,6 +1036,13 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.07 (25 Dec 2026): pack N, updates 7 to 10 of the EGT and Pragmatic style list
+- `evaluators/packn.js`: `rolling-ways` (Vegas Rolling Ways, reels of 2 to 6 symbols, falling), `gold-train` (Vegas Gold Train, row 0 is the train), `night-howl`, `mask-thief` (Vegas Mask Thief 20), `tower-climb` (Vegas Tower Climb 20), `lock` (Vegas Mine Cart 20 with `lock.rows`, Vegas Gold Magnet 25 with `lock.magnet`), `treasure-dig` (Vegas Treasure Dig 25). All have BUY and a highest win of 5,000 stakes.
+- Math: `tools/engine5/tables/pack-n.py` (prize tables), `csim/packn.c` + `calibrate-packn.py` (`--price` sets the price of BUY to the average bought round ÷ 0.96). `tests/r37-07.mjs` counts and follows every round a second way.
+- Screen steps: `steal`, `lock` / `lockend` (own board over the reels), `dig` (the player picks the place, the finds come in the server's order; the rules say so), `train`, `ways`, `floors`. Without a tap the island digs by itself after 30 s; with autoplay after 1.5 s.
+- Fixed: the total after free spins (YOU WON) left out the falls and multipliers that follow a free spin. Only the picture was wrong, the money paid was right.
+- Art: Canva pages 68–88, `tools/art/pack-n.json`; `img/bonus/` holds the island and the train.
+
 ## r37.06 (25 Dec 2026): pack M, updates 5 and 6 of the EGT and Pragmatic style list
 - `evaluators/packm.js`: `twin-tables` (Vegas Twin Tables 10: a 5×6 board, rows 1–3 and 4–6 are two tables, 10 lines each), `ring-turn` (Vegas Ring of Sevens 5), `sugar-trail` (Vegas Sugar Trail), `honey-hive` (Vegas Honey Hive: columns of 4, 5, 6, 7, 6, 5, 4 places, `math.columns`). The two falling games have BUY.
 - Math: `tools/engine5/csim/packm.c` + `calibrate-packm.py` (`--buy` measures the bought spins; the price is the average win of the 10 free spins divided by 0.96). `tests/r37-06.mjs` follows every fall, walk and turn a second way.

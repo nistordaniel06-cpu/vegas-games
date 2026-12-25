@@ -17,14 +17,15 @@ def key(img, hue_tol=13):
     col=img[idx[0],idx[1]]; out=np.where(core[...,None],img,col)
     a=cv2.GaussianBlur(nd.binary_erosion(fg,iterations=1).astype(np.float32),(0,0),1.1); a=np.clip((a-.12)/.76,0,1)
     return np.dstack([out,(a*255).astype(np.uint8)])
+PLACE=[]   # where every symbol of the last cells() call was on the sheet
 def cells(rgba,cols=3,rows=2):
-    n,lab,st,ce=cv2.connectedComponentsWithStats((rgba[...,3]>40).astype(np.uint8),connectivity=8); h,w=rgba.shape[:2]; out=[]
+    n,lab,st,ce=cv2.connectedComponentsWithStats((rgba[...,3]>40).astype(np.uint8),connectivity=8); h,w=rgba.shape[:2]; out=[]; PLACE.clear()
     for r in range(rows):
         for c in range(cols):
             m=np.zeros((h,w),bool)
             for i in range(1,n):
                 if int(ce[i][0]*cols/w)==c and int(ce[i][1]*rows/h)==r and st[i,4]>200: m|=lab==i
-            m=nd.binary_dilation(m,iterations=3); o=rgba.copy(); o[...,3]=np.where(m,o[...,3],0); ys,xs=np.where(o[...,3]>12); out.append(o[ys.min():ys.max()+1,xs.min():xs.max()+1])
+            m=nd.binary_dilation(m,iterations=3); o=rgba.copy(); o[...,3]=np.where(m,o[...,3],0); ys,xs=np.where(o[...,3]>12); out.append(o[ys.min():ys.max()+1,xs.min():xs.max()+1]); PLACE.append((ys.min(),xs.min()))
     return out
 def square(o,size,fill=.94):
     h,w=o.shape[:2]; s=int(max(h,w)/fill); c=np.zeros((s,s,4),np.float32); p=o.astype(np.float32); p[...,:3]*=p[...,3:]/255
@@ -51,3 +52,10 @@ def dice(o,n):
         for rad,c0,c1 in((r,(120,200,255),(20,90,170)),(r*.82,(255,255,255),(196,208,222))):
             m=np.clip((rad-d)/1.6,0,1)[...,None]; t=np.clip(((X-px)+(Y-py))/(2*rad)+.5,0,1)[...,None]; q[...,:3]=q[...,:3]*(1-m)+(np.array(c0)*(1-t)+np.array(c1)*t)*m
     return cv2.resize(np.clip(q,0,255).astype(np.uint8),(256,256),interpolation=cv2.INTER_AREA)
+
+def solid(o,im,at):
+    """glass and white stones: the gaps that the cut left inside the symbol come back from the sheet (at: place of o on it)"""
+    y,x=at; h,w=o.shape[:2]; src=im[y:y+h,x:x+w]; m=nd.binary_fill_holes(nd.binary_closing(np.pad(o[...,3]>40,20),iterations=9))[20:-20,20:-20]; m=nd.binary_erosion(m,iterations=2,border_value=1); z=m&(o[...,3]<250); o=o.copy(); c=src.astype(np.float32); g=c.mean(axis=2,keepdims=True); o[z]=np.dstack([np.clip(g*.75+c*.25+18,0,255),np.full((h,w),255.)])[z].astype(np.uint8); return o
+def gaps(o):
+    """a thin symbol with the magenta of the sheet left between its parts"""
+    f=o.astype(np.int16); z=(np.minimum(f[...,0],f[...,2])-f[...,1]>45); o=o.copy(); o[...,3]=np.where(nd.binary_dilation(z,iterations=2),0,o[...,3]); return o

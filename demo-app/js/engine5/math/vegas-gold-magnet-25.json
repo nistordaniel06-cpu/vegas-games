@@ -1,0 +1,181 @@
+{
+ "id": "vegas-gold-magnet-25",
+ "version": 1,
+ "evaluator": "lock",
+ "family": "classic",
+ "title": "Vegas Gold Magnet 25",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 25,
+ "symbols": {
+  "gmbolt": "low",
+  "gmcoil": "low",
+  "gmbulb": "low",
+  "gmbattery": "low",
+  "gmgear": "high",
+  "gmgauge": "high",
+  "gmrobot": "high",
+  "gmsafe": "high",
+  "gminventor": "high",
+  "gmatom": "wild",
+  "gmcoin": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "gmbolt": 15,
+    "gmcoil": 15,
+    "gmbulb": 15,
+    "gmbattery": 14,
+    "gmgear": 12,
+    "gmgauge": 10,
+    "gmrobot": 8,
+    "gmsafe": 6,
+    "gminventor": 4,
+    "gmcoin": 10.3419
+   },
+   {
+    "gmbolt": 15,
+    "gmcoil": 15,
+    "gmbulb": 15,
+    "gmbattery": 14,
+    "gmgear": 12,
+    "gmgauge": 10,
+    "gmrobot": 8,
+    "gmsafe": 6,
+    "gminventor": 4,
+    "gmcoin": 10.3419,
+    "gmatom": 2.2
+   },
+   {
+    "gmbolt": 15,
+    "gmcoil": 15,
+    "gmbulb": 15,
+    "gmbattery": 14,
+    "gmgear": 12,
+    "gmgauge": 10,
+    "gmrobot": 8,
+    "gmsafe": 6,
+    "gminventor": 4,
+    "gmcoin": 10.3419,
+    "gmatom": 2.2
+   },
+   {
+    "gmbolt": 15,
+    "gmcoil": 15,
+    "gmbulb": 15,
+    "gmbattery": 14,
+    "gmgear": 12,
+    "gmgauge": 10,
+    "gmrobot": 8,
+    "gmsafe": 6,
+    "gminventor": 4,
+    "gmcoin": 10.3419,
+    "gmatom": 2.2
+   },
+   {
+    "gmbolt": 15,
+    "gmcoil": 15,
+    "gmbulb": 15,
+    "gmbattery": 14,
+    "gmgear": 12,
+    "gmgauge": 10,
+    "gmrobot": 8,
+    "gmsafe": 6,
+    "gminventor": 4,
+    "gmcoin": 10.3419
+   }
+  ]
+ },
+ "paytable": {
+  "gmbolt": {
+   "3": 13,
+   "4": 39,
+   "5": 155
+  },
+  "gmcoil": {
+   "3": 13,
+   "4": 39,
+   "5": 155
+  },
+  "gmbulb": {
+   "3": 16,
+   "4": 50,
+   "5": 195
+  },
+  "gmbattery": {
+   "3": 16,
+   "4": 50,
+   "5": 195
+  },
+  "gmgear": {
+   "3": 23,
+   "4": 70,
+   "5": 285
+  },
+  "gmgauge": {
+   "3": 39,
+   "4": 115,
+   "5": 455
+  },
+  "gmrobot": {
+   "3": 60,
+   "4": 180,
+   "5": 700
+  },
+  "gmsafe": {
+   "3": 90,
+   "4": 325,
+   "5": 1300
+  },
+  "gminventor": {
+   "3": 170,
+   "4": 650,
+   "5": 3250
+  }
+ },
+ "wild": {
+  "sym": "gmatom",
+  "notFor": [
+   "gmcoin"
+  ]
+ },
+ "trigger": {
+  "sym": "gmcoin",
+  "count": 5
+ },
+ "lock": {
+  "spins": 3,
+  "p": 0.055,
+  "magnet": 0.016,
+  "values": {
+   "1": 40,
+   "2": 25,
+   "3": 14,
+   "5": 10,
+   "8": 5,
+   "10": 3.5,
+   "15": 1.5,
+   "25": 0.7,
+   "50": 0.25
+  }
+ },
+ "buys": [
+  {
+   "id": "bonus",
+   "name": "THE MAGNET",
+   "cost": 52
+  }
+ ],
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9639,
+  "simRounds": 24000000,
+  "note": "calibrated with tools/engine5/csim/packn.c, a separate copy of the rules."
+ }
+}

@@ -1,0 +1,396 @@
+{
+ "id": "vegas-tower-climb-20",
+ "version": 1,
+ "evaluator": "tower-climb",
+ "family": "classic",
+ "title": "Vegas Tower Climb 20",
+ "board": {
+  "reels": 5,
+  "rows": 4
+ },
+ "lines": 20,
+ "symbols": {
+  "twpotion": "low",
+  "twbook": "low",
+  "twcandle": "low",
+  "twscroll": "low",
+  "twhat": "high",
+  "twwand": "high",
+  "twball": "high",
+  "twcat": "high",
+  "twwizard": "high",
+  "twstar": "wild",
+  "twdoor": "scatter",
+  "twkey": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "twpotion": 15,
+    "twbook": 15,
+    "twcandle": 15,
+    "twscroll": 14,
+    "twhat": 12,
+    "twwand": 10,
+    "twball": 8,
+    "twcat": 6,
+    "twwizard": 4,
+    "twdoor": 2.4615
+   },
+   {
+    "twpotion": 15,
+    "twbook": 15,
+    "twcandle": 15,
+    "twscroll": 14,
+    "twhat": 12,
+    "twwand": 10,
+    "twball": 8,
+    "twcat": 6,
+    "twwizard": 4,
+    "twdoor": 2.4615,
+    "twstar": 2
+   },
+   {
+    "twpotion": 15,
+    "twbook": 15,
+    "twcandle": 15,
+    "twscroll": 14,
+    "twhat": 12,
+    "twwand": 10,
+    "twball": 8,
+    "twcat": 6,
+    "twwizard": 4,
+    "twdoor": 2.4615,
+    "twstar": 2
+   },
+   {
+    "twpotion": 15,
+    "twbook": 15,
+    "twcandle": 15,
+    "twscroll": 14,
+    "twhat": 12,
+    "twwand": 10,
+    "twball": 8,
+    "twcat": 6,
+    "twwizard": 4,
+    "twdoor": 2.4615,
+    "twstar": 2
+   },
+   {
+    "twpotion": 15,
+    "twbook": 15,
+    "twcandle": 15,
+    "twscroll": 14,
+    "twhat": 12,
+    "twwand": 10,
+    "twball": 8,
+    "twcat": 6,
+    "twwizard": 4,
+    "twdoor": 2.4615
+   }
+  ],
+  "free": [
+   {
+    "twpotion": 15,
+    "twbook": 15,
+    "twcandle": 15,
+    "twscroll": 14,
+    "twhat": 12,
+    "twwand": 10,
+    "twball": 8,
+    "twcat": 6,
+    "twwizard": 4,
+    "twkey": 4.6
+   },
+   {
+    "twpotion": 15,
+    "twbook": 15,
+    "twcandle": 15,
+    "twscroll": 14,
+    "twhat": 12,
+    "twwand": 10,
+    "twball": 8,
+    "twcat": 6,
+    "twwizard": 4,
+    "twkey": 4.6,
+    "twstar": 3.6
+   },
+   {
+    "twpotion": 15,
+    "twbook": 15,
+    "twcandle": 15,
+    "twscroll": 14,
+    "twhat": 12,
+    "twwand": 10,
+    "twball": 8,
+    "twcat": 6,
+    "twwizard": 4,
+    "twkey": 4.6,
+    "twstar": 3.6
+   },
+   {
+    "twpotion": 15,
+    "twbook": 15,
+    "twcandle": 15,
+    "twscroll": 14,
+    "twhat": 12,
+    "twwand": 10,
+    "twball": 8,
+    "twcat": 6,
+    "twwizard": 4,
+    "twkey": 4.6,
+    "twstar": 3.6
+   },
+   {
+    "twpotion": 15,
+    "twbook": 15,
+    "twcandle": 15,
+    "twscroll": 14,
+    "twhat": 12,
+    "twwand": 10,
+    "twball": 8,
+    "twcat": 6,
+    "twwizard": 4,
+    "twkey": 4.6
+   }
+  ]
+ },
+ "paytable": {
+  "twpotion": {
+   "3": 11,
+   "4": 28,
+   "5": 110
+  },
+  "twbook": {
+   "3": 11,
+   "4": 28,
+   "5": 110
+  },
+  "twcandle": {
+   "3": 14,
+   "4": 35,
+   "5": 140
+  },
+  "twscroll": {
+   "3": 14,
+   "4": 35,
+   "5": 140
+  },
+  "twhat": {
+   "3": 21,
+   "4": 65,
+   "5": 210
+  },
+  "twwand": {
+   "3": 28,
+   "4": 85,
+   "5": 310
+  },
+  "twball": {
+   "3": 42,
+   "4": 125,
+   "5": 490
+  },
+  "twcat": {
+   "3": 70,
+   "4": 250,
+   "5": 850
+  },
+  "twwizard": {
+   "3": 140,
+   "4": 550,
+   "5": 2800
+  }
+ },
+ "lineShapes": [
+  [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   3,
+   3,
+   3,
+   3,
+   3
+  ],
+  [
+   0,
+   1,
+   2,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   1,
+   2,
+   3
+  ],
+  [
+   1,
+   2,
+   3,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   0,
+   1,
+   2
+  ],
+  [
+   0,
+   0,
+   1,
+   0,
+   0
+  ],
+  [
+   3,
+   3,
+   2,
+   3,
+   3
+  ],
+  [
+   1,
+   1,
+   0,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   3,
+   2,
+   2
+  ],
+  [
+   1,
+   0,
+   0,
+   0,
+   1
+  ],
+  [
+   2,
+   3,
+   3,
+   3,
+   2
+  ],
+  [
+   0,
+   1,
+   1,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   2,
+   2,
+   3
+  ],
+  [
+   1,
+   2,
+   2,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   1,
+   1,
+   2
+  ],
+  [
+   0,
+   1,
+   0,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   3,
+   2,
+   3
+  ]
+ ],
+ "wild": {
+  "sym": "twstar",
+  "notFor": [
+   "twdoor",
+   "twkey"
+  ]
+ },
+ "tower": {
+  "sym": "twkey",
+  "floors": [
+   1,
+   2,
+   3,
+   5,
+   10
+  ]
+ },
+ "scatter": {
+  "sym": "twdoor",
+  "pays": {
+   "3": 2,
+   "4": 10,
+   "5": 50
+  }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "twdoor",
+   "count": 3
+  },
+  "spins": 10
+ },
+ "buys": [
+  {
+   "id": "free",
+   "name": "10 FREE SPINS",
+   "spins": 10,
+   "cost": 41
+  }
+ ],
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9605,
+  "simRounds": 24000000,
+  "note": "calibrated with tools/engine5/csim/packn.c, a separate copy of the rules."
+ }
+}

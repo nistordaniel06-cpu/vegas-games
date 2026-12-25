@@ -101,10 +101,11 @@ function mount(g, opts) {
  
   let grid = (def ? stripsOf(def) : reels).map(strip => Array.from({ length: ROWS }, (_, k) => strip[k]));
   const NOPIC = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';   // a place outside the honeycomb
+  if (def?.topRow) grid.forEach(c => { c[0] = 'hhnone'; }); if (def?.heights) grid.forEach((c, r) => c.fill('hhnone', [3, 4, 5, 5, 4, 3][r]));   // r37.07
   const symSrc = s => s === 'hhnone' ? NOPIC : reg.symbolImages[s] || art(s);
 
   // r36.86: the game opens as it was left: the last symbols, stake and win (this phone's copy at once, the account's if newer)
-  const lastKey = () => `vg-last:${mode === 'real' ? st.me()?.username || '' : 'guest'}:${g.id}`, known = new Set((def ? stripsOf(def) : reels).flat());
+  const lastKey = () => `vg-last:${mode === 'real' ? st.me()?.username || '' : 'guest'}:${g.id}`, known = new Set([...(def ? stripsOf(def) : reels).flat(), 'hhnone']);
   const okLast = l => l && Array.isArray(l.g) && l.g.length === COLS && l.g.every(c => Array.isArray(c) && c.length === ROWS && c.every(s => known.has(s)));
   const readLast = () => { try { const l = JSON.parse(localStorage.getItem(lastKey())); return okLast(l) ? l : null; } catch { return null; } };
   let last = readLast(), touched = false;
@@ -115,6 +116,7 @@ function mount(g, opts) {
   root.className = 'game theme-' + reg.themeId + (g.fx ? ' fx-' + g.fx : '');
   root.setAttribute('aria-label', g.title);
   if (def?.holdOnReels) root.classList.add('gbells', ...(def.token === 'goldclover' ? ['gclover'] : []));   // r36.87: the Golden Bells family shares its look
+  if (def?.bonusTitle && !document.querySelector('link[data-bonus]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/bonus.css'; l.dataset.bonus = ''; document.head.append(l); }   // r37.07
   if (def?.boardCls) root.classList.add(def.boardCls);   // r37.06: two tables, honeycomb
   if (def?.orbArt) root.classList.add('anyw', ...(def.lord ? ['haslord'] : [])); else if (def?.buys) root.classList.add('deal');
   root.dataset.gid = g.id;   // r36.79: per-game looks in CSS (Vegas Golden Bells 40 reels)
@@ -197,6 +199,83 @@ function mount(g, opts) {
     log: (type, r, col) => window.__reelLog.push({ t: Math.round(performance.now()), type, r, col })
   });
   const drawStatic = () => ctl.draw(grid);
+
+  // ---------- r37.07 pack N ----------
+  // Vegas Rolling Ways: every reel is as tall as its symbols. Vegas Gold Train: the row above the reels shows only while a train stands there
+  const wagons = () => { const T = document.createElement('div'); T.className = 'railway'; T.setAttribute('aria-hidden', 'true'); T.innerHTML = `<div class="rw-t">${[1, 2, 3, 4].map(r => `<img class="rw-w" src="/img/bonus/wagon.webp" alt="" style="left:${r / COLS * 100}%">`).join('')}<img class="rw-e" src="/img/bonus/engine.webp" alt="" style="left:${5 / COLS * 100}%"></div>`; return T; };
+  function dress(g2, still) {
+    if (def?.heights) g2.forEach((c, r) => q(`[data-strip="${r}"]`).parentElement.style.setProperty('--n', c.filter(s => s !== 'hhnone').length || ROWS));
+    if (def?.topRow) { const R = q('[data-reels]'), on = still && g2.some(c => c[0] !== 'hhnone'); R.classList.toggle('here', on); q('.railway')?.remove(); if (on) R.append(wagons()); }
+  }
+  if (def?.heights || def?.topRow) {
+    const d0 = ctl.draw, l0 = ctl.land, s0 = ctl.start;
+    ctl.draw = g2 => { dress(g2, true); return d0(g2); }; ctl.land = (g2, t) => { dress(g2, false); return l0(g2, t); };
+    ctl.start = (...a) => { if (def.topRow) { q('[data-reels]').classList.remove('here'); q('.railway')?.remove(); } q('.wayspill')?.remove(); return s0(...a); };
+  }
+  const waysPill = n => { let e = q('.wayspill'); if (!e) { e = document.createElement('div'); e.className = 'wayspill'; q('.machine').append(e); } e.textContent = `${n.toLocaleString('en-US')} WAYS`; e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); };
+  async function trainIn(stp) {
+    const R = q('[data-reels]'), T = wagons(), t = T.firstChild, ms = [1300, 900, 480][(set.speed || 1) - 1]; q('.railway')?.remove();
+    [1, 2, 3, 4].forEach((r, i) => { const c = document.createElement('img'); c.className = 'rw-c'; c.src = symSrc(stp.grid[r][0]); c.alt = ''; c.style.left = `${r / COLS * 100}%`; t.insertBefore(c, t.children[i * 2 + 1] || null); });
+    R.append(T); q('[data-msg]').textContent = 'THE TRAIN IS COMING!'; sfx.train();
+    if (!reduced()) { t.classList.add('go'); await t.animate([{ transform: 'translateX(-112%)' }, { transform: 'translateX(0)' }], { duration: ms, easing: 'cubic-bezier(.15,.6,.25,1)' }).finished.catch(() => {}); t.classList.remove('go'); }
+    if (!alive) return; R.classList.add('here'); T.querySelectorAll('.rw-c').forEach(e => e.remove()); sfx.land(2); await wait(set.speed === 3 ? 80 : 220);
+  }
+  const spd = () => [1, 1.35, 2][(set.speed || 1) - 1];
+  // Vegas Mask Thief 20: the cheapest symbols fly to the Thief, new ones come in their places and the screen is paid again
+  async function steal(stp) {
+    clearLines(); const nm = symName(stp.stolen).toUpperCase(); q('[data-msg]').textContent = `THE THIEF TAKES: ${nm}`; const by = cellEl(...stp.by); by?.classList.add('thief'); stp.cells.forEach(([r, y]) => cellEl(r, y)?.classList.add('win')); sfx.twin(); await wait(420 / spd()); if (!alive) return;
+    clearLines(); const done = reduced() ? null : await slide(stp.cells.map(c => [c, stp.by]), 520 / spd(), 26); if (!alive) return; sfx.coin(); by?.classList.remove('thief');
+    ctl.draw(stp.grid); grid = stp.grid; done?.(); if (!reduced()) await Promise.all(stp.cells.map(([r, y], j) => cellEl(r, y)?.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.12)', offset: .7 }, { transform: 'none' }], { duration: 300 / spd(), delay: j * 25 / spd(), fill: 'backwards', easing: 'ease-out' }).finished.catch(() => {}))); if (alive) sfx.land(stp.cells.length);
+  }
+  // Vegas Mine Cart 20 and Vegas Gold Magnet 25: their own board over the reels; every prize shows its amount
+  let lockb = null; const lockR = (open, top) => Math.min(top, open + (open < top ? 1 : 0));
+  function lockPaint(map, open, top, stake, k, fresh = [], hide = []) {
+    if (!lockb) { lockb = document.createElement('div'); lockb.className = 'lockb'; lockb.setAttribute('role', 'img'); q('[data-reels]').append(lockb); }
+    const rows = lockR(open, top), off = top - rows; lockb.style.gridTemplateRows = `repeat(${rows},1fr)`; lockb.style.gridTemplateColumns = `repeat(${COLS},1fr)`; lockb.dataset.rows = rows; let h = '';
+    if (open < top) h += `<div class="lk-shut" style="grid-row:1"><b>${top - open} MORE ROW${top - open > 1 ? 'S' : ''}</b><small>FILL A ROW TO OPEN ONE</small></div>`;
+    for (let y = top - open; y < top; y++) for (let r = 0; r < COLS; r++) { const c = r + ',' + y, v = hide.includes(c) ? null : map[c], at = `data-c="${c}" style="grid-column:${r + 1};grid-row:${y - off + 1}"`; h += v != null ? `<div class="lk on${fresh.includes(c) ? ' pop' : ''}${v >= 25 ? ' rich' : ''}" ${at}><img src="${symSrc(def.token)}" alt=""><b>${st.fmt(Math.round(v * stake * k * 100) / 100)}</b></div>` : `<div class="lk" ${at}></div>`; }
+    lockb.innerHTML = h; lockb.setAttribute('aria-label', `${Object.keys(map).length} prizes, ${st.fmt(Math.round(Object.values(map).reduce((a, v) => a + v, 0) * stake * k * 100) / 100)}`);
+  }
+  const lockBar = (left, map, stake, k) => { const f = q('[data-fsbar]'); f.hidden = false; f.className = 'fsbar'; f.textContent = `${left === 1 ? 'LAST SPIN' : `${left} SPINS LEFT`} · ${st.fmt(Math.round(Object.values(map).reduce((a, v) => a + v, 0) * stake * k * 100) / 100)}`; };
+  async function lockStep(stp, prev, stake, k) {
+    const top = MATHROWS(), quick = navigator.webdriver && !window.__vgGate;
+    if (prev?.type !== 'lock') {   // the bonus opens
+      sfx.bonus(); $$('.bellc', root).forEach(e => e.classList.add('win')); await wait(900 / spd()); if (!alive) return;
+      await bonusStart(def.bonusTitle, { sym: symSrc(def.token), cells: 5, note: `3 SPINS\nEVERY NEW ${def.token === 'gmcoin' ? 'COIN' : 'CART'} BRINGS ALL 3 BACK`, skip: quick }); if (!alive) return; clearLines(); holdMusic.start(Object.keys(stp.board).length);
+      lockPaint(stp.board, stp.open, top, stake, k); lockBar(stp.left, stp.board, stake, k); q('[data-msg]').textContent = `SPINS LEFT ${stp.left}`; await wait(700 / spd()); return;
+    }
+    const fresh = stp.fresh || [], was = prev.board, mid = stp.magnet ? stp.before : stp.board, free = fillSyms().filter(s => !['gmmagnet'].includes(s)); lockBar(Math.max(1, prev.left - 1), was, stake, k); q('[data-msg]').textContent = `SPINS LEFT ${prev.left - 1}`; sfx.spin();
+    lockb.querySelectorAll('.lk:not(.on)').forEach(e => { e.classList.add('turn'); e.innerHTML = reduced() ? '' : `<i style="animation-delay:-${(Math.random() * .3).toFixed(2)}s">${[0, 1, 2].map(() => `<img src="${symSrc(free[Math.floor(Math.random() * free.length)])}" alt="">`).join('')}</i>`; });
+    await wait(620 / spd()); if (!alive) return; const shown = { ...was };
+    lockb.querySelectorAll('.lk.turn').forEach(e => { e.classList.remove('turn'); e.innerHTML = ''; });
+    for (const c of fresh) { shown[c] = mid[c]; const e = lockb.querySelector(`[data-c="${c}"]`); if (e) { e.className = `lk on pop${mid[c] >= 25 ? ' rich' : ''}`; e.innerHTML = `<img src="${symSrc(def.token)}" alt=""><b>${st.fmt(Math.round(mid[c] * stake * k * 100) / 100)}</b>`; } const n = Object.keys(shown).length; sfx.bellLock(n); holdMusic.level(n); await wait(190 / spd()); if (!alive) return; }
+    if (stp.magnet) {
+      const e = lockb.querySelector(`[data-c="${stp.magnet}"]`); e.className = 'lk mag pop'; e.innerHTML = `<img src="/assets/slots/${g.id}/symbols/gmmagnet.webp" alt="">`; q('[data-msg]').textContent = 'THE MAGNET GATHERS EVERYTHING!'; sfx.magnet(); await wait(480 / spd()); if (!alive) return; const m = e.getBoundingClientRect();
+      if (!reduced()) await Promise.all([...lockb.querySelectorAll('.lk.on')].map(x => { const a = x.getBoundingClientRect(); x.style.zIndex = 3; return x.animate([{ transform: 'none' }, { transform: `translate(${m.left - a.left}px,${m.top - a.top}px) scale(.3)`, opacity: .2 }], { duration: 560 / spd(), easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' }).finished.catch(() => {}); }));
+      if (!alive) return; lockPaint(stp.board, stp.open, top, stake, k, [stp.magnet]); sfx.collectAll();
+    }
+    if (stp.more) { q('[data-msg]').textContent = 'A NEW ROW IS OPEN!'; sfx.bonus(); lockb.classList.add('opening'); lockb.querySelector('.lk-shut')?.classList.add('gone'); await wait(420 / spd()); if (!alive) return; lockb.classList.remove('opening'); lockPaint(stp.board, stp.open, top, stake, k); }
+    if (stp.left) lockBar(stp.left, stp.board, stake, k); if (fresh.length || stp.magnet) q('[data-msg]').textContent = `SPINS LEFT ${stp.left}`; await wait((fresh.length || stp.magnet ? 620 : 300) / spd());
+  }
+  const MATHROWS = () => def.lockRows || ROWS;
+  const bonusEnd = async (total, all, stake, o) => { if (!(navigator.webdriver && !window.__vgGate) && !isBigWin(all, stake)) await bonusTotal(def.bonusTitle, total, o); else await wait(600); };   // a big win has its own screen
+  // Vegas Treasure Dig 25: the player digs; the server has already drawn what comes first, second, third…
+  async function dig(stp, all, stake, k) {
+    const quick = navigator.webdriver && !window.__vgGate, trig = round0.triggerCells || [], P = 15, amt = v => st.fmt(Math.round(v * stp.by * stake * k * 100) / 100); let sum = 0, rocks = 0; sfx.bonus(); trig.forEach(([r, y]) => cellEl(r, y)?.classList.add('win')); await wait(900 / spd()); if (!alive) return;
+    await bonusStart(def.bonusTitle, { sym: symSrc('tdmap'), cells: Math.max(3, trig.length), note: `DIG UNTIL THE THIRD ROCK${stp.by > 1 ? `\nEVERY CHEST PAYS x${stp.by}` : ''}`, skip: quick }); if (!alive) return; clearLines();
+    const B = document.createElement('div'); B.className = 'digb'; B.innerHTML = Array.from({ length: P }, (_, i) => `<button type="button" data-dig="${i}" aria-label="Dig in place ${i + 1}"><img src="/img/bonus/mound.webp" alt=""></button>`).join(''); q('[data-reels]').append(B); digb = B;
+    const bar = () => { const f = q('[data-fsbar]'); f.hidden = false; f.className = 'fsbar'; f.textContent = `ROCKS ${rocks}/3 · FOUND ${amt(sum)}${stp.by > 1 ? ` · x${stp.by}` : ''}`; }; bar(); let self = quick || replaying;
+    for (const v of stp.finds) {
+      q('[data-msg]').textContent = self ? 'DIGGING…' : 'CHOOSE WHERE TO DIG'; const open = [...B.querySelectorAll('button:not(:disabled)')];
+      const e = self ? (await wait(260 / spd()), open[Math.floor(Math.random() * open.length)]) : await new Promise(ok => { const t = setTimeout(() => { self = true; fin(open[0]); }, auto > 0 ? 1500 : 30000), fin = x => { clearTimeout(t); B.onclick = null; digGo = null; ok(x); }; digGo = () => fin(null); B.onclick = ev => { const x = ev.target.closest('button:not(:disabled)'); if (x) fin(x); }; });
+      if (!alive || !e) return; e.disabled = true; e.classList.add('dug'); if (v) sum += v; else rocks++;
+      e.innerHTML = `<img class="dg-h" src="/img/bonus/hole.webp" alt=""><img class="dg-f${v ? '' : ' rock'}" src="/img/bonus/${v ? 'chest' : 'rock'}.webp" alt="">${v ? `<b>${amt(v)}</b>` : ''}`; e.setAttribute('aria-label', v ? amt(v) : 'Rock'); if (v) sfx.coin(); else sfx.giant(); q('[data-msg]').textContent = v ? `+${amt(v)}` : `ROCK ${rocks} OF 3`; bar(); await wait((v ? 300 : 480) / spd()); if (!alive) return;
+    }
+    B.classList.add('over'); q('[data-msg]').textContent = `YOU FOUND ${amt(sum)}`; await wait(900 / spd()); if (!alive) return; if (sum) await bonusEnd(stp.total, all, stake, { top: `${stp.finds.filter(Boolean).length} CHEST${stp.finds.filter(Boolean).length > 1 ? 'S' : ''}${stp.by > 1 ? ` · x${stp.by}` : ''}` }); B.remove(); digb = null; root.classList.remove('freeplay');
+  }
+  // Vegas Tower Climb 20: the floors and their multipliers, the lit one is where you are
+  const floorsBar = (f, stp, at) => { f.innerHTML = `<span>${stp.n}/${stp.of}</span>${stp.floors.map((x, j) => `<i class="flr${j + 1 === at ? ' on' : j + 1 < at ? ' was' : ''}">x${x}</i>`).join('')}`; f.setAttribute('aria-label', `Free spin ${stp.n} of ${stp.of}, floor ${at}, multiplier x${stp.floors[at - 1]}`); };
+  let digb = null, digGo = null, round0 = {};
   async function settle(next, expanded) {
     await ctl.land(next);
     if (!alive) return;
@@ -408,7 +487,7 @@ function mount(g, opts) {
   function paintPanel(gx) {
     gx.hidden = false; const w = def.bets[wayOf()], lock = busy || auto > 0, h = hist(), k = [bet, w.id, lock, h.length, h[0]?.at].join();
     if (gx.dataset.k === k) return; gx.dataset.k = k;
-    gx.innerHTML = `<div class="gxa"><button type="button" class="pb buyf" data-buyf ${lock ? 'disabled' : ''}><small>BUY</small><b>${def.buySpin ? 'CROWN REELS' : def.buys.length > 1 ? 'FEATURE' : 'FREE SPINS'}</b></button>${def.bets.length > 1 ? `<button type="button" class="pb wayb${wayOf() ? ' on' : ''}" data-ways ${lock ? 'disabled' : ''}><small>${wayOf() ? esc(w.name) : 'SPECIAL'}</small><b>${wayOf() ? st.fmt(costOf(bet)) + ' / SPIN' : 'BETS'}</b></button>` : ''}<button type="button" class="pb histb" data-hist><small>LAST</small><b>RESULTS</b></button></div>
+    gx.innerHTML = `<div class="gxa"><button type="button" class="pb buyf" data-buyf ${lock ? 'disabled' : ''}><small>BUY</small><b>${def.buySpin ? 'CROWN REELS' : def.buys.length > 1 ? 'FEATURE' : def.bonusTitle ? 'BONUS' : 'FREE SPINS'}</b></button>${def.bets.length > 1 ? `<button type="button" class="pb wayb${wayOf() ? ' on' : ''}" data-ways ${lock ? 'disabled' : ''}><small>${wayOf() ? esc(w.name) : 'SPECIAL'}</small><b>${wayOf() ? st.fmt(costOf(bet)) + ' / SPIN' : 'BETS'}</b></button>` : ''}<button type="button" class="pb histb" data-hist><small>LAST</small><b>RESULTS</b></button></div>
       <div class="gxi"><span><small>${def.persist ? 'TOTAL MULTIPLIER' : 'ORBS'}</small><b data-im></b></span><span><small>SPINS LEFT</small><b data-il></b></span><span><small>SPIN WIN</small><b data-iw></b></span></div><ul class="gxh" aria-label="Last results">${h.slice(0, 7).map(histRow).join('')}</ul>`; paintInf();
   }
   function paintInf(x) { Object.assign(inf, x); const m = q('[data-im]'); if (!m) return; const t = `x${inf.mult || (def.persist ? 0 : 0)}`; if (m.textContent !== t) { m.textContent = t; m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); } q('[data-il]').textContent = inf.left; q('[data-iw]').textContent = st.fmt(inf.win); }
@@ -715,7 +794,8 @@ function mount(g, opts) {
     } else root.classList.add('freeplay');
   }
   async function freeEnd(steps, stake) {
-    const f = steps.filter(s => s.type === 'feature'), amount = Math.round(f.reduce((t, s) => t + (s.total || 0), 0) * 100) / 100;
+    const f = steps.filter(s => s.type === 'feature'), amount = Math.round(steps.slice(steps.indexOf(f[0])).reduce((t, s) => t + (s.total || 0), 0) * 100) / 100;   // r37.07: with the falls, thefts and multipliers after each free spin
+
     if (alive && amount > 0 && !(navigator.webdriver && !window.__vgGate) && !isBigWin(steps.reduce((t, s) => t + (s.total || 0), 0), stake)) {   // a big win has its own screen
       const o = sceneEnd({ img: reg.freeScene, spins: f[f.length - 1].of || f.length, amount: st.fmt(amount) }), n = o.querySelector('.fsc-n'), t0 = performance.now(), T = reduced() ? 1 : set.speed === 3 ? 450 : 900; root.append(o); sfx.win(true);
       (function up(t) { const p = Math.min(1, Math.max(0, (t - t0) / T)); gold(n, st.fmt(Math.round(amount * p * 100) / 100)); if (p < 1 && o.isConnected) requestAnimationFrame(up); })(reduced() ? t0 + 1 : t0);
@@ -814,6 +894,7 @@ function mount(g, opts) {
   function orbsIn(stp, prev) { const n = Object.keys(stp.values || {}).length; if (n > Object.keys(prev?.values || {}).length) { cast(); sfx.coin(); } if (!def.persist) paintInf({ mult: Object.values(stp.values || {}).reduce((a, v) => a + v, 0) }); }
   async function present(round, stake, before = null) {   // before: the round goes on after a choice; what it has paid so far
     const k = round.k ?? kOf(def) * (g.payout ?? 100) / 100;
+    lockb?.remove(); lockb = null; digb?.remove(); digb = null;
     let labels = [];
     const tokenSym = def?.token || (g.id === 'lucky-clover-link' ? 'clover-coin' : 'gbell');
     const pace = def?.orbArt ? [1100, 800, 420][(set.speed || 1) - 1] : 1200; let shownTotal = before || 0, spinWin = 0, flames = [], holdLeft = 0;
@@ -874,7 +955,7 @@ function mount(g, opts) {
         fresh.forEach(l => { l.style.opacity = ''; if (!calm) l.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.15)' }, { transform: 'none' }], 220); });
         if (stp.walk) {   // r37.06 the Caramel walks one place and leaves a wild behind
           const done = calm ? null : await slide(stp.walk, 340 / rate, 12); if (!alive) return; ctl.draw(stp.view); grid = stp.view; done?.(); sfx.land(stp.n); }
-        q('[data-msg]').textContent = `TUMBLE ${stp.n}${stp.mult > 1 ? ` · x${stp.mult}` : ''}`;
+        if (stp.ways) waysPill(stp.ways); q('[data-msg]').textContent = `TUMBLE ${stp.n}${stp.mult > 1 ? ` · x${stp.mult}` : ''}`;
         if (stp.mult > 1 && !stp.values) { const f = q('[data-fsbar]'); if (f) { f.hidden = false; f.className = 'fsbar'; f.textContent = stp.bar || `FREE SPIN · MULTIPLIER x${stp.mult}`; } }   // r33: grid free spins show the multiplier that pays this screen
         if (stp.values) { if (def.orbArt) orbsIn(stp, round.steps[i - 1]); else if (stp.meter !== round.steps[i - 1]?.meter) meterPill(stp.meter); }
         shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
@@ -882,6 +963,13 @@ function mount(g, opts) {
         if (def?.orbArt) paintInf({ win: spinWin });
         await wait(stp.total > 0 ? pace : 450);
         continue;
+      }
+      if (stp.type === 'steal') { await steal(stp); if (!alive) return; shownTotal = Math.round((shownTotal + stp.total) * 100) / 100; if (stp.total > 0) { sfx.win(false); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); } await wait(stp.total > 0 ? 1300 : 450); if (!alive) return; continue; }   // r37.07
+      if (stp.type === 'lock') { await lockStep(stp, round.steps[i - 1], stake, k); if (!alive) return; continue; }
+      if (stp.type === 'lockend' || stp.type === 'dig') {
+        if (stp.type === 'dig') { round0 = { triggerCells: grid.flatMap((c, r) => c.flatMap((s, y) => s === 'tdmap' ? [[r, y]] : [])) }; await dig(stp, round.total, stake, k); if (!alive) return; }
+        else { holdMusic.stop(); lockb?.classList.add('done'); sfx.collectAll(); await wait(800 / spd()); if (!alive) return; const n = Object.keys(stp.board).length; await bonusEnd(stp.total, round.total, stake, { top: n === COLS * MATHROWS() ? 'FULL BOARD' : `${n} ${def.token === 'gmcoin' ? 'COIN' : 'CART'}${n > 1 ? 'S' : ''}` }); lockb?.remove(); lockb = null; root.classList.remove('freeplay'); if (!alive) return; }
+        q('[data-fsbar]').hidden = true; shownTotal = Math.round((shownTotal + stp.total) * 100) / 100; q('[data-win]').textContent = st.fmt(shownTotal); q('[data-msg]').textContent = `BONUS WIN ${st.fmt(stp.total)}`; await wait(500); continue;
       }
       if (stp.type === 'ring') {   // r37.06 Vegas Ring of Sevens 5: the outer places turn one place clockwise and the screen is paid again
         clearLines(); q('[data-msg]').textContent = `RING TURN ${stp.turn}`; sfx.twin(); const done = reduced() ? null : await slide(RING8.map((f, j) => [f, RING8[(j + 1) % 8]]), 520 / [1, 1.35, 2][(set.speed || 1) - 1]); if (!alive) return;
@@ -930,7 +1018,7 @@ function mount(g, opts) {
         labels.forEach(l => l.remove()); labels = [];
         (stp.heldReels || []).forEach(r => q(`[data-strip="${r}"]`).parentElement.classList.add('exp'));
         if (def?.orbArt) paintInf({ mult: stp.held || 0, left: stp.left - (stp.retrigger || 0), win: 0 });
-        const fsb = q('[data-fsbar]'); fsb.hidden = false; fsb.className = 'fsbar'; fsb.textContent = stp.bar || `FEATURE SPIN ${stp.n}/${stp.of}`;
+        const fsb = q('[data-fsbar]'); fsb.hidden = false; fsb.className = 'fsbar'; fsb.textContent = stp.bar || `FEATURE SPIN ${stp.n}/${stp.of}`; if (stp.floors) floorsBar(fsb, stp, stp.up.length ? Math.max(1, stp.floor - stp.up.length) : stp.floor);
         q('[data-msg]').textContent = stp.heldReels ? `FEATURE SPIN ${stp.n}/${stp.of} · ${stp.heldReels.length} LOCKED` : `FREE SPIN ${stp.n}/${stp.of}`;
         await wait(stp.n === 1 ? 700 : 400);
         const shields = stp.heldCells ? overlay(stp.heldCells, stp.heldCls || 'shielded') : []; shields.forEach(e => { e.firstChild.src = symSrc(stp.heldSym); }); if (stp.heldx) shields.forEach((e, j) => { e.classList.add('still2'); const b = document.createElement('b'); b.className = 'hx'; b.textContent = 'x' + stp.heldx[stp.heldCells[j].join()]; e.append(b); });   // r36.90: locked Shields stand still while the reels turn
@@ -941,7 +1029,7 @@ function mount(g, opts) {
         await ctl.land(stp.grid);
         shields.forEach(e => e.remove());
         if (!alive) return;
-        grid = stp.grid;
+        grid = stp.grid; if (stp.ways) waysPill(stp.ways); if (stp.train) { await trainIn(stp); if (!alive) return; }   // r37.07
         if (stp.giant) { giantLand(stp.giant); await wait(set.speed === 3 ? 250 : 550); if (!alive) return; }
         if (stp.morph) { await morph(stp); if (!alive) return; }
         if (stp.twin) { q('[data-msg]').textContent = `${stp.twin.size} TWIN REELS`; q('.twinbox')?.classList.add('on'); sfx.twin(); await wait(set.speed === 3 ? 200 : 450); if (!alive) return; }   // r36.91
@@ -950,8 +1038,8 @@ function mount(g, opts) {
         if (stp.back) { q('[data-msg]').textContent = 'TIME TURNS BACK!'; sfx.rewind(); const R = q('[data-reels]'); R.classList.add('rewind'); await wait(set.speed === 3 ? 420 : 900); R.classList.remove('rewind'); if (!alive) return; continue; }   // r36.90: this spin did not count
         if (stp.retrigger && !stp.heldReels) { q('[data-msg]').textContent = `+${stp.retrigger} FREE SPINS · ${stp.of} IN TOTAL`; sfx.bonus(); if (def?.orbArt) { paintInf({ left: stp.left }); cast(); } await wait(1100); }   // r36.6
         if (stp.newly?.length) { q('[data-msg]').textContent = def.stickMsg || 'STACK LOCKED!'; await expand(stp.newly); }
-        if (stp.up?.length) { stp.up.forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = `MULTIPLIER x${stp.mult}!`; sfx.coin(); await wait(set.speed === 3 ? 350 : 800); }   // r36.89: a Rosebud raised it
-        if (stp.expand?.length) { q('[data-msg]').textContent = stp.expandMsg || `${symName(stp.pick).toUpperCase()} EXPANDS!`; await expand(stp.expand, stp.pick); }
+        if (stp.up?.length) { stp.up.forEach(([r, row]) => cellEl(r, row)?.classList.add('win')); q('[data-msg]').textContent = stp.floors ? `FLOOR ${stp.floor} · x${stp.mult}` : `MULTIPLIER x${stp.mult}!`; if (stp.floors) floorsBar(q('[data-fsbar]'), stp, stp.floor); sfx.coin(); await wait(set.speed === 3 ? 350 : 800); }   // r36.89: a Rosebud raised it
+        if (stp.expand?.length) { if (def?.wildMsg) { sfx.howl(); q('[data-msg]').textContent = def.wildMsg; await wait(500 / spd()); if (!alive) return; } q('[data-msg]').textContent = stp.expandMsg || `${symName(stp.pick).toUpperCase()} EXPANDS!`; await expand(stp.expand, stp.pick); }
         if (stp.mirrored?.length) {               // night spins: mirrored diamonds on the outer reels
           for (const [r, row] of stp.mirrored) { const e = cellEl(r, row); if (e) { e.dataset.s = 'm-diamond'; e.firstChild.src = symSrc('m-diamond'); e.classList.add('mirror'); } }
           grid = stp.view; q('[data-msg]').textContent = 'MIRRORED DIAMONDS'; sfx.coin(); await wait(700);
@@ -997,13 +1085,13 @@ function mount(g, opts) {
         if (!alive) return;
         if (stp.bells) bellLabels(stp, stake, k);
       }
-      grid = stp.grid;
+      grid = stp.grid; if (stp.ways) waysPill(stp.ways); if (stp.train) { await trainIn(stp); if (!alive) return; }   // r37.07
       if (!i && !stp.total) { const nm = nearMiss(g.id, stp.grid, stp.trigger); if (nm) { q('[data-msg]').textContent = nm; q('[data-msg]').dataset.near = '1'; } }
       if (stp.morph) { await morph(stp); if (!alive) return; }
       if (stp.giants) { giantFruits(stp.giants); if (stp.total > 0) q('[data-msg]').textContent = stp.giants.length > 1 ? 'GIANT FRUITS!' : 'GIANT FRUIT!'; await wait(set.speed === 3 ? 160 : 420); if (!alive) return; }   // r37.05
       if (stp.dice) { q('[data-msg]').textContent = `${stp.dice.join(' + ')} = ${stp.sum}`; if (stp.sumx) { stp.dice.forEach((_, r) => cellEl(r, 1)?.classList.add('win')); sfx.bonus(); await flash(`SUM ${stp.sum} · x${stp.sumx}`); } else await wait(set.speed === 3 ? 60 : 200); if (!alive) return; }
       const fresh = (stp.expanded || []).filter(r => !(stp.heldReels || []).includes(r));
-      if (fresh.length) { q('[data-msg]').textContent = 'WILD REEL!'; fresh.forEach(r => q(`[data-strip="${r}"]`)?.querySelectorAll('.bellv').forEach(e => e.remove())); await expand(fresh, def.wild, stp.raw || stp.grid); }
+      if (fresh.length) { q('[data-msg]').textContent = def.wildMsg || 'WILD REEL!'; if (def.wildMsg) { sfx.howl(); await flash(def.wildMsg); if (!alive) return; } fresh.forEach(r => q(`[data-strip="${r}"]`)?.querySelectorAll('.bellv').forEach(e => e.remove())); await expand(fresh, def.wild, stp.raw || stp.grid); }
       { const rg = def?.ringer && stp.wins.find(w => w.kind === 'collect'); if (rg) { grid.forEach((col, r) => col.forEach((s, y) => { if (s === def.ringer || s === def.token) cellEl(r, y)?.classList.add(s === def.ringer ? 'ringing' : 'win'); })); sfx.collectAll(); await flash(`${rg.x > 1 ? `CALL BELLS x${rg.x}` : 'CALL BELL'} · ${st.fmt(rg.amount)}`); $$('.sym.ringing', root).forEach(e => e.classList.remove('ringing')); if (!alive) return; } }   // r37.00
       if (stp.wildx) { labels = valueLabels(stp.wildx, stake, k, true); }   // r37.02
       if (stp.spots) paintSpots(stp.spots);
@@ -1400,7 +1488,7 @@ function mount(g, opts) {
     const cost = st.round2(g.buyCost * bet);
     if (mode === 'real' && !acct()) { go('#/auth'); return; }
     if (def?.features.buyRound) {   // played as one round: the price is charged by the spin itself
-      if (!await confirmBox('Buy Bonus', `Start the free spins now for ${st.fmt(cost)} (${g.buyCost}× your stake of ${st.fmt(bet)})?`, 'Buy')) return;
+      if (!await confirmBox('Buy Bonus', `Start ${def.bonusTitle ? 'the bonus' : 'the free spins'} now for ${st.fmt(cost)} (${g.buyCost}× your stake of ${st.fmt(bet)})?`, 'Buy')) return;
       sfx.bonus(); doSpin({ buy: true }); return;
     }
     if (!await confirmBox('Buy Bonus', `Start ${FREE_SPINS.count} free spins now for ${st.fmt(cost)} (${g.buyCost}× your stake of ${st.fmt(bet)})?`, 'Buy')) return;
@@ -1472,7 +1560,7 @@ function mount(g, opts) {
     if (lvl < 2 && w < Math.min(wide, maxW) - 1 && innerW < 700 && !side0) { root.classList.add(lvl ? 'tight' : 'compact'); fitW = 0; return requestAnimationFrame(fit); }
     // a wide board (3 rows) on a tall phone: the rows get taller with a part of the height that is still free
     // a short phone: the rows get a little lower instead, so the board still goes from one side to the other
-    let tall = 1; if (innerW < 700 && !side0) { if (w < Math.min(wide, maxW) - 1) { const w2 = Math.floor(Math.min(wide, maxW, w / (COLS === 3 ? .7 : ROWS > 6 ? .72 : .78))); tall = w / w2; w = w2; } else tall = Math.min(1.2, Math.max(1, 1 + (availH - FT * 2 - w / asp) * .72 / (w / asp))); }
+    let tall = 1; if (innerW < 700 && !side0) { if (w < Math.min(wide, maxW) - 1) { const w2 = Math.floor(Math.min(wide, maxW, w / (COLS === 3 ? .7 : ROWS > 5 ? .72 : .78))); tall = w / w2; w = w2; } else tall = Math.min(1.2, Math.max(1, 1 + (availH - FT * 2 - w / asp) * .72 / (w / asp))); }
     if (Math.abs(w - fitW) < 2 && Math.abs(tall - fitT) < .02) return;
     fitW = w; fitT = tall; reels.style.aspectRatio = `${COLS}/${(HIGH * 1.017 * tall).toFixed(3)}`;
     if (FR) { m.style.setProperty('--mw', w + 'px'); m.style.setProperty('--ft', FT + 'px'); }

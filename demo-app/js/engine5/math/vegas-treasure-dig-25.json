@@ -1,0 +1,198 @@
+{
+ "id": "vegas-treasure-dig-25",
+ "version": 1,
+ "evaluator": "treasure-dig",
+ "family": "classic",
+ "title": "Vegas Treasure Dig 25",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 25,
+ "symbols": {
+  "tdshell": "low",
+  "tdstarfish": "low",
+  "tdcoconut": "low",
+  "tdcrab": "low",
+  "tdanchor": "low",
+  "tdbottle": "high",
+  "tdturtle": "high",
+  "tdtoucan": "high",
+  "tdpearl": "high",
+  "tdmermaid": "high",
+  "tdcompass": "wild",
+  "tdmap": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "tdshell": 15,
+    "tdstarfish": 15,
+    "tdcoconut": 14,
+    "tdcrab": 14,
+    "tdanchor": 12,
+    "tdbottle": 10,
+    "tdturtle": 9,
+    "tdtoucan": 8,
+    "tdpearl": 5.5,
+    "tdmermaid": 4,
+    "tdmap": 3.5552
+   },
+   {
+    "tdshell": 15,
+    "tdstarfish": 15,
+    "tdcoconut": 14,
+    "tdcrab": 14,
+    "tdanchor": 12,
+    "tdbottle": 10,
+    "tdturtle": 9,
+    "tdtoucan": 8,
+    "tdpearl": 5.5,
+    "tdmermaid": 4,
+    "tdmap": 3.5552,
+    "tdcompass": 2.2
+   },
+   {
+    "tdshell": 15,
+    "tdstarfish": 15,
+    "tdcoconut": 14,
+    "tdcrab": 14,
+    "tdanchor": 12,
+    "tdbottle": 10,
+    "tdturtle": 9,
+    "tdtoucan": 8,
+    "tdpearl": 5.5,
+    "tdmermaid": 4,
+    "tdmap": 3.5552,
+    "tdcompass": 2.2
+   },
+   {
+    "tdshell": 15,
+    "tdstarfish": 15,
+    "tdcoconut": 14,
+    "tdcrab": 14,
+    "tdanchor": 12,
+    "tdbottle": 10,
+    "tdturtle": 9,
+    "tdtoucan": 8,
+    "tdpearl": 5.5,
+    "tdmermaid": 4,
+    "tdmap": 3.5552,
+    "tdcompass": 2.2
+   },
+   {
+    "tdshell": 15,
+    "tdstarfish": 15,
+    "tdcoconut": 14,
+    "tdcrab": 14,
+    "tdanchor": 12,
+    "tdbottle": 10,
+    "tdturtle": 9,
+    "tdtoucan": 8,
+    "tdpearl": 5.5,
+    "tdmermaid": 4,
+    "tdmap": 3.5552
+   }
+  ]
+ },
+ "paytable": {
+  "tdshell": {
+   "3": 14,
+   "4": 42,
+   "5": 170
+  },
+  "tdstarfish": {
+   "3": 14,
+   "4": 42,
+   "5": 170
+  },
+  "tdcoconut": {
+   "3": 17,
+   "4": 55,
+   "5": 210
+  },
+  "tdcrab": {
+   "3": 17,
+   "4": 55,
+   "5": 210
+  },
+  "tdanchor": {
+   "3": 25,
+   "4": 75,
+   "5": 310
+  },
+  "tdbottle": {
+   "3": 35,
+   "4": 110,
+   "5": 450
+  },
+  "tdturtle": {
+   "3": 49,
+   "4": 155,
+   "5": 650
+  },
+  "tdtoucan": {
+   "3": 65,
+   "4": 210,
+   "5": 850
+  },
+  "tdpearl": {
+   "3": 100,
+   "4": 350,
+   "5": 1400
+  },
+  "tdmermaid": {
+   "3": 180,
+   "4": 700,
+   "5": 3500
+  }
+ },
+ "wild": {
+  "sym": "tdcompass",
+  "notFor": [
+   "tdmap"
+  ]
+ },
+ "trigger": {
+  "sym": "tdmap",
+  "count": 3
+ },
+ "dig": {
+  "places": 15,
+  "rocks": 3,
+  "p": 0.21,
+  "by": {
+   "3": 1,
+   "4": 2,
+   "5": 5
+  },
+  "values": {
+   "1": 30,
+   "2": 26,
+   "3": 18,
+   "5": 12,
+   "8": 6,
+   "10": 4,
+   "15": 2,
+   "25": 1,
+   "50": 0.4,
+   "100": 0.1
+  }
+ },
+ "buys": [
+  {
+   "id": "bonus",
+   "name": "THE ISLAND",
+   "cost": 36
+  }
+ ],
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9558,
+  "simRounds": 24000000,
+  "note": "calibrated with tools/engine5/csim/packn.c, a separate copy of the rules."
+ }
+}
