@@ -1,0 +1,6 @@
+{ "logos": { "page": 45, "grid": [2, 2] },
+  "games": {
+    "vegas-giant-harvest-40": { "page": 41, "grid": [4, 3], "symbols": "ghapple ghlemon ghorange ghplum ghpear ghgrapes ghmelon ghpumpkin ghbell ghseven ghbasket ghsun", "noglow": ["ghbasket"], "cover": 46, "dark": [26, 10, 2], "board": [5, 4], "frame": "wood" },
+    "vegas-dice-sum-10": { "page": 42, "grid": [3, 2], "dice": true, "symbols": "dsone dstwo dsthree dsfour dsfive dssix", "cover": 47, "dark": [3, 20, 12], "board": [5, 3], "frame": "green" },
+    "vegas-twin-crowns-10": { "page": 43, "grid": [4, 3], "symbols": "tccherry tclemon tcorange tcplum tcgrapes tcmelon tcbell tcseven tccrown tcstar _orb _sceptre", "cover": 48, "dark": [5, 4, 26], "board": [5, 3], "frame": "silver" },
+    "vegas-kings-row-20": { "page": 44, "grid": [4, 3], "symbols": "krcoins krscroll krring krcup krswords krshield krhorn krhelm krjester krqueen krking krcastle", "cover": 49, "dark": [18, 3, 4], "board": [5, 4], "frame": "ruby" } } }

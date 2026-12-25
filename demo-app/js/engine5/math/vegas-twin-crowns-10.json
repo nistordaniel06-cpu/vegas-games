@@ -1,0 +1,157 @@
+{
+ "id": "vegas-twin-crowns-10",
+ "version": 1,
+ "evaluator": "twin-crowns",
+ "family": "classic",
+ "title": "Vegas Twin Crowns 10",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 10,
+ "symbols": {
+  "tccherry": "low",
+  "tclemon": "low",
+  "tcorange": "low",
+  "tcplum": "low",
+  "tcgrapes": "high",
+  "tcmelon": "high",
+  "tcbell": "high",
+  "tcseven": "high",
+  "tccrown": "wild",
+  "tcstar": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "tccherry": 17,
+    "tclemon": 17,
+    "tcorange": 16,
+    "tcplum": 15,
+    "tcgrapes": 11,
+    "tcmelon": 9,
+    "tcbell": 6.5,
+    "tcseven": 4,
+    "tcstar": 2.4,
+    "tccrown": 2.4244
+   },
+   {
+    "tccherry": 17,
+    "tclemon": 17,
+    "tcorange": 16,
+    "tcplum": 15,
+    "tcgrapes": 11,
+    "tcmelon": 9,
+    "tcbell": 6.5,
+    "tcseven": 4,
+    "tcstar": 2.4,
+    "tccrown": 2.4244
+   },
+   {
+    "tccherry": 17,
+    "tclemon": 17,
+    "tcorange": 16,
+    "tcplum": 15,
+    "tcgrapes": 11,
+    "tcmelon": 9,
+    "tcbell": 6.5,
+    "tcseven": 4,
+    "tcstar": 2.4,
+    "tccrown": 2.4244
+   },
+   {
+    "tccherry": 17,
+    "tclemon": 17,
+    "tcorange": 16,
+    "tcplum": 15,
+    "tcgrapes": 11,
+    "tcmelon": 9,
+    "tcbell": 6.5,
+    "tcseven": 4,
+    "tcstar": 2.4,
+    "tccrown": 2.4244
+   },
+   {
+    "tccherry": 17,
+    "tclemon": 17,
+    "tcorange": 16,
+    "tcplum": 15,
+    "tcgrapes": 11,
+    "tcmelon": 9,
+    "tcbell": 6.5,
+    "tcseven": 4,
+    "tcstar": 2.4,
+    "tccrown": 2.4244
+   }
+  ]
+ },
+ "paytable": {
+  "tccherry": {
+   "3": 5,
+   "4": 15,
+   "5": 60
+  },
+  "tclemon": {
+   "3": 5,
+   "4": 15,
+   "5": 60
+  },
+  "tcorange": {
+   "3": 8,
+   "4": 20,
+   "5": 75
+  },
+  "tcplum": {
+   "3": 8,
+   "4": 20,
+   "5": 75
+  },
+  "tcgrapes": {
+   "3": 15,
+   "4": 50,
+   "5": 200
+  },
+  "tcmelon": {
+   "3": 20,
+   "4": 75,
+   "5": 300
+  },
+  "tcbell": {
+   "3": 40,
+   "4": 150,
+   "5": 600
+  },
+  "tcseven": {
+   "3": 80,
+   "4": 300,
+   "5": 1200
+  },
+  "tccrown": {
+   "3": 80,
+   "4": 300,
+   "5": 2000
+  }
+ },
+ "wild": {
+  "sym": "tccrown",
+  "notFor": [
+   "tcstar"
+  ]
+ },
+ "scatter": {
+  "sym": "tcstar",
+  "pays": {
+   "3": 2,
+   "4": 15,
+   "5": 100
+  }
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9605,
+  "simRounds": 60000000,
+  "note": "r37.05: calibrated with tools/engine5/csim/packk.c, a separate copy of the rules."
+ }
+}

@@ -2196,6 +2196,9 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .game[data-gid="vegas-magma-grove"] .reel.exp{background:none}.sg-card>b{margin-bottom:6px}
 /* r36.89 living backgrounds: under everything of the game, over its picture */
 .game.living{isolation:isolate}.game .ambient{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+/* r37.05 giant fruits */
+.sym.undr>*{visibility:hidden}.gfruit{position:absolute;z-index:3;display:grid;place-items:center;pointer-events:none}.gfruit>img{width:96%;height:96%;object-fit:contain;filter:drop-shadow(0 8px 10px #000b);animation:gland .45s cubic-bezier(.2,1.5,.4,1)}.gfruit.win>img{animation:gwin 1.1s ease-in-out infinite}.gfruit.dim>img{opacity:.45}
+@media (prefers-reduced-motion:reduce){.gfruit>img{animation:none!important}}
 /* r36.90 pack 3: symbols that change, locked Shields, the turned-back spin, the giant symbol */
 .sym.morph{animation:morph .8s ease-in-out;z-index:3}.game .sym.morph::after{content:"";position:absolute;inset:4%;border-radius:12px;background:radial-gradient(circle,#fff6,#ffd34a55 45%,transparent 72%);animation:morphg .8s ease-out forwards;pointer-events:none}
 @keyframes morph{40%{transform:scaleX(.06)}60%{transform:scaleX(.06)}}@keyframes morphg{0%,100%{opacity:0}45%{opacity:1}}

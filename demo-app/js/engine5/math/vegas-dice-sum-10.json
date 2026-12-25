@@ -1,0 +1,124 @@
+{
+ "id": "vegas-dice-sum-10",
+ "version": 1,
+ "evaluator": "dice-sum",
+ "family": "classic",
+ "title": "Vegas Dice Sum 10",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 10,
+ "symbols": {
+  "dsone": "low",
+  "dstwo": "low",
+  "dsthree": "low",
+  "dsfour": "high",
+  "dsfive": "high",
+  "dssix": "high"
+ },
+ "weights": {
+  "base": [
+   {
+    "dsone": 1,
+    "dstwo": 1,
+    "dsthree": 1,
+    "dsfour": 1,
+    "dsfive": 1,
+    "dssix": 1
+   },
+   {
+    "dsone": 1,
+    "dstwo": 1,
+    "dsthree": 1,
+    "dsfour": 1,
+    "dsfive": 1,
+    "dssix": 1
+   },
+   {
+    "dsone": 1,
+    "dstwo": 1,
+    "dsthree": 1,
+    "dsfour": 1,
+    "dsfive": 1,
+    "dssix": 1
+   },
+   {
+    "dsone": 1,
+    "dstwo": 1,
+    "dsthree": 1,
+    "dsfour": 1,
+    "dsfive": 1,
+    "dssix": 1
+   },
+   {
+    "dsone": 1,
+    "dstwo": 1,
+    "dsthree": 1,
+    "dsfour": 1,
+    "dsfive": 1,
+    "dssix": 1
+   }
+  ]
+ },
+ "paytable": {
+  "dsone": {
+   "3": 5,
+   "4": 20,
+   "5": 100
+  },
+  "dstwo": {
+   "3": 5,
+   "4": 20,
+   "5": 100
+  },
+  "dsthree": {
+   "3": 8,
+   "4": 28,
+   "5": 150
+  },
+  "dsfour": {
+   "3": 10,
+   "4": 36,
+   "5": 200
+  },
+  "dsfive": {
+   "3": 15,
+   "4": 60,
+   "5": 280
+  },
+  "dssix": {
+   "3": 25,
+   "4": 120,
+   "5": 600
+  }
+ },
+ "points": {
+  "dsone": 1,
+  "dstwo": 2,
+  "dsthree": 3,
+  "dsfour": 4,
+  "dsfive": 5,
+  "dssix": 6
+ },
+ "sums": {
+  "5": 500,
+  "30": 500,
+  "6": 50,
+  "29": 50,
+  "7": 15,
+  "28": 15,
+  "8": 5,
+  "27": 5,
+  "9": 2,
+  "26": 2
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9594,
+  "simRounds": 60000000,
+  "note": "r37.05: calibrated with tools/engine5/csim/packk.c, a separate copy of the rules."
+ }
+}

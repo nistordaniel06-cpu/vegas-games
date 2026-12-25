@@ -1,0 +1,454 @@
+{
+ "id": "vegas-kings-row-20",
+ "version": 1,
+ "evaluator": "kings-row",
+ "family": "classic",
+ "title": "Vegas King's Row 20",
+ "board": {
+  "reels": 5,
+  "rows": 4
+ },
+ "lines": 20,
+ "lineShapes": [
+  [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   3,
+   3,
+   3,
+   3,
+   3
+  ],
+  [
+   0,
+   1,
+   2,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   1,
+   2,
+   3
+  ],
+  [
+   1,
+   2,
+   3,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   0,
+   1,
+   2
+  ],
+  [
+   0,
+   0,
+   1,
+   0,
+   0
+  ],
+  [
+   3,
+   3,
+   2,
+   3,
+   3
+  ],
+  [
+   1,
+   1,
+   0,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   3,
+   2,
+   2
+  ],
+  [
+   1,
+   0,
+   0,
+   0,
+   1
+  ],
+  [
+   2,
+   3,
+   3,
+   3,
+   2
+  ],
+  [
+   0,
+   1,
+   1,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   2,
+   2,
+   3
+  ],
+  [
+   1,
+   2,
+   2,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   1,
+   1,
+   2
+  ],
+  [
+   0,
+   1,
+   0,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   3,
+   2,
+   3
+  ],
+  [
+   1,
+   0,
+   1,
+   0,
+   1
+  ],
+  [
+   2,
+   3,
+   2,
+   3,
+   2
+  ],
+  [
+   1,
+   2,
+   1,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   2,
+   1,
+   2
+  ],
+  [
+   0,
+   0,
+   1,
+   2,
+   2
+  ],
+  [
+   3,
+   3,
+   2,
+   1,
+   1
+  ],
+  [
+   1,
+   1,
+   2,
+   3,
+   3
+  ],
+  [
+   2,
+   2,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   1,
+   2,
+   3,
+   3
+  ],
+  [
+   3,
+   2,
+   1,
+   0,
+   0
+  ],
+  [
+   1,
+   2,
+   3,
+   3,
+   3
+  ],
+  [
+   2,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   1,
+   2
+  ],
+  [
+   3,
+   3,
+   3,
+   2,
+   1
+  ],
+  [
+   1,
+   0,
+   1,
+   2,
+   3
+  ],
+  [
+   2,
+   3,
+   2,
+   1,
+   0
+  ],
+  [
+   0,
+   1,
+   1,
+   2,
+   3
+  ],
+  [
+   3,
+   2,
+   2,
+   1,
+   0
+  ],
+  [
+   1,
+   1,
+   1,
+   2,
+   3
+  ],
+  [
+   2,
+   2,
+   2,
+   1,
+   0
+  ]
+ ],
+ "symbols": {
+  "krcoins": "low",
+  "krscroll": "low",
+  "krring": "low",
+  "krcup": "low",
+  "krswords": "low",
+  "krshield": "high",
+  "krhorn": "high",
+  "krhelm": "high",
+  "krjester": "high",
+  "krqueen": "high",
+  "krking": "wild",
+  "krcastle": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "krcoins": 15,
+    "krscroll": 15,
+    "krring": 14,
+    "krcup": 14,
+    "krswords": 11,
+    "krshield": 10,
+    "krhorn": 9,
+    "krhelm": 7,
+    "krjester": 5,
+    "krqueen": 3.5,
+    "krcastle": 2
+   },
+   {
+    "krcoins": 15,
+    "krscroll": 15,
+    "krring": 14,
+    "krcup": 14,
+    "krswords": 11,
+    "krshield": 10,
+    "krhorn": 9,
+    "krhelm": 7,
+    "krjester": 5,
+    "krqueen": 3.5,
+    "krcastle": 2,
+    "krking": 0.5549
+   },
+   {
+    "krcoins": 15,
+    "krscroll": 15,
+    "krring": 14,
+    "krcup": 14,
+    "krswords": 11,
+    "krshield": 10,
+    "krhorn": 9,
+    "krhelm": 7,
+    "krjester": 5,
+    "krqueen": 3.5,
+    "krcastle": 2,
+    "krking": 0.5549
+   },
+   {
+    "krcoins": 15,
+    "krscroll": 15,
+    "krring": 14,
+    "krcup": 14,
+    "krswords": 11,
+    "krshield": 10,
+    "krhorn": 9,
+    "krhelm": 7,
+    "krjester": 5,
+    "krqueen": 3.5,
+    "krcastle": 2,
+    "krking": 0.5549
+   },
+   {
+    "krcoins": 15,
+    "krscroll": 15,
+    "krring": 14,
+    "krcup": 14,
+    "krswords": 11,
+    "krshield": 10,
+    "krhorn": 9,
+    "krhelm": 7,
+    "krjester": 5,
+    "krqueen": 3.5,
+    "krcastle": 2
+   }
+  ]
+ },
+ "paytable": {
+  "krcoins": {
+   "3": 10,
+   "4": 30,
+   "5": 120
+  },
+  "krscroll": {
+   "3": 10,
+   "4": 30,
+   "5": 120
+  },
+  "krring": {
+   "3": 12,
+   "4": 40,
+   "5": 150
+  },
+  "krcup": {
+   "3": 12,
+   "4": 40,
+   "5": 150
+  },
+  "krswords": {
+   "3": 20,
+   "4": 60,
+   "5": 240
+  },
+  "krshield": {
+   "3": 25,
+   "4": 75,
+   "5": 300
+  },
+  "krhorn": {
+   "3": 30,
+   "4": 100,
+   "5": 400
+  },
+  "krhelm": {
+   "3": 40,
+   "4": 150,
+   "5": 600
+  },
+  "krjester": {
+   "3": 60,
+   "4": 240,
+   "5": 900
+  },
+  "krqueen": {
+   "3": 100,
+   "4": 400,
+   "5": 1500
+  },
+  "krking": {
+   "5": 200
+  }
+ },
+ "wild": {
+  "sym": "krking",
+  "notFor": [
+   "krcastle"
+  ]
+ },
+ "scatter": {
+  "sym": "krcastle",
+  "pays": {
+   "3": 2,
+   "4": 10,
+   "5": 100
+  }
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1
+ }
+}
