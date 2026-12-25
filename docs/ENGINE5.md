@@ -1036,6 +1036,21 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.02 — pack F (two classic slots, two feature slots)
+
+- `vegas-two-way-stars-20` (`two-way`): 20 lines paid from both ends (five equal once), a Star fills its reel when it helps, 10 free spins with one whole Star reel each, at most 50.
+- `vegas-lucky-hold-10` (`lucky-hold`): winning symbols lock (`step.lock`), the rest spins again while the win grows, only the last screen is paid.
+- `vegas-alley-cats-20` (`sticky-mult`): Cat House wild x2/x3 on reels 2–4, added in a line; in the 12 free spins it stays. Cap 5,000×.
+- `vegas-gem-quake` (`gem-quake`): 7×7 clusters of 5+, falling gems, marks x2…x128 (`step.spots`, drawn by `paintSpots`), 10 free spins with marks that stay, bought for 58.2×. Cap 5,000×.
+- Calibration: `tools/engine5/csim/packf.c` + `calibrate-packf.py`; 80 M rounds for the first three, 60 M for Gem Quake, 6 M for the bought spins (55.9× on average).
+- Mechanics are inspired by popular kinds of slots; names, art, sounds, prizes and code are our own. The names still need a trademark check.
+- Test: `r37-02.mjs`; `tables-open.mjs` opens every table lobby in both languages.
+
+## r37.01 — text and buttons checked on the whole site
+
+- Page headings and slot names are Canva pictures (`pageTitle()`, `logo.webp`), with the words kept for screen readers. In Romanian the table lobbies keep typed headings.
+- Fixed: cut or too small texts, stretched buttons, a doubled deposit notice, wheel chips under the pointer.
+
 ## r37.00 — pack E (four classic slots) and the laptop layout
 
 - `vegas-crown-deal-10` (`crown-deal`): Crowns fill a reel when it helps; bought spins put 1, 2 or 3 full Crown reels on reels 2–4 (`def.buys`), SURE WIN (`def.bets[1]`) draws again until a line wins. Prices 3.75 / 4.2 / 18.3 / 79.8 × stake = 95.5–96.2% of the price. Stakes €0.20–€20.

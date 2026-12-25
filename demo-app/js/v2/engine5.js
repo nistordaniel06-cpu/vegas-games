@@ -12,6 +12,7 @@ import { HoldAndSpinEvaluator } from '../engine5/evaluators/hold-and-spin.js';
 import { StickyWildEvaluator } from '../engine5/evaluators/sticky-wild.js';
 import { RisingMultiplierEvaluator, RespinWildEvaluator, WalkingWildEvaluator, WaysCascadeEvaluator } from '../engine5/evaluators/collection.js';
 import { FullScreenEvaluator, StackedReelsEvaluator, StarReturnEvaluator, DiceTossEvaluator, FortuneWheelEvaluator, TripleFreeEvaluator, ThirdReelEvaluator, QueenFreeEvaluator, SplashWildEvaluator, SmallWaysEvaluator, ChoiceFreeEvaluator, CoinLockEvaluator, JokerReelsEvaluator, ChilliReelsEvaluator, CrownDealEvaluator, HotSixEvaluator, CashRingerEvaluator, StreakEvaluator } from '../engine5/evaluators/classics.js';
+import { TwoWayEvaluator, LuckyHoldEvaluator, StickyMultEvaluator, GemQuakeEvaluator } from '../engine5/evaluators/packf.js';
 import { WildMultiplierEvaluator, PawnPromotionEvaluator, TwinReelsEvaluator, ClusterTideEvaluator } from '../engine5/evaluators/collection4.js';
 import { SymbolForgeEvaluator, MysteryShieldEvaluator, RewindEvaluator, GiantSymbolEvaluator } from '../engine5/evaluators/collection3.js';
 import { PayAnywhereEvaluator } from '../engine5/evaluators/anywhere.js';
@@ -19,7 +20,7 @@ import { MATH } from '../engine5/math/packed.js';
 
 const round2 = v => Math.round(v * 100) / 100;
 const sum = a => round2(a.reduce((t, x) => t + x.amount, 0));
-const EVAL = { 'crown-deal': CrownDealEvaluator, 'hot-six': HotSixEvaluator, 'cash-ringer': CashRingerEvaluator, 'streak': StreakEvaluator, 'pay-anywhere': PayAnywhereEvaluator, 'choice-free': ChoiceFreeEvaluator, 'coin-lock': CoinLockEvaluator, 'joker-reels': JokerReelsEvaluator, 'chilli-reels': ChilliReelsEvaluator, 'full-screen': FullScreenEvaluator, 'stacked-reels': StackedReelsEvaluator, 'star-return': StarReturnEvaluator, 'dice-toss': DiceTossEvaluator, 'fortune-wheel': FortuneWheelEvaluator, 'triple-free': TripleFreeEvaluator, 'third-reel': ThirdReelEvaluator, 'queen-free': QueenFreeEvaluator, 'splash-wild': SplashWildEvaluator, 'small-ways': SmallWaysEvaluator, 'standard-line': StandardLineEvaluator, 'cluster-scatter': ClusterScatterEvaluator, 'hold-and-spin': HoldAndSpinEvaluator, 'sticky-wild': StickyWildEvaluator, 'rising-multiplier': RisingMultiplierEvaluator, 'respin-wild': RespinWildEvaluator, 'walking-wild': WalkingWildEvaluator, 'ways-cascade': WaysCascadeEvaluator, 'symbol-forge': SymbolForgeEvaluator, 'mystery-shield': MysteryShieldEvaluator, 'rewind': RewindEvaluator, 'giant-symbol': GiantSymbolEvaluator, 'wild-multiplier': WildMultiplierEvaluator, 'pawn-promotion': PawnPromotionEvaluator, 'twin-reels': TwinReelsEvaluator, 'cluster-tide': ClusterTideEvaluator };
+const EVAL = { 'two-way': TwoWayEvaluator, 'lucky-hold': LuckyHoldEvaluator, 'sticky-mult': StickyMultEvaluator, 'gem-quake': GemQuakeEvaluator, 'crown-deal': CrownDealEvaluator, 'hot-six': HotSixEvaluator, 'cash-ringer': CashRingerEvaluator, 'streak': StreakEvaluator, 'pay-anywhere': PayAnywhereEvaluator, 'choice-free': ChoiceFreeEvaluator, 'coin-lock': CoinLockEvaluator, 'joker-reels': JokerReelsEvaluator, 'chilli-reels': ChilliReelsEvaluator, 'full-screen': FullScreenEvaluator, 'stacked-reels': StackedReelsEvaluator, 'star-return': StarReturnEvaluator, 'dice-toss': DiceTossEvaluator, 'fortune-wheel': FortuneWheelEvaluator, 'triple-free': TripleFreeEvaluator, 'third-reel': ThirdReelEvaluator, 'queen-free': QueenFreeEvaluator, 'splash-wild': SplashWildEvaluator, 'small-ways': SmallWaysEvaluator, 'standard-line': StandardLineEvaluator, 'cluster-scatter': ClusterScatterEvaluator, 'hold-and-spin': HoldAndSpinEvaluator, 'sticky-wild': StickyWildEvaluator, 'rising-multiplier': RisingMultiplierEvaluator, 'respin-wild': RespinWildEvaluator, 'walking-wild': WalkingWildEvaluator, 'ways-cascade': WaysCascadeEvaluator, 'symbol-forge': SymbolForgeEvaluator, 'mystery-shield': MysteryShieldEvaluator, 'rewind': RewindEvaluator, 'giant-symbol': GiantSymbolEvaluator, 'wild-multiplier': WildMultiplierEvaluator, 'pawn-promotion': PawnPromotionEvaluator, 'twin-reels': TwinReelsEvaluator, 'cluster-tide': ClusterTideEvaluator };
 
 // every random number of a round comes from ctx.rand (server RNG or the Practice RNG), never from a second source
 class RandRNG extends RNGService {
@@ -32,6 +33,11 @@ const NAMES = {
   cherry: 'Cherry', lemon: 'Lemon', orange: 'Orange', plum: 'Plum', grape: 'Grapes', watermelon: 'Watermelon', seven: 'Red 7', star: 'Gold Star',
   apple: 'Apple', bell: 'Golden Bell', clover: 'Clover', crown: 'Crown', bellcoin: 'Bell Coin', dollar: 'Dollar', goldbell: 'Golden Bell', goldclover: 'Golden Clover', bar: 'BAR',
   banana: 'Banana', blue: 'Blue Candy', green: 'Green Candy', purple: 'Purple Candy', heart: 'Heart Candy', lollipop: 'Lollipop', bomb: 'Multiplier Bomb',
+  // r37.02 pack F
+  twcherry: 'Cherries', twlemon: 'Lemon', tworange: 'Orange', twplum: 'Plum', twgrapes: 'Green Grapes', twmelon: 'Watermelon', twbell: 'Bell', twblue: 'Blue Seven', twred: 'Red Seven', twstar: 'Storm Star', twdollar: 'Silver Star',
+  lhcherry: 'Cherries', lhlemon: 'Lemon', lhorange: 'Orange', lhplum: 'Plum', lhberry: 'Strawberry', lhgrapes: 'Grapes', lhbell: 'Bell', lhbar: 'Silver Bar', lhseven: 'Lucky Seven', lhlock: 'Padlock', lhshoe: 'Horseshoe',
+  acginger: 'Ginger', acwhite: 'Snowy', acblack: 'Midnight', acgrey: 'Top Hat', acyarn: 'Yarn', acbone: 'Fish Bone', acfish: 'Sardines', acmilk: 'Milk', accollar: 'Collar', acsign: 'Fish Sign', achouse: 'Cat House', acpaw: 'Golden Paw',
+  gqorange: 'Orange Gem', gqyellow: 'Yellow Gem', gqcyan: 'Cyan Gem', gqpink: 'Pink Gem', gqpurple: 'Purple Gem', gqblue: 'Blue Gem', gqred: 'Red Gem', gqball: 'Quake Orb',
   // r37.00 pack E
   cdcherry: 'Cherries', cdlemon: 'Lemon', cdorange: 'Orange', cdplum: 'Plum', cdgrapes: 'Grapes', cdmelon: 'Watermelon', cdbell: 'Ribbon Bell', cdseven: 'Ruby Seven', cdcrown: 'Crown', cdstar: 'Ruby Star',
   hscherry: 'Ember Cherries', hslemon: 'Ember Lemon', hsorange: 'Ember Orange', hsplum: 'Ember Plum', hsgrapes: 'Ember Grapes', hsmelon: 'Ember Melon', hspear: 'Ember Pear', hsbell: 'Ember Bell', hsseven: 'Ember Seven', hsclover: 'Fire Clover', hsstar: 'Fire Star',
@@ -213,6 +219,21 @@ function playClassic(def, ctx) {
   return { ...finish(def, ctx, steps, bonus), ...(def.buys ? { cost: r.cost, bought: r.bought, ...(ctx.way ? { way: ctx.way } : {}), ...(r.given ? { given: r.given } : {}) } : {}) };
 }
 
+// ---------- r37.02 pack F: locked wins, wilds that stay with their multiplier, marked places ----------
+function playPackF(def, ctx) {
+  const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake, def.buys && ctx.buy ? { buy: Math.max(0, +ctx.buy - 1) } : {}), fs = r.freeSpins.awarded, steps = [], cellsOf = m => Object.keys(m).map(k => k.split(',').map(Number)); let n = 0;
+  for (const s of r.steps) {
+    const free = s.type === 'free', wins = s.wins?.map(toWin), bar = free ? `FREE SPIN ${++n}/${fs}` : '';
+    if (s.screens) s.screens.forEach((q, i) => {
+      const w = [...q.wins.map(toWin), ...(i ? [] : s.scatter.map(toWin))], st = { grid: q.grid, wins: w, total: round2(w.reduce((a, x) => a + x.amount, 0)), spots: q.spots };
+      if (i) steps.push({ type: 'tumble', n: i, removed: q.removed, drops: q.drops, ...st }); else steps.push({ type: free ? 'feature' : 'spin', stops: null, ...st, ...(free ? { n, of: fs, bar } : triggerOf(ev, def, q.grid, fs)) }); });
+    else if (s.type === 'respin') steps.push({ type: 'respin', grid: s.grid, stops: null, heldReels: [], lock: s.hold, won: steps[steps.length - 1].soFar, wins, total: s.total, ...(s.soFar ? { soFar: s.soFar } : {}) });
+    else if (free) steps.push({ type: 'feature', n, of: fs, grid: s.grid, stops: null, wins, total: s.total, bar: bar + (cellsOf(s.mults).length ? ` · ${cellsOf(s.mults).length} CAT HOUSE${cellsOf(s.mults).length > 1 ? 'S' : ''}` : ''), ...(Object.keys(s.held).length ? { heldCells: cellsOf(s.held), heldSym: def.wild, heldx: s.held } : {}), ...(Object.keys(s.mults).length ? { wildx: s.mults } : {}) });
+    else steps.push({ type: 'spin', grid: s.grid, stops: null, wins, total: s.total, ...(s.soFar ? { soFar: s.soFar } : {}), ...(s.mults && Object.keys(s.mults).length ? { wildx: s.mults } : {}), ...triggerOf(ev, def, s.grid, fs) });
+  }
+  return { ...finish(def, ctx, steps, !!fs), ...(def.buys ? { cost: r.cost, bought: r.bought } : {}) };
+}
+
 // ---------- r36.98 pack D: the player chooses the free spins; coins that lock ----------
 function playChoice(def, ctx) {
   const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake), s = r.steps[0], st = { type: 'spin', grid: s.grid, stops: null, wins: s.wins.map(toWin), total: s.total };
@@ -351,6 +372,23 @@ const anywhere = (id, scName, orbName, text) => { const m = MATH[id]; return { .
 const TIER = (max, ...names) => { const at = { BIG: 20, MEGA: 50, SUPER: 100, EPIC: 250, DIVINE: 1000 }; return [...names.map(n => ({ name: n + ' WIN', at: at[n] })), { name: 'MAX WIN', at: max }].map((t, i) => ({ level: i + 1, ...t })); };
 
 export const ENGINE5 = [
+  // ---- r37.02 pack F ----
+  { ...line('vegas-two-way-stars-20', {
+      howWin: 'Matching symbols win from 3 in a row on the 20 fixed lines, counted from the first reel to the right and also from the last reel to the left. Five in a row is paid once. The Storm Star is wild on reels 2, 3 and 4, stands in for every symbol except the Silver Star, and fills its whole reel when that adds to the win. 3, 4 or 5 Silver Stars anywhere pay 2×, 10× or 50× your total stake.',
+      feature: '3 or more Silver Stars give 10 free spins, which start when you press START. On every free spin one of the reels 2, 3 and 4 is full of Storm Stars. 3 more Silver Stars add 10 spins, up to 50 in one round.', ending: 'All wins of the round are added and paid once. After a win you can gamble it on the colour of a card.' }),
+    features: { gamble: true, jackpot: true, gambleAfterFeature: true }, stickMsg: 'STAR REEL!', play: playClassic },
+  { ...line('vegas-lucky-hold-10', {
+      howWin: 'Matching symbols on one of the 10 fixed lines, from the first reel to the right, win from 3 in a row. The Padlock is wild on reels 2, 3 and 4 and stands in for every symbol except the Horseshoe. 3, 4 or 5 Horseshoes on the first screen pay 2×, 10× or 100× your total stake.',
+      feature: 'When a line wins, all winning symbols are locked and the other places spin again for free. While the win grows, the new winning symbols are locked too and the rest spin again. Locked symbols never leave, so the win can only grow.', ending: 'The round ends with the first extra spin that adds nothing. Only the last screen is paid. After a win you can gamble it on the colour of a card.' }),
+    respins: true, play: playPackF },
+  { ...line('vegas-alley-cats-20', {
+      howWin: 'Matching symbols on one of the 20 fixed lines, from the first reel to the right, win from 3 in a row. The Cat House is wild on reels 2, 3 and 4 and stands in for every symbol except the Golden Paw. Each Cat House carries x2 or x3; the numbers of all Cat Houses in a winning line are added and multiply it.',
+      feature: 'Golden Paws land on reels 1, 3 and 5. 3 or more of them pay 5× your total stake and give 12 free spins, which start when you press START. In the free spins every Cat House stays in its place with its number until the last spin.', ending: 'All wins of the round are added and paid once. The highest win of one round is 5,000× your total stake: when it is reached the round ends. After a win you can gamble it on the colour of a card.' }),
+    features: { gamble: true, jackpot: true, gambleAfterFeature: true }, wildxMsg: 'CAT HOUSE', maxWin: 5000, play: playPackF },
+  { ...line('vegas-gem-quake', {
+      howWin: 'There are no lines on the 7×7 board: 5 or more equal gems that touch each other, side by side or one above the other, win. The award grows with the size of the group and is a multiple of your total stake. Winning gems leave, the rest fall and new ones drop in, until a screen has no win. 3, 4 or 5 Quake Orbs on the first screen pay 1×, 5× or 20× your total stake.',
+      feature: `A place where a gem has won is marked. The second win there puts x2 on it, and every next win doubles it, up to x${MATH['vegas-gem-quake'].spot.max}. A winning group is multiplied by the sum of the multipliers already lying under it. 3 or more Quake Orbs give 10 free spins, which start when you press START; in them the marks stay from spin to spin. BUY starts the 10 free spins at once; the price is shown before you confirm.`, ending: 'All wins of the round are added and paid once. The highest win of one round is 5,000× your total stake: when it is reached the round ends. After a win you can gamble it on the colour of a card.' }),
+    family: 'grid', lines: 0, label: '7×7 · CLUSTERS', features: { gamble: true, jackpot: true, gambleAfterFeature: true, buyRound: true }, bets: [{ id: 'normal', name: 'NORMAL', cost: 1 }], maxWin: 5000, buys: MATH['vegas-gem-quake'].buys, buyCost: MATH['vegas-gem-quake'].buys[0].cost, play: playPackF },
   // ---- r37.00 pack E ----
   { ...line('vegas-crown-deal-10', {
       howWin: 'Matching symbols on one of the 10 fixed lines, from the first reel to the right, win from 3 in a row. The Crown is wild on reels 2, 3 and 4, stands in for every symbol except the Star, and fills its whole reel when that adds to the win. 3, 4 or 5 Stars anywhere pay 3×, 15× or 100× your total stake.',

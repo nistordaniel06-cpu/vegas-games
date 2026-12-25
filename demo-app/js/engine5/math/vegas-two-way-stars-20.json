@@ -1,0 +1,242 @@
+{
+ "id": "vegas-two-way-stars-20",
+ "version": 1,
+ "evaluator": "two-way",
+ "family": "classic",
+ "title": "Vegas Two Way Stars 20",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 20,
+ "symbols": {
+  "twcherry": "low",
+  "twlemon": "low",
+  "tworange": "low",
+  "twplum": "low",
+  "twgrapes": "high",
+  "twmelon": "high",
+  "twbell": "high",
+  "twblue": "high",
+  "twred": "high",
+  "twstar": "wild",
+  "twdollar": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "twcherry": 17,
+    "twlemon": 17,
+    "tworange": 16,
+    "twplum": 15,
+    "twgrapes": 11,
+    "twmelon": 10,
+    "twbell": 7.5,
+    "twblue": 5.5,
+    "twred": 4,
+    "twdollar": 2.6
+   },
+   {
+    "twcherry": 17,
+    "twlemon": 17,
+    "tworange": 16,
+    "twplum": 15,
+    "twgrapes": 11,
+    "twmelon": 10,
+    "twbell": 7.5,
+    "twblue": 5.5,
+    "twred": 4,
+    "twdollar": 2.6,
+    "twstar": 2.6281
+   },
+   {
+    "twcherry": 17,
+    "twlemon": 17,
+    "tworange": 16,
+    "twplum": 15,
+    "twgrapes": 11,
+    "twmelon": 10,
+    "twbell": 7.5,
+    "twblue": 5.5,
+    "twred": 4,
+    "twdollar": 2.6,
+    "twstar": 2.6281
+   },
+   {
+    "twcherry": 17,
+    "twlemon": 17,
+    "tworange": 16,
+    "twplum": 15,
+    "twgrapes": 11,
+    "twmelon": 10,
+    "twbell": 7.5,
+    "twblue": 5.5,
+    "twred": 4,
+    "twdollar": 2.6,
+    "twstar": 2.6281
+   },
+   {
+    "twcherry": 17,
+    "twlemon": 17,
+    "tworange": 16,
+    "twplum": 15,
+    "twgrapes": 11,
+    "twmelon": 10,
+    "twbell": 7.5,
+    "twblue": 5.5,
+    "twred": 4,
+    "twdollar": 2.6
+   }
+  ],
+  "free": [
+   {
+    "twcherry": 17,
+    "twlemon": 17,
+    "tworange": 16,
+    "twplum": 15,
+    "twgrapes": 11,
+    "twmelon": 10,
+    "twbell": 7.5,
+    "twblue": 5.5,
+    "twred": 4,
+    "twdollar": 2.2
+   },
+   {
+    "twcherry": 17,
+    "twlemon": 17,
+    "tworange": 16,
+    "twplum": 15,
+    "twgrapes": 11,
+    "twmelon": 10,
+    "twbell": 7.5,
+    "twblue": 5.5,
+    "twred": 4,
+    "twdollar": 2.2,
+    "twstar": 1
+   },
+   {
+    "twcherry": 17,
+    "twlemon": 17,
+    "tworange": 16,
+    "twplum": 15,
+    "twgrapes": 11,
+    "twmelon": 10,
+    "twbell": 7.5,
+    "twblue": 5.5,
+    "twred": 4,
+    "twdollar": 2.2,
+    "twstar": 1
+   },
+   {
+    "twcherry": 17,
+    "twlemon": 17,
+    "tworange": 16,
+    "twplum": 15,
+    "twgrapes": 11,
+    "twmelon": 10,
+    "twbell": 7.5,
+    "twblue": 5.5,
+    "twred": 4,
+    "twdollar": 2.2,
+    "twstar": 1
+   },
+   {
+    "twcherry": 17,
+    "twlemon": 17,
+    "tworange": 16,
+    "twplum": 15,
+    "twgrapes": 11,
+    "twmelon": 10,
+    "twbell": 7.5,
+    "twblue": 5.5,
+    "twred": 4,
+    "twdollar": 2.2
+   }
+  ]
+ },
+ "paytable": {
+  "twcherry": {
+   "3": 5,
+   "4": 15,
+   "5": 50
+  },
+  "twlemon": {
+   "3": 5,
+   "4": 15,
+   "5": 50
+  },
+  "tworange": {
+   "3": 6,
+   "4": 18,
+   "5": 60
+  },
+  "twplum": {
+   "3": 6,
+   "4": 18,
+   "5": 60
+  },
+  "twgrapes": {
+   "3": 10,
+   "4": 30,
+   "5": 120
+  },
+  "twmelon": {
+   "3": 12,
+   "4": 40,
+   "5": 150
+  },
+  "twbell": {
+   "3": 18,
+   "4": 60,
+   "5": 250
+  },
+  "twblue": {
+   "3": 30,
+   "4": 100,
+   "5": 400
+  },
+  "twred": {
+   "3": 50,
+   "4": 200,
+   "5": 1000
+  }
+ },
+ "wild": {
+  "sym": "twstar",
+  "notFor": [
+   "twdollar"
+  ],
+  "expand": {
+   "reels": [
+    1,
+    2,
+    3
+   ],
+   "mode": "ifHelps"
+  }
+ },
+ "scatter": {
+  "sym": "twdollar",
+  "pays": {
+   "3": 2,
+   "4": 10,
+   "5": 50
+  }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "twdollar",
+   "count": 3
+  },
+  "spins": 10,
+  "max": 50
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9598,
+  "simRounds": 80000000,
+  "note": "r37.02: calibrated with tools/engine5/csim/packf.c, a separate copy of the rules."
+ }
+}

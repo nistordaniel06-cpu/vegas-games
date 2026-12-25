@@ -1,5 +1,7 @@
 // Live Tables lobby (r36): one card per table with its recent results, limits, players, pace and a countdown,
 // filters (game, limits, pace, favourites, my tables) and favourite tables. The list refreshes every few seconds.
+import { L as ro } from './tt.js';
+import { pageTitle } from '../ui.js';
 import { tapi, eur, esc, tt } from './shell.js';
 import { colorOf } from './core.js';
 
@@ -59,7 +61,7 @@ export async function mount(ctx) {
     for (const t of L.tables) { const el = stage.querySelector(`[data-left="${t.id}"]`); if (el) el.textContent = phaseTxt(t, t.left == null ? 0 : t.left - (Date.now() - got)); }
   }
   function paintShell() {
-    stage.innerHTML = `<div class="pk-lobby lv-lobby">${L() ? `<h1>${tt('live')}</h1>` : pageTitle('live', 'Live tables')}<img class="lv-hero" src="/assets/games/banners/banner-live.webp" alt="" draggable="false"><p class="tg-note">${tt('l.sub')}</p>
+    stage.innerHTML = `<div class="pk-lobby lv-lobby">${ro() ? `<h1>${tt('live')}</h1>` : pageTitle('live', 'Live tables')}<img class="lv-hero" src="/assets/games/banners/banner-live.webp" alt="" draggable="false"><p class="tg-note">${tt('l.sub')}</p>
       <div class="lc-filters">
         ${seg('g', [['all', tt('g.all')], ['roulette', tt('g.roulette')], ['blackjack', tt('g.blackjack')], ['baccarat', tt('g.baccarat')], ['holdem', 'Hold’em'], ['wheel', tt('g.wheel')]])}
         ${seg('lim', [['all', tt('f.limit') + ': ' + tt('g.all')], ['low', tt('f.low')], ['high', tt('f.high')]])}

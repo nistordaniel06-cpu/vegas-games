@@ -1,0 +1,221 @@
+{
+ "id": "vegas-lucky-hold-10",
+ "version": 1,
+ "evaluator": "lucky-hold",
+ "family": "classic",
+ "title": "Vegas Lucky Hold 10",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 10,
+ "symbols": {
+  "lhcherry": "low",
+  "lhlemon": "low",
+  "lhorange": "low",
+  "lhplum": "low",
+  "lhberry": "high",
+  "lhgrapes": "high",
+  "lhbell": "high",
+  "lhbar": "high",
+  "lhseven": "high",
+  "lhlock": "wild",
+  "lhshoe": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "lhcherry": 17,
+    "lhlemon": 17,
+    "lhorange": 16,
+    "lhplum": 15,
+    "lhberry": 11,
+    "lhgrapes": 9.5,
+    "lhbell": 7,
+    "lhbar": 5,
+    "lhseven": 3.5,
+    "lhshoe": 2.2
+   },
+   {
+    "lhcherry": 17,
+    "lhlemon": 17,
+    "lhorange": 16,
+    "lhplum": 15,
+    "lhberry": 11,
+    "lhgrapes": 9.5,
+    "lhbell": 7,
+    "lhbar": 5,
+    "lhseven": 3.5,
+    "lhshoe": 2.2,
+    "lhlock": 2.4947
+   },
+   {
+    "lhcherry": 17,
+    "lhlemon": 17,
+    "lhorange": 16,
+    "lhplum": 15,
+    "lhberry": 11,
+    "lhgrapes": 9.5,
+    "lhbell": 7,
+    "lhbar": 5,
+    "lhseven": 3.5,
+    "lhshoe": 2.2,
+    "lhlock": 2.4947
+   },
+   {
+    "lhcherry": 17,
+    "lhlemon": 17,
+    "lhorange": 16,
+    "lhplum": 15,
+    "lhberry": 11,
+    "lhgrapes": 9.5,
+    "lhbell": 7,
+    "lhbar": 5,
+    "lhseven": 3.5,
+    "lhshoe": 2.2,
+    "lhlock": 2.4947
+   },
+   {
+    "lhcherry": 17,
+    "lhlemon": 17,
+    "lhorange": 16,
+    "lhplum": 15,
+    "lhberry": 11,
+    "lhgrapes": 9.5,
+    "lhbell": 7,
+    "lhbar": 5,
+    "lhseven": 3.5,
+    "lhshoe": 2.2
+   }
+  ],
+  "respin": [
+   {
+    "lhcherry": 17,
+    "lhlemon": 17,
+    "lhorange": 16,
+    "lhplum": 15,
+    "lhberry": 11,
+    "lhgrapes": 9.5,
+    "lhbell": 7,
+    "lhbar": 5,
+    "lhseven": 3.5
+   },
+   {
+    "lhcherry": 17,
+    "lhlemon": 17,
+    "lhorange": 16,
+    "lhplum": 15,
+    "lhberry": 11,
+    "lhgrapes": 9.5,
+    "lhbell": 7,
+    "lhbar": 5,
+    "lhseven": 3.5,
+    "lhlock": 2.4947
+   },
+   {
+    "lhcherry": 17,
+    "lhlemon": 17,
+    "lhorange": 16,
+    "lhplum": 15,
+    "lhberry": 11,
+    "lhgrapes": 9.5,
+    "lhbell": 7,
+    "lhbar": 5,
+    "lhseven": 3.5,
+    "lhlock": 2.4947
+   },
+   {
+    "lhcherry": 17,
+    "lhlemon": 17,
+    "lhorange": 16,
+    "lhplum": 15,
+    "lhberry": 11,
+    "lhgrapes": 9.5,
+    "lhbell": 7,
+    "lhbar": 5,
+    "lhseven": 3.5,
+    "lhlock": 2.4947
+   },
+   {
+    "lhcherry": 17,
+    "lhlemon": 17,
+    "lhorange": 16,
+    "lhplum": 15,
+    "lhberry": 11,
+    "lhgrapes": 9.5,
+    "lhbell": 7,
+    "lhbar": 5,
+    "lhseven": 3.5
+   }
+  ]
+ },
+ "paytable": {
+  "lhcherry": {
+   "3": 6,
+   "4": 18,
+   "5": 60
+  },
+  "lhlemon": {
+   "3": 6,
+   "4": 18,
+   "5": 60
+  },
+  "lhorange": {
+   "3": 8,
+   "4": 20,
+   "5": 75
+  },
+  "lhplum": {
+   "3": 8,
+   "4": 20,
+   "5": 75
+  },
+  "lhberry": {
+   "3": 12,
+   "4": 40,
+   "5": 150
+  },
+  "lhgrapes": {
+   "3": 15,
+   "4": 50,
+   "5": 200
+  },
+  "lhbell": {
+   "3": 25,
+   "4": 80,
+   "5": 400
+  },
+  "lhbar": {
+   "3": 40,
+   "4": 150,
+   "5": 750
+  },
+  "lhseven": {
+   "3": 80,
+   "4": 400,
+   "5": 2500
+  }
+ },
+ "wild": {
+  "sym": "lhlock",
+  "notFor": [
+   "lhshoe"
+  ]
+ },
+ "scatter": {
+  "sym": "lhshoe",
+  "pays": {
+   "3": 2,
+   "4": 10,
+   "5": 100
+  }
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9604,
+  "simRounds": 80000000,
+  "note": "r37.02: calibrated with tools/engine5/csim/packf.c, a separate copy of the rules."
+ }
+}

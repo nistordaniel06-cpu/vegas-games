@@ -549,6 +549,13 @@ function mount(g, opts) {
     d.style.fontSize = Math.max(10, Math.min(18, parseFloat(d.style.width) * .19)).toFixed(1) + 'px';
     if (orb) { d.classList.add('orbx'); d.innerHTML = def.orbArt ? `<img src="${symSrc(def.orbArt(v))}" alt=""><b>x${v}</b>` : `<b>x${v}</b>`; if (def.orbArt) d.classList.add('orbf'); } else d.innerHTML = `<b>${st.fmt(Math.round(v * stake * k * 100) / 100)}</b>`; return d;
   });
+  // r37.02 Vegas Gem Quake: the marked places and their multipliers lie over the board
+  function paintSpots(map) {
+    const box = q('[data-reels]'); let L = box.querySelector('.spots'); if (!map) return L?.remove(); if (!L) { L = document.createElement('div'); L.className = 'spots'; L.setAttribute('aria-hidden', 'true'); box.append(L); }
+    const a = q('[data-strip="0"]').parentElement.getBoundingClientRect(), z = q(`[data-strip="${COLS - 1}"]`).parentElement.getBoundingClientRect(), b = box.getBoundingClientRect(); L.style.cssText = `left:${a.left - b.left}px;top:${a.top - b.top}px;width:${z.right - a.left}px;height:${a.height}px`;
+    const old = {}; L.querySelectorAll('i').forEach(e => { old[e.dataset.k] = e.dataset.v; });
+    L.innerHTML = Object.entries(map).map(([c, v]) => { const [r, y] = c.split(',').map(Number); return `<i data-k="${c}" data-v="${v}" class="${v > 1 ? 'm' + Math.min(4, Math.ceil(Math.log2(v) / 2)) : ''}${+old[c] !== v ? ' up' : ''}" style="left:${r / COLS * 100}%;top:${y / ROWS * 100}%;width:${100 / COLS}%;height:${100 / ROWS}%">${v > 1 ? `<b>x${v}</b>` : ''}</i>`; }).join('');
+  }
   // Hold & Respin board drawn over the reels
   let board = null;
   // r36.79 (def.holdOnReels, Vegas Golden Bells 40): the bonus is played on the reels: locked Bells stay with their prizes
@@ -791,7 +798,7 @@ function mount(g, opts) {
     const tokenSym = def?.token || (g.id === 'lucky-clover-link' ? 'clover-coin' : 'gbell');
     const pace = def?.orbArt ? [1100, 800, 420][(set.speed || 1) - 1] : 1200; let shownTotal = before || 0, spinWin = 0, flames = [], holdLeft = 0;
     const label = { respin: 'RESPIN', replay: 'FREE REPLAY' };
-    if (before == null) root.classList.remove('freeplay'); if (def?.orbArt) paintInf({ mult: 0, left: 0, win: 0 }); if (isBigWin(round.total || 0, stake)) preload('big', 'bg-1', DIGITS, bigWinTier(round.total, stake).level > 1 ? ['mega', 'bg-2'] : []); if (reg.freeScene && round.steps.some(x => x.type === 'feature')) { new Image().src = reg.freeScene; preload('free', 'you', DIGITS); } { const t = round.steps.some(x => x.type === 'hold') ? holdTitle() : { dice: 'DICE THROW', wheel: 'FORTUNE WHEEL' }[round.steps.find(x => x.type === 'prize')?.kind]; if (t) preload([ART[t], BONUS_BG[t]].filter(Boolean), 'bonus', DIGITS); }   // r36.95: the scene is ready before the bonus
+    if (before == null) { root.classList.remove('freeplay'); q('.spots')?.remove(); } if (def?.orbArt) paintInf({ mult: 0, left: 0, win: 0 }); if (isBigWin(round.total || 0, stake)) preload('big', 'bg-1', DIGITS, bigWinTier(round.total, stake).level > 1 ? ['mega', 'bg-2'] : []); if (reg.freeScene && round.steps.some(x => x.type === 'feature')) { new Image().src = reg.freeScene; preload('free', 'you', DIGITS); } { const t = round.steps.some(x => x.type === 'hold') ? holdTitle() : { dice: 'DICE THROW', wheel: 'FORTUNE WHEEL' }[round.steps.find(x => x.type === 'prize')?.kind]; if (t) preload([ART[t], BONUS_BG[t]].filter(Boolean), 'bonus', DIGITS); }   // r36.95: the scene is ready before the bonus
     for (let i = 0; i < round.steps.length && alive; i++) {
       const stp = round.steps[i];
       const roll = def?.orbArt && stp.type === 'tumble';   // r36.98: the numbers stay on the Orbs until they fall
@@ -844,6 +851,7 @@ function mount(g, opts) {
         $$('.sym.fall', root).forEach(e => e.classList.remove('fall'));
         q('[data-msg]').textContent = `TUMBLE ${stp.n}${stp.mult > 1 ? ` · x${stp.mult}` : ''}`;
         if (stp.mult > 1 && !stp.values) { const f = q('[data-fsbar]'); if (f) { f.hidden = false; f.className = 'fsbar'; f.textContent = stp.bar || `FREE SPIN · MULTIPLIER x${stp.mult}`; } }   // r33: grid free spins show the multiplier that pays this screen
+        if (stp.spots) paintSpots(stp.spots);
         if (stp.values) { labels = valueLabels(stp.values, stake, k, true); if (def.orbArt) { labels.forEach(l => l.classList.add('still')); orbsIn(stp, round.steps[i - 1]); } else if (stp.meter !== round.steps[i - 1]?.meter) meterPill(stp.meter); }
         shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
         if (stp.total > 0) { sfx.win(false); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
@@ -895,7 +903,7 @@ function mount(g, opts) {
         const fsb = q('[data-fsbar]'); fsb.hidden = false; fsb.className = 'fsbar'; fsb.textContent = stp.bar || `FEATURE SPIN ${stp.n}/${stp.of}`;
         q('[data-msg]').textContent = stp.heldReels ? `FEATURE SPIN ${stp.n}/${stp.of} · ${stp.heldReels.length} LOCKED` : `FREE SPIN ${stp.n}/${stp.of}`;
         await wait(stp.n === 1 ? 700 : 400);
-        const shields = stp.heldCells ? overlay(stp.heldCells, stp.heldCls || 'shielded') : []; shields.forEach(e => { e.firstChild.src = symSrc(stp.heldSym); });   // r36.90: locked Shields stand still while the reels turn
+        const shields = stp.heldCells ? overlay(stp.heldCells, stp.heldCls || 'shielded') : []; shields.forEach(e => { e.firstChild.src = symSrc(stp.heldSym); }); if (stp.heldx) shields.forEach((e, j) => { e.classList.add('still2'); const b = document.createElement('b'); b.className = 'hx'; b.textContent = 'x' + stp.heldx[stp.heldCells[j].join()]; e.append(b); });   // r36.90: locked Shields stand still while the reels turn
         if (stp.giant) giantSpin(stp.giant);
         if (stp.twin) twinBox(stp.twin);
         ctl.start(set.speed, stp.heldReels || []);
@@ -906,7 +914,8 @@ function mount(g, opts) {
         if (stp.giant) { giantLand(stp.giant); await wait(set.speed === 3 ? 250 : 550); if (!alive) return; }
         if (stp.morph) { await morph(stp); if (!alive) return; }
         if (stp.twin) { q('[data-msg]').textContent = `${stp.twin.size} TWIN REELS`; q('.twinbox')?.classList.add('on'); sfx.twin(); await wait(set.speed === 3 ? 200 : 450); if (!alive) return; }   // r36.91
-        if (stp.wildx) { labels = valueLabels(stp.wildx, stake, k, true); q('[data-msg]').textContent = `LION x${Object.values(stp.wildx).join(' · x')}`; sfx.roar(); await wait(set.speed === 3 ? 300 : 700); if (!alive) return; }   // r36.91
+        if (stp.wildx) { labels = valueLabels(stp.wildx, stake, k, true); q('[data-msg]').textContent = `${def.wildxMsg || 'LION'} x${Object.values(stp.wildx).join(' · x')}`; def.wildxMsg ? sfx.coin() : sfx.roar(); await wait(set.speed === 3 ? 300 : 700); if (!alive) return; }   // r36.91
+        if (stp.spots) paintSpots(stp.spots);
         if (stp.back) { q('[data-msg]').textContent = 'TIME TURNS BACK!'; sfx.rewind(); const R = q('[data-reels]'); R.classList.add('rewind'); await wait(set.speed === 3 ? 420 : 900); R.classList.remove('rewind'); if (!alive) return; continue; }   // r36.90: this spin did not count
         if (stp.retrigger && !stp.heldReels) { q('[data-msg]').textContent = `+${stp.retrigger} FREE SPINS · ${stp.of} IN TOTAL`; sfx.bonus(); if (def?.orbArt) { paintInf({ left: stp.left }); cast(); } await wait(1100); }   // r36.6
         if (stp.newly?.length) { q('[data-msg]').textContent = def.stickMsg || 'STACK LOCKED!'; await expand(stp.newly); }
@@ -929,7 +938,8 @@ function mount(g, opts) {
         clearLines();
         (stp.heldReels || []).forEach(r => { if ((stp.expanded || []).includes(r)) q(`[data-strip="${r}"]`).parentElement.classList.add('exp'); });
         q('[data-msg]').textContent = stp.say || (stp.oneMore ? 'ONE MORE CHANCE!' : label[stp.type] || 'RESPIN');
-        const holds = stp.heldCells ? overlay(stp.heldCells, 'flame') : [];
+        const holds = stp.heldCells ? overlay(stp.heldCells, 'flame') : stp.lock ? overlay(Object.keys(stp.lock).map(k => k.split(',').map(Number)), 'locked') : [];
+        if (stp.lock) { Object.values(stp.lock).forEach((s, j) => { holds[j].firstChild.src = symSrc(s); }); q('[data-msg]').textContent = `LOCKED · WIN SO FAR ${st.fmt(stp.won)}`; sfx.coin(); }   // r37.02
         flames.forEach(f => f.remove()); flames = [];
         (stp.heldReels || []).forEach(r => q(`[data-strip="${r}"]`).parentElement.classList.add('held'));
         await wait(450);
@@ -962,6 +972,8 @@ function mount(g, opts) {
       const fresh = (stp.expanded || []).filter(r => !(stp.heldReels || []).includes(r));
       if (fresh.length) { q('[data-msg]').textContent = 'WILD REEL!'; fresh.forEach(r => q(`[data-strip="${r}"]`)?.querySelectorAll('.bellv').forEach(e => e.remove())); await expand(fresh, def.wild, stp.raw || stp.grid); }
       { const rg = def?.ringer && stp.wins.find(w => w.kind === 'collect'); if (rg) { grid.forEach((col, r) => col.forEach((s, y) => { if (s === def.ringer || s === def.token) cellEl(r, y)?.classList.add(s === def.ringer ? 'ringing' : 'win'); })); sfx.collectAll(); await flash(`${rg.x > 1 ? `CALL BELLS x${rg.x}` : 'CALL BELL'} · ${st.fmt(rg.amount)}`); $$('.sym.ringing', root).forEach(e => e.classList.remove('ringing')); if (!alive) return; } }   // r37.00
+      if (stp.wildx) { labels = valueLabels(stp.wildx, stake, k, true); }   // r37.02
+      if (stp.spots) paintSpots(stp.spots);
       if (stp.say && stp.total > 0) { sfx.bonus(); await flash(`STREAK WIN x${stp.mult}`); if (!alive) return; }
       if (stp.fullx) { sfx.bonus(); await flash(`FULL SCREEN x${stp.fullx}`); if (!alive) return; }   // r36.94
       if (stp.stacked) q('[data-msg]').textContent = def.stackMsg || `${symName(stp.stack).toUpperCase()} FILLS ${stp.stacked.length} REEL${stp.stacked.length > 1 ? 'S' : ''}`;
@@ -1404,7 +1416,7 @@ function mount(g, opts) {
   const unsub = st.onChange(() => { paintPools(); if (!busy) render(); });
   // Size the reels to the room that is really left on this screen, so every game shows them as big as
   // possible without the buttons below running into the bottom bar (small phones included).
-  let fitW = 0, fitT = 1;
+  let fitW = 0, fitT = 1; root.classList.toggle('rows7', ROWS > 6);
   function fit() {
     const body = q('.g-body'), m = q('.machine'), reels = q('[data-reels]');
     if (!body || !m || ctl.running) return;
@@ -1425,7 +1437,7 @@ function mount(g, opts) {
     if (lvl < 2 && w < Math.min(wide, maxW) - 1 && innerW < 700 && !side0) { root.classList.add(lvl ? 'tight' : 'compact'); fitW = 0; return requestAnimationFrame(fit); }
     // a wide board (3 rows) on a tall phone: the rows get taller with a part of the height that is still free
     // a short phone: the rows get a little lower instead, so the board still goes from one side to the other
-    let tall = 1; if (innerW < 700 && !side0) { if (w < Math.min(wide, maxW) - 1) { const w2 = Math.floor(Math.min(wide, maxW, w / (COLS === 3 ? .7 : .78))); tall = w / w2; w = w2; } else tall = Math.min(1.2, Math.max(1, 1 + (availH - FT * 2 - w / asp) * .72 / (w / asp))); }
+    let tall = 1; if (innerW < 700 && !side0) { if (w < Math.min(wide, maxW) - 1) { const w2 = Math.floor(Math.min(wide, maxW, w / (COLS === 3 ? .7 : ROWS > 6 ? .72 : .78))); tall = w / w2; w = w2; } else tall = Math.min(1.2, Math.max(1, 1 + (availH - FT * 2 - w / asp) * .72 / (w / asp))); }
     if (Math.abs(w - fitW) < 2 && Math.abs(tall - fitT) < .02) return;
     fitW = w; fitT = tall; reels.style.aspectRatio = `${COLS}/${(ROWS * 1.017 * tall).toFixed(3)}`;
     if (FR) { m.style.setProperty('--mw', w + 'px'); m.style.setProperty('--ft', FT + 'px'); }

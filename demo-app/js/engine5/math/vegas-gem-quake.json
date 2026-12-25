@@ -1,0 +1,139 @@
+{
+ "id": "vegas-gem-quake",
+ "version": 1,
+ "evaluator": "gem-quake",
+ "family": "classic",
+ "title": "Vegas Gem Quake",
+ "board": {
+  "reels": 7,
+  "rows": 7
+ },
+ "lines": 0,
+ "symbols": {
+  "gqorange": "low",
+  "gqyellow": "low",
+  "gqcyan": "low",
+  "gqblue": "low",
+  "gqpurple": "high",
+  "gqpink": "high",
+  "gqred": "high",
+  "gqball": "scatter"
+ },
+ "weights": {
+  "base": {
+   "gqorange": 23,
+   "gqyellow": 20,
+   "gqcyan": 17,
+   "gqblue": 14,
+   "gqpurple": 11,
+   "gqpink": 8.5,
+   "gqred": 6.5,
+   "gqball": 0.9313
+  },
+  "free": {
+   "gqorange": 29,
+   "gqyellow": 22,
+   "gqcyan": 16,
+   "gqblue": 12,
+   "gqpurple": 9,
+   "gqpink": 7,
+   "gqred": 5
+  }
+ },
+ "paytable": {
+  "gqorange": {
+   "5": 0.2,
+   "7": 0.5,
+   "9": 1,
+   "11": 2,
+   "13": 4,
+   "15": 12
+  },
+  "gqyellow": {
+   "5": 0.3,
+   "7": 0.6,
+   "9": 1.2,
+   "11": 2.5,
+   "13": 5,
+   "15": 20
+  },
+  "gqcyan": {
+   "5": 0.5,
+   "7": 1,
+   "9": 2,
+   "11": 4,
+   "13": 8,
+   "15": 30
+  },
+  "gqblue": {
+   "5": 0.7,
+   "7": 1.5,
+   "9": 3,
+   "11": 6,
+   "13": 12,
+   "15": 50
+  },
+  "gqpurple": {
+   "5": 1.2,
+   "7": 2.5,
+   "9": 5,
+   "11": 10,
+   "13": 25,
+   "15": 100
+  },
+  "gqpink": {
+   "5": 2.5,
+   "7": 5,
+   "9": 10,
+   "11": 20,
+   "13": 50,
+   "15": 200
+  },
+  "gqred": {
+   "5": 4,
+   "7": 8,
+   "9": 15,
+   "11": 35,
+   "13": 100,
+   "15": 400
+  }
+ },
+ "scatter": {
+  "sym": "gqball",
+  "pays": {
+   "3": 1,
+   "4": 5,
+   "5": 20
+  }
+ },
+ "spot": {
+  "max": 128
+ },
+ "cascade": {
+  "maxSteps": 40
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "gqball",
+   "count": 3
+  },
+  "spins": 10
+ },
+ "maxWin": 5000,
+ "buys": [
+  {
+   "id": "free",
+   "name": "10 FREE SPINS",
+   "spins": 10,
+   "cost": 58.2
+  }
+ ],
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9656,
+  "simRounds": 60000000,
+  "note": "r37.02: calibrated with tools/engine5/csim/packf.c, a separate copy of the rules."
+ }
+}

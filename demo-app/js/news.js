@@ -4,6 +4,12 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
+  { id: '2026-12-25a', date: '25 December 2026', title: 'Four new games', cta: ['Play Vegas Gem Quake', '#/game/vegas-gem-quake'], items: [
+    ['/assets/slots/vegas-gem-quake/symbols/gqball.webp', 'Gem Quake', 'Marked places multiply, up to x128.'],
+    ['/assets/slots/vegas-alley-cats-20/symbols/achouse.webp', 'Alley Cats 20', 'Cat Houses stay for 12 free spins.'],
+    ['/assets/slots/vegas-two-way-stars-20/symbols/twstar.webp', 'Two Way Stars 20', 'Lines pay from both sides.'],
+    ['/assets/slots/vegas-lucky-hold-10/symbols/lhlock.webp', 'Lucky Hold 10', 'Wins lock, the rest spins again.']
+  ] },
   { id: '2026-12-23j', date: '23 December 2026', title: 'Four new classics', cta: ['Play Vegas Crown Deal 10', '#/game/vegas-crown-deal-10'], items: [
     ['/assets/slots/vegas-crown-deal-10/symbols/cdcrown.webp', 'Crown Deal 10', 'Buy a spin with 1, 2 or 3 Crown reels.'],
     ['/assets/slots/vegas-hot-six-40/symbols/hsseven.webp', 'Hot Six 40', 'Six reels: six in a row pay most.'],

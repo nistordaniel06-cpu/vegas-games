@@ -1,0 +1,245 @@
+{
+ "id": "vegas-alley-cats-20",
+ "version": 1,
+ "evaluator": "sticky-mult",
+ "family": "classic",
+ "title": "Vegas Alley Cats 20",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 20,
+ "symbols": {
+  "acsign": "low",
+  "accollar": "low",
+  "acmilk": "low",
+  "acfish": "low",
+  "acbone": "low",
+  "acyarn": "high",
+  "acgrey": "high",
+  "acblack": "high",
+  "acwhite": "high",
+  "acginger": "high",
+  "achouse": "wild",
+  "acpaw": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "acsign": 15,
+    "accollar": 15,
+    "acmilk": 14,
+    "acfish": 14,
+    "acbone": 12,
+    "acyarn": 12,
+    "acgrey": 8,
+    "acblack": 7,
+    "acwhite": 6,
+    "acginger": 5,
+    "acpaw": 5.6
+   },
+   {
+    "acsign": 15,
+    "accollar": 15,
+    "acmilk": 14,
+    "acfish": 14,
+    "acbone": 12,
+    "acyarn": 12,
+    "acgrey": 8,
+    "acblack": 7,
+    "acwhite": 6,
+    "acginger": 5,
+    "achouse": 2.5
+   },
+   {
+    "acsign": 15,
+    "accollar": 15,
+    "acmilk": 14,
+    "acfish": 14,
+    "acbone": 12,
+    "acyarn": 12,
+    "acgrey": 8,
+    "acblack": 7,
+    "acwhite": 6,
+    "acginger": 5,
+    "achouse": 2.5,
+    "acpaw": 5.6
+   },
+   {
+    "acsign": 15,
+    "accollar": 15,
+    "acmilk": 14,
+    "acfish": 14,
+    "acbone": 12,
+    "acyarn": 12,
+    "acgrey": 8,
+    "acblack": 7,
+    "acwhite": 6,
+    "acginger": 5,
+    "achouse": 2.5
+   },
+   {
+    "acsign": 15,
+    "accollar": 15,
+    "acmilk": 14,
+    "acfish": 14,
+    "acbone": 12,
+    "acyarn": 12,
+    "acgrey": 8,
+    "acblack": 7,
+    "acwhite": 6,
+    "acginger": 5,
+    "acpaw": 5.6
+   }
+  ],
+  "free": [
+   {
+    "acsign": 15,
+    "accollar": 15,
+    "acmilk": 14,
+    "acfish": 14,
+    "acbone": 12,
+    "acyarn": 12,
+    "acgrey": 8,
+    "acblack": 7,
+    "acwhite": 6,
+    "acginger": 5
+   },
+   {
+    "acsign": 15,
+    "accollar": 15,
+    "acmilk": 14,
+    "acfish": 14,
+    "acbone": 12,
+    "acyarn": 12,
+    "acgrey": 8,
+    "acblack": 7,
+    "acwhite": 6,
+    "acginger": 5,
+    "achouse": 3.3204
+   },
+   {
+    "acsign": 15,
+    "accollar": 15,
+    "acmilk": 14,
+    "acfish": 14,
+    "acbone": 12,
+    "acyarn": 12,
+    "acgrey": 8,
+    "acblack": 7,
+    "acwhite": 6,
+    "acginger": 5,
+    "achouse": 3.3204
+   },
+   {
+    "acsign": 15,
+    "accollar": 15,
+    "acmilk": 14,
+    "acfish": 14,
+    "acbone": 12,
+    "acyarn": 12,
+    "acgrey": 8,
+    "acblack": 7,
+    "acwhite": 6,
+    "acginger": 5,
+    "achouse": 3.3204
+   },
+   {
+    "acsign": 15,
+    "accollar": 15,
+    "acmilk": 14,
+    "acfish": 14,
+    "acbone": 12,
+    "acyarn": 12,
+    "acgrey": 8,
+    "acblack": 7,
+    "acwhite": 6,
+    "acginger": 5
+   }
+  ]
+ },
+ "paytable": {
+  "acsign": {
+   "3": 6,
+   "4": 15,
+   "5": 60
+  },
+  "accollar": {
+   "3": 6,
+   "4": 15,
+   "5": 60
+  },
+  "acmilk": {
+   "3": 6,
+   "4": 18,
+   "5": 70
+  },
+  "acfish": {
+   "3": 6,
+   "4": 18,
+   "5": 70
+  },
+  "acbone": {
+   "3": 8,
+   "4": 25,
+   "5": 90
+  },
+  "acyarn": {
+   "3": 8,
+   "4": 25,
+   "5": 100
+  },
+  "acgrey": {
+   "3": 15,
+   "4": 50,
+   "5": 200
+  },
+  "acblack": {
+   "3": 20,
+   "4": 70,
+   "5": 300
+  },
+  "acwhite": {
+   "3": 25,
+   "4": 100,
+   "5": 400
+  },
+  "acginger": {
+   "3": 40,
+   "4": 160,
+   "5": 750
+  }
+ },
+ "wild": {
+  "sym": "achouse",
+  "notFor": [
+   "acpaw"
+  ],
+  "mults": {
+   "2": 65,
+   "3": 35
+  }
+ },
+ "scatter": {
+  "sym": "acpaw",
+  "pays": {
+   "3": 5
+  }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "acpaw",
+   "count": 3
+  },
+  "spins": 12
+ },
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9511,
+  "simRounds": 80000000,
+  "note": "r37.02: calibrated with tools/engine5/csim/packf.c, a separate copy of the rules."
+ }
+}

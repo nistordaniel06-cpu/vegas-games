@@ -8,7 +8,7 @@
 // each pot → its winners at the end of the hand) that are never replayed after a reconnection.
 import { tapi, uid, cardHtml, eur, sfx, toast, esc, tt, reduced, onVisible } from './shell.js';
 import { pageTitle, confirmBox, go } from '../ui.js';
-import { handName } from './tt.js';
+import { handName, L as ro } from './tt.js';
 
 const AVP = ['emerald', 'silver', 'ruby', 'fedora', 'sapphire', 'velvet', 'rose', 'teal', 'fox', 'cat', 'lion', 'owl', 'panda', 'tiger', 'rabbit', 'wolf'];   // r36.34: + 8 Canva portraits
 const AVC = ['#8a0f14', '#7a4a00', '#0f5132', '#1e3a8a', '#5b21b6', '#7c2d12', '#155e75', '#86198f'];
@@ -27,7 +27,7 @@ async function lobby(ctx) {
   let L;
   try { L = await tapi('pkLobby'); const w = await tapi('state'); ctx.setBal(w.demo); } catch (e) { return ctx.err(e); }
   ctx.rules = {};
-  stage.innerHTML = `<div class="pk-lobby">${L() ? `<h1>${tt('pk')}</h1>` : pageTitle('holdem', "Texas Hold'em")}
+  stage.innerHTML = `<div class="pk-lobby">${ro() ? `<h1>${tt('pk')}</h1>` : pageTitle('holdem', "Texas Hold'em")}
     ${!L.on ? `<div class="tg-closed">${tt('closed')}</div>` : ''}
     <ul class="pk-tables">${L.tables.map(t => `<li><a href="#/table/poker?t=${t.id}" class="pk-trow">
       <span class="pk-tn"><b>${esc(t.name)}</b><small>${tt('blinds')} ${eur(t.sb)} / ${eur(t.bb)} · ${tt('buyin')} ${eur(t.minBuy)}–${eur(t.maxBuy)}</small></span>

@@ -3,7 +3,7 @@
 // server has already decided the round.
 import { esc } from './ui.js';
 import { lettering } from './wintext.js';
-const NOTE = {
+const NOTE = { 'vegas-two-way-stars-20': 'ONE REEL IS ALL STARS', 'vegas-alley-cats-20': 'CAT HOUSES STAY', 'vegas-gem-quake': 'THE MARKS STAY',
   'vegas-frost-vault': 'THE MULTIPLIER GROWS', 'vegas-magma-grove': 'WILD REELS STAY', 'vegas-velvet-orbit': 'ONE SYMBOL FILLS ITS REELS', 'vegas-rose-bazaar': 'ROSEBUDS RAISE THE MULTIPLIER', 'vegas-comet-atlas': 'COMETS WALK OVER THE REELS',
   'vegas-raven-prism': 'HIGHER MULTIPLIERS', 'vegas-clover-forge': 'GOLD NAILS FORGE SYMBOLS', 'vegas-oath-of-steel': 'RUBY SHIELDS STAY', 'vegas-dune-clock': 'EMPTY SPINS TURN BACK', 'vegas-ember-codex': 'GIANT SYMBOLS',
   'vegas-solar-roar': 'LIONS WITH x2, x3 OR x5', 'vegas-royal-gambit': 'PAWNS BECOME KINGS', 'vegas-sapphire-noon': 'TWIN REELS', 'vegas-lunar-pearl': 'THE TIDE MULTIPLIER RISES', 'vegas-horseshoe-30': 'ALL WINS x3',

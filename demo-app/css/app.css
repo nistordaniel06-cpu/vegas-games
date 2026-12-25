@@ -2473,3 +2473,19 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .game .spdseg .spdbtn img,.game.compact .spdseg .spdbtn img{height:38px!important;width:auto!important}
 @media (orientation:portrait){.game.haslord .g-logo>img.glet{display:block;position:absolute;left:50%;bottom:-6px;translate:-50% 0;z-index:4;width:clamp(118px,34vw,176px)}}
 @media (orientation:portrait) and (max-height:720px){.game.haslord .g-logo>img.glet{width:104px;bottom:-4px}}
+/* r37.02 pack F: locked wins, Cat Houses that stay, marked places */
+.heldcell.locked{background:radial-gradient(circle,#2a0608f5 50%,#2a0608d0);box-shadow:inset 0 0 0 2.5px #ffcf4a,0 0 14px #ffb02088;animation:lockin .28s cubic-bezier(.3,1.4,.5,1)}
+.heldcell.locked::after{content:"";position:absolute;right:4%;top:4%;width:24%;aspect-ratio:1;background:url(/assets/slots/vegas-lucky-hold-10/symbols/lhlock.webp) center/contain no-repeat;filter:drop-shadow(0 1px 2px #000)}
+@keyframes lockin{from{transform:scale(1.14)}}
+.heldcell.still2{background:radial-gradient(circle,#0b2a30f7 55%,#0b2a30d8);box-shadow:inset 0 0 0 2px #ffc66e,0 0 12px #ffb04a66}
+.heldcell .hx{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);font:900 clamp(13px,3.9vw,22px)/1 var(--fd);color:#fff6cf;background:#b01c2ef2;border:1.5px solid #ffd34a;border-radius:.45em;padding:.14em .4em}
+.spots{position:absolute;z-index:3;pointer-events:none}
+.spots i{position:absolute;box-sizing:border-box;border-radius:9px;border:1.5px solid #ffd98a;background:#ffc85a24;box-shadow:inset 0 0 8px #ffb84a66}
+.spots .m1{border-color:#6ee7ff;background:#22c8ff30}.spots .m2{border-color:#8dff7a;background:#3dff4a30}.spots .m3{border-color:#ff8af2;background:#ff3ae038}.spots .m4{border-color:#ff7a5a;background:#ff30184a}
+.spots b{position:absolute;right:3%;bottom:3%;font:900 clamp(11px,3.1vw,18px)/1 var(--fd);color:#fff;background:#1a0b33ee;border-radius:.4em;padding:.12em .26em;font-variant-numeric:tabular-nums}
+.spots .up{animation:spotup .45s ease-out}@keyframes spotup{40%{filter:brightness(2.1);transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.heldcell.locked,.spots .up{animation:none}}
+/* the free spin counter sits on the frame and no longer covers the first row */
+@media (orientation:portrait){.game.freeplay .machine.framed .fsbar{top:0;transform:translate(-50%,calc(-100% + 2px));padding:3px 14px;font-size:14px}}
+@media (orientation:portrait) and (max-width:700px){.game.rows7.tight .qbets{display:none}}   /* 7 rows on a small phone: the stake is changed with the coins button */
+.game.rows7 .sym{grid-template:100%/100%}.game.rows7 .sym img{width:92%!important;height:92%!important;object-fit:contain;place-self:center}
