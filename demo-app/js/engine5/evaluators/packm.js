@@ -30,7 +30,7 @@ export class RingEvaluator extends ClassicEvaluator {
 }
 
 /** groups of equal symbols that touch; wilds join every group they touch; the winners leave and the rest falls */
-class GroupEvaluator extends ClassicEvaluator {
+export class GroupEvaluator extends ClassicEvaluator {
   constructor(def) { super({ ...def, lines: 0, lineShapes: [] }); this.wilds = def.wilds || [def.wild.sym]; }
   near(r, y) { return [[r + 1, y], [r - 1, y], [r, y + 1], [r, y - 1]]; }
   tierOf(s, n) { let k = 0; for (const t of Object.keys(this.def.paytable[s])) if (+t <= n) k = Math.max(k, +t); return k; }

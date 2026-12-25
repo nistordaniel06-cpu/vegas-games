@@ -1,0 +1,537 @@
+{
+ "id": "vegas-jungle-slice",
+ "version": 1,
+ "evaluator": "jungle-slice",
+ "family": "classic",
+ "title": "Vegas Jungle Slice",
+ "board": {
+  "reels": 5,
+  "rows": 4
+ },
+ "lines": 40,
+ "symbols": {
+  "jsbanana": "low",
+  "jskiwi": "low",
+  "jscoco": "low",
+  "jsmango": "low",
+  "jspapaya": "high",
+  "jsdragon": "high",
+  "jsfrog": "high",
+  "jsparrot": "high",
+  "jsjaguar": "high",
+  "jsslice": "wild",
+  "jstemple": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "jsbanana": 15,
+    "jskiwi": 15,
+    "jscoco": 14,
+    "jsmango": 14,
+    "jspapaya": 12,
+    "jsdragon": 10,
+    "jsfrog": 9,
+    "jsparrot": 8,
+    "jsjaguar": 5,
+    "jstemple": 3.0996
+   },
+   {
+    "jsbanana": 15,
+    "jskiwi": 15,
+    "jscoco": 14,
+    "jsmango": 14,
+    "jspapaya": 12,
+    "jsdragon": 10,
+    "jsfrog": 9,
+    "jsparrot": 8,
+    "jsjaguar": 5,
+    "jstemple": 3.0996,
+    "jsslice": 1.6
+   },
+   {
+    "jsbanana": 15,
+    "jskiwi": 15,
+    "jscoco": 14,
+    "jsmango": 14,
+    "jspapaya": 12,
+    "jsdragon": 10,
+    "jsfrog": 9,
+    "jsparrot": 8,
+    "jsjaguar": 5,
+    "jstemple": 3.0996,
+    "jsslice": 1.6
+   },
+   {
+    "jsbanana": 15,
+    "jskiwi": 15,
+    "jscoco": 14,
+    "jsmango": 14,
+    "jspapaya": 12,
+    "jsdragon": 10,
+    "jsfrog": 9,
+    "jsparrot": 8,
+    "jsjaguar": 5,
+    "jstemple": 3.0996,
+    "jsslice": 1.6
+   },
+   {
+    "jsbanana": 15,
+    "jskiwi": 15,
+    "jscoco": 14,
+    "jsmango": 14,
+    "jspapaya": 12,
+    "jsdragon": 10,
+    "jsfrog": 9,
+    "jsparrot": 8,
+    "jsjaguar": 5,
+    "jstemple": 3.0996
+   }
+  ],
+  "free": [
+   {
+    "jsbanana": 15,
+    "jskiwi": 15,
+    "jscoco": 14,
+    "jsmango": 14,
+    "jspapaya": 12,
+    "jsdragon": 10,
+    "jsfrog": 9,
+    "jsparrot": 8,
+    "jsjaguar": 5
+   },
+   {
+    "jsbanana": 15,
+    "jskiwi": 15,
+    "jscoco": 14,
+    "jsmango": 14,
+    "jspapaya": 12,
+    "jsdragon": 10,
+    "jsfrog": 9,
+    "jsparrot": 8,
+    "jsjaguar": 5,
+    "jsslice": 7
+   },
+   {
+    "jsbanana": 15,
+    "jskiwi": 15,
+    "jscoco": 14,
+    "jsmango": 14,
+    "jspapaya": 12,
+    "jsdragon": 10,
+    "jsfrog": 9,
+    "jsparrot": 8,
+    "jsjaguar": 5,
+    "jsslice": 7
+   },
+   {
+    "jsbanana": 15,
+    "jskiwi": 15,
+    "jscoco": 14,
+    "jsmango": 14,
+    "jspapaya": 12,
+    "jsdragon": 10,
+    "jsfrog": 9,
+    "jsparrot": 8,
+    "jsjaguar": 5,
+    "jsslice": 7
+   },
+   {
+    "jsbanana": 15,
+    "jskiwi": 15,
+    "jscoco": 14,
+    "jsmango": 14,
+    "jspapaya": 12,
+    "jsdragon": 10,
+    "jsfrog": 9,
+    "jsparrot": 8,
+    "jsjaguar": 5
+   }
+  ]
+ },
+ "paytable": {
+  "jsbanana": {
+   "3": 12,
+   "4": 29,
+   "5": 70,
+   "6": 145,
+   "7": 290,
+   "8": 600
+  },
+  "jskiwi": {
+   "3": 12,
+   "4": 29,
+   "5": 70,
+   "6": 145,
+   "7": 290,
+   "8": 600
+  },
+  "jscoco": {
+   "3": 14,
+   "4": 35,
+   "5": 85,
+   "6": 175,
+   "7": 350,
+   "8": 700
+  },
+  "jsmango": {
+   "3": 14,
+   "4": 35,
+   "5": 85,
+   "6": 175,
+   "7": 350,
+   "8": 700
+  },
+  "jspapaya": {
+   "3": 23,
+   "4": 60,
+   "5": 145,
+   "6": 290,
+   "7": 600,
+   "8": 1150
+  },
+  "jsdragon": {
+   "3": 29,
+   "4": 85,
+   "5": 220,
+   "6": 435,
+   "7": 850,
+   "8": 1750
+  },
+  "jsfrog": {
+   "3": 44,
+   "4": 115,
+   "5": 290,
+   "6": 600,
+   "7": 1150,
+   "8": 2300
+  },
+  "jsparrot": {
+   "3": 60,
+   "4": 175,
+   "5": 435,
+   "6": 850,
+   "7": 1750,
+   "8": 3500
+  },
+  "jsjaguar": {
+   "3": 115,
+   "4": 350,
+   "5": 1150,
+   "6": 2300,
+   "7": 4350,
+   "8": 8700
+  }
+ },
+ "lineShapes": [
+  [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   3,
+   3,
+   3,
+   3,
+   3
+  ],
+  [
+   0,
+   1,
+   2,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   1,
+   2,
+   3
+  ],
+  [
+   1,
+   2,
+   3,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   0,
+   1,
+   2
+  ],
+  [
+   0,
+   0,
+   1,
+   0,
+   0
+  ],
+  [
+   3,
+   3,
+   2,
+   3,
+   3
+  ],
+  [
+   1,
+   1,
+   0,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   3,
+   2,
+   2
+  ],
+  [
+   1,
+   0,
+   0,
+   0,
+   1
+  ],
+  [
+   2,
+   3,
+   3,
+   3,
+   2
+  ],
+  [
+   0,
+   1,
+   1,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   2,
+   2,
+   3
+  ],
+  [
+   1,
+   2,
+   2,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   1,
+   1,
+   2
+  ],
+  [
+   0,
+   1,
+   0,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   3,
+   2,
+   3
+  ],
+  [
+   1,
+   0,
+   1,
+   0,
+   1
+  ],
+  [
+   2,
+   3,
+   2,
+   3,
+   2
+  ],
+  [
+   1,
+   2,
+   1,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   2,
+   1,
+   2
+  ],
+  [
+   0,
+   0,
+   1,
+   2,
+   2
+  ],
+  [
+   3,
+   3,
+   2,
+   1,
+   1
+  ],
+  [
+   1,
+   1,
+   2,
+   3,
+   3
+  ],
+  [
+   2,
+   2,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   1,
+   2,
+   3,
+   3
+  ],
+  [
+   3,
+   2,
+   1,
+   0,
+   0
+  ],
+  [
+   1,
+   2,
+   3,
+   3,
+   3
+  ],
+  [
+   2,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   1,
+   2
+  ],
+  [
+   3,
+   3,
+   3,
+   2,
+   1
+  ],
+  [
+   1,
+   0,
+   1,
+   2,
+   3
+  ],
+  [
+   2,
+   3,
+   2,
+   1,
+   0
+  ],
+  [
+   0,
+   1,
+   1,
+   2,
+   3
+  ],
+  [
+   3,
+   2,
+   2,
+   1,
+   0
+  ],
+  [
+   1,
+   1,
+   1,
+   2,
+   3
+  ],
+  [
+   2,
+   2,
+   2,
+   1,
+   0
+  ]
+ ],
+ "wild": {
+  "sym": "jsslice",
+  "notFor": [
+   "jstemple"
+  ]
+ },
+ "scatter": {
+  "sym": "jstemple",
+  "pays": {
+   "3": 2,
+   "4": 10,
+   "5": 50
+  }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "jstemple",
+   "count": 3
+  },
+  "spins": 10
+ },
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9612,
+  "simRounds": 5581824
+ }
+}

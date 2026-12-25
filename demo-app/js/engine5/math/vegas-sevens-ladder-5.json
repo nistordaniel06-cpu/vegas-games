@@ -1,0 +1,106 @@
+{
+ "id": "vegas-sevens-ladder-5",
+ "version": 1,
+ "evaluator": "ladder",
+ "family": "classic",
+ "title": "Vegas Sevens Ladder 5",
+ "board": {
+  "reels": 3,
+  "rows": 3
+ },
+ "lines": 5,
+ "symbols": {
+  "slcherry": "low",
+  "sllemon": "low",
+  "slorange": "low",
+  "slplum": "low",
+  "slmelon": "high",
+  "slbell": "high",
+  "slbar": "high",
+  "slseven": "high"
+ },
+ "weights": {
+  "base": {
+   "slcherry": 16,
+   "sllemon": 15,
+   "slorange": 14,
+   "slplum": 12,
+   "slmelon": 10,
+   "slbell": 8,
+   "slbar": 6,
+   "slseven": 10.9621
+  }
+ },
+ "paytable": {
+  "slcherry": {
+   "3": 10
+  },
+  "sllemon": {
+   "3": 12
+  },
+  "slorange": {
+   "3": 12
+  },
+  "slplum": {
+   "3": 19
+  },
+  "slmelon": {
+   "3": 36
+  },
+  "slbell": {
+   "3": 60
+  },
+  "slbar": {
+   "3": 120
+  },
+  "slseven": {
+   "3": 360
+  }
+ },
+ "lineShapes": [
+  [
+   1,
+   1,
+   1
+  ],
+  [
+   0,
+   0,
+   0
+  ],
+  [
+   2,
+   2,
+   2
+  ],
+  [
+   0,
+   1,
+   2
+  ],
+  [
+   2,
+   1,
+   0
+  ]
+ ],
+ "ladder": {
+  "sym": "slseven",
+  "pays": {
+   "4": 2,
+   "5": 5,
+   "6": 15,
+   "7": 50,
+   "8": 200,
+   "9": 1000
+  }
+ },
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.95814,
+  "simRounds": 40000000
+ }
+}

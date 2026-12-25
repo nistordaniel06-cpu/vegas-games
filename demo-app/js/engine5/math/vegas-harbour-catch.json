@@ -1,0 +1,152 @@
+{
+ "id": "vegas-harbour-catch",
+ "version": 1,
+ "evaluator": "harbour",
+ "family": "classic",
+ "title": "Vegas Harbour Catch",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 10,
+ "symbols": {
+  "hcrope": "low",
+  "hcfloat": "low",
+  "hchook": "low",
+  "hcbucket": "low",
+  "hclantern": "high",
+  "hcring": "high",
+  "hcrod": "high",
+  "hcwheel": "high",
+  "hcboat": "high",
+  "hcfish": "special",
+  "hcman": "wild",
+  "hclight": "scatter"
+ },
+ "weights": {
+  "base": {
+   "hcrope": 15,
+   "hcfloat": 15,
+   "hchook": 14,
+   "hcbucket": 14,
+   "hclantern": 12,
+   "hcring": 10,
+   "hcrod": 9,
+   "hcwheel": 8,
+   "hcboat": 5,
+   "hcfish": 6,
+   "hclight": 4.1611
+  },
+  "free": {
+   "hcrope": 15,
+   "hcfloat": 15,
+   "hchook": 14,
+   "hcbucket": 14,
+   "hclantern": 12,
+   "hcring": 10,
+   "hcrod": 9,
+   "hcwheel": 8,
+   "hcboat": 5,
+   "hcfish": 13,
+   "hcman": 4
+  }
+ },
+ "paytable": {
+  "hcrope": {
+   "3": 15,
+   "4": 36,
+   "5": 150
+  },
+  "hcfloat": {
+   "3": 15,
+   "4": 36,
+   "5": 150
+  },
+  "hchook": {
+   "3": 15,
+   "4": 45,
+   "5": 180
+  },
+  "hcbucket": {
+   "3": 18,
+   "4": 60,
+   "5": 210
+  },
+  "hclantern": {
+   "3": 30,
+   "4": 90,
+   "5": 300
+  },
+  "hcring": {
+   "3": 45,
+   "4": 150,
+   "5": 450
+  },
+  "hcrod": {
+   "3": 60,
+   "4": 240,
+   "5": 750
+  },
+  "hcwheel": {
+   "3": 90,
+   "4": 360,
+   "5": 1500
+  },
+  "hcboat": {
+   "3": 180,
+   "4": 750,
+   "5": 6000
+  }
+ },
+ "wild": {
+  "sym": "hcman",
+  "notFor": [
+   "hclight",
+   "hcfish"
+  ]
+ },
+ "fish": {
+  "sym": "hcfish",
+  "values": {
+   "1": 40,
+   "2": 28,
+   "3": 14,
+   "5": 10,
+   "10": 5,
+   "15": 2,
+   "25": 0.8,
+   "50": 0.2
+  }
+ },
+ "scatter": {
+  "sym": "hclight",
+  "pays": {
+   "3": 2,
+   "4": 10,
+   "5": 50
+  }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "hclight",
+   "count": 3
+  },
+  "spins": 10
+ },
+ "buys": [
+  {
+   "id": "free",
+   "name": "10 FREE SPINS",
+   "cost": 33,
+   "rtp": 0.9641
+  }
+ ],
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.95493,
+  "simRounds": 11034624
+ }
+}

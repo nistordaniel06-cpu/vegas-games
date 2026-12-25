@@ -1,0 +1,147 @@
+{
+ "id": "vegas-chilli-rush",
+ "version": 1,
+ "evaluator": "chilli-rush",
+ "family": "classic",
+ "title": "Vegas Chilli Rush",
+ "board": {
+  "reels": 6,
+  "rows": 5
+ },
+ "lines": 0,
+ "symbols": {
+  "crlime": "low",
+  "cronion": "low",
+  "crtomato": "low",
+  "crcorn": "low",
+  "cravocado": "low",
+  "crtaco": "high",
+  "crburrito": "high",
+  "crsauce": "high",
+  "crguitar": "high",
+  "crpinata": "high",
+  "crchilli": "special",
+  "crhat": "scatter"
+ },
+ "weights": {
+  "base": {
+   "crlime": 13,
+   "cronion": 13,
+   "crtomato": 13,
+   "crcorn": 12,
+   "cravocado": 11,
+   "crtaco": 10,
+   "crburrito": 9,
+   "crsauce": 8,
+   "crguitar": 7,
+   "crpinata": 5,
+   "crchilli": 0.8,
+   "crhat": 3.5318
+  },
+  "free": {
+   "crlime": 0,
+   "cronion": 0,
+   "crtomato": 8,
+   "crcorn": 14,
+   "cravocado": 13,
+   "crtaco": 12,
+   "crburrito": 10,
+   "crsauce": 9,
+   "crguitar": 8,
+   "crpinata": 5,
+   "crchilli": 2.2
+  }
+ },
+ "paytable": {
+  "crlime": {
+   "8": 1.3,
+   "10": 3.2,
+   "12": 10
+  },
+  "cronion": {
+   "8": 1.3,
+   "10": 3.2,
+   "12": 10
+  },
+  "crtomato": {
+   "8": 1.9,
+   "10": 3.9,
+   "12": 13
+  },
+  "crcorn": {
+   "8": 1.9,
+   "10": 4.5,
+   "12": 16
+  },
+  "cravocado": {
+   "8": 2.6,
+   "10": 6,
+   "12": 26
+  },
+  "crtaco": {
+   "8": 3.2,
+   "10": 8,
+   "12": 32
+  },
+  "crburrito": {
+   "8": 5,
+   "10": 10,
+   "12": 50
+  },
+  "crsauce": {
+   "8": 6,
+   "10": 13,
+   "12": 65
+  },
+  "crguitar": {
+   "8": 10,
+   "10": 26,
+   "12": 100
+  },
+  "crpinata": {
+   "8": 32,
+   "10": 80,
+   "12": 195
+  }
+ },
+ "wild": {
+  "sym": "crchilli"
+ },
+ "burn": {
+  "sym": "crchilli"
+ },
+ "scatter": {
+  "sym": "crhat",
+  "pays": {
+   "4": 3,
+   "5": 5,
+   "6": 100
+  }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "crhat",
+   "count": 4
+  },
+  "spins": 10
+ },
+ "cascade": {
+  "maxSteps": 40
+ },
+ "buys": [
+  {
+   "id": "free",
+   "name": "10 FREE SPINS",
+   "cost": 32,
+   "rtp": 0.9536
+  }
+ ],
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.96074,
+  "simRounds": 3162112
+ }
+}

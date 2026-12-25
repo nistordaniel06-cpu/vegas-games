@@ -1,0 +1,474 @@
+{
+ "id": "vegas-crimson-belfry",
+ "version": 1,
+ "evaluator": "belfry",
+ "family": "classic",
+ "title": "Vegas Crimson Belfry",
+ "board": {
+  "reels": 5,
+  "rows": 4
+ },
+ "lines": 40,
+ "symbols": {
+  "cbkey": "low",
+  "cbcandle": "low",
+  "cbraven": "low",
+  "cbrose": "low",
+  "cbbook": "low",
+  "cblantern": "high",
+  "cbwindow": "high",
+  "cbhour": "high",
+  "cbgargoyle": "high",
+  "cbsword": "high",
+  "cbmask": "wild",
+  "cbbell": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "cbkey": 15,
+    "cbcandle": 15,
+    "cbraven": 14,
+    "cbrose": 14,
+    "cbbook": 12,
+    "cblantern": 10,
+    "cbwindow": 9,
+    "cbhour": 8,
+    "cbgargoyle": 5.5,
+    "cbsword": 4,
+    "cbbell": 3.0387
+   },
+   {
+    "cbkey": 15,
+    "cbcandle": 15,
+    "cbraven": 14,
+    "cbrose": 14,
+    "cbbook": 12,
+    "cblantern": 10,
+    "cbwindow": 9,
+    "cbhour": 8,
+    "cbgargoyle": 5.5,
+    "cbsword": 4,
+    "cbbell": 3.0387,
+    "cbmask": 2.4
+   },
+   {
+    "cbkey": 15,
+    "cbcandle": 15,
+    "cbraven": 14,
+    "cbrose": 14,
+    "cbbook": 12,
+    "cblantern": 10,
+    "cbwindow": 9,
+    "cbhour": 8,
+    "cbgargoyle": 5.5,
+    "cbsword": 4,
+    "cbbell": 3.0387,
+    "cbmask": 2.4
+   },
+   {
+    "cbkey": 15,
+    "cbcandle": 15,
+    "cbraven": 14,
+    "cbrose": 14,
+    "cbbook": 12,
+    "cblantern": 10,
+    "cbwindow": 9,
+    "cbhour": 8,
+    "cbgargoyle": 5.5,
+    "cbsword": 4,
+    "cbbell": 3.0387,
+    "cbmask": 2.4
+   },
+   {
+    "cbkey": 15,
+    "cbcandle": 15,
+    "cbraven": 14,
+    "cbrose": 14,
+    "cbbook": 12,
+    "cblantern": 10,
+    "cbwindow": 9,
+    "cbhour": 8,
+    "cbgargoyle": 5.5,
+    "cbsword": 4,
+    "cbbell": 3.0387
+   }
+  ]
+ },
+ "paytable": {
+  "cbkey": {
+   "3": 11,
+   "4": 34,
+   "5": 140
+  },
+  "cbcandle": {
+   "3": 11,
+   "4": 34,
+   "5": 140
+  },
+  "cbraven": {
+   "3": 14,
+   "4": 42,
+   "5": 170
+  },
+  "cbrose": {
+   "3": 14,
+   "4": 42,
+   "5": 170
+  },
+  "cbbook": {
+   "3": 22,
+   "4": 70,
+   "5": 250
+  },
+  "cblantern": {
+   "3": 34,
+   "4": 110,
+   "5": 390
+  },
+  "cbwindow": {
+   "3": 45,
+   "4": 140,
+   "5": 550
+  },
+  "cbhour": {
+   "3": 55,
+   "4": 195,
+   "5": 800
+  },
+  "cbgargoyle": {
+   "3": 100,
+   "4": 365,
+   "5": 1400
+  },
+  "cbsword": {
+   "3": 195,
+   "4": 800,
+   "5": 4200
+  }
+ },
+ "lineShapes": [
+  [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   3,
+   3,
+   3,
+   3,
+   3
+  ],
+  [
+   0,
+   1,
+   2,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   1,
+   2,
+   3
+  ],
+  [
+   1,
+   2,
+   3,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   0,
+   1,
+   2
+  ],
+  [
+   0,
+   0,
+   1,
+   0,
+   0
+  ],
+  [
+   3,
+   3,
+   2,
+   3,
+   3
+  ],
+  [
+   1,
+   1,
+   0,
+   1,
+   1
+  ],
+  [
+   2,
+   2,
+   3,
+   2,
+   2
+  ],
+  [
+   1,
+   0,
+   0,
+   0,
+   1
+  ],
+  [
+   2,
+   3,
+   3,
+   3,
+   2
+  ],
+  [
+   0,
+   1,
+   1,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   2,
+   2,
+   3
+  ],
+  [
+   1,
+   2,
+   2,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   1,
+   1,
+   2
+  ],
+  [
+   0,
+   1,
+   0,
+   1,
+   0
+  ],
+  [
+   3,
+   2,
+   3,
+   2,
+   3
+  ],
+  [
+   1,
+   0,
+   1,
+   0,
+   1
+  ],
+  [
+   2,
+   3,
+   2,
+   3,
+   2
+  ],
+  [
+   1,
+   2,
+   1,
+   2,
+   1
+  ],
+  [
+   2,
+   1,
+   2,
+   1,
+   2
+  ],
+  [
+   0,
+   0,
+   1,
+   2,
+   2
+  ],
+  [
+   3,
+   3,
+   2,
+   1,
+   1
+  ],
+  [
+   1,
+   1,
+   2,
+   3,
+   3
+  ],
+  [
+   2,
+   2,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   1,
+   2,
+   3,
+   3
+  ],
+  [
+   3,
+   2,
+   1,
+   0,
+   0
+  ],
+  [
+   1,
+   2,
+   3,
+   3,
+   3
+  ],
+  [
+   2,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   1,
+   2
+  ],
+  [
+   3,
+   3,
+   3,
+   2,
+   1
+  ],
+  [
+   1,
+   0,
+   1,
+   2,
+   3
+  ],
+  [
+   2,
+   3,
+   2,
+   1,
+   0
+  ],
+  [
+   0,
+   1,
+   1,
+   2,
+   3
+  ],
+  [
+   3,
+   2,
+   2,
+   1,
+   0
+  ],
+  [
+   1,
+   1,
+   1,
+   2,
+   3
+  ],
+  [
+   2,
+   2,
+   2,
+   1,
+   0
+  ]
+ ],
+ "wild": {
+  "sym": "cbmask",
+  "notFor": [
+   "cbbell"
+  ]
+ },
+ "trigger": {
+  "sym": "cbbell",
+  "count": 3
+ },
+ "strike": {
+  "times": {
+   "1": 10,
+   "2": 25,
+   "3": 30,
+   "4": 22,
+   "5": 13
+  },
+  "values": {
+   "3": 30,
+   "5": 25,
+   "8": 18,
+   "10": 13,
+   "15": 8,
+   "25": 4,
+   "50": 1.5,
+   "100": 0.4
+  },
+  "by": {
+   "3": 1,
+   "4": 2,
+   "5": 5
+  }
+ },
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.95804,
+  "simRounds": 8413184
+ }
+}

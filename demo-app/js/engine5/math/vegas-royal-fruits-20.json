@@ -1,0 +1,182 @@
+{
+ "id": "vegas-royal-fruits-20",
+ "version": 1,
+ "evaluator": "standard-line",
+ "family": "classic",
+ "title": "Vegas Royal Fruits 20",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 20,
+ "symbols": {
+  "rfcherry": "low",
+  "rflemon": "low",
+  "rforange": "low",
+  "rfplum": "low",
+  "rfgrape": "high",
+  "rfmelon": "high",
+  "rfberry": "high",
+  "rfpear": "high",
+  "rfseven": "high",
+  "rfcrown": "wild",
+  "rfstar": "scatter",
+  "rfcoin": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "rfcherry": 16,
+    "rflemon": 15,
+    "rforange": 15,
+    "rfplum": 14,
+    "rfgrape": 10,
+    "rfmelon": 9,
+    "rfberry": 8,
+    "rfpear": 7,
+    "rfseven": 4,
+    "rfcoin": 2.6,
+    "rfstar": 3
+   },
+   {
+    "rfcherry": 16,
+    "rflemon": 15,
+    "rforange": 15,
+    "rfplum": 14,
+    "rfgrape": 10,
+    "rfmelon": 9,
+    "rfberry": 8,
+    "rfpear": 7,
+    "rfseven": 4,
+    "rfcoin": 2.6,
+    "rfcrown": 2.7395
+   },
+   {
+    "rfcherry": 16,
+    "rflemon": 15,
+    "rforange": 15,
+    "rfplum": 14,
+    "rfgrape": 10,
+    "rfmelon": 9,
+    "rfberry": 8,
+    "rfpear": 7,
+    "rfseven": 4,
+    "rfcoin": 2.6,
+    "rfcrown": 2.7395,
+    "rfstar": 3
+   },
+   {
+    "rfcherry": 16,
+    "rflemon": 15,
+    "rforange": 15,
+    "rfplum": 14,
+    "rfgrape": 10,
+    "rfmelon": 9,
+    "rfberry": 8,
+    "rfpear": 7,
+    "rfseven": 4,
+    "rfcoin": 2.6,
+    "rfcrown": 2.7395
+   },
+   {
+    "rfcherry": 16,
+    "rflemon": 15,
+    "rforange": 15,
+    "rfplum": 14,
+    "rfgrape": 10,
+    "rfmelon": 9,
+    "rfberry": 8,
+    "rfpear": 7,
+    "rfseven": 4,
+    "rfcoin": 2.6,
+    "rfstar": 3
+   }
+  ]
+ },
+ "paytable": {
+  "rfcherry": {
+   "3": 10,
+   "4": 29,
+   "5": 120
+  },
+  "rflemon": {
+   "3": 10,
+   "4": 29,
+   "5": 120
+  },
+  "rforange": {
+   "3": 10,
+   "4": 29,
+   "5": 120
+  },
+  "rfplum": {
+   "3": 12,
+   "4": 36,
+   "5": 145
+  },
+  "rfgrape": {
+   "3": 24,
+   "4": 70,
+   "5": 290
+  },
+  "rfmelon": {
+   "3": 29,
+   "4": 95,
+   "5": 385
+  },
+  "rfberry": {
+   "3": 36,
+   "4": 120,
+   "5": 480
+  },
+  "rfpear": {
+   "3": 48,
+   "4": 145,
+   "5": 600
+  },
+  "rfseven": {
+   "3": 120,
+   "4": 600,
+   "5": 4800
+  }
+ },
+ "wild": {
+  "sym": "rfcrown",
+  "notFor": [
+   "rfstar",
+   "rfcoin"
+  ],
+  "expand": {
+   "reels": [
+    1,
+    2,
+    3
+   ],
+   "mode": "ifHelps"
+  }
+ },
+ "scatter": {
+  "sym": "rfstar",
+  "pays": {
+   "3": 10
+  }
+ },
+ "scatters": [
+  {
+   "sym": "rfcoin",
+   "pays": {
+    "3": 2,
+    "4": 10,
+    "5": 50
+   }
+  }
+ ],
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.95934,
+  "simRounds": 10300416
+ }
+}

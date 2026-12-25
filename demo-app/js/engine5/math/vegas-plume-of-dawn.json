@@ -1,0 +1,145 @@
+{
+ "id": "vegas-plume-of-dawn",
+ "version": 1,
+ "evaluator": "swap-free",
+ "family": "classic",
+ "title": "Vegas Plume of Dawn",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 20,
+ "symbols": {
+  "pdlotus": "low",
+  "pdjasmine": "low",
+  "pdlily": "low",
+  "pdorchid": "low",
+  "pdjade": "low",
+  "pdamber": "high",
+  "pdcage": "high",
+  "pdpearl": "high",
+  "pdmirror": "high",
+  "pdbird": "high",
+  "pdfeather": "scatter",
+  "pdsun": "scatter"
+ },
+ "weights": {
+  "base": {
+   "pdlotus": 15,
+   "pdjasmine": 15,
+   "pdlily": 14,
+   "pdorchid": 14,
+   "pdjade": 12,
+   "pdamber": 10,
+   "pdcage": 9,
+   "pdpearl": 8,
+   "pdmirror": 5.5,
+   "pdbird": 4,
+   "pdsun": 3.3368
+  },
+  "free": {
+   "pdlotus": 15,
+   "pdjasmine": 15,
+   "pdlily": 14,
+   "pdorchid": 14,
+   "pdjade": 12,
+   "pdamber": 10,
+   "pdcage": 9,
+   "pdpearl": 8,
+   "pdmirror": 5.5,
+   "pdbird": 4,
+   "pdfeather": 1
+  }
+ },
+ "paytable": {
+  "pdlotus": {
+   "3": 13,
+   "4": 39,
+   "5": 155
+  },
+  "pdjasmine": {
+   "3": 13,
+   "4": 39,
+   "5": 155
+  },
+  "pdlily": {
+   "3": 16,
+   "4": 50,
+   "5": 180
+  },
+  "pdorchid": {
+   "3": 16,
+   "4": 50,
+   "5": 180
+  },
+  "pdjade": {
+   "3": 26,
+   "4": 80,
+   "5": 260
+  },
+  "pdamber": {
+   "3": 39,
+   "4": 115,
+   "5": 390
+  },
+  "pdcage": {
+   "3": 50,
+   "4": 155,
+   "5": 550
+  },
+  "pdpearl": {
+   "3": 65,
+   "4": 210,
+   "5": 800
+  },
+  "pdmirror": {
+   "3": 105,
+   "4": 390,
+   "5": 1300
+  },
+  "pdbird": {
+   "3": 210,
+   "4": 800,
+   "5": 3900
+  }
+ },
+ "wild": {
+  "sym": "pdnone",
+  "notFor": []
+ },
+ "swap": {
+  "sym": "pdfeather",
+  "from": [
+   "pdlotus",
+   "pdjasmine",
+   "pdlily",
+   "pdorchid",
+   "pdjade"
+  ],
+  "to": "pdmirror",
+  "msg": "THE FEATHER CHANGES A SYMBOL!"
+ },
+ "scatter": {
+  "sym": "pdsun",
+  "pays": {
+   "3": 2,
+   "4": 10,
+   "5": 50
+  }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "pdsun",
+   "count": 3
+  },
+  "spins": 10
+ },
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.95418,
+  "simRounds": 12529664
+ }
+}

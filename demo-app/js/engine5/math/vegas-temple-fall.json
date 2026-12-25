@@ -1,0 +1,125 @@
+{
+ "id": "vegas-temple-fall",
+ "version": 1,
+ "evaluator": "temple-fall",
+ "family": "classic",
+ "title": "Vegas Temple Fall",
+ "board": {
+  "reels": 6,
+  "rows": 5
+ },
+ "lines": 0,
+ "symbols": {
+  "tffish": "low",
+  "tfleaf": "low",
+  "tfflame": "low",
+  "tfsun": "low",
+  "tfmoon": "high",
+  "tfsnake": "high",
+  "tfjaguar": "high",
+  "tfmask": "high",
+  "tfpyramid": "scatter"
+ },
+ "weights": {
+  "base": {
+   "tffish": 14,
+   "tfleaf": 14,
+   "tfflame": 13,
+   "tfsun": 12,
+   "tfmoon": 11,
+   "tfsnake": 9,
+   "tfjaguar": 8,
+   "tfmask": 6,
+   "tfpyramid": 2.9553
+  },
+  "free": {
+   "tffish": 4,
+   "tfleaf": 12,
+   "tfflame": 14,
+   "tfsun": 13,
+   "tfmoon": 12,
+   "tfsnake": 10,
+   "tfjaguar": 9,
+   "tfmask": 7
+  }
+ },
+ "paytable": {
+  "tffish": {
+   "8": 0.3,
+   "10": 0.7,
+   "12": 2
+  },
+  "tfleaf": {
+   "8": 0.3,
+   "10": 0.7,
+   "12": 2
+  },
+  "tfflame": {
+   "8": 0.4,
+   "10": 0.8,
+   "12": 2.6
+  },
+  "tfsun": {
+   "8": 0.5,
+   "10": 1,
+   "12": 3.9
+  },
+  "tfmoon": {
+   "8": 0.7,
+   "10": 1.3,
+   "12": 5
+  },
+  "tfsnake": {
+   "8": 1,
+   "10": 2.6,
+   "12": 10
+  },
+  "tfjaguar": {
+   "8": 1.6,
+   "10": 3.9,
+   "12": 16
+  },
+  "tfmask": {
+   "8": 3.9,
+   "10": 10,
+   "12": 32
+  }
+ },
+ "wild": {
+  "sym": "tfnone"
+ },
+ "scatter": {
+  "sym": "tfpyramid",
+  "pays": {
+   "4": 3,
+   "5": 5,
+   "6": 100
+  }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "tfpyramid",
+   "count": 4
+  },
+  "spins": 10
+ },
+ "cascade": {
+  "maxSteps": 40
+ },
+ "buys": [
+  {
+   "id": "free",
+   "name": "10 FREE SPINS",
+   "cost": 29,
+   "rtp": 0.9664
+  }
+ ],
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.95464,
+  "simRounds": 6587392
+ }
+}

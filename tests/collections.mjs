@@ -7,11 +7,11 @@ let ok = 0, bad = 0; const T = (n, c, x = '') => { c ? ok++ : bad++; console.log
 const { GAMES } = await import(root + 'demo-app/js/data.js'); const C = await import(root + 'demo-app/js/collections.js');
 const ids = l => l.map(g => g.id);
 T('Hold & Spin collection is Crown Bell Link 40', ids(C.collection(GAMES, 'hold')).join() === 'crown-bell-link-40');
-T('Bonus Buy collection: Sweet Tumble, Vegas Bonanza, Vegas Olimp Gates', ids(C.collection(GAMES, 'buy')).sort().join() === 'sweet-tumble,vegas-bonanza,vegas-crown-deal-10,vegas-gem-quake,vegas-gold-magnet-25,vegas-gold-train,vegas-honey-hive,vegas-mask-thief-20,vegas-mine-cart-20,vegas-night-howl,vegas-olimp-gates,vegas-rolling-ways,vegas-sugar-trail,vegas-tower-climb-20,vegas-treasure-dig-25');
+T('Bonus Buy collection: Sweet Tumble, Vegas Bonanza, Vegas Olimp Gates', ids(C.collection(GAMES, 'buy')).sort().join() === 'sweet-tumble,vegas-bonanza,vegas-cash-vault,vegas-chilli-rush,vegas-crown-deal-10,vegas-gem-quake,vegas-gold-magnet-25,vegas-gold-train,vegas-harbour-catch,vegas-honey-hive,vegas-mask-thief-20,vegas-mine-cart-20,vegas-night-howl,vegas-olimp-gates,vegas-rolling-ways,vegas-sugar-trail,vegas-temple-fall,vegas-tower-climb-20,vegas-treasure-dig-25,vegas-wild-safari');
 T('New and Hot collections follow the badges', C.collection(GAMES, 'new').every(g => g.badge === 'NEW') && C.collection(GAMES, 'hot').every(g => g.badge === 'HOT') && C.collection(GAMES, 'hot').length > 3);
 T('Classic Fruit has only classic fruit games', C.collection(GAMES, 'fruit').length > 5 && C.collection(GAMES, 'fruit').every(g => g.tags.includes('classic')));
 const hi = C.applyFilters(GAMES, { vol: 'high' }); T('volatility filter keeps only High', hi.length > 3 && hi.every(g => g.vol === 'high'));
-T('two features must both match', C.applyFilters(GAMES, { feat: ['tumble', 'buy'] }).map(g => g.id).sort().join() === 'sweet-tumble,vegas-bonanza,vegas-gem-quake,vegas-honey-hive,vegas-olimp-gates,vegas-rolling-ways,vegas-sugar-trail');
+T('two features must both match', C.applyFilters(GAMES, { feat: ['tumble', 'buy'] }).map(g => g.id).sort().join() === 'sweet-tumble,vegas-bonanza,vegas-chilli-rush,vegas-gem-quake,vegas-honey-hive,vegas-olimp-gates,vegas-rolling-ways,vegas-sugar-trail,vegas-temple-fall');
 T('A–Z sort is alphabetical', (() => { const l = C.applyFilters(GAMES, { sort: 'az' }).map(g => g.title); return l.join() === [...l].sort((a, b) => a.localeCompare(b)).join(); })());
 T('no filter keeps every game', C.applyFilters(GAMES, {}).length === GAMES.length);
 T('no RTP anywhere in the labels', ![...C.VOLS, ...C.FEATS, ...C.SORTS, ...C.COLLECTIONS].some(x => /rtp|return/i.test(JSON.stringify(x[1] || x.name))));
@@ -32,7 +32,7 @@ await p.goto(`http://localhost:${PORT}/#/slots?cat=all`); await p.waitForTimeout
 const sheet = async f => { await p.click('[data-filters]'); await p.waitForSelector('.sl-fs'); await f(); await p.click('[data-fshow]'); await p.waitForTimeout(300); };
 await sheet(async () => { await p.click('[data-fvol="high"]'); await p.click('[data-ffeat="tumble"]'); });
 const n1 = await p.locator('[data-body] .grid .tile').count(); const vols = await p.locator('[data-body] .grid .vol').allTextContents();
-T('High volatility + Tumble narrows the list and labels it', n1 >= 2 && n1 < 12 && vols.every(v => v === 'High volatility'), n1 + ' games');
+T('High volatility + Tumble narrows the list and labels it', n1 >= 2 && n1 < 20 && vols.every(v => v === 'High volatility'), n1 + ' games');
 T('no RTP text on the slots page', !/rtp|return to player/i.test(await p.locator('main, .main').first().innerText()));
 await sheet(async () => { await p.click('[data-fsort="az"]'); }); const names = await p.locator('[data-body] .grid .tile .name').allTextContents();
 T('sorting A–Z orders the visible games', names.join() === [...names].sort((a, z) => a.localeCompare(z)).join());

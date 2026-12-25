@@ -1,0 +1,170 @@
+{
+ "id": "vegas-cherry-tide",
+ "version": 1,
+ "evaluator": "cherry-tide",
+ "family": "classic",
+ "title": "Vegas Cherry Tide",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 20,
+ "symbols": {
+  "ctcherry": "low",
+  "ctlemon": "low",
+  "ctorange": "low",
+  "ctplum": "low",
+  "ctlime": "low",
+  "ctgrape": "high",
+  "ctmelon": "high",
+  "ctpeach": "high",
+  "ctpine": "high",
+  "ctstar": "high",
+  "ctsun": "high",
+  "ctboard": "wild"
+ },
+ "weights": {
+  "base": [
+   {
+    "ctlemon": 15,
+    "ctorange": 15,
+    "ctplum": 14,
+    "ctlime": 14,
+    "ctgrape": 12,
+    "ctmelon": 10,
+    "ctpeach": 9,
+    "ctpine": 8,
+    "ctstar": 5.5,
+    "ctsun": 4,
+    "ctcherry": 17
+   },
+   {
+    "ctlemon": 15,
+    "ctorange": 15,
+    "ctplum": 14,
+    "ctlime": 14,
+    "ctgrape": 12,
+    "ctmelon": 10,
+    "ctpeach": 9,
+    "ctpine": 8,
+    "ctstar": 5.5,
+    "ctsun": 4,
+    "ctcherry": 17,
+    "ctboard": 3.6863
+   },
+   {
+    "ctlemon": 15,
+    "ctorange": 15,
+    "ctplum": 14,
+    "ctlime": 14,
+    "ctgrape": 12,
+    "ctmelon": 10,
+    "ctpeach": 9,
+    "ctpine": 8,
+    "ctstar": 5.5,
+    "ctsun": 4,
+    "ctcherry": 17,
+    "ctboard": 3.6863
+   },
+   {
+    "ctlemon": 15,
+    "ctorange": 15,
+    "ctplum": 14,
+    "ctlime": 14,
+    "ctgrape": 12,
+    "ctmelon": 10,
+    "ctpeach": 9,
+    "ctpine": 8,
+    "ctstar": 5.5,
+    "ctsun": 4,
+    "ctcherry": 17,
+    "ctboard": 3.6863
+   },
+   {
+    "ctlemon": 15,
+    "ctorange": 15,
+    "ctplum": 14,
+    "ctlime": 14,
+    "ctgrape": 12,
+    "ctmelon": 10,
+    "ctpeach": 9,
+    "ctpine": 8,
+    "ctstar": 5.5,
+    "ctsun": 4,
+    "ctcherry": 17
+   }
+  ]
+ },
+ "paytable": {
+  "ctcherry": {
+   "3": 31,
+   "4": 80,
+   "5": 310
+  },
+  "ctlemon": {
+   "3": 16,
+   "4": 46,
+   "5": 185
+  },
+  "ctorange": {
+   "3": 16,
+   "4": 46,
+   "5": 185
+  },
+  "ctplum": {
+   "3": 19,
+   "4": 60,
+   "5": 215
+  },
+  "ctlime": {
+   "3": 19,
+   "4": 60,
+   "5": 215
+  },
+  "ctgrape": {
+   "3": 31,
+   "4": 95,
+   "5": 310
+  },
+  "ctmelon": {
+   "3": 46,
+   "4": 140,
+   "5": 465
+  },
+  "ctpeach": {
+   "3": 60,
+   "4": 185,
+   "5": 700
+  },
+  "ctpine": {
+   "3": 80,
+   "4": 250,
+   "5": 950
+  },
+  "ctstar": {
+   "3": 125,
+   "4": 465,
+   "5": 1550
+  },
+  "ctsun": {
+   "3": 250,
+   "4": 950,
+   "5": 4650
+  }
+ },
+ "tide": {
+  "sym": "ctcherry"
+ },
+ "wild": {
+  "sym": "ctboard",
+  "notFor": []
+ },
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.96081,
+  "simRounds": 9595904
+ }
+}

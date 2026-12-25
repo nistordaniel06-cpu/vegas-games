@@ -1,0 +1,245 @@
+{
+ "id": "vegas-amethyst-court",
+ "version": 1,
+ "evaluator": "tiara",
+ "family": "classic",
+ "title": "Vegas Amethyst Court",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 0,
+ "symbols": {
+  "accandle": "low",
+  "acfan": "low",
+  "acgoblet": "low",
+  "acletter": "low",
+  "acviolin": "low",
+  "acswan": "high",
+  "accoach": "high",
+  "acring": "high",
+  "acqueen": "high",
+  "acgem": "high",
+  "actiara": "wild",
+  "acpalace": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "accandle": 15,
+    "acfan": 15,
+    "acgoblet": 14,
+    "acletter": 14,
+    "acviolin": 12,
+    "acswan": 10,
+    "accoach": 9,
+    "acring": 8,
+    "acqueen": 5.5,
+    "acgem": 4,
+    "acpalace": 4.152
+   },
+   {
+    "accandle": 15,
+    "acfan": 15,
+    "acgoblet": 14,
+    "acletter": 14,
+    "acviolin": 12,
+    "acswan": 10,
+    "accoach": 9,
+    "acring": 8,
+    "acqueen": 5.5,
+    "acgem": 4,
+    "acpalace": 4.152,
+    "actiara": 1.6
+   },
+   {
+    "accandle": 15,
+    "acfan": 15,
+    "acgoblet": 14,
+    "acletter": 14,
+    "acviolin": 12,
+    "acswan": 10,
+    "accoach": 9,
+    "acring": 8,
+    "acqueen": 5.5,
+    "acgem": 4,
+    "acpalace": 4.152,
+    "actiara": 1.6
+   },
+   {
+    "accandle": 15,
+    "acfan": 15,
+    "acgoblet": 14,
+    "acletter": 14,
+    "acviolin": 12,
+    "acswan": 10,
+    "accoach": 9,
+    "acring": 8,
+    "acqueen": 5.5,
+    "acgem": 4,
+    "acpalace": 4.152,
+    "actiara": 1.6
+   },
+   {
+    "accandle": 15,
+    "acfan": 15,
+    "acgoblet": 14,
+    "acletter": 14,
+    "acviolin": 12,
+    "acswan": 10,
+    "accoach": 9,
+    "acring": 8,
+    "acqueen": 5.5,
+    "acgem": 4,
+    "acpalace": 4.152
+   }
+  ],
+  "free": [
+   {
+    "accandle": 15,
+    "acfan": 15,
+    "acgoblet": 14,
+    "acletter": 14,
+    "acviolin": 12,
+    "acswan": 10,
+    "accoach": 9,
+    "acring": 8,
+    "acqueen": 5.5,
+    "acgem": 4
+   },
+   {
+    "accandle": 15,
+    "acfan": 15,
+    "acgoblet": 14,
+    "acletter": 14,
+    "acviolin": 12,
+    "acswan": 10,
+    "accoach": 9,
+    "acring": 8,
+    "acqueen": 5.5,
+    "acgem": 4,
+    "actiara": 3
+   },
+   {
+    "accandle": 15,
+    "acfan": 15,
+    "acgoblet": 14,
+    "acletter": 14,
+    "acviolin": 12,
+    "acswan": 10,
+    "accoach": 9,
+    "acring": 8,
+    "acqueen": 5.5,
+    "acgem": 4,
+    "actiara": 3
+   },
+   {
+    "accandle": 15,
+    "acfan": 15,
+    "acgoblet": 14,
+    "acletter": 14,
+    "acviolin": 12,
+    "acswan": 10,
+    "accoach": 9,
+    "acring": 8,
+    "acqueen": 5.5,
+    "acgem": 4,
+    "actiara": 3
+   },
+   {
+    "accandle": 15,
+    "acfan": 15,
+    "acgoblet": 14,
+    "acletter": 14,
+    "acviolin": 12,
+    "acswan": 10,
+    "accoach": 9,
+    "acring": 8,
+    "acqueen": 5.5,
+    "acgem": 4
+   }
+  ]
+ },
+ "paytable": {
+  "accandle": {
+   "3": 5,
+   "4": 13,
+   "5": 32
+  },
+  "acfan": {
+   "3": 5,
+   "4": 13,
+   "5": 32
+  },
+  "acgoblet": {
+   "3": 6,
+   "4": 16,
+   "5": 39
+  },
+  "acletter": {
+   "3": 6,
+   "4": 16,
+   "5": 39
+  },
+  "acviolin": {
+   "3": 10,
+   "4": 26,
+   "5": 65
+  },
+  "acswan": {
+   "3": 13,
+   "4": 39,
+   "5": 105
+  },
+  "accoach": {
+   "3": 16,
+   "4": 50,
+   "5": 130
+  },
+  "acring": {
+   "3": 20,
+   "4": 65,
+   "5": 195
+  },
+  "acqueen": {
+   "3": 32,
+   "4": 130,
+   "5": 390
+  },
+  "acgem": {
+   "3": 50,
+   "4": 260,
+   "5": 1050
+  }
+ },
+ "waysDiv": 30,
+ "wild": {
+  "sym": "actiara",
+  "notFor": [
+   "acpalace"
+  ]
+ },
+ "scatter": {
+  "sym": "acpalace",
+  "pays": {
+   "3": 2,
+   "4": 10,
+   "5": 50
+  }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "acpalace",
+   "count": 3
+  },
+  "spins": 10
+ },
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.96228,
+  "simRounds": 13088768
+ }
+}

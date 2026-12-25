@@ -1,0 +1,138 @@
+{
+ "id": "vegas-ruby-beat",
+ "version": 1,
+ "evaluator": "ruby-beat",
+ "family": "classic",
+ "title": "Vegas Ruby Beat",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 10,
+ "symbols": {
+  "rborange": "low",
+  "rblemon": "low",
+  "rbplum": "low",
+  "rbgrape": "low",
+  "rbmelon": "high",
+  "rbtrumpet": "high",
+  "rbdrum": "high",
+  "rbseven": "high",
+  "rbruby": "wild"
+ },
+ "weights": {
+  "base": [
+   {
+    "rborange": 15,
+    "rblemon": 15,
+    "rbplum": 14,
+    "rbgrape": 12,
+    "rbmelon": 10,
+    "rbtrumpet": 8,
+    "rbdrum": 7,
+    "rbseven": 4
+   },
+   {
+    "rborange": 15,
+    "rblemon": 15,
+    "rbplum": 14,
+    "rbgrape": 12,
+    "rbmelon": 10,
+    "rbtrumpet": 8,
+    "rbdrum": 7,
+    "rbseven": 4,
+    "rbruby": 3.008
+   },
+   {
+    "rborange": 15,
+    "rblemon": 15,
+    "rbplum": 14,
+    "rbgrape": 12,
+    "rbmelon": 10,
+    "rbtrumpet": 8,
+    "rbdrum": 7,
+    "rbseven": 4,
+    "rbruby": 3.008
+   },
+   {
+    "rborange": 15,
+    "rblemon": 15,
+    "rbplum": 14,
+    "rbgrape": 12,
+    "rbmelon": 10,
+    "rbtrumpet": 8,
+    "rbdrum": 7,
+    "rbseven": 4,
+    "rbruby": 3.008
+   },
+   {
+    "rborange": 15,
+    "rblemon": 15,
+    "rbplum": 14,
+    "rbgrape": 12,
+    "rbmelon": 10,
+    "rbtrumpet": 8,
+    "rbdrum": 7,
+    "rbseven": 4
+   }
+  ]
+ },
+ "paytable": {
+  "rborange": {
+   "3": 10,
+   "4": 28,
+   "5": 95
+  },
+  "rblemon": {
+   "3": 10,
+   "4": 28,
+   "5": 95
+  },
+  "rbplum": {
+   "3": 11,
+   "4": 38,
+   "5": 135
+  },
+  "rbgrape": {
+   "3": 15,
+   "4": 48,
+   "5": 170
+  },
+  "rbmelon": {
+   "3": 23,
+   "4": 75,
+   "5": 285
+  },
+  "rbtrumpet": {
+   "3": 38,
+   "4": 135,
+   "5": 550
+  },
+  "rbdrum": {
+   "3": 55,
+   "4": 190,
+   "5": 950
+  },
+  "rbseven": {
+   "3": 150,
+   "4": 750,
+   "5": 3800
+  }
+ },
+ "wild": {
+  "sym": "rbruby",
+  "notFor": []
+ },
+ "beat": {
+  "every": 4,
+  "x": 2
+ },
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9585,
+  "simRounds": 25242624
+ }
+}

@@ -1,0 +1,345 @@
+{
+ "logos": [
+  {
+   "page": 18,
+   "grid": [
+    2,
+    2
+   ]
+  },
+  {
+   "page": 19,
+   "grid": [
+    2,
+    2
+   ]
+  },
+  {
+   "page": 20,
+   "grid": [
+    2,
+    2
+   ]
+  },
+  {
+   "page": 21,
+   "grid": [
+    2,
+    2
+   ]
+  }
+ ],
+ "games": {
+  "vegas-cherry-tide": {
+   "page": 2,
+   "grid": [
+    4,
+    3
+   ],
+   "symbols": "ctlemon ctorange ctplum ctlime ctgrape ctmelon ctpeach ctpine ctstar ctsun ctcherry ctboard",
+   "cover": 22,
+   "dark": [
+    4,
+    22,
+    34
+   ],
+   "board": [
+    5,
+    3
+   ],
+   "frame": "silver"
+  },
+  "vegas-jungle-slice": {
+   "page": 3,
+   "grid": [
+    4,
+    3
+   ],
+   "symbols": "jsbanana jskiwi jscoco jsmango jspapaya jsdragon jsfrog jsparrot jsjaguar jsslice jstemple _x",
+   "cover": 23,
+   "dark": [
+    4,
+    20,
+    10
+   ],
+   "board": [
+    5,
+    4
+   ],
+   "frame": "wood",
+   "sheet": "magenta"
+  },
+  "vegas-neon-pulse": {
+   "page": 4,
+   "grid": [
+    4,
+    2
+   ],
+   "symbols": "npcherry nplemon nporange npplum npclover npbell npstar npseven",
+   "cover": 24,
+   "dark": [
+    14,
+    4,
+    30
+   ],
+   "board": [
+    3,
+    3
+   ],
+   "frame": "violet",
+   "sheet": "magenta"
+  },
+  "vegas-chilli-rush": {
+   "page": 5,
+   "grid": [
+    4,
+    3
+   ],
+   "symbols": "crlime cronion crtomato crcorn cravocado crtaco crburrito crsauce crguitar crpinata crchilli crhat",
+   "cover": 25,
+   "dark": [
+    30,
+    10,
+    5
+   ],
+   "board": [
+    6,
+    5
+   ],
+   "frame": "fire"
+  },
+  "vegas-ruby-beat": {
+   "page": 6,
+   "grid": [
+    3,
+    3
+   ],
+   "symbols": "rborange rblemon rbplum rbgrape rbmelon rbtrumpet rbdrum rbseven rbruby",
+   "cover": 26,
+   "dark": [
+    28,
+    3,
+    8
+   ],
+   "board": [
+    5,
+    3
+   ],
+   "frame": "ruby"
+  },
+  "vegas-lemon-flare": {
+   "page": 7,
+   "grid": [
+    4,
+    2
+   ],
+   "symbols": "lflemon lforange lfcherry lfplum lfbell lfstar lfseven lflit",
+   "cover": 27,
+   "dark": [
+    26,
+    12,
+    2
+   ],
+   "board": [
+    3,
+    3
+   ],
+   "frame": "fire",
+   "sheet": "magenta"
+  },
+  "vegas-plume-of-dawn": {
+   "page": 8,
+   "grid": [
+    4,
+    3
+   ],
+   "symbols": "pdlotus pdjasmine pdlily pdorchid pdjade pdamber pdcage pdpearl pdmirror pdbird pdfeather pdsun",
+   "cover": 28,
+   "dark": [
+    18,
+    10,
+    18
+   ],
+   "board": [
+    5,
+    3
+   ],
+   "frame": "marble"
+  },
+  "vegas-cobalt-crater": {
+   "page": 9,
+   "grid": [
+    3,
+    3
+   ],
+   "symbols": "cccobalt ccemerald cctopaz ccgarnet ccopal ccamber ccstar ccrock ccvolcano",
+   "cover": 29,
+   "dark": [
+    4,
+    8,
+    26
+   ],
+   "board": [
+    7,
+    8
+   ],
+   "frame": "silver",
+   "sheet": "magenta"
+  },
+  "vegas-amethyst-court": {
+   "page": 10,
+   "grid": [
+    4,
+    3
+   ],
+   "symbols": "accandle acfan acgoblet acletter acviolin acswan accoach acring acqueen acgem actiara acpalace",
+   "cover": 30,
+   "dark": [
+    14,
+    5,
+    32
+   ],
+   "board": [
+    5,
+    3
+   ],
+   "frame": "violet"
+  },
+  "vegas-crimson-belfry": {
+   "page": 11,
+   "grid": [
+    4,
+    3
+   ],
+   "symbols": "cbkey cbcandle cbraven cbrose cbbook cblantern cbwindow cbhour cbgargoyle cbsword cbmask cbbell",
+   "cover": 31,
+   "dark": [
+    24,
+    4,
+    6
+   ],
+   "board": [
+    5,
+    4
+   ],
+   "frame": "ruby"
+  },
+  "vegas-sevens-ladder-5": {
+   "page": 12,
+   "grid": [
+    4,
+    2
+   ],
+   "symbols": "slcherry sllemon slorange slplum slmelon slbell slbar slseven",
+   "cover": 32,
+   "dark": [
+    22,
+    3,
+    3
+   ],
+   "board": [
+    3,
+    3
+   ],
+   "frame": "bulb"
+  },
+  "vegas-royal-fruits-20": {
+   "page": 13,
+   "grid": [
+    4,
+    3
+   ],
+   "symbols": "rfcherry rflemon rforange rfplum rfgrape rfmelon rfberry rfpear rfseven rfcrown rfstar rfcoin",
+   "cover": 33,
+   "dark": [
+    26,
+    3,
+    8
+   ],
+   "board": [
+    5,
+    3
+   ],
+   "frame": "marble"
+  },
+  "vegas-harbour-catch": {
+   "page": 14,
+   "grid": [
+    4,
+    3
+   ],
+   "symbols": "hcrope hcfloat hchook hcbucket hclantern hcring hcrod hcwheel hcboat hcfish hcman hclight",
+   "cover": 34,
+   "dark": [
+    4,
+    16,
+    32
+   ],
+   "board": [
+    5,
+    3
+   ],
+   "frame": "wood",
+   "sheet": "magenta"
+  },
+  "vegas-temple-fall": {
+   "page": 15,
+   "grid": [
+    3,
+    3
+   ],
+   "symbols": "tffish tfleaf tfflame tfsun tfmoon tfsnake tfjaguar tfmask tfpyramid",
+   "cover": 35,
+   "dark": [
+    16,
+    14,
+    8
+   ],
+   "board": [
+    6,
+    5
+   ],
+   "frame": "green",
+   "sheet": "magenta"
+  },
+  "vegas-wild-safari": {
+   "page": 16,
+   "grid": [
+    4,
+    3
+   ],
+   "symbols": "wsbino wscompass wscanteen wshat wszebra wsgiraffe wsantelope wsrhino wselephant wstree wscamera wsjeep",
+   "cover": 36,
+   "dark": [
+    26,
+    12,
+    4
+   ],
+   "board": [
+    5,
+    4
+   ],
+   "frame": "wood",
+   "sheet": "magenta"
+  },
+  "vegas-cash-vault": {
+   "page": 17,
+   "grid": [
+    4,
+    3
+   ],
+   "symbols": "cvkeys cvlock cvcase cvcalc cvclip cvbars cvneck cvwatch cvwheel cvgreen cvpurple cvred",
+   "cover": 37,
+   "dark": [
+    8,
+    12,
+    22
+   ],
+   "board": [
+    5,
+    3
+   ],
+   "frame": "chrome"
+  }
+ }
+}

@@ -1,61 +1,14 @@
-// Calibrates the weights of an engine5 game so its measured return matches the target (default 96%).
-// Usage: node tools/engine5/calibrate.mjs <game|all> [rounds=150000] [--write]
-// One knob per game (the symbols listed in KNOB): their weights are scaled by a factor found by bisection on a
-// deterministic seeded simulation, so the result is reproducible. With --write the math file is rewritten with
-// the new weights and the measured return (admin-only data, never shown to players).
-import fs from 'node:fs';
-import { createEvaluator, simulate, GAME_IDS } from '../../demo-app/js/engine5/index.js';
-
-const DIR = new URL('../../demo-app/js/engine5/math/', import.meta.url);
-const KNOB = {
-  'golden-book': ['book', 'explorer', 'pharaoh', 'scarab', 'ankh'],
-  'blazing-fruits': ['plum', 'grape', 'watermelon', 'seven', 'star'],
-  'regal-crown': ['crown'],
-  'crown-bell-link-40': ['bellcoin'],
-  'burning-hot-vegas': ['seven', 'grape', 'watermelon'],
-  'burning-vegas-20': ['seven', 'grape', 'watermelon'], 'burning-vegas-40': ['seven', 'grape', 'watermelon'], 'burning-vegas-100': ['seven', 'grape', 'watermelon'],
-  'shining-vegas-10': ['crown'],
-  'vegas-golden-bells-40': ['goldbell'], 'vegas-golden-bells-20': ['goldbell'], 'vegas-golden-bells-100': ['goldbell'], 'vegas-golden-clover-40': ['goldclover'],
-};
-// Sweet Tumble has two stages: (1) the Buy Bonus return is set with the valuable symbols of the free-spin weights,
-// (2) the overall return is set with the scatter weight of the base game (how often free spins arrive).
-const STAGES = {
-  'sweet-tumble': [
-    { mode: 'buy', set: 'free', syms: ['blue', 'green', 'purple', 'heart'], range: [0.5, 14], label: 'buy bonus' },
-    { mode: 'normal', set: 'base', syms: ['lollipop'], range: [0.3, 5], label: 'normal play' }
-  ]
-};
-const round = v => Math.round(v * 100) / 100;
-const scaleW = (w, syms, k) => Array.isArray(w) ? w.map(x => scaleW(x, syms, k)) : Object.fromEntries(Object.entries(w).map(([s, n]) => [s, syms.includes(s) ? round(n * k) : n]));
-const withK = (def, k, st) => st ? { ...def, weights: { ...def.weights, [st.set]: scaleW(def.weights[st.set], st.syms, k) } }
-  : { ...def, weights: Object.fromEntries(Object.entries(def.weights).map(([m, w]) => [m, scaleW(w, KNOB[def.id], k)])) };
-const measure = (def, rounds, st) => {
-  const g = createEvaluator(def);
-  return st?.mode === 'buy' ? simulate(rng => g.play(rng, 1, { buy: true }).total / g.def.buyBonus.costMult, rounds, def.id + ':cal:buy')
-    : simulate(rng => g.play(rng, 1).total, rounds, def.id + ':cal');
-};
-const fmt = d => JSON.stringify(d, null, 1).replace(/\{\s+("[\w.]+": [\d.]+,?\s*)+\}/g, s => s.replace(/\s*\n\s*/g, ' '));
-
-const [which = 'all', rn = '150000'] = process.argv.slice(2).filter(a => !a.startsWith('--')), write = process.argv.includes('--write'), rounds = Number(rn);
-for (const id of which === 'all' ? GAME_IDS : [which]) {
-  const def = JSON.parse(fs.readFileSync(new URL(id + '.json', DIR), 'utf8')), target = def.rtp.target;
-  let cur = def;
-  for (const st of STAGES[id] || [null]) {
-    let lo = st?.range[0] ?? 0.05, hi = st?.range[1] ?? 3, best = null;
-    const n = st?.mode === 'buy' ? Math.max(8000, Math.round(rounds / 12)) : rounds;
-    for (let i = 0; i < 14; i++) {
-      const k = Math.sqrt(lo * hi), r = measure(withK(cur, k, st), n, st);
-      best = { k, r };
-      if (Math.abs(r.rtp - target) < 0.004) break;
-      if (r.rtp > target) hi = k; else lo = k;           // more weight on the valuable symbols = higher return
-    }
-    cur = withK(cur, best.k, st); cur.rtp = { ...def.rtp };
-    console.log(id.padEnd(20), (st?.label || 'play').padEnd(12), 'knob', best.k.toFixed(3), 'rtp', best.r.rtp.toFixed(4), '±' + best.r.ci95.toFixed(4), 'hit', best.r.hitRate.toFixed(3), 'max', best.r.max);
-    best.final = best;
-    var last = best;
-  }
-  if (write) {
-    const out = cur; out.rtp = { ...def.rtp, scale: 1, measured: Number(last.r.rtp.toFixed(4)), simRounds: rounds };
-    fs.writeFileSync(new URL(id + '.json', DIR), fmt(out) + '\n');
-  }
-}
+// r37.09: sets a slot to 96% with its own rules engine: node tools/engine5/calibrate.mjs <id> [millions] [--write]. First the prices of BUY (average bought round / 0.96),
+// then the weight of one symbol (KNOB) in the normal spins. The tests count the rounds a second way.
+import fs from 'node:fs'; import * as O from '../../demo-app/js/engine5/evaluators/packo.js'; import { StandardLineEvaluator } from '../../demo-app/js/engine5/evaluators/standard-line.js'; import { RNGService } from '../../demo-app/js/engine5/rng.js';
+const EV = { 'cherry-tide': O.CherryTideEvaluator, 'jungle-slice': O.JungleSliceEvaluator, 'neon-pulse': O.NeonPulseEvaluator, 'chilli-rush': O.ChilliRushEvaluator, 'ruby-beat': O.RubyBeatEvaluator, 'lemon-flare': O.LemonFlareEvaluator, 'swap-free': O.SwapEvaluator, 'cobalt-crater': O.CobaltCraterEvaluator, tiara: O.TiaraEvaluator, belfry: O.BelfryEvaluator, ladder: O.LadderEvaluator, harbour: O.HarbourEvaluator, 'temple-fall': O.TempleFallEvaluator, 'cash-vault': O.CashVaultEvaluator, 'standard-line': StandardLineEvaluator };
+const KNOB = { 'vegas-cherry-tide': ['ctboard'], 'vegas-jungle-slice': ['jstemple'], 'vegas-neon-pulse': ['npseven'], 'vegas-chilli-rush': ['crhat'], 'vegas-ruby-beat': ['rbruby'], 'vegas-lemon-flare': ['lflit'], 'vegas-plume-of-dawn': ['pdsun'], 'vegas-cobalt-crater': ['ccvolcano'], 'vegas-amethyst-court': ['acpalace'], 'vegas-crimson-belfry': ['cbbell'], 'vegas-sevens-ladder-5': ['slseven'], 'vegas-royal-fruits-20': ['rfcrown'], 'vegas-harbour-catch': ['hclight'], 'vegas-temple-fall': ['tfpyramid'], 'vegas-wild-safari': ['wsjeep'], 'vegas-cash-vault': ['cvgreen', 'cvpurple', 'cvred'] };
+let a = 123456789 ^ process.pid, b = 362436069, c = 521288629, d = 88675123; class R extends RNGService { constructor() { super({ seed: 'x' }); } next() { const t = a ^ (a << 11); a = b; b = c; c = d; d = (d ^ (d >>> 19) ^ t ^ (t >>> 8)) >>> 0; return d / 4294967296; } }
+const id = process.argv[2], F = new URL(`../../demo-app/js/engine5/math/${id}.json`, import.meta.url), m = JSON.parse(fs.readFileSync(F)), mil = +process.argv[3] || 1, W = process.argv.includes('--write'), rng = new R(), BET = 100;
+const run = (n, buy, ms = 1e9) => { const stopAt = Date.now() + ms; const e = new EV[m.evaluator](structuredClone(m)); let s = 0, q = 0, on = 0, sb = 0, hit = 0, mx = 0, st = {}; let i = 0; for (; i < n; i++) { if (!(i & 1023) && Date.now() > stopAt) break; const r = e.play(rng, BET, { ...(buy != null ? { buy } : {}), state: st }); if (r.nextState) st = r.nextState; const t = r.total / BET; s += t; q += t * t; if (t) hit++; if (t > mx) mx = t; if (r.freeSpins?.awarded || r.steps.length > 1 && /strike|lock/.test(r.steps[1].type)) { on++; sb += t - (r.steps[0].total || 0) / BET; } } n = i; const p = s / n; return { n, p, se: Math.sqrt((q / n - p * p) / n), every: n / on, avg: sb / on, bonus: sb / n, hit: hit / n, mx }; };
+const show = (t, r) => console.log(id, t, `rtp ${r.p.toFixed(4)} ± ${r.se.toFixed(4)} bonus ${r.bonus.toFixed(3)} every ${r.every.toFixed(0)} avg ${r.avg.toFixed(1)} hit ${r.hit.toFixed(3)} max ${r.mx.toFixed(0)}`);
+const sets = () => [].concat(m.weights.base), get = () => sets().find(w => w[KNOB[id][0]])[KNOB[id][0]], put = v => { for (const w of sets()) for (const k of KNOB[id]) if (k in w) w[k] = +v.toFixed(4); };
+if (!W) { show('now', run(mil * 1e6)); (m.buys || []).forEach((x, i) => show('BUY ' + x.id, run(mil * 5e4, i))); process.exit(); }
+(m.buys || []).forEach((x, i) => { const r = run(3e6, i, 40e3); x.cost = Math.round(r.p / .96); x.rtp = +(r.p / x.cost).toFixed(4); show('BUY ' + x.cost, r); });
+let lo = null, hi = null, x = get(), r; for (let i = 0; i < 9; i++) { put(x); r = run(3e7, null, i < 3 ? 9e3 : 22e3); show('try ' + x.toFixed(3), r); if (i > 1 && Math.abs(r.p - .96) < .0025 && r.se < .006) break; if (r.p < .96) lo = [x, r.p]; else hi = [x, r.p]; x = lo && hi ? lo[0] + (hi[0] - lo[0]) * Math.min(.92, Math.max(.08, (.96 - lo[1]) / (hi[1] - lo[1]))) : lo ? x * Math.min(1.7, 1.03 + (.96 - r.p) * 1.2) : x / Math.min(1.7, 1.03 + (r.p - .96) * 1.2); }
+r = run(4e7, null, 150e3); m.rtp.measured = +r.p.toFixed(5); m.rtp.simRounds = r.n; show(`WRITE ${KNOB[id][0]} ${get()} rounds ${r.n}`, r); fs.writeFileSync(F, JSON.stringify(m, null, 1));

@@ -1,14 +1,14 @@
 // r37.07, pack N: eight slots with a big bonus each (updates 7 to 10). Everything is decided on the server; every bonus can be bought.
 import { round2 } from './base.js';
 import { ClassicEvaluator } from './classics.js';
-const add = a => round2(a.reduce((t, x) => t + (x.amount ?? x.total), 0)), key = (r, y) => r + ',' + y, cell = k => k.split(',').map(Number), at = (rng, n) => Math.floor(rng.next() * n) % n;
+export const add = a => round2(a.reduce((t, x) => t + (x.amount ?? x.total), 0)), key = (r, y) => r + ',' + y, cell = k => k.split(',').map(Number), at = (rng, n) => Math.floor(rng.next() * n) % n;
 /** a place that is not on the board (a short reel, the empty row above the reels) */
 export const NONE = 'hhnone';
-const out = (def, bet, steps, awarded, buy) => ({ game: def.id, v: def.version, bet, steps, total: round2(steps.reduce((t, x) => t + (x.total || 0), 0)), freeSpins: { awarded, initial: awarded, special: null }, cost: round2(bet * (buy ? buy.cost : 1)), bought: !!buy, done: true });
+export const out = (def, bet, steps, awarded, buy) => ({ game: def.id, v: def.version, bet, steps, total: round2(steps.reduce((t, x) => t + (x.total || 0), 0)), freeSpins: { awarded, initial: awarded, special: null }, cost: round2(bet * (buy ? buy.cost : 1)), bought: !!buy, done: true });
 /** the highest win of a round: what goes over it is taken from the last wins of this list; true when the round has to stop */
-const capWins = (wins, room) => { let over = round2(add(wins) - room); if (over < 0) return false; for (let i = wins.length - 1; i >= 0 && over > 0; i--) { const c = Math.min(over, wins[i].amount); wins[i].amount = round2(wins[i].amount - c); over = round2(over - c); } return true; };
+export const capWins = (wins, room) => { let over = round2(add(wins) - room); if (over < 0) return false; for (let i = wins.length - 1; i >= 0 && over > 0; i--) { const c = Math.min(over, wins[i].amount); wins[i].amount = round2(wins[i].amount - c); over = round2(over - c); } return true; };
 
-class BonusEvaluator extends ClassicEvaluator {
+export class BonusEvaluator extends ClassicEvaluator {
   constructor(def) { super(def.lines ? def : { ...def, lines: 1, lineShapes: [Array(def.board.reels).fill(0)] }); this.def = def; }
   setOf(set) { return this.def.weights[set] || this.def.weights.base; }
   without(w, list) { return Object.fromEntries(Object.entries(w).filter(([s]) => !list.includes(s))); }
@@ -16,7 +16,7 @@ class BonusEvaluator extends ClassicEvaluator {
   ways(grid, bet) {
     const { paytable, waysDiv } = this.def, W = this.def.wild.sym, wins = [];
     for (const s of this.paying) {
-      if (!grid[0].includes(s)) continue; const per = []; for (const col of grid) { const rows = col.flatMap((x, i) => x === s || x === W ? [i] : []); if (!rows.length) break; per.push(rows); }
+      if (!grid[0].includes(s) && !grid[0].includes(W)) continue; const per = []; for (const col of grid) { const rows = col.flatMap((x, i) => x === s || x === W ? [i] : []); if (!rows.length) break; per.push(rows); }
       const m = paytable[s][per.length]; if (!m) continue; const ways = per.reduce((a, r) => a * r.length, 1);
       wins.push({ kind: 'ways', sym: s, count: per.length, ways, mult: m * ways, cells: per.flatMap((rows, r) => rows.map(y => [r, y])), amount: this.credit(bet / waysDiv, m * ways) });
     }
@@ -84,7 +84,7 @@ export class TowerClimbEvaluator extends BonusEvaluator {
 }
 
 /** bonuses that start with a number of equal symbols on the first screen: a bought one gets as many as it needs */
-class TriggerEvaluator extends BonusEvaluator {
+export class TriggerEvaluator extends BonusEvaluator {
   firstScreen(rng, bet, buy) {
     const { trigger } = this.def, grid = this.draw(rng).map(c => [...c]); const count = () => this.scatterCells(grid, trigger.sym).length;
     while (buy && count() < trigger.count) { const free = grid.flatMap((c, r) => c.flatMap((s, y) => s === trigger.sym ? [] : [[r, y]])), [r, y] = free[at(rng, free.length)]; grid[r][y] = trigger.sym; }

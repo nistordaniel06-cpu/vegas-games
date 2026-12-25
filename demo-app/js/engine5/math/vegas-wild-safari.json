@@ -1,0 +1,255 @@
+{
+ "id": "vegas-wild-safari",
+ "version": 1,
+ "evaluator": "swap-free",
+ "family": "classic",
+ "title": "Vegas Wild Safari",
+ "board": {
+  "reels": 5,
+  "rows": 4
+ },
+ "lines": 0,
+ "symbols": {
+  "wsbino": "low",
+  "wscompass": "low",
+  "wscanteen": "low",
+  "wshat": "low",
+  "wszebra": "high",
+  "wsgiraffe": "high",
+  "wsantelope": "high",
+  "wsrhino": "high",
+  "wselephant": "high",
+  "wstree": "wild",
+  "wscamera": "scatter",
+  "wsjeep": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "wsbino": 15,
+    "wscompass": 15,
+    "wscanteen": 14,
+    "wshat": 14,
+    "wszebra": 12,
+    "wsgiraffe": 10,
+    "wsantelope": 9,
+    "wsrhino": 8,
+    "wselephant": 5,
+    "wsjeep": 1.759
+   },
+   {
+    "wsbino": 15,
+    "wscompass": 15,
+    "wscanteen": 14,
+    "wshat": 14,
+    "wszebra": 12,
+    "wsgiraffe": 10,
+    "wsantelope": 9,
+    "wsrhino": 8,
+    "wselephant": 5,
+    "wsjeep": 1.759,
+    "wstree": 2
+   },
+   {
+    "wsbino": 15,
+    "wscompass": 15,
+    "wscanteen": 14,
+    "wshat": 14,
+    "wszebra": 12,
+    "wsgiraffe": 10,
+    "wsantelope": 9,
+    "wsrhino": 8,
+    "wselephant": 5,
+    "wsjeep": 1.759,
+    "wstree": 2
+   },
+   {
+    "wsbino": 15,
+    "wscompass": 15,
+    "wscanteen": 14,
+    "wshat": 14,
+    "wszebra": 12,
+    "wsgiraffe": 10,
+    "wsantelope": 9,
+    "wsrhino": 8,
+    "wselephant": 5,
+    "wsjeep": 1.759,
+    "wstree": 2
+   },
+   {
+    "wsbino": 15,
+    "wscompass": 15,
+    "wscanteen": 14,
+    "wshat": 14,
+    "wszebra": 12,
+    "wsgiraffe": 10,
+    "wsantelope": 9,
+    "wsrhino": 8,
+    "wselephant": 5,
+    "wsjeep": 1.759
+   }
+  ],
+  "free": [
+   {
+    "wsbino": 15,
+    "wscompass": 15,
+    "wscanteen": 14,
+    "wshat": 14,
+    "wszebra": 12,
+    "wsgiraffe": 10,
+    "wsantelope": 9,
+    "wsrhino": 8,
+    "wselephant": 5,
+    "wscamera": 0.45
+   },
+   {
+    "wsbino": 15,
+    "wscompass": 15,
+    "wscanteen": 14,
+    "wshat": 14,
+    "wszebra": 12,
+    "wsgiraffe": 10,
+    "wsantelope": 9,
+    "wsrhino": 8,
+    "wselephant": 5,
+    "wscamera": 0.45,
+    "wstree": 2
+   },
+   {
+    "wsbino": 15,
+    "wscompass": 15,
+    "wscanteen": 14,
+    "wshat": 14,
+    "wszebra": 12,
+    "wsgiraffe": 10,
+    "wsantelope": 9,
+    "wsrhino": 8,
+    "wselephant": 5,
+    "wscamera": 0.45,
+    "wstree": 2
+   },
+   {
+    "wsbino": 15,
+    "wscompass": 15,
+    "wscanteen": 14,
+    "wshat": 14,
+    "wszebra": 12,
+    "wsgiraffe": 10,
+    "wsantelope": 9,
+    "wsrhino": 8,
+    "wselephant": 5,
+    "wscamera": 0.45,
+    "wstree": 2
+   },
+   {
+    "wsbino": 15,
+    "wscompass": 15,
+    "wscanteen": 14,
+    "wshat": 14,
+    "wszebra": 12,
+    "wsgiraffe": 10,
+    "wsantelope": 9,
+    "wsrhino": 8,
+    "wselephant": 5,
+    "wscamera": 0.45
+   }
+  ]
+ },
+ "paytable": {
+  "wsbino": {
+   "3": 3,
+   "4": 8,
+   "5": 20
+  },
+  "wscompass": {
+   "3": 3,
+   "4": 8,
+   "5": 20
+  },
+  "wscanteen": {
+   "3": 4,
+   "4": 10,
+   "5": 25
+  },
+  "wshat": {
+   "3": 4,
+   "4": 10,
+   "5": 25
+  },
+  "wszebra": {
+   "3": 6,
+   "4": 18,
+   "5": 50
+  },
+  "wsgiraffe": {
+   "3": 8,
+   "4": 25,
+   "5": 80
+  },
+  "wsantelope": {
+   "3": 10,
+   "4": 30,
+   "5": 100
+  },
+  "wsrhino": {
+   "3": 15,
+   "4": 50,
+   "5": 150
+  },
+  "wselephant": {
+   "3": 25,
+   "4": 100,
+   "5": 400
+  }
+ },
+ "waysDiv": 40,
+ "wild": {
+  "sym": "wstree",
+  "notFor": [
+   "wsjeep",
+   "wscamera"
+  ]
+ },
+ "swap": {
+  "sym": "wscamera",
+  "from": [
+   "wszebra",
+   "wsgiraffe",
+   "wsantelope",
+   "wsrhino"
+  ],
+  "to": "wstree",
+  "msg": "PHOTO! THE ANIMAL IS WILD NOW"
+ },
+ "scatter": {
+  "sym": "wsjeep",
+  "pays": {
+   "3": 2,
+   "4": 10,
+   "5": 50
+  }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "wsjeep",
+   "count": 3
+  },
+  "spins": 10
+ },
+ "buys": [
+  {
+   "id": "free",
+   "name": "10 FREE SPINS",
+   "cost": 105,
+   "rtp": 0.9575
+  }
+ ],
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.95146,
+  "simRounds": 17497088
+ }
+}

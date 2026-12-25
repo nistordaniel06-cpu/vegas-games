@@ -146,6 +146,9 @@ export const sfx = {
   train: safe(() => { [0, .34].forEach(w => [392, 494, 587].forEach(f => osc(f, { type: 'triangle', dur: w ? .55 : .22, vol: .06, when: w }))); for (let i = 0; i < 7; i++) noise({ dur: .1, vol: .07, f: 900, f2: 300, q: .8, when: .25 + i * .13 }); }),   // r37.07
   howl: safe(() => { osc(294, { type: 'triangle', dur: .5, vol: .12, slide: 1.9, attack: .08 }); osc(560, { type: 'triangle', dur: 1, vol: .12, slide: .72, when: .42, attack: .05 }); osc(280, { type: 'sine', dur: 1, vol: .06, slide: .72, when: .42, attack: .05 }); }),
   magnet: safe(() => { osc(90, { type: 'sawtooth', dur: .9, vol: .06, slide: 3.2, attack: .1 }); osc(182, { type: 'triangle', dur: .9, vol: .08, slide: 3, attack: .1 }); }),
+  slice: safe(() => { noise({ dur: .16, vol: .2, type: 'bandpass', f: 5200, f2: 1800, q: 1.4 }); osc(2400, { type: 'sine', when: .03, dur: .22, vol: .05, slide: .6 }); noise({ when: .1, dur: .12, vol: .13, type: 'lowpass', f: 1200 }); }),   // r37.09
+  wave: safe(() => { noise({ dur: .9, vol: .2, type: 'lowpass', f: 300, f2: 2600, q: .6 }); noise({ when: .55, dur: .7, vol: .1, type: 'highpass', f: 3200 }); }),
+  toll: safe((i = 0) => { const f = 196 * 2 ** (i * 2 / 12); [[1, .2, 2.4], [2, .1, 1.8], [2.4, .08, 1.5], [3, .06, 1.2], [5.4, .03, .6]].forEach(([m, v, d]) => osc(f * m, { dur: d, vol: v, attack: .003 })); noise({ dur: .04, vol: .12, f: 1800 }); }),
   tease: safe(() => { osc(220, { type: 'sawtooth', dur: 1, vol: .035, slide: 2.2, attack: .2 }); noise({ dur: 1, vol: .05, f: 400, f2: 5000, q: 1.2 }); }),
   collectAll: safe(() => { [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => bell(587.33 * 2 ** (s / 12), i * .07, .11, .8)); }),
   click: safe(() => { osc(1800, { type: 'triangle', dur: .035, vol: .06 }); }),

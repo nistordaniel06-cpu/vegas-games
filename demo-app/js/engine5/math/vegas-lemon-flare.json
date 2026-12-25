@@ -1,0 +1,99 @@
+{
+ "id": "vegas-lemon-flare",
+ "version": 1,
+ "evaluator": "lemon-flare",
+ "family": "classic",
+ "title": "Vegas Lemon Flare",
+ "board": {
+  "reels": 3,
+  "rows": 3
+ },
+ "lines": 5,
+ "symbols": {
+  "lflemon": "low",
+  "lforange": "low",
+  "lfcherry": "low",
+  "lfplum": "low",
+  "lfbell": "high",
+  "lfstar": "high",
+  "lfseven": "high",
+  "lflit": "wild"
+ },
+ "weights": {
+  "base": {
+   "lflemon": 17,
+   "lforange": 15,
+   "lfcherry": 14,
+   "lfplum": 12,
+   "lfbell": 9,
+   "lfstar": 6,
+   "lfseven": 4,
+   "lflit": 1.0698
+  }
+ },
+ "paytable": {
+  "lflemon": {
+   "3": 4
+  },
+  "lforange": {
+   "3": 4
+  },
+  "lfcherry": {
+   "3": 5
+  },
+  "lfplum": {
+   "3": 8
+  },
+  "lfbell": {
+   "3": 15
+  },
+  "lfstar": {
+   "3": 30
+  },
+  "lfseven": {
+   "3": 100
+  },
+  "lflit": {
+   "3": 200
+  }
+ },
+ "lineShapes": [
+  [
+   1,
+   1,
+   1
+  ],
+  [
+   0,
+   0,
+   0
+  ],
+  [
+   2,
+   2,
+   2
+  ],
+  [
+   0,
+   1,
+   2
+  ],
+  [
+   2,
+   1,
+   0
+  ]
+ ],
+ "wild": {
+  "sym": "lflit",
+  "notFor": []
+ },
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.96197,
+  "simRounds": 28695552
+ }
+}

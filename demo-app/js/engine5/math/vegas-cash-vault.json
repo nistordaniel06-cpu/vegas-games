@@ -1,0 +1,263 @@
+{
+ "id": "vegas-cash-vault",
+ "version": 1,
+ "evaluator": "cash-vault",
+ "family": "classic",
+ "title": "Vegas Cash Vault",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 20,
+ "symbols": {
+  "cvkeys": "low",
+  "cvlock": "low",
+  "cvcase": "low",
+  "cvcalc": "low",
+  "cvclip": "high",
+  "cvbars": "high",
+  "cvneck": "high",
+  "cvwatch": "high",
+  "cvwheel": "wild",
+  "cvgreen": "scatter",
+  "cvpurple": "scatter",
+  "cvred": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "cvkeys": 15,
+    "cvlock": 15,
+    "cvcase": 14,
+    "cvcalc": 13,
+    "cvclip": 11,
+    "cvbars": 9,
+    "cvneck": 7,
+    "cvwatch": 5,
+    "cvgreen": 2.4158,
+    "cvpurple": 2.4158,
+    "cvred": 2.4158
+   },
+   {
+    "cvkeys": 15,
+    "cvlock": 15,
+    "cvcase": 14,
+    "cvcalc": 13,
+    "cvclip": 11,
+    "cvbars": 9,
+    "cvneck": 7,
+    "cvwatch": 5,
+    "cvgreen": 2.4158,
+    "cvpurple": 2.4158,
+    "cvred": 2.4158,
+    "cvwheel": 2.2
+   },
+   {
+    "cvkeys": 15,
+    "cvlock": 15,
+    "cvcase": 14,
+    "cvcalc": 13,
+    "cvclip": 11,
+    "cvbars": 9,
+    "cvneck": 7,
+    "cvwatch": 5,
+    "cvgreen": 2.4158,
+    "cvpurple": 2.4158,
+    "cvred": 2.4158,
+    "cvwheel": 2.2
+   },
+   {
+    "cvkeys": 15,
+    "cvlock": 15,
+    "cvcase": 14,
+    "cvcalc": 13,
+    "cvclip": 11,
+    "cvbars": 9,
+    "cvneck": 7,
+    "cvwatch": 5,
+    "cvgreen": 2.4158,
+    "cvpurple": 2.4158,
+    "cvred": 2.4158,
+    "cvwheel": 2.2
+   },
+   {
+    "cvkeys": 15,
+    "cvlock": 15,
+    "cvcase": 14,
+    "cvcalc": 13,
+    "cvclip": 11,
+    "cvbars": 9,
+    "cvneck": 7,
+    "cvwatch": 5,
+    "cvgreen": 2.4158,
+    "cvpurple": 2.4158,
+    "cvred": 2.4158
+   }
+  ],
+  "free": [
+   {
+    "cvkeys": 15,
+    "cvlock": 15,
+    "cvcase": 14,
+    "cvcalc": 13,
+    "cvclip": 11,
+    "cvbars": 9,
+    "cvneck": 7,
+    "cvwatch": 5
+   },
+   {
+    "cvkeys": 15,
+    "cvlock": 15,
+    "cvcase": 14,
+    "cvcalc": 13,
+    "cvclip": 11,
+    "cvbars": 9,
+    "cvneck": 7,
+    "cvwatch": 5,
+    "cvwheel": 2.2
+   },
+   {
+    "cvkeys": 15,
+    "cvlock": 15,
+    "cvcase": 14,
+    "cvcalc": 13,
+    "cvclip": 11,
+    "cvbars": 9,
+    "cvneck": 7,
+    "cvwatch": 5,
+    "cvwheel": 2.2
+   },
+   {
+    "cvkeys": 15,
+    "cvlock": 15,
+    "cvcase": 14,
+    "cvcalc": 13,
+    "cvclip": 11,
+    "cvbars": 9,
+    "cvneck": 7,
+    "cvwatch": 5,
+    "cvwheel": 2.2
+   },
+   {
+    "cvkeys": 15,
+    "cvlock": 15,
+    "cvcase": 14,
+    "cvcalc": 13,
+    "cvclip": 11,
+    "cvbars": 9,
+    "cvneck": 7,
+    "cvwatch": 5
+   }
+  ]
+ },
+ "paytable": {
+  "cvkeys": {
+   "3": 8,
+   "4": 24,
+   "5": 95
+  },
+  "cvlock": {
+   "3": 8,
+   "4": 24,
+   "5": 95
+  },
+  "cvcase": {
+   "3": 13,
+   "4": 32,
+   "5": 130
+  },
+  "cvcalc": {
+   "3": 13,
+   "4": 40,
+   "5": 145
+  },
+  "cvclip": {
+   "3": 24,
+   "4": 80,
+   "5": 290
+  },
+  "cvbars": {
+   "3": 40,
+   "4": 130,
+   "5": 480
+  },
+  "cvneck": {
+   "3": 65,
+   "4": 240,
+   "5": 950
+  },
+  "cvwatch": {
+   "3": 130,
+   "4": 480,
+   "5": 2400
+  }
+ },
+ "wild": {
+  "sym": "cvwheel",
+  "notFor": [
+   "cvgreen",
+   "cvpurple",
+   "cvred"
+  ]
+ },
+ "trigger": {
+  "sym": "cvred",
+  "count": 3
+ },
+ "vault": {
+  "safes": {
+   "green": "cvgreen",
+   "purple": "cvpurple",
+   "red": "cvred"
+  },
+  "green": {
+   "spins": 10,
+   "x": 3
+  },
+  "purple": {
+   "spins": 10
+  },
+  "red": {
+   "p": 0.07,
+   "values": {
+    "1": 36,
+    "2": 26,
+    "3": 16,
+    "5": 11,
+    "8": 6,
+    "10": 4,
+    "15": 2,
+    "25": 0.8,
+    "50": 0.3
+   }
+  }
+ },
+ "buys": [
+  {
+   "id": "green",
+   "name": "GREEN SAFE",
+   "cost": 20,
+   "rtp": 0.9762
+  },
+  {
+   "id": "purple",
+   "name": "PURPLE SAFE",
+   "cost": 39,
+   "rtp": 0.9563
+  },
+  {
+   "id": "red",
+   "name": "RED SAFE",
+   "cost": 30,
+   "rtp": 0.9598
+  }
+ ],
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.96095,
+  "simRounds": 14302208
+ }
+}

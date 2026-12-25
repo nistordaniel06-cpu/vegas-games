@@ -4,6 +4,12 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
+  { id: '2026-12-25g', date: '25 December 2026', title: 'Sixteen new slots', cta: ['Play Vegas Harbour Catch', '#/game/vegas-harbour-catch'], items: [
+    ['/assets/slots/vegas-harbour-catch/symbols/hcman.webp', 'Harbour Catch, Cash Vault', 'Fish with prizes, three safes.'],
+    ['/assets/slots/vegas-chilli-rush/symbols/crchilli.webp', 'Chilli Rush, Temple Fall', 'Rows burn, multipliers grow.'],
+    ['/assets/slots/vegas-crimson-belfry/symbols/cbbell.webp', 'Crimson Belfry, Ruby Beat', 'And twelve more to try.'],
+    ['/assets/ui/bell.webp', 'Cleaner sound', 'Also after you come back to the app.']
+  ] },
   { id: '2026-12-25f', date: '25 December 2026', title: 'Eight big bonuses', cta: ['Play Vegas Treasure Dig 25', '#/game/vegas-treasure-dig-25'], items: [
     ['/assets/slots/vegas-treasure-dig-25/symbols/tdmap.webp', 'Treasure Dig 25', 'You dig until the third Rock.'],
     ['/assets/slots/vegas-mine-cart-20/symbols/mccart.webp', 'Mine Cart, Gold Magnet', 'Two new coin bonuses.'],

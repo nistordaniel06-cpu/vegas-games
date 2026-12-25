@@ -1036,6 +1036,12 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.09 (25 Dec 2026): packs G, H, I and J, sixteen slots
+- `evaluators/packo.js`: `cherry-tide`, `jungle-slice`, `neon-pulse`, `chilli-rush`, `ruby-beat` (state: beats counted for each stake, as the vine of Grape Escape), `lemon-flare`, `swap-free` (Plume of Dawn and Wild Safari), `cobalt-crater` (5 to 8 rows), `tiara` (Amethyst Court), `belfry`, `ladder`, `harbour`, `temple-fall`, `cash-vault`. Royal Fruits 20 uses `standard-line`: the Crown fills its reel only when that adds to the win. BUY: Chilli Rush, Harbour Catch, Temple Fall, Wild Safari and Cash Vault (three safes, three prices).
+- Math: `tools/engine5/tables/pack-o.py`, then `node tools/engine5/calibrate.mjs <id> 12 --write`. It runs the evaluator itself; `tests/r37-09.mjs` counts and follows every round a second way.
+- Screen steps: `tide`, `split`, `pulse`, `burn`, `twice`, `rows`, `strike`, `ladder`. `growTop` boards grow upwards. Styles of the boards: `css/bonus.css`.
+- Art: Canva file "Simboluri păcănele 2", pages 2–37, `tools/art/pack-o.json` (the first file has 124 pages and can no longer be edited, only exported).
+
 ## r37.08 (25 Dec 2026): sound after coming back to the app
 - The owner's recording (Vegas Olimp Gates) showed clean sound until he opened another app; from the moment he came back every note had copies at each 1,000 Hz: the phone cut the sound every millisecond. On Android the app now opens a new sound output when it comes back (`renewAudio`) and asks for a larger buffer (`latencyHint: 'balanced'`). An iPhone keeps its output, because a new one needs a touch.
 - Effects asked for while the app is away are dropped (they used to play all at once on return). Effects and music share one last limiter.
