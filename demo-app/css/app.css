@@ -2439,3 +2439,37 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 [data-gid=vegas-cash-ringer-20] .bellv{top:50%!important;bottom:auto!important;left:50%!important;right:auto!important;translate:-50% -50%!important;transform:none!important}
 @media (orientation:landscape) and (max-height:600px){.game.full.deal .gx{display:block!important;grid-column:2;grid-row:1;align-self:end;width:100%;margin-top:52px}.game.full.deal .gxa{gap:4px}.game.full.deal .pb{min-height:38px;padding:2px}.game.full.deal .pb b{font-size:11px;white-space:normal}.game.full.deal .pb small{font-size:8.5px}}
 @media (orientation:landscape) and (max-height:600px){.game.full .spdrow{flex-wrap:wrap}.game.full .spdrow .goalbtn,.game.full .spdrow .swbtn{position:relative!important;left:auto!important;top:auto;translate:none}.game.full .spdrow .spdseg{width:auto;min-width:0}.game.full .spdrow .spdseg .spdbtn{min-width:0;width:56px}.game.full .spdrow .buybtn{position:relative;right:auto;top:auto;translate:none;max-width:100%}}
+
+/* ===== r37.01: headings and slot names as pictures (Canva); texts that were cut, too small or out of place ===== */
+.ptitle{margin:8px 0 14px;text-align:center;line-height:0}.ptitle img{height:46px;width:auto;max-width:92%;object-fit:contain;display:inline-block;filter:drop-shadow(0 4px 8px #000b)}@media (min-width:900px){.ptitle img{height:64px}}
+.poster-logo{position:absolute!important;z-index:3;left:4%;right:4%;bottom:10%;width:92%!important;height:auto!important;aspect-ratio:520/240;object-fit:contain!important;filter:drop-shadow(0 4px 6px #000d)}
+.cover.img:has(.poster-logo)::after{content:"";position:absolute;inset:52% 0 0;z-index:2;background:linear-gradient(#0000,#000c 70%)}
+.game .g-logo img.glet.wide{width:clamp(132px,39vw,216px);aspect-ratio:520/240;margin:0 auto}
+@media (orientation:portrait) and (max-height:720px){.game .g-logo img.glet.wide{width:118px}}
+@media (orientation:landscape) and (max-height:600px){.game .g-logo img.glet.wide{width:120px}}
+.g-logo:has(.wide)::after{content:none!important}
+.tile .name{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2;min-height:2.4em;text-wrap:balance}
+.seg3{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.seg2.seg3{display:grid;grid-template-columns:none;flex-wrap:nowrap}.seg2.seg3:has(>.seg3){display:block;padding:0;border:0;background:none}
+.seg3 button[aria-pressed=true]:not([aria-checked]){color:#fff3d6;background:linear-gradient(180deg,#8f1124,#4e0613);border-color:#f5c451}.seg2.seg3 button{border-radius:9px;min-width:0}
+.tour .seg3 button[aria-selected=true]{color:#fff3d6;background:linear-gradient(180deg,#8f1124,#4e0613);border-color:#f5c451;box-shadow:0 0 10px #c4182f55}
+.tour .empty,.tour li.empty,.tour .muted,[data-daily] .empty{color:#d9cbb0!important;opacity:1}
+.tour{padding-bottom:24px}.tour .muted{text-shadow:0 1px 3px #000}
+.instbar-t small{white-space:normal;line-height:1.25}
+.tabsbar button{padding-inline:7px;font-size:clamp(13px,3.7vw,16px)}
+.streak{margin-bottom:26px}
+.card.empty img{margin-inline:auto;display:block}
+[data-tpush]{flex:none;min-width:58px;min-height:40px;border-radius:12px}
+.poster-lines{font-size:clamp(9.5px,5.6cqi,12px)}.poster-lines.long{font-size:clamp(8.5px,4.4cqi,12px)}
+.balance small,.bal2 small{font-size:10.5px!important}.lvlcard .lvl-row small{font-size:11px;opacity:1}.cover .badge,.top10 .cover .badge{font-size:10.5px}
+.game .jpill b{font-size:clamp(10.5px,calc((100cqw - var(--jh) * 1.3) / 5.5),16px)}
+.game .qbets small{font-size:clamp(9.5px,17.5cqw,11.5px);letter-spacing:.02em}
+.game .pb small{font-size:11px}
+.igx-t{line-height:1.25}.ig-new,.evc-tag{font-size:10.5px!important}
+.chatfab,.supfab{scale:.9}
+.foot nav{gap:4px 18px}
+[data-tpush]{justify-content:center;text-align:center}.tabsbar button{padding-inline:5px}
+.cover.img img.poster-logo{inset:auto 7% 14%!important;width:86%!important;transform:none!important}
+.game .spdseg .spdbtn img,.game.compact .spdseg .spdbtn img{height:38px!important;width:auto!important}
+@media (orientation:portrait){.game.haslord .g-logo>img.glet{display:block;position:absolute;left:50%;bottom:-6px;translate:-50% 0;z-index:4;width:clamp(118px,34vw,176px)}}
+@media (orientation:portrait) and (max-height:720px){.game.haslord .g-logo>img.glet{width:104px;bottom:-4px}}

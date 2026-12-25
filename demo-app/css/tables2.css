@@ -763,3 +763,6 @@
 .lx-bju .lx-act{display:block}
 .lx-bju .lx-act .lb-acts .lb-a{min-height:54px}
 .bjs .chipbtn,.lx-bju .chipbtn{min-width:44px;min-height:44px}   /* r36.77: chips stay at least 44 px to tap */
+/* r37.01: the same hall colours as the rest of the casino, and the heading as a picture */
+.pk-lobby{background:linear-gradient(#1a0408d9,#080203f2)}
+.pk-lobby .ptitle::before{content:none}.pk-lobby .ptitle{margin:6px 0 12px}.pk-lobby h2,.pk-lobby h3,.pk-lobby b{font-family:var(--fd)}

@@ -26,7 +26,7 @@ import { sfx } from './sound.js';
 import { I } from './icons.js';
 import { tt as ttT } from './tables/tt.js';
 import { instantCards } from './instant-cards.js';
-import { $, $$, esc, art, go, goReplace, rememberLobby, toast, modal, confirmBox, tile, confetti, timeLeft, when, cover } from './ui.js';
+import { pageTitle, $, $$, esc, art, go, goReplace, rememberLobby, toast, modal, confirmBox, tile, confetti, timeLeft, when, cover } from './ui.js';
 // the slot engine (game.js and the v2 rules) loads only when a game or a round replay is opened
 let gameMod = null;
 const closeGame = () => { closeEntry(); gameMod?.closeGame(); };
@@ -480,7 +480,7 @@ function slots(q) {
   const F = loadFilters(); if (q.get('cat') === 'high') F.vol = 'high';
   const cats = SLOTCATS, catOf = id => cats.find(c => c.id === id) || cats[0];
   const icon = c => c.id === 'fav' ? I.heart.replace('<svg', '<svg width="18" height="18"') : `<img class="uic pill-ic" src="/assets/ui/${c.ic}.webp" alt="" width="22" height="22" draggable="false">`;
-  view.innerHTML = `<h1 class="page-title"><span class="goldtext">Slots</span></h1>
+  view.innerHTML = `${pageTitle('slots', 'Slots')}
     <div data-slpromo>${''/* r36.64: a promotions strip (filled from promos.js) instead of the big picture */}</div>
     <div class="sl-top"><div class="searchbox">${I.search}<label class="sr" for="sq">Search slots</label><input id="sq" type="search" placeholder="Search slots or studios" value="${esc(text)}" autocomplete="off"></div>
       <button class="sl-fbtn" data-filters aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filters</span><b data-fn hidden></b></button></div>
@@ -555,7 +555,7 @@ function slots(q) {
 function casino() {
   const g3 = [['roulette', 'rl'], ['blackjack', 'bj'], ['poker', 'pk']];
   const live = [['roulette', 'g.roulette', 'roulette'], ['blackjack', 'g.blackjack', 'cards'], ['baccarat', 'g.baccarat', 'cards'], ['holdem', 'g.holdem', 'chips'], ['wheel', 'g.wheel', 'wheel']];
-  view.innerHTML = `<h1 class="page-title"><span class="goldtext">Casino</span></h1>
+  view.innerHTML = `${pageTitle('casino', 'Casino')}
     <img class="hero-bn" src="/assets/games/banners/banner-casino.webp" alt="" width="800" height="450" draggable="false">
     <div class="rail sl-cats" role="tablist" aria-label="Casino"><button class="pill" data-jump="cs-tables" aria-selected="true"><img class="uic pill-ic" src="/assets/ui/roulette.webp" alt="" width="22" height="22">${ttT('cat')}</button><button class="pill" data-jump="cs-instant"><img class="uic pill-ic" src="/assets/shop/coin.webp" alt="" width="22" height="22">Instant</button><button class="pill" data-jump="cs-live"><img class="uic pill-ic" src="/assets/ui/live.webp" alt="" width="22" height="22">${ttT('live')}</button><button class="pill" data-jump="cs-tours"><img class="uic pill-ic" src="/assets/ui/trophy.webp" alt="" width="22" height="22">Tournaments</button></div>
     <section class="sec tgsec" id="cs-tables"><div class="sec-h"><h2>${ttT('cat')}</h2></div>
@@ -576,7 +576,7 @@ function jackpots() {
   const p = st.pools(), cfg = st.conf().jackpots || JACKPOTS;
   const keys = Object.keys(JACKPOTS).filter(k => cfg[k]?.enabled !== false), grand = keys.reduce((s, k) => s + TIERS.reduce((a, t) => a + (+p[k]?.[t] || 0), 0), 0);
   const TM = t => `<img class="tmed" src="/assets/ui/m/tier-${t}.webp" alt="" width="22" height="22" draggable="false">`;   // r36.49 Canva tier medallions
-  view.innerHTML = `<h1 class="page-title"><span class="goldtext">Jackpots</span></h1>
+  view.innerHTML = `${pageTitle('jackpots', 'Jackpots')}
   <div class="jhero"><img src="/assets/games/banners/hero-jackpots.webp" alt="" width="1200" height="675" draggable="false">
     <div class="jhero-t"><small>All jackpots together</small><b class="num goldtext" data-jtotal>${st.fmt(grand)}</b><span>${keys.length} ${keys.length === 1 ? 'jackpot' : 'jackpots'} · ${TIERS.length} prizes each</span></div></div>
   <p class="muted jlead">Every paid spin in Real mode grows the meters and can drop a jackpot at random.</p>
@@ -615,7 +615,7 @@ function wheel() {
   const left = a ? (extraOk || bought ? 0 : a.wheel.last + cd - Date.now()) : 0;
   const streak = a ? (a.wheel.lastDay === dayKey() || a.wheel.lastDay === dayKey(new Date(Date.now() - 864e5)) ? a.wheel.streak : 0) : 0;
   const prize = w => w.kind === 'jackpot' ? ['JACKPOT', 'MINI'] : w.kind === 'bonus' ? ['€' + w.value, 'BONUS'] : [String(w.value), 'FREE SPINS'];
-  view.innerHTML = `<h1 class="marquee"><span>CHAMPION WHEEL</span></h1>
+  view.innerHTML = `${pageTitle('wheel', 'Champion Wheel')}
   <div class="tiers" aria-label="VIP tier ${esc(tier.name)}"><div class="names">${VIPS.map(v => `<span class="${v.id === tier.id ? 'on' : ''}">${esc(v.name)}</span>`).join('')}</div>
     <div class="track"><i style="width:${pct}%"></i>${VIPS.map((v, k) => `<em style="left:${k / (VIPS.length - 1) * 100}%" class="${k <= idx ? 'on' : ''}"></em>`).join('')}</div><div class="mults">${VIPS.map(v => `<span>${v.mult}x</span>`).join('')}</div></div>
   <p class="muted" style="text-align:center;margin:-6px 0 6px">${a ? `${esc(tier.name)} · bonus prizes x${tier.mult}${next ? ` · ${Math.ceil(next.at - pts).toLocaleString('en-US')} VIP points to ${esc(next.name)}` : ''}` : 'Sign in to spin once every 24 hours.'}</p>
@@ -667,7 +667,7 @@ function wheel() {
 function missions() {
   let tab = sessionStorage.getItem('vg-mtab') || 'available';
   const list = st.conf().missions;
-  view.innerHTML = `<h1 class="sr-only">Slot missions</h1><div class="banner" aria-hidden="true">SLOT MISSIONS</div>
+  view.innerHTML = `${pageTitle('missions', 'Missions')}
     <div class="tabsbar" role="tablist">${['available', 'active', 'complete', 'expired', 'history'].map(t => `<button role="tab" data-tab="${t}">${t === 'complete' ? 'Completed' : t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
     ${badgesHtml()}<div data-list></div>${footer()}`;
   const paint = () => {
@@ -702,7 +702,7 @@ function missions() {
 // ---------------- VIP ----------------
 function vip() {
   const a = st.me(), pts = a?.vip || 0, tier = st.tierOf(pts), next = st.nextTier(pts), VIPS = st.conf().vip;
-  view.innerHTML = `<h1 class="page-title"><span class="goldtext">VIP Club</span></h1>
+  view.innerHTML = `${pageTitle('vip', 'VIP Club')}
     <div class="card" style="text-align:center"><p class="muted" style="margin:0">Your tier</p><p style="font:800 40px/1.1 var(--fd);margin:4px 0" class="goldtext">${a ? esc(tier.name).toUpperCase() : 'GUEST'}</p>
     <p class="muted">${a ? `${Math.floor(pts).toLocaleString('en-US')} VIP points${next ? ` · ${Math.ceil(next.at - pts).toLocaleString('en-US')} to ${esc(next.name)}` : ' · top tier reached'}` : 'Sign in and play in Real mode to earn VIP points.'}</p>
     ${next ? `<div class="bar"><i style="width:${Math.min(100, (pts - tier.at) / (next.at - tier.at) * 100)}%"></i></div>` : ''}</div>
@@ -736,7 +736,7 @@ function auth(q) {
   const eye = id => `<button type="button" data-eye="${id}" aria-label="Show password">${I.eye}</button>`;
   const paint = () => {
     view.innerHTML = `<div class="narrow authpage"><div class="auth-hero"><img src="img/logo.webp" alt="Vegas Games"></div>
-    <h1 class="auth-t">${tab === 'register' ? 'Create Account' : 'Sign In'}</h1>
+    ${tab === 'register' ? pageTitle('create', 'Create Account') : pageTitle('signin', 'Sign In')}
     <p class="muted" style="text-align:center;margin:-4px 0 14px">${tab === 'register' ? `Join Vegas Games and get ${st.fmt0(st.conf().welcome.signupCash + st.conf().welcome.signupBonus)} in EUR` : 'Access your Vegas Games account'}</p>
     <form data-form novalidate class="authform">${tab === 'register' ? `
       <label class="field">${I.user}<span class="sr">Username</span><input name="username" autocomplete="username" placeholder="Username" required></label>
@@ -788,18 +788,18 @@ function cashbackCard(a, tier) {
 }
 // r36.32: my stats — read-only, from the player's last 1,000 rounds in Real mode
 async function myStats() {
-  view.innerHTML = `<h1 class="page-title"><span class="goldtext">My stats</span></h1><p class="muted" data-mst-l>Loading…</p>`;
+  view.innerHTML = `${pageTitle('stats', 'My stats')}<p class="muted" data-mst-l>Loading…</p>`;
   try {
     const j = await st.api('myStats'), k = (v, l) => `<div class="k"><b>${v}</b><small>${l}</small></div>`;
-    if (!j.rounds) { view.innerHTML = `<h1 class="page-title"><span class="goldtext">My stats</span></h1><div class="empty">No rounds in Real mode yet. Your numbers will show here after you play.</div>${footer()}`; return; }
+    if (!j.rounds) { view.innerHTML = `${pageTitle('stats', 'My stats')}<div class="empty">No rounds in Real mode yet. Your numbers will show here after you play.</div>${footer()}`; return; }
     const h = Math.floor(j.minutes / 60), mins = j.minutes % 60;
-    view.innerHTML = `<h1 class="page-title"><span class="goldtext">My stats</span></h1>
+    view.innerHTML = `${pageTitle('stats', 'My stats')}
       <p class="muted" style="font-size:13px">${j.capped ? 'Your last 1,000 rounds' : 'All your rounds'} in Real mode${j.from ? ` since ${new Date(j.from).toLocaleDateString('en-GB')}` : ''}.</p>
       <div class="mst">${k(j.rounds.toLocaleString('en-GB'), 'rounds played')}${k(h ? `${h} h ${mins} min` : `${mins} min`, 'time playing (about)')}${k(st.fmt(j.staked), 'staked')}${k(st.fmt(j.won), 'won')}
       ${j.biggest ? k(st.fmt(j.biggest.win), `biggest win · ${esc(j.biggest.title)}${j.biggest.x ? ` · ${j.biggest.x}× stake` : ''}`) : ''}${k(j.favorites[0] ? esc(j.favorites[0].title) : '—', 'your most played slot')}</div>
       ${j.favorites.length ? `<section class="sec"><div class="sec-h"><h2>Most <span class="goldtext">played</span></h2></div><div class="rail">${j.favorites.map(f => byId(f.game)).filter(Boolean).map(g => tile(g)).join('')}</div></section>` : ''}
       <p class="muted" style="font-size:12px">Want to take a break or set limits? <a href="#/account/limits">Responsible gaming</a>.</p>${footer()}`;
-  } catch (e) { view.innerHTML = `<h1 class="page-title"><span class="goldtext">My stats</span></h1><div class="empty">${esc(e.message)}</div>`; }
+  } catch (e) { view.innerHTML = `${pageTitle('stats', 'My stats')}<div class="empty">${esc(e.message)}</div>`; }
 }
 // r36.51 Today's rewards: what the player can collect right now (wheel, daily bonus, finished missions, level bonus,
 // gift calendar). Shown as a count on the Menu tab and as a card at the top of the Menu page.
@@ -965,7 +965,7 @@ function paintCashier() {
   if (!depState || !$('[data-cpanel]')) return;
   const a = depState.account || st.me(), c = depState.cashier;
   $('[data-balcard]').innerHTML = balCard(a);
-  const note = $('[data-wnotice]'); note.hidden = !c.test && c.enabled; note.textContent = c.test ? t('w.testNotice') : c.enabled ? '' : t('e.dep_off');
+  const note = $('[data-wnotice]'); note.hidden = !c.test; note.textContent = c.test ? t('w.testNotice') : '';
   const tab = sessionStorage.getItem(DEP_TAB) || 'deposit', el = $('[data-cpanel]');
   if (tab === 'withdraw') paintWithdraw(el, a, c); else if (tab === 'mine') paintMine(el); else paintDeposit(el, c);
   paintPending();

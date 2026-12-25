@@ -65,6 +65,7 @@ export function entry(g) {
     background: has(own + 'background.webp') ? '/' + small(own + 'background.webp') : has(base + 'background.webp') ? '/' + small(base + 'background.webp') : (bgKey(g.id) ? `/assets/games/bg/theme-${bgKey(g.id)}.webp` : null),
     backgroundWide: has(own + 'background-wide.webp') ? '/' + own + 'background-wide.webp' : null,   // r36.88: a phone on its side and computers
     freeScene: has(own + 'free.webp') ? '/' + own + 'free.webp' : null,   // r36.95: the picture of the free spins
+    logo: has(own + 'logo.webp') ? '/' + own + 'logo.webp' : null,   // r37.01: the name of the game as a picture
     symbolImages: symbols,
     frame: frames[art] && has(base + 'frame.webp') ? { img: '/' + base + 'frame.webp', ...frames[art] } : null
   };

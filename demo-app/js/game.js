@@ -165,7 +165,7 @@ function mount(g, opts) {
   autoStopBtn.addEventListener('click', e => { e.stopPropagation(); auto = 0; render(); });
   root.append(autoStopBtn);
   if (def?.lord) { const L = document.createElement('div'); L.className = 'lord'; L.setAttribute('aria-hidden', 'true'); L.innerHTML = `<img src="/assets/slots/${g.id}/lord.webp" alt="" draggable="false"><i class="lglow"></i><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M8 14 30 34 22 40 52 62 44 67 92 96 58 70 66 64 36 42 44 36z"/></svg>`; root.prepend(L); const M = L.cloneNode(true); M.classList.add('mini'); root.querySelector('.g-logo').prepend(M); }
-  if (def?.logo) { const im = root.querySelector('.g-logo img'); im.src = def.logo; im.alt = g.title; im.classList.add('glet'); }
+  const GL = def?.logo || reg.logo; if (GL) { const im = root.querySelector('.g-logo>img') || root.querySelector('.g-logo img'); im.src = GL; im.alt = g.title; im.classList.add('glet', ...(def?.logo ? [] : ['wide'])); }
   // the storm lord throws a bolt (only a picture; the result is already decided)
   const cast = () => { if (def?.lord && !reduced()) $$('.lord', root).forEach(L => { L.classList.remove('cast'); void L.offsetWidth; L.classList.add('cast'); }); };
   document.body.append(root); const endAmbient = startAmbient(root, g.id, () => st.isReduced() || isLite());   // r36.89: living background

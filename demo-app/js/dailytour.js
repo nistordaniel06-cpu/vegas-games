@@ -2,7 +2,7 @@
 // the server (api/_tour.js, real players only); this module keeps the slot rotation (same as the server) and the page.
 import * as st from './store.js';
 import { GAMES } from './data.js';
-import { toast } from './ui.js';
+import { pageTitle, toast } from './ui.js';
 const today0 = () => new Date().toISOString().slice(0, 10);
 export const dayNo = d => Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5);
 /** the slot of the day: walks through the lobby in order, one per day */
@@ -14,13 +14,13 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const left = (end = Date.now() + msLeft()) => { const ms = Math.max(0, end - Date.now()), h = Math.floor(ms / 36e5); return `${h}h ${Math.floor(ms % 36e5 / 6e4)}m`; };
 const MEDAL = ['medal-gold', 'medal-silver', 'medal-bronze'];
 export function dailyPage(view) {
-  view.innerHTML = `<section class="sec tour" data-daily><h1>Daily Tournament</h1><p class="muted">Loading…</p></section>`;
+  view.innerHTML = `<section class="sec tour" data-daily>${pageTitle('daily', 'Daily Tournament')}<p class="muted">Loading…</p></section>`;
   const paint = async () => {
-    let j; try { j = await st.api('dtour'); } catch (e) { view.innerHTML = `<section class="sec tour" data-daily><h1>Daily Tournament</h1><div class="empty">${esc(e.message)}</div></section>`; return; }
+    let j; try { j = await st.api('dtour'); } catch (e) { view.innerHTML = `<section class="sec tour" data-daily>${pageTitle('daily', 'Daily Tournament')}<div class="empty">${esc(e.message)}</div></section>`; return; }
     if (!view.isConnected) return;
     const game = GAMES.find(g => g.id === j.game) || gameOfDay(), me = st.me(), pz = j.prizes || [0, 0, 0], anyPrize = pz.some(v => v > 0), p = j.prev;
     const rowHtml = r => `<li class="${r.me ? 'me' : ''}" data-drow><span class="rk">${r.rank <= 3 ? `<img class="uic" src="/assets/ui/${MEDAL[r.rank - 1]}.webp" alt="${r.rank}">` : r.rank}</span><span class="nm">${r.me ? 'You' : esc(r.name)}</span><b class="sc">×${r.m}</b></li>`;
-    view.innerHTML = `<section class="sec tour" data-daily><h1>Daily Tournament</h1>
+    view.innerHTML = `<section class="sec tour" data-daily>${pageTitle('daily', 'Daily Tournament')}
       <p class="muted">Today's slot: <b data-dgame>${esc(game.title)}</b> · ends in <b>${left(j.endsAt)}</b></p>
       ${p && p.prize > 0 && !p.claimed ? `<div class="tour-claim"><span>Yesterday you finished <b>#${p.rank}</b>. Prize: <b>${st.fmt(p.prize)}</b> Bonus.</span><button class="btn btn-gold" data-dclaim>Collect</button></div>` : ''}
       <a class="btn btn-gold btn-block" href="${me ? `#/game/${esc(game.id)}` : '#/auth'}">${me ? `Play ${esc(game.title)}` : 'Sign in to take part'}</a>

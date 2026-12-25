@@ -59,7 +59,7 @@ export async function mount(ctx) {
     for (const t of L.tables) { const el = stage.querySelector(`[data-left="${t.id}"]`); if (el) el.textContent = phaseTxt(t, t.left == null ? 0 : t.left - (Date.now() - got)); }
   }
   function paintShell() {
-    stage.innerHTML = `<div class="pk-lobby lv-lobby"><h1>${tt('live')}</h1><img class="lv-hero" src="/assets/games/banners/banner-live.webp" alt="" draggable="false"><p class="tg-note">${tt('l.sub')}</p>
+    stage.innerHTML = `<div class="pk-lobby lv-lobby">${L() ? `<h1>${tt('live')}</h1>` : pageTitle('live', 'Live tables')}<img class="lv-hero" src="/assets/games/banners/banner-live.webp" alt="" draggable="false"><p class="tg-note">${tt('l.sub')}</p>
       <div class="lc-filters">
         ${seg('g', [['all', tt('g.all')], ['roulette', tt('g.roulette')], ['blackjack', tt('g.blackjack')], ['baccarat', tt('g.baccarat')], ['holdem', 'Hold’em'], ['wheel', tt('g.wheel')]])}
         ${seg('lim', [['all', tt('f.limit') + ': ' + tt('g.all')], ['low', tt('f.low')], ['high', tt('f.high')]])}
