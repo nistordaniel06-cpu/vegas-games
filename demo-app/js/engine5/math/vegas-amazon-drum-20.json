@@ -1,0 +1,219 @@
+{
+ "id": "vegas-amazon-drum-20",
+ "version": 1,
+ "evaluator": "best-symbols",
+ "family": "classic",
+ "title": "Vegas Amazon Drum 20",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 20,
+ "symbols": {
+  "adleaf": "low",
+  "adcoconut": "low",
+  "adbanana": "low",
+  "adflower": "low",
+  "adbutterfly": "low",
+  "adfrog": "high",
+  "adparrot": "high",
+  "adjaguar": "high",
+  "admask": "high",
+  "adqueen": "high",
+  "adidol": "wild",
+  "addrum": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "adleaf": 15,
+    "adcoconut": 15,
+    "adbanana": 14,
+    "adflower": 14,
+    "adbutterfly": 12,
+    "adfrog": 10,
+    "adparrot": 9,
+    "adjaguar": 8,
+    "admask": 6,
+    "adqueen": 4,
+    "addrum": 3.6619
+   },
+   {
+    "adleaf": 15,
+    "adcoconut": 15,
+    "adbanana": 14,
+    "adflower": 14,
+    "adbutterfly": 12,
+    "adfrog": 10,
+    "adparrot": 9,
+    "adjaguar": 8,
+    "admask": 6,
+    "adqueen": 4,
+    "addrum": 3.6619,
+    "adidol": 2.4
+   },
+   {
+    "adleaf": 15,
+    "adcoconut": 15,
+    "adbanana": 14,
+    "adflower": 14,
+    "adbutterfly": 12,
+    "adfrog": 10,
+    "adparrot": 9,
+    "adjaguar": 8,
+    "admask": 6,
+    "adqueen": 4,
+    "addrum": 3.6619,
+    "adidol": 2.4
+   },
+   {
+    "adleaf": 15,
+    "adcoconut": 15,
+    "adbanana": 14,
+    "adflower": 14,
+    "adbutterfly": 12,
+    "adfrog": 10,
+    "adparrot": 9,
+    "adjaguar": 8,
+    "admask": 6,
+    "adqueen": 4,
+    "addrum": 3.6619,
+    "adidol": 2.4
+   },
+   {
+    "adleaf": 15,
+    "adcoconut": 15,
+    "adbanana": 14,
+    "adflower": 14,
+    "adbutterfly": 12,
+    "adfrog": 10,
+    "adparrot": 9,
+    "adjaguar": 8,
+    "admask": 6,
+    "adqueen": 4,
+    "addrum": 3.6619
+   }
+  ],
+  "free": [
+   {
+    "adfrog": 10,
+    "adparrot": 9,
+    "adjaguar": 8,
+    "admask": 6,
+    "adqueen": 4
+   },
+   {
+    "adfrog": 10,
+    "adparrot": 9,
+    "adjaguar": 8,
+    "admask": 6,
+    "adqueen": 4,
+    "adidol": 1
+   },
+   {
+    "adfrog": 10,
+    "adparrot": 9,
+    "adjaguar": 8,
+    "admask": 6,
+    "adqueen": 4,
+    "adidol": 1
+   },
+   {
+    "adfrog": 10,
+    "adparrot": 9,
+    "adjaguar": 8,
+    "admask": 6,
+    "adqueen": 4,
+    "adidol": 1
+   },
+   {
+    "adfrog": 10,
+    "adparrot": 9,
+    "adjaguar": 8,
+    "admask": 6,
+    "adqueen": 4
+   }
+  ]
+ },
+ "paytable": {
+  "adleaf": {
+   "3": 13,
+   "4": 40,
+   "5": 150
+  },
+  "adcoconut": {
+   "3": 13,
+   "4": 40,
+   "5": 150
+  },
+  "adbanana": {
+   "3": 14,
+   "4": 45,
+   "5": 160
+  },
+  "adflower": {
+   "3": 14,
+   "4": 45,
+   "5": 160
+  },
+  "adbutterfly": {
+   "3": 18,
+   "4": 55,
+   "5": 220
+  },
+  "adfrog": {
+   "3": 25,
+   "4": 75,
+   "5": 260
+  },
+  "adparrot": {
+   "3": 32,
+   "4": 100,
+   "5": 350
+  },
+  "adjaguar": {
+   "3": 45,
+   "4": 130,
+   "5": 480
+  },
+  "admask": {
+   "3": 65,
+   "4": 220,
+   "5": 750
+  },
+  "adqueen": {
+   "3": 110,
+   "4": 440,
+   "5": 1800
+  }
+ },
+ "wild": {
+  "sym": "adidol",
+  "notFor": [
+   "addrum"
+  ]
+ },
+ "scatter": {
+  "sym": "addrum",
+  "pays": {
+   "3": 2,
+   "4": 10,
+   "5": 50
+  }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "addrum",
+   "count": 3
+  },
+  "spins": 10
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9593,
+  "simRounds": 60000000,
+  "note": "calibrated with tools/engine5/csim/packk.c, a separate copy of the rules."
+ }
+}

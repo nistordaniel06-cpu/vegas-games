@@ -206,7 +206,7 @@ function mount(g, opts) {
     clearInterval(cycleTimer);
     q('[data-lines]').innerHTML = ''; q('.wlayer')?.remove(); $$('.sym.wq', root).forEach(e => e.classList.remove('wq'));
     $$('.heldcell.vlabel', root).forEach(e => e.remove());
-    q('.giant')?.remove(); q('.twinbox')?.remove(); $$('.reel.under', root).forEach(e => e.classList.remove('under'));
+    q('.giant')?.remove(); q('.twinbox')?.remove(); $$('.gfruit', root).forEach(e => e.remove()); $$('.sym.undr', root).forEach(e => e.classList.remove('undr')); $$('.reel.under', root).forEach(e => e.classList.remove('under'));
     $$('.sym', root).forEach(e => e.classList.remove('win', 'dim'));
     $$('.reel', root).forEach(e => e.classList.remove('exp', 'fire'));
     $$('.sym.burn', root).forEach(e => e.classList.remove('burn', 'lit'));
@@ -218,6 +218,7 @@ function mount(g, opts) {
   const MOVE = s => /seven/.test(s) ? 'burn' : /bell|clover/.test(s) ? 'swing' : /crown/.test(s) ? 'jump' : /star|dollar|coin|diamond|scatter/.test(s) ? 'turn' : /bar/.test(s) ? 'shine' : 'wob';
   function winFx(cells) {
     { const G = q('.giant'); if (G) { const at = [...cells].filter(c => c.closest('.reel.under')); G.classList.toggle('win', !!at.length); G.classList.toggle('dim', !at.length); cells = new Set([...cells].filter(c => !at.includes(c))); } }   // r36.90: the giant symbol moves as one
+    $$('.gfruit', root).forEach(F => { const at = [...cells].filter(c => F.cells.includes(c)); F.classList.toggle('win', !!at.length); F.classList.toggle('dim', !at.length); cells = new Set([...cells].filter(c => !at.includes(c))); });   // r37.05: a giant fruit moves as one
     if (reduced() || g.fx === 'fire') return; const R = q('[data-reels]'); let L = R.querySelector('.wlayer');
     if (!L) { L = document.createElement('div'); L.className = 'wlayer'; L.setAttribute('aria-hidden', 'true'); R.append(L); }
     const b = R.getBoundingClientRect(), want = new Map([...cells].filter(c => c.isConnected && c.querySelector('img') && !(def?.ringer && c.dataset.s === def.token)).map(c => { const i = c.querySelector('img').getBoundingClientRect(); return [`${Math.round(i.left - b.left)},${Math.round(i.top - b.top)},${c.dataset.s}`, { c, i }]; }));
@@ -242,6 +243,8 @@ function mount(g, opts) {
       if (w.kind === 'meter') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-msg]').textContent = `METER x${w.mult} · ${st.fmt(w.base)} → ${st.fmt(Math.round((w.base + w.amount) * 100) / 100)}`; return; }
       if (w.kind === 'tour' || w.kind === 'chest' || w.kind === 'pair') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-msg]').textContent = `BONUS WIN ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'expand') { q('[data-msg]').textContent = `${symName(w.sym).toUpperCase()} on ${w.count} reels · all lines = ${st.fmt(w.amount)}`; return; }
+      if (w.kind === 'corners') { q('[data-msg]').textContent = `${w.count} corners · ${symName(w.sym)} = ${st.fmt(w.amount)}`; return; }
+      if (w.kind === 'sum') { q('[data-msg]').textContent = `Sum ${w.count} · x${w.mult} = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'catch') { q('[data-msg]').textContent = `${w.count} bass collected = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'anywhere' || w.kind === 'cluster') { const nm = symName(w.sym).replace(/ \(.*\)/, ''); q('[data-msg]').textContent = w.kind === 'cluster' ? `Cluster of ${w.count} × ${nm} = ${st.fmt(w.amount)}` : `${w.count} × ${nm} anywhere = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'collect' && def?.ringer) { q('[data-msg]').textContent = `${w.count} Coin${w.count > 1 ? 's' : ''}${w.x > 1 ? ` · x${w.x}` : ''} = ${st.fmt(w.amount)}`; return; }
@@ -542,6 +545,9 @@ function mount(g, opts) {
     d.style.cssText = `left:${(a.left - box.left) / box.width * 100}%;width:${(b.right - a.left) / box.width * 100}%;top:${(a.top - box.top) / box.height * 100}%;height:${a.height / box.height * 100}%`; for (let r = G.reel; r < G.reel + G.size; r++) q(`[data-strip="${r}"]`).parentElement.classList.add('under'); q('[data-reels]').append(d); return d; };
   // r36.91 Vegas Sapphire Noon: a golden band around the reels that stop on the same symbols
   const twinBox = T => { q('.twinbox')?.remove(); const box = q('[data-reels]').getBoundingClientRect(), a = q(`[data-strip="${T.reel}"]`).parentElement.getBoundingClientRect(), b = q(`[data-strip="${T.reel + T.size - 1}"]`).parentElement.getBoundingClientRect(), d = document.createElement('div'); d.className = 'twinbox'; d.style.cssText = `left:${(a.left - box.left) / box.width * 100}%;width:${(b.right - a.left) / box.width * 100}%;top:0;height:100%`; q('[data-reels]').append(d); };
+  // r37.05 Vegas Giant Harvest 40: one picture over the 2 x 2 places of a giant fruit
+  const giantFruits = list => { const R = q('[data-reels]'), box = R.getBoundingClientRect(); for (const G of list) { const cells = [0, 1].flatMap(r => [0, 1].map(y => cellEl(G.reel + r, G.row + y))), a = cells[0].getBoundingClientRect(), b = cells[3].getBoundingClientRect(), d = document.createElement('div'); d.className = 'gfruit'; d.cells = cells; cells.forEach(c => c.classList.add('undr'));
+    d.style.cssText = `left:${(a.left - box.left) / box.width * 100}%;width:${(b.right - a.left) / box.width * 100}%;top:${(a.top - box.top) / box.height * 100}%;height:${(b.bottom - a.top) / box.height * 100}%`; d.innerHTML = `<img src="${symSrc(G.sym)}" alt="${esc(symName(G.sym))}">`; R.append(d); } sfx.giant(); };
   const giantSpin = G => { const d = giantBox(G), pool = Object.keys(def.symbols).filter(s => !def.scatters.some(x => x.sym === s)).sort(() => Math.random() - .5).slice(0, 3); d.classList.add('spin'); d.innerHTML = `<div>${[...pool, pool[0]].map(s => `<img src="${symSrc(s)}" alt="">`).join('')}</div>`; };
   const giantLand = G => { const d = q('.giant') || giantBox(G); d.classList.remove('spin'); d.classList.add('land'); d.innerHTML = `<img src="${symSrc(G.sym)}" alt="${esc(symName(G.sym))}">`; sfx.giant(); };
   // value labels on cells (value bells in the base game)
@@ -909,6 +915,7 @@ function mount(g, opts) {
         await wait(stp.n === 1 ? 700 : 400);
         const shields = stp.heldCells ? overlay(stp.heldCells, stp.heldCls || 'shielded') : []; shields.forEach(e => { e.firstChild.src = symSrc(stp.heldSym); }); if (stp.heldx) shields.forEach((e, j) => { e.classList.add('still2'); const b = document.createElement('b'); b.className = 'hx'; b.textContent = 'x' + stp.heldx[stp.heldCells[j].join()]; e.append(b); });   // r36.90: locked Shields stand still while the reels turn
         if (stp.giant) giantSpin(stp.giant);
+        if (def?.freeOut) ctl.without(def.freeOut);
         if (stp.twin) twinBox(stp.twin);
         ctl.start(set.speed, stp.heldReels || []);
         await ctl.land(stp.grid);
@@ -973,12 +980,15 @@ function mount(g, opts) {
       grid = stp.grid;
       if (!i && !stp.total) { const nm = nearMiss(g.id, stp.grid, stp.trigger); if (nm) { q('[data-msg]').textContent = nm; q('[data-msg]').dataset.near = '1'; } }
       if (stp.morph) { await morph(stp); if (!alive) return; }
+      if (stp.giants) { giantFruits(stp.giants); if (stp.total > 0) q('[data-msg]').textContent = stp.giants.length > 1 ? 'GIANT FRUITS!' : 'GIANT FRUIT!'; await wait(set.speed === 3 ? 160 : 420); if (!alive) return; }   // r37.05
+      if (stp.dice) { q('[data-msg]').textContent = `${stp.dice.join(' + ')} = ${stp.sum}`; if (stp.sumx) { stp.dice.forEach((_, r) => cellEl(r, 1)?.classList.add('win')); sfx.bonus(); await flash(`SUM ${stp.sum} · x${stp.sumx}`); } else await wait(set.speed === 3 ? 60 : 200); if (!alive) return; }
       const fresh = (stp.expanded || []).filter(r => !(stp.heldReels || []).includes(r));
       if (fresh.length) { q('[data-msg]').textContent = 'WILD REEL!'; fresh.forEach(r => q(`[data-strip="${r}"]`)?.querySelectorAll('.bellv').forEach(e => e.remove())); await expand(fresh, def.wild, stp.raw || stp.grid); }
       { const rg = def?.ringer && stp.wins.find(w => w.kind === 'collect'); if (rg) { grid.forEach((col, r) => col.forEach((s, y) => { if (s === def.ringer || s === def.token) cellEl(r, y)?.classList.add(s === def.ringer ? 'ringing' : 'win'); })); sfx.collectAll(); await flash(`${rg.x > 1 ? `CALL BELLS x${rg.x}` : 'CALL BELL'} · ${st.fmt(rg.amount)}`); $$('.sym.ringing', root).forEach(e => e.classList.remove('ringing')); if (!alive) return; } }   // r37.00
       if (stp.wildx) { labels = valueLabels(stp.wildx, stake, k, true); }   // r37.02
       if (stp.spots) paintSpots(stp.spots);
-      if (stp.say && stp.total > 0) { sfx.bonus(); await flash(`STREAK WIN x${stp.mult}`); if (!alive) return; }
+      if (stp.note && stp.total > 0) { sfx.bonus(); await flash(stp.note); if (!alive) return; }   // r37.05
+      if (stp.say && stp.mult && stp.total > 0) { sfx.bonus(); await flash(`STREAK WIN x${stp.mult}`); if (!alive) return; }
       if (stp.fullx) { sfx.bonus(); await flash(`FULL SCREEN x${stp.fullx}`); if (!alive) return; }   // r36.94
       if (stp.stacked) q('[data-msg]').textContent = def.stackMsg || `${symName(stp.stack).toUpperCase()} FILLS ${stp.stacked.length} REEL${stp.stacked.length > 1 ? 'S' : ''}`;
       const wheelAmt = stp.wheel?.amount || 0, lineTotal = Math.round((stp.total - wheelAmt) * 100) / 100;
@@ -994,6 +1004,7 @@ function mount(g, opts) {
         q('[data-msg]').textContent = nfs > 0 ? `BONUS! ${nfs} FREE SPINS` : 'BONUS!'; sfx.bonus(); cast(); await wait(1200); if (!alive) return; if (ff) { await (nfs > 0 ? freeStart(stp, nfs) : freeGate('BONUS')); if (!alive) return; } if (stp.pick) await (def?.bookReveal ? bookReveal(stp.pick, nfs) : revealPick(stp.pick)); }
       if (i < round.steps.length - 1) await wait(stp.total > 0 ? 1300 : 500);
     }
+    if (def?.freeOut) ctl.without(null);
     if (root.classList.contains('freeplay')) { await freeEnd(round.steps, stake); if (!alive) return; }
     flames.forEach(f => f.remove()); q('.spbadge')?.remove();   // r36.8: the special-symbol badge ends with the free spins
     // value labels stay on their bells until the next spin starts (clearLines removes them)

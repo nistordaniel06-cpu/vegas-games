@@ -1,0 +1,6 @@
+{ "logos": { "page": 54, "grid": [2, 2] },
+  "games": {
+    "vegas-four-corners-20": { "page": 50, "grid": [4, 3], "sheet": "magenta", "symbols": "fcgreen fcorange fcyellow fcaqua fcheart fcblue fcemerald fcbell fcseven fcdiamond fcstar _key", "cover": 55, "dark": [22, 3, 8], "board": [5, 3], "frame": "chrome" },
+    "vegas-blue-diamonds-5": { "page": 51, "grid": [3, 3], "sheet": "magenta", "symbols": "bdcherry bdlemon bdorange bdapple bdmelon bdbell bdbar bdseven bddiamond", "cover": 56, "dark": [2, 8, 30], "board": [3, 3], "frame": "silver" },
+    "vegas-pharaoh-gate-20": { "page": 52, "grid": [4, 3], "sheet": "magenta", "symbols": "pgjar pgscroll pgbeetle pgankh pglotus pgcobra pgcat pgfalcon pgpharaoh pgpyramid pgsun pggate", "cover": 57, "dark": [22, 11, 3], "board": [5, 3], "frame": "marble" },
+    "vegas-amazon-drum-20": { "page": 53, "grid": [4, 3], "sheet": "magenta", "symbols": "adleaf adcoconut adbanana adflower adbutterfly adfrog adparrot adjaguar admask adqueen adidol addrum", "cover": 58, "dark": [3, 16, 8], "board": [5, 3], "frame": "green" } } }

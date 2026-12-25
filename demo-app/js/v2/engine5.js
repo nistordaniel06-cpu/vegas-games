@@ -13,6 +13,8 @@ import { StickyWildEvaluator } from '../engine5/evaluators/sticky-wild.js';
 import { RisingMultiplierEvaluator, RespinWildEvaluator, WalkingWildEvaluator, WaysCascadeEvaluator } from '../engine5/evaluators/collection.js';
 import { FullScreenEvaluator, StackedReelsEvaluator, StarReturnEvaluator, DiceTossEvaluator, FortuneWheelEvaluator, TripleFreeEvaluator, ThirdReelEvaluator, QueenFreeEvaluator, SplashWildEvaluator, SmallWaysEvaluator, ChoiceFreeEvaluator, CoinLockEvaluator, JokerReelsEvaluator, ChilliReelsEvaluator, CrownDealEvaluator, HotSixEvaluator, CashRingerEvaluator, StreakEvaluator } from '../engine5/evaluators/classics.js';
 import { TwoWayEvaluator, LuckyHoldEvaluator, StickyMultEvaluator, GemQuakeEvaluator } from '../engine5/evaluators/packf.js';
+import { GiantFruitEvaluator, DiceSumEvaluator, TwinCrownsEvaluator, KingsRowEvaluator } from '../engine5/evaluators/packk.js';
+import { FourCornersEvaluator, DiamondCountEvaluator, PharaohGateEvaluator, BestSymbolsEvaluator } from '../engine5/evaluators/packl.js';
 import { WildMultiplierEvaluator, PawnPromotionEvaluator, TwinReelsEvaluator, ClusterTideEvaluator } from '../engine5/evaluators/collection4.js';
 import { SymbolForgeEvaluator, MysteryShieldEvaluator, RewindEvaluator, GiantSymbolEvaluator } from '../engine5/evaluators/collection3.js';
 import { PayAnywhereEvaluator } from '../engine5/evaluators/anywhere.js';
@@ -20,7 +22,7 @@ import { MATH } from '../engine5/math/packed.js';
 
 const round2 = v => Math.round(v * 100) / 100;
 const sum = a => round2(a.reduce((t, x) => t + x.amount, 0));
-const EVAL = { 'two-way': TwoWayEvaluator, 'lucky-hold': LuckyHoldEvaluator, 'sticky-mult': StickyMultEvaluator, 'gem-quake': GemQuakeEvaluator, 'crown-deal': CrownDealEvaluator, 'hot-six': HotSixEvaluator, 'cash-ringer': CashRingerEvaluator, 'streak': StreakEvaluator, 'pay-anywhere': PayAnywhereEvaluator, 'choice-free': ChoiceFreeEvaluator, 'coin-lock': CoinLockEvaluator, 'joker-reels': JokerReelsEvaluator, 'chilli-reels': ChilliReelsEvaluator, 'full-screen': FullScreenEvaluator, 'stacked-reels': StackedReelsEvaluator, 'star-return': StarReturnEvaluator, 'dice-toss': DiceTossEvaluator, 'fortune-wheel': FortuneWheelEvaluator, 'triple-free': TripleFreeEvaluator, 'third-reel': ThirdReelEvaluator, 'queen-free': QueenFreeEvaluator, 'splash-wild': SplashWildEvaluator, 'small-ways': SmallWaysEvaluator, 'standard-line': StandardLineEvaluator, 'cluster-scatter': ClusterScatterEvaluator, 'hold-and-spin': HoldAndSpinEvaluator, 'sticky-wild': StickyWildEvaluator, 'rising-multiplier': RisingMultiplierEvaluator, 'respin-wild': RespinWildEvaluator, 'walking-wild': WalkingWildEvaluator, 'ways-cascade': WaysCascadeEvaluator, 'symbol-forge': SymbolForgeEvaluator, 'mystery-shield': MysteryShieldEvaluator, 'rewind': RewindEvaluator, 'giant-symbol': GiantSymbolEvaluator, 'wild-multiplier': WildMultiplierEvaluator, 'pawn-promotion': PawnPromotionEvaluator, 'twin-reels': TwinReelsEvaluator, 'cluster-tide': ClusterTideEvaluator };
+const EVAL = { 'four-corners': FourCornersEvaluator, 'diamond-count': DiamondCountEvaluator, 'pharaoh-gate': PharaohGateEvaluator, 'best-symbols': BestSymbolsEvaluator, 'giant-fruit': GiantFruitEvaluator, 'dice-sum': DiceSumEvaluator, 'twin-crowns': TwinCrownsEvaluator, 'kings-row': KingsRowEvaluator, 'two-way': TwoWayEvaluator, 'lucky-hold': LuckyHoldEvaluator, 'sticky-mult': StickyMultEvaluator, 'gem-quake': GemQuakeEvaluator, 'crown-deal': CrownDealEvaluator, 'hot-six': HotSixEvaluator, 'cash-ringer': CashRingerEvaluator, 'streak': StreakEvaluator, 'pay-anywhere': PayAnywhereEvaluator, 'choice-free': ChoiceFreeEvaluator, 'coin-lock': CoinLockEvaluator, 'joker-reels': JokerReelsEvaluator, 'chilli-reels': ChilliReelsEvaluator, 'full-screen': FullScreenEvaluator, 'stacked-reels': StackedReelsEvaluator, 'star-return': StarReturnEvaluator, 'dice-toss': DiceTossEvaluator, 'fortune-wheel': FortuneWheelEvaluator, 'triple-free': TripleFreeEvaluator, 'third-reel': ThirdReelEvaluator, 'queen-free': QueenFreeEvaluator, 'splash-wild': SplashWildEvaluator, 'small-ways': SmallWaysEvaluator, 'standard-line': StandardLineEvaluator, 'cluster-scatter': ClusterScatterEvaluator, 'hold-and-spin': HoldAndSpinEvaluator, 'sticky-wild': StickyWildEvaluator, 'rising-multiplier': RisingMultiplierEvaluator, 'respin-wild': RespinWildEvaluator, 'walking-wild': WalkingWildEvaluator, 'ways-cascade': WaysCascadeEvaluator, 'symbol-forge': SymbolForgeEvaluator, 'mystery-shield': MysteryShieldEvaluator, 'rewind': RewindEvaluator, 'giant-symbol': GiantSymbolEvaluator, 'wild-multiplier': WildMultiplierEvaluator, 'pawn-promotion': PawnPromotionEvaluator, 'twin-reels': TwinReelsEvaluator, 'cluster-tide': ClusterTideEvaluator };
 
 // every random number of a round comes from ctx.rand (server RNG or the Practice RNG), never from a second source
 class RandRNG extends RNGService {
@@ -33,6 +35,16 @@ const NAMES = {
   cherry: 'Cherry', lemon: 'Lemon', orange: 'Orange', plum: 'Plum', grape: 'Grapes', watermelon: 'Watermelon', seven: 'Red 7', star: 'Gold Star',
   apple: 'Apple', bell: 'Golden Bell', clover: 'Clover', crown: 'Crown', bellcoin: 'Bell Coin', dollar: 'Dollar', goldbell: 'Golden Bell', goldclover: 'Golden Clover', bar: 'BAR',
   banana: 'Banana', blue: 'Blue Candy', green: 'Green Candy', purple: 'Purple Candy', heart: 'Heart Candy', lollipop: 'Lollipop', bomb: 'Multiplier Bomb',
+  // r37.05 pack L
+  fcgreen: 'Peridot', fcorange: 'Citrine', fcyellow: 'Topaz', fcaqua: 'Aquamarine', fcheart: 'Ruby Heart', fcblue: 'Sapphire', fcemerald: 'Emerald', fcbell: 'Silver Bell', fcseven: 'Diamond Seven', fcdiamond: 'White Diamond', fcstar: 'Silver Star',
+  bdcherry: 'Cherries', bdlemon: 'Lemon', bdorange: 'Orange', bdapple: 'Green Apple', bdmelon: 'Watermelon', bdbell: 'Silver Bell', bdbar: 'Silver Bar', bdseven: 'Red Seven', bddiamond: 'Blue Diamond',
+  pgjar: 'Oil Jar', pgscroll: 'Papyrus', pgbeetle: 'Scarab', pgankh: 'Ankh', pglotus: 'Lotus', pgcobra: 'Cobra', pgcat: 'Temple Cat', pgfalcon: 'Falcon', pgpyramid: 'Pyramid', pgsun: 'Winged Sun', pgpharaoh: 'Pharaoh', pggate: 'Gate',
+  adleaf: 'Leaf', adcoconut: 'Coconut', adbanana: 'Bananas', adflower: 'Flower', adbutterfly: 'Butterfly', adfrog: 'Tree Frog', adparrot: 'Parrot', adjaguar: 'Jaguar', admask: 'Sun Mask', adqueen: 'Jungle Queen', adidol: 'Emerald Idol', addrum: 'Drum',
+  // r37.05 pack K
+  ghapple: 'Apple', ghlemon: 'Lemon', ghorange: 'Orange', ghplum: 'Plum', ghpear: 'Pear', ghgrapes: 'Grapes', ghmelon: 'Watermelon', ghpumpkin: 'Pumpkin', ghbell: 'Harvest Bell', ghseven: 'Red Seven', ghbasket: 'Harvest Horn', ghsun: 'Sun',
+  dsone: 'Die 1', dstwo: 'Die 2', dsthree: 'Die 3', dsfour: 'Die 4', dsfive: 'Die 5', dssix: 'Die 6',
+  tccherry: 'Cherries', tclemon: 'Lemon', tcorange: 'Orange', tcplum: 'Plum', tcgrapes: 'Grapes', tcmelon: 'Watermelon', tcbell: 'Ribbon Bell', tcseven: 'Diamond Seven', tccrown: 'Crown', tcstar: 'Ruby Star',
+  krcoins: 'Coins', krscroll: 'Scroll', krring: 'Ruby Ring', krcup: 'Goblet', krswords: 'Swords', krshield: 'Shield', krhorn: 'Horn', krhelm: 'Helmet', krjester: 'Jester', krqueen: 'Queen', krking: 'King', krcastle: 'Castle',
   // r37.02 pack F
   twcherry: 'Cherries', twlemon: 'Lemon', tworange: 'Orange', twplum: 'Plum', twgrapes: 'Green Grapes', twmelon: 'Watermelon', twbell: 'Bell', twblue: 'Blue Seven', twred: 'Red Seven', twstar: 'Storm Star', twdollar: 'Silver Star',
   lhcherry: 'Cherries', lhlemon: 'Lemon', lhorange: 'Orange', lhplum: 'Plum', lhberry: 'Strawberry', lhgrapes: 'Grapes', lhbell: 'Bell', lhbar: 'Silver Bar', lhseven: 'Lucky Seven', lhlock: 'Padlock', lhshoe: 'Horseshoe',
@@ -219,6 +231,23 @@ function playClassic(def, ctx) {
   return { ...finish(def, ctx, steps, bonus), ...(def.buys ? { cost: r.cost, bought: r.bought, ...(ctx.way ? { way: ctx.way } : {}), ...(r.given ? { given: r.given } : {}) } : {}) };
 }
 
+// ---------- r37.05 pack L: equal corners, counted Diamonds, Gates that stay, free spins with the best symbols ----------
+function playPackL(def, ctx) {
+  const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake), fs = r.freeSpins.awarded, steps = []; let n = 0;
+  r.steps.forEach((s, i) => {
+    const st = { grid: s.grid, stops: null, wins: s.wins.map(toWin), total: s.total }, last = r.steps[i + 1]?.type !== 'respin';
+    if (s.type === 'free') steps.push({ type: 'feature', n: ++n, of: fs, ...st, ...(s.newly?.length ? { newly: s.newly } : {}), bar: `FREE SPIN ${n}/${fs}` });
+    else steps.push({ type: s.type, ...st, ...(s.held ? { heldReels: s.held, say: 'TWO GATES STAY · ONE MORE SPIN' } : {}), ...(s.corners ? { note: `${s.corners} CORNERS · x${s.wins.at(-1).mult}` } : {}), ...(s.x > 1 ? { note: `${s.diamonds} DIAMOND${s.diamonds > 1 ? 'S' : ''} · x${s.x}` } : {}), ...(last ? triggerOf(ev, def, s.grid, fs) : {}) });
+  });
+  return finish(def, ctx, steps, !!fs);
+}
+
+// ---------- r37.05 pack K: giant fruits, the sum of the middle row, twin Crowns, the King's row ----------
+function playPackK(def, ctx) {
+  const ev = withScale(evaluatorOf(def), ctx.k), [s] = ev.play(new RandRNG(ctx.rand), ctx.stake).steps, pts = MATH[def.id].points;
+  return finish(def, ctx, [{ type: 'spin', grid: s.grid, stops: null, wins: s.wins.map(toWin), total: s.total, ...(s.giants ? { giants: s.giants } : {}), ...(s.sum ? { dice: s.grid.map(c => pts[c[1]]), sum: s.sum, ...(s.sumx ? { sumx: s.sumx } : {}) } : {}), ...(s.view ? { ...morphOf(s), morphMsg: def.rowMsg } : {}) }], false);
+}
+
 // ---------- r37.02 pack F: locked wins, wilds that stay with their multiplier, marked places ----------
 function playPackF(def, ctx) {
   const ev = withScale(evaluatorOf(def), ctx.k), r = ev.play(new RandRNG(ctx.rand), ctx.stake, def.buys && ctx.buy ? { buy: Math.max(0, +ctx.buy - 1) } : {}), fs = r.freeSpins.awarded, steps = [], cellsOf = m => Object.keys(m).map(k => k.split(',').map(Number)); let n = 0;
@@ -372,6 +401,32 @@ const anywhere = (id, scName, orbName, text) => { const m = MATH[id]; return { .
 const TIER = (max, ...names) => { const at = { BIG: 20, MEGA: 50, SUPER: 100, EPIC: 250, DIVINE: 1000 }; return [...names.map(n => ({ name: n + ' WIN', at: at[n] })), { name: 'MAX WIN', at: max }].map((t, i) => ({ level: i + 1, ...t })); };
 
 export const ENGINE5 = [
+  // ---- r37.05 pack L ----
+  line('vegas-four-corners-20', {
+      howWin: 'Matching symbols on one of the 20 fixed lines, from the first reel to the right, win from 3 in a row. The White Diamond is wild on reels 2, 3 and 4 and stands in for every symbol except the Silver Star. 3, 4 or 5 Silver Stars anywhere pay 2×, 10× or 100× your total stake.',
+      feature: 'The four corners of the board pay their own prize. 3 or 4 equal symbols in the corners pay a multiple of your total stake: Peridot, Citrine, Topaz and Aquamarine 2× or 20×, Ruby Heart 5× or 80×, Sapphire 8× or 100×, Emerald 10× or 150×, Silver Bell 15× or 300×, Diamond Seven 40× or 1,000×.', ending: 'Every round is one spin. After a win you can gamble it on the colour of a card.', play: playPackL }),
+  line('vegas-blue-diamonds-5', {
+      howWin: 'Three matching symbols on one of the 5 fixed lines win. The Blue Diamond is wild on all 3 reels and stands in for every symbol. Three Blue Diamonds on a line pay their own prize.',
+      feature: 'The Blue Diamonds on the screen are counted. When the spin wins, 1 Diamond multiplies all wins by 2, 2 Diamonds by 3, and 3 or more by 5.', ending: 'Every round is one spin. After a win you can gamble it on the colour of a card.', play: playPackL }),
+  { ...line('vegas-pharaoh-gate-20', {
+      howWin: 'Matching symbols on one of the 20 fixed lines, from the first reel to the right, win from 3 in a row. The Pharaoh is wild on reels 2, 3 and 4 and stands in for every symbol except the Gate. 3, 4 or 5 Gates anywhere pay 3×, 10× or 50× your total stake.',
+      feature: 'When Gates land on exactly 2 reels, those reels stay and the other 3 spin once more for free. Gates on 3 or more reels give 12 free spins, which start when you press START. In the free spins more Pharaohs land, and a Pharaoh fills his whole reel when that adds to the win.', ending: 'All wins of the round are added and paid once. After a win you can gamble it on the colour of a card.', stickMsg: 'PHARAOH REEL!', play: playPackL }), features: { gamble: true, jackpot: true, gambleAfterFeature: true } },
+  { ...line('vegas-amazon-drum-20', {
+      howWin: 'Matching symbols on one of the 20 fixed lines, from the first reel to the right, win from 3 in a row. The Emerald Idol is wild on reels 2, 3 and 4 and stands in for every symbol except the Drum. 3, 4 or 5 Drums anywhere pay 2×, 10× or 50× your total stake.',
+      feature: '3 or more Drums give 10 free spins, which start when you press START. In the free spins the Leaf, Coconut, Bananas, Flower and Butterfly leave the reels: only the Tree Frog, Parrot, Jaguar, Sun Mask, Jungle Queen and Emerald Idol can land.', ending: 'All wins of the round are added and paid once. After a win you can gamble it on the colour of a card.', play: playPackL }), freeOut: ['adleaf', 'adcoconut', 'adbanana', 'adflower', 'adbutterfly'], features: { gamble: true, jackpot: true, gambleAfterFeature: true } },
+  // ---- r37.05 pack K ----
+  line('vegas-giant-harvest-40', {
+      howWin: 'Matching symbols on one of the 40 fixed lines (5 reels and 4 rows), from the first reel to the right, win from 3 in a row. The Harvest Horn is wild on reels 2, 3 and 4 and stands in for every symbol except the Sun. 3, 4 or 5 Suns anywhere pay 3×, 15× or 100× your total stake.',
+      feature: 'Giant fruits: a fruit can land 2 rows high and 2 reels wide. It fills 4 places and each of them counts as that fruit. Up to 2 giant fruits can land on one spin.', ending: 'Every round is one spin. After a win you can gamble it on the colour of a card.', play: playPackK }),
+  line('vegas-dice-sum-10', {
+      howWin: 'Equal dice on one of the 10 fixed lines, from the first reel to the right, win from 3 in a row. There is no wild and no scatter.',
+      feature: 'The points of the 5 dice in the middle row are added on every spin. A sum of 5 or 30 pays 500× your total stake, 6 or 29 pays 50×, 7 or 28 pays 15×, 8 or 27 pays 5×, and 9 or 26 pays 2×. This prize is added to the line wins.', ending: 'Every round is one spin. After a win you can gamble it on the colour of a card.', play: playPackK }),
+  line('vegas-twin-crowns-10', {
+      howWin: 'Matching symbols on one of the 10 fixed lines, from the first reel to the right, win from 3 in a row. The Crown is wild on all 5 reels, stands in for every symbol except the Ruby Star, and 3, 4 or 5 Crowns pay their own prize. 3, 4 or 5 Ruby Stars anywhere pay 2×, 15× or 100× your total stake.',
+      feature: 'Twin Crowns: when 2 Crowns land in the same row with other symbols between them, all places between them become Crowns, if that adds to the win.', ending: 'Every round is one spin. After a win you can gamble it on the colour of a card.', rowMsg: 'TWIN CROWNS!', play: playPackK }),
+  line('vegas-kings-row-20', {
+      howWin: 'Matching symbols on one of the 20 fixed lines (5 reels and 4 rows), from the first reel to the right, win from 3 in a row. The King is wild on reels 2, 3 and 4 and stands in for every symbol except the Castle. 3, 4 or 5 Castles anywhere pay 2×, 10× or 100× your total stake.',
+      feature: 'When a King is part of a winning line, he fills his whole row, from the first reel to the last, and all lines are paid with the full row. 5 Kings on a line pay their own prize.', ending: 'Every round is one spin. After a win you can gamble it on the colour of a card.', rowMsg: "THE KING'S ROW!", play: playPackK }),
   // ---- r37.02 pack F ----
   { ...line('vegas-two-way-stars-20', {
       howWin: 'Matching symbols win from 3 in a row on the 20 fixed lines, counted from the first reel to the right and also from the last reel to the left. Five in a row is paid once. The Storm Star is wild on reels 2, 3 and 4, stands in for every symbol except the Silver Star, and fills its whole reel when that adds to the win. 3, 4 or 5 Silver Stars anywhere pay 2×, 10× or 50× your total stake.',

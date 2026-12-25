@@ -1,0 +1,252 @@
+{
+ "id": "vegas-pharaoh-gate-20",
+ "version": 1,
+ "evaluator": "pharaoh-gate",
+ "family": "classic",
+ "title": "Vegas Pharaoh Gate 20",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 20,
+ "symbols": {
+  "pgjar": "low",
+  "pgscroll": "low",
+  "pgbeetle": "low",
+  "pgankh": "low",
+  "pglotus": "low",
+  "pgcobra": "high",
+  "pgcat": "high",
+  "pgfalcon": "high",
+  "pgpyramid": "high",
+  "pgsun": "high",
+  "pgpharaoh": "wild",
+  "pggate": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "pgjar": 15,
+    "pgscroll": 15,
+    "pgbeetle": 14,
+    "pgankh": 14,
+    "pglotus": 12,
+    "pgcobra": 10,
+    "pgcat": 9,
+    "pgfalcon": 8,
+    "pgpyramid": 5.5,
+    "pgsun": 4,
+    "pggate": 3.3159
+   },
+   {
+    "pgjar": 15,
+    "pgscroll": 15,
+    "pgbeetle": 14,
+    "pgankh": 14,
+    "pglotus": 12,
+    "pgcobra": 10,
+    "pgcat": 9,
+    "pgfalcon": 8,
+    "pgpyramid": 5.5,
+    "pgsun": 4,
+    "pggate": 3.3159,
+    "pgpharaoh": 2
+   },
+   {
+    "pgjar": 15,
+    "pgscroll": 15,
+    "pgbeetle": 14,
+    "pgankh": 14,
+    "pglotus": 12,
+    "pgcobra": 10,
+    "pgcat": 9,
+    "pgfalcon": 8,
+    "pgpyramid": 5.5,
+    "pgsun": 4,
+    "pggate": 3.3159,
+    "pgpharaoh": 2
+   },
+   {
+    "pgjar": 15,
+    "pgscroll": 15,
+    "pgbeetle": 14,
+    "pgankh": 14,
+    "pglotus": 12,
+    "pgcobra": 10,
+    "pgcat": 9,
+    "pgfalcon": 8,
+    "pgpyramid": 5.5,
+    "pgsun": 4,
+    "pggate": 3.3159,
+    "pgpharaoh": 2
+   },
+   {
+    "pgjar": 15,
+    "pgscroll": 15,
+    "pgbeetle": 14,
+    "pgankh": 14,
+    "pglotus": 12,
+    "pgcobra": 10,
+    "pgcat": 9,
+    "pgfalcon": 8,
+    "pgpyramid": 5.5,
+    "pgsun": 4,
+    "pggate": 3.3159
+   }
+  ],
+  "free": [
+   {
+    "pgjar": 15,
+    "pgscroll": 15,
+    "pgbeetle": 14,
+    "pgankh": 14,
+    "pglotus": 12,
+    "pgcobra": 10,
+    "pgcat": 9,
+    "pgfalcon": 8,
+    "pgpyramid": 5.5,
+    "pgsun": 4
+   },
+   {
+    "pgjar": 15,
+    "pgscroll": 15,
+    "pgbeetle": 14,
+    "pgankh": 14,
+    "pglotus": 12,
+    "pgcobra": 10,
+    "pgcat": 9,
+    "pgfalcon": 8,
+    "pgpyramid": 5.5,
+    "pgsun": 4,
+    "pgpharaoh": 5
+   },
+   {
+    "pgjar": 15,
+    "pgscroll": 15,
+    "pgbeetle": 14,
+    "pgankh": 14,
+    "pglotus": 12,
+    "pgcobra": 10,
+    "pgcat": 9,
+    "pgfalcon": 8,
+    "pgpyramid": 5.5,
+    "pgsun": 4,
+    "pgpharaoh": 5
+   },
+   {
+    "pgjar": 15,
+    "pgscroll": 15,
+    "pgbeetle": 14,
+    "pgankh": 14,
+    "pglotus": 12,
+    "pgcobra": 10,
+    "pgcat": 9,
+    "pgfalcon": 8,
+    "pgpyramid": 5.5,
+    "pgsun": 4,
+    "pgpharaoh": 5
+   },
+   {
+    "pgjar": 15,
+    "pgscroll": 15,
+    "pgbeetle": 14,
+    "pgankh": 14,
+    "pglotus": 12,
+    "pgcobra": 10,
+    "pgcat": 9,
+    "pgfalcon": 8,
+    "pgpyramid": 5.5,
+    "pgsun": 4
+   }
+  ]
+ },
+ "paytable": {
+  "pgjar": {
+   "3": 12,
+   "4": 35,
+   "5": 140
+  },
+  "pgscroll": {
+   "3": 12,
+   "4": 35,
+   "5": 140
+  },
+  "pgbeetle": {
+   "3": 14,
+   "4": 40,
+   "5": 160
+  },
+  "pgankh": {
+   "3": 14,
+   "4": 40,
+   "5": 160
+  },
+  "pglotus": {
+   "3": 18,
+   "4": 55,
+   "5": 220
+  },
+  "pgcobra": {
+   "3": 25,
+   "4": 80,
+   "5": 320
+  },
+  "pgcat": {
+   "3": 35,
+   "4": 110,
+   "5": 450
+  },
+  "pgfalcon": {
+   "3": 45,
+   "4": 150,
+   "5": 600
+  },
+  "pgpyramid": {
+   "3": 70,
+   "4": 250,
+   "5": 1000
+  },
+  "pgsun": {
+   "3": 130,
+   "4": 500,
+   "5": 2500
+  }
+ },
+ "wild": {
+  "sym": "pgpharaoh",
+  "notFor": [
+   "pggate"
+  ],
+  "expand": {
+   "reels": [
+    1,
+    2,
+    3
+   ],
+   "mode": "ifHelps"
+  }
+ },
+ "scatter": {
+  "sym": "pggate",
+  "pays": {
+   "3": 3,
+   "4": 10,
+   "5": 50
+  }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "pggate",
+   "count": 3
+  },
+  "spins": 12
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9588,
+  "simRounds": 60000000,
+  "note": "calibrated with tools/engine5/csim/packk.c, a separate copy of the rules."
+ }
+}

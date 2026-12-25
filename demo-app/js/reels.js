@@ -26,10 +26,11 @@ export function createReels(container, { strips, rows = 3, symbol, onStop, reduc
     return { r, el, reel: el.parentElement, strip, seq: new Map(), pos: 0, v: 0, mode: 'idle', lastP: null, dec: null, to: null, base: Math.floor(Math.random() * strip.length), done: null };
   });
   let raf = 0, last = 0, startAt = 0, alive = true, profile = PROFILES[1], plan = null, hurried = false, held = new Set(), calm = false;
+  let out = null;   // r37.05: symbols that do not pass by in the free spins (Vegas Amazon Drum 20)
   const cell = () => R[0].reel.clientHeight / rows;
 
   const sym = (x, k) => {
-    if (!x.seq.has(k)) x.seq.set(k, x.strip[((x.base + k) % x.strip.length + x.strip.length) % x.strip.length]);
+    if (!x.seq.has(k)) { const L = x.strip.length; let i = ((x.base + k) % L + L) % L; for (let n = 0; out && n < L && out.includes(x.strip[i]); n++) i = (i + 7) % L; x.seq.set(k, x.strip[i]); }
     return x.seq.get(k);
   };
   function paint(x, force) {
@@ -120,7 +121,7 @@ export function createReels(container, { strips, rows = 3, symbol, onStop, reduc
     log?.('brake', x.r);
   }
 
-  return {
+  return { without: list => { out = list || null; },
     draw,
     get running() { return R.some(x => x.mode !== 'idle'); },
     // Start travel at once (same frame), before any server answer.
