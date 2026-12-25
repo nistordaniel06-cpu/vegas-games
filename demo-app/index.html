@@ -28,8 +28,9 @@ pre.pub.catch(function(){});pre.slots.catch(function(){});pre.games.catch(functi
 (function(){try{function add(rel,href,as){var l=document.createElement('link');l.rel=rel;l.href=href;if(as){l.as=as;l.fetchPriority='high'}document.head.appendChild(l)}
 var h=location.hash,s=localStorage.getItem('vg-season')||'';
 if(/^#\/game\//.test(h))['game','engine','reels','mixer','bigwin','autoplay','panels','mustdrop','ambient','ingame','v2/core','v2/index','v2/sheet','v2/classics','v2/respins','v2/holds','v2/grids','v2/freespins','v2/interactive','v2/cal','v2/engine5','v2/bonus','engine5/rng','engine5/math/packed','engine5/evaluators/base','engine5/evaluators/standard-line','engine5/evaluators/cluster-scatter','engine5/evaluators/hold-and-spin','engine5/evaluators/sticky-wild','engine5/evaluators/collection','engine5/evaluators/collection3','engine5/evaluators/collection4'].forEach(function(f){add('modulepreload','js/'+f+'.js')});
-else if(h===''||h==='#/')add('preload',/^(christmas|easter|newyear)$/.test(s)?'/assets/seasons/'+s+'/hero.webp':'/img/promo/seven.webp','image')}catch(e){}})();
+else if(h===''||h==='#/')add('preload',/^\/(img|assets)\/[\w\/.-]+\.webp$/.test(localStorage.getItem('vg-first')||'')?localStorage.getItem('vg-first'):/^(christmas|easter|newyear)$/.test(s)?'/assets/seasons/'+s+'/hero.webp':'/img/promo/seven.webp','image')}catch(e){}})();
 </script>
+<template id="pre">
 <link rel="modulepreload" href="js/app.js">
 <link rel="modulepreload" href="js/i18n.js">
 <link rel="modulepreload" href="js/build.js">
@@ -67,13 +68,21 @@ else if(h===''||h==='#/')add('preload',/^(christmas|easter|newyear)$/.test(s)?'/
 <link rel="modulepreload" href="js/engine5/audio/themes.js">
 <link rel="modulepreload" href="js/engine5/audio/slot-themes.js">
 <link rel="modulepreload" href="js/engine5/audio/lobby.js">
-<link rel="stylesheet" href="css/app.css">
+</template>
+<script>
+// r37.03: the picture above was asked for first; now all the modules at once
+(function(){var t=document.getElementById("pre");document.head.appendChild(t.content.cloneNode(true))})();
+</script>
 <!-- fonts and the table styles do not block the first paint (system fonts show until Manrope and Oswald arrive) -->
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/tables.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/tables2.css" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/tables.css"><link rel="stylesheet" href="css/tables2.css"></noscript>
-<style>html,body{background:#0A0806}</style>
+<style>html,body{background:#0A0806;margin:0}.app,.main,.view{display:flow-root}
+/* r37.03: just enough to paint the first slide; css/app.css follows it in the page and the modules wait for that file */
+.firsts{position:relative;border-radius:18px;overflow:hidden;border:2px solid #f5b82e;height:245px;box-sizing:border-box;margin:0}.firsts.bar{margin-top:75px}.view{padding:14px 12px 0}.top{height:60px;box-sizing:border-box}.firsts .slide{height:100%;background:linear-gradient(90deg,#0a0505f0 0,#0a0505c0 42%,#0a050500 70%),var(--pbg) right center/cover no-repeat}
+.fab,.top,.side,.tabs{visibility:hidden}.sr{position:absolute;left:-9999px}
+@media (min-width:1024px){.firsts{height:344px;}.firsts.bar{margin-top:72px}.view{padding:22px 24px 0}.top{height:76px}.app{display:grid;grid-template-columns:260px 1fr}}</style>
 </head>
 <body>
 <a class="sr" href="#view">Skip to content</a>
@@ -87,6 +96,14 @@ else if(h===''||h==='#/')add('preload',/^(christmas|easter|newyear)$/.test(s)?'/
 <nav class="tabs" aria-label="Primary" data-tabs></nav>
 <button class="fab" data-chat aria-label="Live support chat"></button>
 <noscript><p style="padding:20px">Vegas Games needs JavaScript to run.</p></noscript>
+<script>
+// r37.03: the first slide is painted before the modules arrive, in the place where the lobby draws it again
+(function(){try{var h=location.hash;if(h&&h!=='#/')return;var L=localStorage,se=L.getItem('vg-season')||'',saved=L.getItem('vg-first')||'',src=/^\/(img|assets)\/[\w\/.-]+\.webp$/.test(saved)?saved:/^(christmas|easter|newyear)$/.test(se)?'/assets/seasons/'+se+'/hero.webp':'/img/promo/seven.webp',sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,bar=!sa&&Date.now()-(+L.getItem('vg-instbar')||0)>=6048e5;
+document.getElementById('view').innerHTML='<section class="hero firsts'+(bar?' bar':'')+'" aria-hidden="true"><div class="hero-track"><div class="slide photo" style="--pbg:url('+src+')"></div></div></section>'}catch(e){}})();
+</script>
+<link rel="stylesheet" href="css/app.css">
+
+<style>.fab,.top,.side,.tabs{visibility:visible}</style>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

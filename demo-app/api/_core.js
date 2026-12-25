@@ -238,21 +238,23 @@ export function creditWin(a, win, share = 0) {
 // Daily time limit set by the player (0 = off). Lower or off applies at once, higher from the next UTC day. The server counts the
 // time itself from the visible-page heartbeats (never more than 90 s per ping), so clearing browser storage does not reset it.
 export const dayKey = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
-export function tlimit(a) { const d = dayKey(), l = a.tlim || { cur: 0, next: 0, day: d }; if (l.day !== d) { l.cur = l.next; l.day = d; } a.tlim = l; return l; }
+// r37.03: a higher limit, or none, starts 48 hours after it was asked for (l.at); limits saved before that keep the old rule
+export const RAISE_MS = 2 * DAY;
+export function tlimit(a, t = now()) { const d = dayKey(t), l = a.tlim || { cur: 0, next: 0, day: d }; if (l.cur !== l.next && (l.at ? t >= l.at : l.day !== d)) { l.cur = l.next; delete l.at; } l.day = d; a.tlim = l; return l; }
 export function tplayed(a) { const d = dayKey(); if (!a.tplay || a.tplay.day !== d) a.tplay = { day: d, ms: 0 }; return a.tplay; }
 export const timeUp = a => { const l = tlimit(a).cur; return !!l && tplayed(a).ms >= l * 6e4; };
-export function setTlimit(a, min) { const l = tlimit(a); l.next = min; if (!min || !l.cur || min < l.cur) l.cur = min; }
+export function setTlimit(a, min) { const l = tlimit(a); l.next = min; if (min === l.cur || (min && (!l.cur || min < l.cur))) { l.cur = min; delete l.at; } else l.at = now() + RAISE_MS; }
 export function pingPlay(a, at = Date.now()) { const p = tplayed(a); if (a.tping && at - a.tping > 0) p.ms += Math.min(at - a.tping, 90000); a.tping = at; }
 export const note = (a, text) => { a.notes = [{ at: now(), text, read: false }, ...(a.notes || [])].slice(0, 60); };
 export function tierOf(s, points) { let t = s.vip[0]; for (const v of s.vip) if (points >= v.at) t = v; return t; }
 
 export function publicAccount(a) {
-  const { salt, pass, pin, devs, credits, rounds, last, adminNotes, pending, gambleLast, depIdem, wdIdem, ...rest } = a;   // never send staff notes or round cache to players
+  const { salt, pass, pin, devs, nets, totp, kyc, wagT, credits, rounds, last, adminNotes, pending, gambleLast, depIdem, wdIdem, ...rest } = a;   // never send staff notes or round cache to players
   // open bonus rounds: the player sees the round so far, never what is still hidden (chest awards, vault seals)
   const open = Object.fromEntries(Object.entries(pending || {}).map(([gid, p]) => { const { hidden, ...round } = p.round; return [gid, { round, stake: p.stake, nonce: p.nonce }]; }));
   // wallet parts: eligible (withdrawable Cash), play (Cash that can't be withdrawn), reserved (held for withdrawals)
   const el = eligible(a);
-  return { ...rest, pending: open, pin: !!pin, total: total(a), eligible: el, playCash: round2((a.cash || 0) - el), reserved: round2(a.reserved || 0), payout: a.payout ? { holder: a.payout.holder, iban: a.payout.iban } : null };
+  return { ...rest, pending: open, pin: !!pin, code2: !!totp?.on, kyc: kyc ? { st: kyc.st, at: kyc.at, why: kyc.st === 'no' ? kyc.why || '' : '' } : null, total: total(a), eligible: el, playCash: round2((a.cash || 0) - el), reserved: round2(a.reserved || 0), payout: a.payout ? { holder: a.payout.holder, iban: a.payout.iban } : null };
 }
 export function topupUsed(a, period) {
   const span = { daily: DAY, weekly: 7 * DAY, monthly: 30 * DAY }[period];
@@ -261,7 +263,7 @@ export function topupUsed(a, period) {
 // ---------- r36.43: loss and wager limits (daily / weekly / monthly, set by the player) ----------
 // Wager = everything staked (slots, buy bonus, table bets and buy-ins); loss = staked minus won in the same period.
 // A round is refused before the stake is taken when it could pass a limit. Lower limits apply at once, higher
-// limits (or removing one) after 24 hours, the same rule as the top-up limits. UTC periods (week from Monday).
+// limits (or removing one) after 48 hours, the same rule as the top-up limits. UTC periods (week from Monday).
 export const RG_P = ['daily', 'weekly', 'monthly'];
 const rgKey = (p, t) => p === 'daily' ? dayKey(t) : p === 'weekly' ? weekMon(t) : new Date(t).toISOString().slice(0, 7);
 export function rgUse(a, t = now()) { a.rgu ||= {}; for (const p of RG_P) { const k = rgKey(p, t); if (a.rgu[p]?.k !== k) a.rgu[p] = { k, s: 0, w: 0 }; } return a.rgu; }
@@ -276,7 +278,7 @@ export function rgCheck(a, stake) {
     if (ll && round2(x.s - x.w) + stake > ll + 1e-9) throw new Fail(`This stake could pass your ${p} loss limit (€${ll}). Lost so far: €${Math.max(0, round2(x.s - x.w)).toFixed(2)}.`, 403, { code: 'losslimit' });
   }
 }
-export function rgTrack(a, stake, win) { if (!(stake > 0) && !(win > 0)) return; const u = rgUse(a); for (const p of RG_P) { u[p].s = round2(u[p].s + (stake || 0)); u[p].w = round2(u[p].w + (win || 0)); }
+export function rgTrack(a, stake, win) { if (!(stake > 0) && !(win > 0)) return; if (stake > 0) a.wagT = round2((a.wagT || 0) + stake); const u = rgUse(a); for (const p of RG_P) { u[p].s = round2(u[p].s + (stake || 0)); u[p].w = round2(u[p].w + (win || 0)); }
   if (stake > 0 && coinRate > 0) { a.cwag = (a.cwag || 0) + stake * coinRate; const w = Math.floor(a.cwag + 1e-9); if (w > 0) { a.coins = (a.coins || 0) + w; a.cwag = Math.round((a.cwag - w) * 1e4) / 1e4; } }   // r36.51 VG Coins
 }
 export function setRgLimits(a, field, b) {
@@ -286,7 +288,7 @@ export function setRgLimits(a, field, b) {
     const v = Math.max(0, Math.round(Number(b[p]) || 0)), cur = L[p] || 0, lower = v !== 0 && (cur === 0 || v < cur);
     if (lower || v === cur) L[p] = v; else pending[p] = v;
   }
-  L.pending = Object.keys(pending).length ? { at: now() + DAY, ...pending } : null;
+  L.pending = Object.keys(pending).length ? { at: now() + RAISE_MS, ...pending } : null;
   return L;
 }
 export function applyPendingLimits(a) {

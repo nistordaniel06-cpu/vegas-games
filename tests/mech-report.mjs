@@ -5,7 +5,7 @@ let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; cons
 const post = async (path, body, tok) => { const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://localhost:8766', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body) }); return { s: r.status, j: await r.json().catch(() => ({})) }; };
 const at = (await post('/api/admin', { a: 'login', username: 'e2eowner', password: 'Owner123x' })).j.token;
 const u = 'mr' + Date.now().toString(36).slice(-6);
-const ptok = (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).j.token;
+const ptok = (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).j.token;
 // a few live rounds so the report has something observed
 for (let i = 0; i < 30; i++) await post('/api/play', { a: 'spin', game: 'lucky-lemons', bet: 0.2, useFree: true, nonce: 'r' + i + Math.random().toString(36).slice(2, 7) }, ptok);
 const r = await post('/api/admin', { a: 'mechReport' }, at);

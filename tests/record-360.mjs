@@ -8,7 +8,7 @@ import './age-patch.mjs';
 const [BASE = 'http://localhost:8765', OUT = '/tmp/rec'] = process.argv.slice(2);
 fs.mkdirSync(OUT, { recursive: true });
 async function post(path, b, t) { const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(b) }); const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error); e.code = j.code; throw e; } return j; }
-const reg = async (u, extra = {}) => { const t = (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token; await post('/api/play', { a: 'profile', lang: 'ro', ...extra }, t); return t; };
+const reg = async (u, extra = {}) => { const t = (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token; await post('/api/play', { a: 'profile', lang: 'ro', ...extra }, t); return t; };
 const T = (a, b, t) => post('/api/table', { a, ...b }, t);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const tag = Date.now() % 1e5;

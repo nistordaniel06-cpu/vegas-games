@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core'; import fs from 'node:fs'; import './
 const BASE = 'http://localhost:8765', F = new URL('../demo-app/js/build.js', import.meta.url).pathname, orig = fs.readFileSync(F, 'utf8');
 let pass = 0, fail = 0; const ok = (c, m, x = '') => { c ? pass++ : fail++; console.log((c ? 'ok   ' : 'FAIL ') + m + (c ? '' : ' — ' + x)); };
 const post = async (u, b, t) => (await fetch(BASE + u, { method: 'POST', headers: { 'content-type': 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(b) })).json();
-const n = 'bv' + Date.now() % 1e7, tok = (await post('/api/play', { a: 'register', username: n, email: n + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+const n = 'bv' + Date.now() % 1e7, tok = (await post('/api/play', { a: 'register', username: n, email: n + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const errs = [];
 const ctx = await br.newContext({ viewport: { width: 398, height: 770 }, isMobile: true, hasTouch: true });
 await ctx.addInitScript(t => { if (!localStorage.getItem('vegas-games-demo-v2')) localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, tok);

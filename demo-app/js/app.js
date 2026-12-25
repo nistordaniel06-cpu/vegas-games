@@ -260,6 +260,7 @@ function home() {
   const recNew = rec ? [] : (st.conf().lobby?.recoNew || []).map(byId).filter(g => g && g.enabled !== false);
   const recSec = rec ? `<section class="sec" data-recsec data-hs="recommended"><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${[rec.top, ...rec.similar].map((g, i) => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Based on the slot you play most: ${esc(rec.top.title)} and three like it.</p></section>` : (recNew.length ? `<section class="sec" data-recsec data-recnew><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${recNew.map(g => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Our picks to start with. Play a few rounds and this row follows your taste.</p></section>` : '');
   const colRows = COLLECTIONS.filter(c => c.id !== 'new' && c.id !== 'buy').map(c => { const l = collection(list, c.id); return l.length >= 3 ? `<section class="sec" data-col="${c.id}" data-hs="collections"><div class="sec-h"><h2>${esc(c.name)} <span class="goldtext">slots</span></h2><a href="#/slots?col=${c.id}">View all (${l.length})</a></div><div class="rail">${l.slice(0, 10).map(g => tile(g)).join('')}</div></section>` : ''; }).join('');
+  try { const f = PROMO_BG[promos[0]?.art]; if (f) localStorage.setItem('vg-first', f); } catch {}   // r37.03: index.html paints this picture first next time
   view.innerHTML = `
   <h1 class="sr-only">Vegas Games – online casino: slots, table games and jackpots</h1>
   ${installBar()}
@@ -730,7 +731,7 @@ function resetPage(q) {
 }
 function auth(q) {
   if (st.me()) return goReplace(q.get('next') || '#/menu');   // replace: Back must not land here and bounce forward
-  let tab = q.get('tab') === 'register' ? 'register' : 'login', needPin = false;
+  let tab = q.get('tab') === 'register' ? 'register' : 'login', needPin = false, needCode = false;
   if (/^[A-Za-z0-9_]{3,20}$/.test(q.get('ref') || '')) { sessionStorage.setItem('vg-ref', q.get('ref')); tab = 'register'; }   // r36.46 invite link
   const next = q.get('next') || '#/';
   const eye = id => `<button type="button" data-eye="${id}" aria-label="Show password">${I.eye}</button>`;
@@ -744,10 +745,11 @@ function auth(q) {
       <label class="field">${I.lock}<span class="sr">Password</span><input id="pw" name="password" type="password" autocomplete="new-password" placeholder="Password" required>${eye('pw')}</label>
       <label class="field">${I.lock}<span class="sr">Confirm password</span><input id="pw2" name="confirm" type="password" autocomplete="new-password" placeholder="Confirm Password" required>${eye('pw2')}</label>
       <div class="checks v" data-checks></div>
+      <label class="field fdob">${I.cal || I.user}<span class="flab">Date of birth</span><input name="dob" type="date" autocomplete="bday" min="1900-01-01" required></label>
       <label class="cb"><input type="checkbox" name="adult"><span>I am 18+ and agree to the <a href="#/page/terms" style="color:var(--gold-1)">Terms &amp; Conditions</a> and <a href="#/page/privacy" style="color:var(--gold-1)">Privacy Policy</a>. Balances are EUR for play.</span></label>`
       : `<label class="field">${I.user}<span class="sr">Username</span><input name="username" autocomplete="username" placeholder="Username" required></label>
       <label class="field">${I.lock}<span class="sr">Password</span><input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Password" required>${eye('pw')}</label>
-      ${needPin ? `<label class="field">${I.shield}<span class="sr">6-digit login PIN</span><input id="pin" name="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit login PIN"></label>` : ''}`}
+      ${needPin ? `<label class="field">${I.shield}<span class="sr">6-digit login PIN</span><input id="pin" name="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit login PIN"></label>` : ''}${needCode ? `<label class="field">${I.shield}<span class="sr">Code from your phone</span><input id="cd" name="code" maxlength="12" autocomplete="one-time-code" placeholder="Code from your phone"></label>` : ''}`}
       <div class="err" role="alert" data-err></div>
       <button class="btn btn-red btn-block btn-lg" type="submit">${tab === 'register' ? 'Create Account' : 'Sign In'}</button></form>
     <div class="or"><span>${tab === 'register' ? 'Already a member?' : 'New to Vegas Games?'}</span></div>
@@ -755,7 +757,7 @@ function auth(q) {
     ${tab === 'login' ? `<p class="muted" style="text-align:center;font-size:13px">Forgot your password? ${st.conf().mailReset ? '<button type="button" data-forgot style="color:var(--gold-1);min-height:44px">Get a link by email</button>' : 'Contact <button data-chat style="color:var(--gold-1)">support</button> to reset it.'}</p>` : ''}
     <p class="notice" style="margin-top:14px">No deposits, no payouts, no real money.</p></div>`;
     $('[data-forgot]')?.addEventListener('click', forgotBox);
-    $('[data-switch]').onclick = () => { tab = tab === 'register' ? 'login' : 'register'; needPin = false; paint(); };
+    $('[data-switch]').onclick = () => { tab = tab === 'register' ? 'login' : 'register'; needPin = needCode = false; paint(); };
     $$('[data-eye]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.eye); i.type = i.type === 'password' ? 'text' : 'password'; });
     const checks = () => { const p = $('#pw').value, c = st.pwChecks(p), m = !!p && p === $('#pw2').value, row = (ok, t) => `<span class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${t}</span>`; $('[data-checks]').innerHTML = row(c.len, 'At least 8 characters') + row(c.mix, 'A mix of letters and numbers') + row(c.up, 'One uppercase letter') + row(m, 'Passwords must match'); };
     if (tab === 'register') { checks(); $('#pw').oninput = checks; $('#pw2').oninput = checks; }
@@ -763,12 +765,12 @@ function auth(q) {
       e.preventDefault();
       const f = e.target, btn = f.querySelector('[type=submit]'); btn.disabled = true; $('[data-err]').textContent = '';
       try {
-        if (tab === 'register') { await st.register({ email: f.email.value, username: f.username.value, password: f.password.value, confirm: f.confirm.value, adult: f.adult.checked, ref: sessionStorage.getItem('vg-ref') || undefined }); toast('Account created. Welcome to Vegas Games!'); confetti(); }
-        else { await st.login({ username: f.username.value, password: f.password.value, pin: f.pin?.value }); toast('Welcome back!'); }
+        if (tab === 'register') { await st.register({ email: f.email.value, username: f.username.value, password: f.password.value, confirm: f.confirm.value, adult: f.adult.checked, dob: f.dob.value, ref: sessionStorage.getItem('vg-ref') || undefined }); toast('Account created. Welcome to Vegas Games!'); confetti(); }
+        else { await st.login({ username: f.username.value, password: f.password.value, pin: f.pin?.value, code: f.code?.value }); toast('Welcome back!'); }
         goReplace(next);
       } catch (err) {
         btn.disabled = false;
-        if (err.needPin && !needPin) { needPin = true; const u = f.username.value, p = f.password.value; paint(); view.querySelector('[name=username]').value = u; $('#pw').value = p; $('#pin').focus(); }
+        if ((err.needPin && !needPin) || (err.code === 'need2' && !needCode)) { const c2 = err.code === 'need2'; if (c2) needCode = true; else needPin = true; const u = f.username.value, p = f.password.value, n = f.pin?.value; paint(); view.querySelector('[name=username]').value = u; $('#pw').value = p; if (n) $('#pin').value = n; $(c2 ? '#cd' : '#pin').focus(); }
         $('[data-err]').textContent = err.message;
       }
     };
@@ -992,11 +994,12 @@ function paintDeposit(el, c) {
     $$('[data-meth]', el).forEach(b => b.onclick = () => { method = b.dataset.meth; paint(); });
     $('[data-dcreate]', el).onclick = async e => {
       const err = $('[data-derr]', el); err.textContent = '';
-      try { depState = await busyBtn(e.currentTarget, () => st.api('dep', { step: 'create', cents: pick, method, idem: idem('vg-dep-idem') })); sessionStorage.removeItem('vg-dep-idem'); paintCashier(); }
+      const btn = e.currentTarget; if (st.me() && !st.me().dob && !(await (await SFY()).askDob())) return;
+      try { depState = await busyBtn(btn, () => st.api('dep', { step: 'create', cents: pick, method, idem: idem('vg-dep-idem') })); sessionStorage.removeItem('vg-dep-idem'); paintCashier(); }
       catch (x) { err.textContent = errText(x); }
     };
   };
-  paint();
+  paint(); if (st.me() && !st.me().deps?.length) SFY().then(m => { if (el.isConnected && el.querySelector('[data-dcreate]')) m.limitOffer(el); });   // r37.03
 }
 
 function requestCard(o) {
@@ -1070,8 +1073,8 @@ function paintWithdraw(el, a, c) {
     if (cents > elig) { err.textContent = t('e.insufficient', { elig: st.fmt(elig / 100) }); return; }
     const fee = Math.round(cents * bp / 10000), btn = e.currentTarget;
     if (!await confirmBox(t('c.requestWd'), t('c.wdConfirm', { amount: st.fmt(cents / 100), iban: ibanMask(pay.iban), net: st.fmt((cents - fee) / 100) }), t('d.confirm'))) return;
-    try { depState = await busyBtn(btn, () => st.api('dep', { step: 'withdraw', cents, idem: idem('vg-wd-idem') })); sessionStorage.removeItem('vg-wd-idem'); sessionStorage.setItem(DEP_TAB, 'mine'); $$('[data-ctab]').forEach(x => x.setAttribute('aria-selected', String(x.dataset.ctab === 'mine'))); paintCashier(); }
-    catch (x) { err.textContent = errText(x); if (x.status === 409) loadDeposits(false); }
+    try { depState = await busyBtn(btn, async () => (await SFY()).withCode(code => st.api('dep', { step: 'withdraw', cents, idem: idem('vg-wd-idem'), code }))); sessionStorage.removeItem('vg-wd-idem'); sessionStorage.setItem(DEP_TAB, 'mine'); $$('[data-ctab]').forEach(x => x.setAttribute('aria-selected', String(x.dataset.ctab === 'mine'))); paintCashier(); }
+    catch (x) { if (x.code === 'kyc') { err.innerHTML = `${esc(t('e.kyc', { over: st.fmt((x.p?.overCents || 0) / 100) }))} <a href="#/account/verification">${t('e.kycGo')}</a>`; return; } err.textContent = errText(x); if (x.status === 409) loadDeposits(false); }
   });
 }
 
@@ -1119,7 +1122,7 @@ function details() {
     <label class="lbl">Username</label><input class="inp" value="${esc(a.username)}" disabled>
     <label class="lbl" for="dn">Display name</label><input class="inp" id="dn" name="display" value="${esc(a.display)}" maxlength="24">
     <label class="lbl" for="em">Email</label><input class="inp" id="em" name="email" type="email" value="${esc(a.email)}">${st.conf().mailReset ? '<div data-emw hidden><label class="lbl" for="epw">Current password (to change the email)</label><input class="inp" id="epw" type="password" autocomplete="current-password"></div>' : ''}
-    <label class="lbl" for="dob">Date of birth</label><input class="inp" id="dob" name="dob" type="date" value="${esc(a.dob)}">
+    <label class="lbl" for="dob">Date of birth</label><input class="inp" id="dob" name="dob" type="date" value="${esc(a.dob)}" ${a.dob ? 'disabled' : ''}>${a.dob ? '<p class="muted" style="font-size:12px;margin:4px 0 0">Saved. Contact support if it is wrong.</p>' : ''}
     <div class="err" role="alert" data-err></div><button class="btn btn-gold btn-block" data-save>Save changes</button>
     <p class="muted" style="font-size:13px;margin-bottom:0">Member since ${new Date(a.created).toLocaleDateString('en-GB')}</p></form>
     <div class="card"><h2 style="font-size:20px">Motion</h2><p class="muted" style="font-size:14px;margin-top:4px">System follows your phone. Standard always rolls the reels. Reduced shows results with a short reveal.</p>
@@ -1137,16 +1140,14 @@ function details() {
   if ($('[data-emw]')) $('#em').oninput = () => { $('[data-emw]').hidden = $('#em').value.trim().toLowerCase() === String(st.me().email || '').toLowerCase(); };
   $('[data-f]').onsubmit = async e => {
     e.preventDefault(); const f = e.target;
-    try { await busyBtn($('[data-save]'), () => st.api('profile', { display: f.display.value, email: f.email.value, password: $('#epw')?.value || undefined, dob: f.dob.value, avatar: av, portrait: pic })); toast('Profile saved.'); shell(); $('[data-err]').textContent = ''; }
+    try { await busyBtn($('[data-save]'), () => st.api('profile', { display: f.display.value, email: f.email.value, password: $('#epw')?.value || undefined, dob: st.me().dob ? undefined : f.dob.value || undefined, avatar: av, portrait: pic })); toast('Profile saved.'); shell(); $('[data-err]').textContent = ''; }
     catch (err) { $('[data-err]').textContent = err.message; }
   };
 }
+const SFY = () => import('./safety.js');   // r37.03: loaded only when it is needed
 function verification() {
-  view.innerHTML = `<div class="narrow">${backHead('Verification')}<div class="card" style="text-align:center">${I.check.replace('<svg', '<svg width="56" height="56" style="color:var(--ok)"')}
-    <h2 style="font-size:22px;margin-top:8px">No verification needed</h2>
-    <p class="muted">Nothing can be bought or paid out in Vegas Games, so we never ask for ID documents, proof of address or payment details.</p>
-    <p class="muted">Never send identity documents to anyone claiming to be Vegas Games support.</p></div>
-    <div class="card"><div class="row"><span>Email</span><span class="muted">Saved</span></div><div class="row"><span>Age confirmation (18+)</span><span style="color:var(--ok)">Confirmed at sign-up</span></div><div class="row" style="border:0"><span>Identity documents</span><span class="muted">Not required</span></div></div></div>`;
+  view.innerHTML = `<div class="narrow">${backHead('Verification')}<div data-kyc><div class="card"><p class="muted">Loading…</p></div></div></div>`;
+  SFY().then(m => { const b = $('[data-kyc]'); if (b) m.kycPage(b); });
 }
 // r36.45: the player's signed-in devices, with sign out one / all others
 async function devices() {
@@ -1168,9 +1169,11 @@ function security() {
       <div class="err" role="alert" data-err1></div><button class="btn btn-gold btn-block">Update password</button></form>
     <div class="card"><div class="row" style="border:0"><div><h2 style="font-size:20px">2-step login PIN</h2><p class="muted" style="margin:4px 0 0;font-size:14px">Ask for a 6-digit PIN after your password when you sign in.</p></div>
       <button class="switch" role="switch" data-pin aria-checked="${!!a.pin}" aria-label="2-step login PIN"></button></div><div data-pinbox></div></div>
+    <div class="card" data-code2></div>
     <div class="card"><h2 style="font-size:20px">This device</h2><div class="row" style="border:0"><span>Signed in on this browser</span><button class="btn btn-dark btn-sm" data-logout>Log out</button></div></div>
     <div class="card" data-devs><h2 style="font-size:20px">Signed-in devices</h2><p class="muted" style="font-size:14px;margin-top:4px">Every browser where your account is signed in. If you don't recognise one, sign it out and change your password.</p><div data-devl><p class="muted">Loading…</p></div></div></div>`;
   devices();   // r36.45
+  SFY().then(m => { const b = $('[data-code2]'); if (b) m.code2Card(b); });
   // r36.51 your data (GDPR): download a copy, or close the account yourself
   $('.narrow', view)?.insertAdjacentHTML('beforeend', `<div class="card gdpr"><h2 style="font-size:20px">Your data</h2><p class="muted" style="font-size:14px;margin-top:4px">Download a copy of everything we keep about your account: profile, balances, limits, devices and your last 1,000 activity records.</p><button class="btn btn-dark btn-block" data-mydata>Download my data (.json)</button></div>
     <div class="card gdpr"><h2 style="font-size:20px">Close my account</h2><p class="muted" style="font-size:14px;margin-top:4px">Closing signs you out everywhere, removes your email, date of birth and payout details, and cancels any Bonus and free spins. Withdraw your Cash first. By law we keep the records of rounds and payments for the required period. If you want a break from gambling, <a href="#/account/limits">a break or self-exclusion</a> may suit you better.</p>
@@ -1254,7 +1257,7 @@ function historyPage() {
   $$('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; paint(); });
   paint();
 }
-// r36.43: loss and wager limits (daily / weekly / monthly). Lower = at once, higher or off = after 24 hours.
+// r36.43: loss and wager limits (daily / weekly / monthly). Lower = at once, higher or off = after 48 hours.
 async function rgLimits() {
   const box = $('[data-rglim]'); if (!box) return;
   let j; try { j = await st.api('rgUsage'); } catch (e) { box.innerHTML = `<div class="card"><p class="muted">${esc(e.message)}</p></div>`; return; }
@@ -1267,15 +1270,15 @@ async function rgLimits() {
   box.innerHTML = form('loss', 'Loss limits', 'The most you can lose (staked minus won) in a day, week or month. A stake that could pass it is refused. 0 = no limit.', j.loss, k => `Lost so far: ${st.fmt(j.used[k].lost)}`)
     + form('wager', 'Wager limits', 'The most you can stake in a day, week or month, on slots and tables. 0 = no limit.', j.wager, k => `Staked so far: ${st.fmt(j.used[k].staked)}`);
   $$('[data-rgf]', box).forEach(f => f.onsubmit = async e => {
-    e.preventDefault(); const kind = f.dataset.rgf;
-    try { await st.api('limits', { kind, daily: f.daily.value, weekly: f.weekly.value, monthly: f.monthly.value }); const L = st.me()[kind === 'loss' ? 'llim' : 'wlim']; toast(L?.pending ? 'Saved. Higher limits apply in 24 hours.' : 'Limits saved.'); rgLimits(); }
+    e.preventDefault(); const kind = f.dataset.rgf; if (!(await (await SFY()).okRaise(j[kind], { daily: f.daily.value, weekly: f.weekly.value, monthly: f.monthly.value }))) return;
+    try { await st.api('limits', { kind, daily: f.daily.value, weekly: f.weekly.value, monthly: f.monthly.value }); const L = st.me()[kind === 'loss' ? 'llim' : 'wlim']; toast(L?.pending ? 'Saved. Higher limits apply in 48 hours.' : 'Limits saved.'); rgLimits(); }
     catch (err) { toast(err.message, 'red'); }
   });
 }
 function limits() {
   const a = st.me(), p = a.limits.pending;
   view.innerHTML = `<div class="narrow">${backHead('Responsible play')}
-    <form class="card" data-lim><h2 style="font-size:20px">Top-up limits</h2><p class="muted" style="margin-top:4px;font-size:14px">Cap how much EUR you can add. Lower limits apply at once, higher limits after 24 hours. 0 = no limit.</p>
+    <form class="card" data-lim><h2 style="font-size:20px">Top-up limits</h2><p class="muted" style="margin-top:4px;font-size:14px">Cap how much EUR you can add. Lower limits apply at once, higher limits after 48 hours. 0 = no limit.</p>
       ${['daily', 'weekly', 'monthly'].map(k => `<label class="lbl" for="l-${k}">${k[0].toUpperCase() + k.slice(1)} limit (€)</label><input class="inp" id="l-${k}" name="${k}" inputmode="numeric" value="${a.limits[k]}">
         <p class="muted" style="font-size:12px;margin:4px 0 0">Used: ${st.fmt(st.topupUsed(a, k))}${p && k in p ? ` · changes to ${st.fmt0(p[k])} on ${when(p.at)}` : ''}</p>`).join('')}
       <button class="btn btn-gold btn-block" style="margin-top:14px">Save limits</button></form>
@@ -1283,7 +1286,7 @@ function limits() {
     <div class="card" data-selftest><h2 style="font-size:20px">Check your play</h2><p class="muted" style="margin-top:4px;font-size:14px">Nine short questions about the last 12 months. Your answers stay on this device.</p><a class="btn btn-dark btn-block" href="#/page/selftest">Take the self-check</a></div>
     <div class="card"><h2 style="font-size:20px">Reality check</h2><p class="muted" style="margin-top:4px;font-size:14px">Get a reminder of how long you've been playing.</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${[[0, 'Off'], [15, '15 min'], [30, '30 min'], [60, '60 min']].map(([v, l]) => `<button class="chip" data-rem="${v}" aria-pressed="${a.reminder === v}">${l}</button>`).join('')}</div></div>
-    <div class="card"><h2 style="font-size:20px">Daily time limit</h2><p class="muted" style="margin-top:4px;font-size:14px">Stop playing for the day after this much time. A lower limit applies at once, a higher one from tomorrow. Played today: ${playedMin()} min.</p>
+    <div class="card"><h2 style="font-size:20px">Daily time limit</h2><p class="muted" style="margin-top:4px;font-size:14px">Stop playing for the day after this much time. A lower limit applies at once, a higher one after 48 hours. Played today: ${playedMin()} min.${(l => l.cur !== l.next ? ` Now: ${l.cur ? l.cur / 60 + ' h' : 'off'}. From ${l.at ? when(l.at) : 'tomorrow'}: ${l.next ? l.next / 60 + ' h' : 'off'}.` : '')(timeLimit())}</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${[[0, 'Off'], [60, '1 hour'], [120, '2 hours'], [180, '3 hours']].map(([v, l]) => `<button class="chip" data-tl="${v}" aria-pressed="${timeLimit().next === v}">${l}</button>`).join('')}</div></div>
     <div class="card"><h2 style="font-size:20px">Take a break</h2><p class="muted" style="margin-top:4px;font-size:14px">${a.breakUntil > Date.now() ? `You're on a break until ${when(a.breakUntil)}. Real-mode play is paused.` : 'Pause Real-mode play for a while. You can still browse.'}</p>
       ${a.breakUntil > Date.now() ? '' : `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[[1, '24 hours'], [7, '7 days'], [30, '30 days']].map(([d, l]) => `<button class="btn btn-dark btn-sm" data-break="${d}">${l}</button>`).join('')}</div>`}</div>
@@ -1291,9 +1294,9 @@ function limits() {
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${[[182, '6 months'], [365, '1 year']].map(([d, l]) => `<button class="btn btn-red btn-sm" data-excl="${d}">${l}</button>`).join('')}</div></div>
     <p class="notice">If gaming stops being fun, talk to someone you trust, or visit <a href="https://www.begambleaware.org" target="_blank" rel="noopener" style="color:var(--gold-1)">BeGambleAware</a> or <a href="https://www.gamblingtherapy.org" target="_blank" rel="noopener" style="color:var(--gold-1)">Gambling Therapy</a> for free, confidential help.</p></div>`;
   rgLimits();   // r36.43
-  $('[data-lim]').onsubmit = async e => { e.preventDefault(); const f = e.target; try { await st.api('limits', { daily: f.daily.value, weekly: f.weekly.value, monthly: f.monthly.value }); toast(st.me().limits.pending ? 'Saved. Higher limits apply in 24 hours.' : 'Limits saved.'); render(); } catch (err) { toast(err.message, 'red'); } };
+  $('[data-lim]').onsubmit = async e => { e.preventDefault(); const f = e.target; if (!(await (await SFY()).okRaise(a.limits, { daily: f.daily.value, weekly: f.weekly.value, monthly: f.monthly.value }))) return; try { await st.api('limits', { daily: f.daily.value, weekly: f.weekly.value, monthly: f.monthly.value }); toast(st.me().limits.pending ? 'Saved. Higher limits apply in 48 hours.' : 'Limits saved.'); render(); } catch (err) { toast(err.message, 'red'); } };
   $$('[data-rem]').forEach(b => b.onclick = async () => { try { await st.api('rg', { reminder: +b.dataset.rem }); resetReminder(); toast(+b.dataset.rem ? `Reminder every ${b.dataset.rem} minutes.` : 'Reminder off.'); render(); } catch (err) { toast(err.message, 'red'); } });
-  $$('[data-tl]').forEach(b => b.onclick = () => { setTimeLimit(+b.dataset.tl); toast(+b.dataset.tl ? `Daily limit: ${b.textContent}.` : 'Daily limit off.'); limits(); });
+  $$('[data-tl]').forEach(b => b.onclick = async () => { const n = +b.dataset.tl, c = timeLimit().cur, up = c > 0 && (!n || n > c); if (up && !(await confirmBox('Raise your limit?', 'A longer time limit, or none, starts in 48 hours. Until then the current one stays.', 'Raise in 48 hours'))) return; setTimeLimit(n); toast(up ? 'Saved. It starts in 48 hours.' : n ? `Daily limit: ${b.textContent}.` : 'Daily limit off.'); limits(); });
   $$('[data-break]').forEach(b => b.onclick = async () => { if (await confirmBox('Take a break', `Pause Real-mode play for ${b.textContent}? You can't end the break early.`, 'Start break')) { try { await st.api('rg', { breakDays: +b.dataset.break }); render(); } catch (err) { toast(err.message, 'red'); } } });
   $$('[data-excl]').forEach(b => b.onclick = async () => { if (await confirmBox('Self-exclude', `Lock your account for ${b.textContent}? You will be logged out now and can't sign in until ${new Date(Date.now() + b.dataset.excl * 864e5).toLocaleDateString('en-GB')}.`, 'Lock account')) { try { await st.api('rg', { excludeDays: +b.dataset.excl }); } catch {} await st.logout(); toast('Your account is locked.'); go('#/'); } });
 }
@@ -1308,7 +1311,7 @@ function notifications() {
 const PAGES = {
   about: ['About Vegas Games', `<p>Vegas Games is a slots entertainment product with original slot games from fictional studios, jackpots, a daily Champion Wheel, missions and a VIP club.</p><p>All balances are EUR for entertainment only.</p>`],
   terms: ['Terms & conditions', TERMS_HTML],
-  privacy: ['Privacy policy', `<p>We store your username, email, date of birth (if you add it), a hashed password and your play history so the service works. Passwords and PINs are stored as salted PBKDF2 hashes.</p><p>Vegas Games staff can see your account and play history to give support. Ask support to delete your account at any time.</p><p>If the app breaks on your phone it sends us a short technical note: the error, the page or game, the app version and the kind of phone. It never contains passwords, codes, messages or amounts.</p>`],
+  privacy: ['Privacy policy', `<p>We store your username, email, date of birth, a hashed password and your play history so the service works. Passwords and PINs are stored as salted PBKDF2 hashes.</p><p>To find accounts that belong to the same person we keep a coded mark of your devices and internet connections (90 days for connections), never the address itself. If you send an identity document it is encrypted and deleted after the check.</p><p>Once a day we make an encrypted safety copy of accounts and balances. Copies are kept for 30 days.</p><p>Vegas Games staff can see your account and play history to give support. Ask support to delete your account at any time.</p><p>If the app breaks on your phone it sends us a short technical note: the error, the page or game, the app version and the kind of phone. It never contains passwords, codes, messages or amounts.</p>`],
   responsible: ['Responsible play', `<p>Play for fun, set limits and take breaks. Use <a href="#/account/limits" style="color:var(--gold-1)">Responsible play</a> in your account to set top-up limits, reminders, breaks or a full self-exclusion.</p><p>Signs to watch: playing longer than planned, chasing losses, hiding play from others, feeling anxious when not playing.</p><p>Free, confidential help: <a href="https://www.begambleaware.org" target="_blank" rel="noopener" style="color:var(--gold-1)">BeGambleAware</a>, <a href="https://www.gamblingtherapy.org" target="_blank" rel="noopener" style="color:var(--gold-1)">Gambling Therapy</a>.</p>`]
 };
 function info(id) {
@@ -1512,7 +1515,7 @@ function maybeDaily() {
   dailyShown = true;
   const next = d.lastDay === yday ? (d.streak % 7) + 1 : 1;
   const lbl = r => r.kind === 'fs' ? `${r.value} FS` : st.fmt(r.value);
-  const draw = (rw, cur, done) => `<div class="daily">${rw.map((r, i) => `<div class="dd ${i + 1 < cur || (done && i + 1 === cur) ? 'got' : ''} ${i + 1 === cur ? 'cur' : ''} ${i === 6 ? 'big' : ''}"><small>DAY ${i + 1}</small><img src="/img/daily/${r.kind === 'fs' ? 'star' : i === 6 ? 'crown' : 'coins'}.png" alt="" draggable="false"><b>${lbl(r)}</b></div>`).join('')}</div>`;
+  const draw = (rw, cur, done) => `<div class="daily">${rw.map((r, i) => `<div class="dd ${i + 1 < cur || (done && i + 1 === cur) ? 'got' : ''} ${i + 1 === cur ? 'cur' : ''} ${i === 6 ? 'big' : ''}"><small>DAY ${i + 1}</small><img src="/img/daily/${r.kind === 'fs' ? 'star.png' : i === 6 ? 'crown.png' : 'coins.webp'}" alt="" draggable="false"><b>${lbl(r)}</b></div>`).join('')}</div>`;
   setTimeout(() => { if (document.querySelector('.modal,.game')) { dailyShown = false; try { sessionStorage.removeItem('vg-daily'); } catch {} return; } modal('Daily bonus', `<p class="muted" style="text-align:center;margin:0 0 10px">Come back every day: the prize grows up to day 7.</p><div data-d>${draw(DAILY_DEF, next, false)}</div><button class="btn btn-gold btn-block" data-claim>Collect day ${next}</button>`, (b, close) => {
     st.api('daily', {}).then(j => { if (j.rewards) b.querySelector('[data-d]').innerHTML = draw(j.rewards, next, false); }).catch(() => {});
     b.querySelector('[data-claim]').onclick = async e => {

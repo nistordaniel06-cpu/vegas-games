@@ -9,7 +9,7 @@ const adm = (a, b) => post('/api/admin', { a, ...b }, atok);
 for (const s of ['home', 'ticker', 'welcome']) await adm('resetSection', { section: s });
 await adm('saveSettings', { section: 'ticker', value: { on: true, min: 1 } });
 // a few real wins so the bar has content
-const u = 'hsec' + (Date.now() % 1e6), tok = (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+const u = 'hsec' + (Date.now() % 1e6), tok = (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
 for (let i = 0, w = 0; i < 60 && w < 6; i++) { const r = await post('/api/play', { a: 'spin', game: 'burning-hot-vegas', bet: 1, useFree: false, nonce: 'h' + Math.random().toString(36).slice(2, 10) }, tok); if (r.total >= 1) w++; }
 await new Promise(r => setTimeout(r, 61000));   // recent wins are cached for a minute
 const errs = [];

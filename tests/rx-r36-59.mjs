@@ -4,7 +4,7 @@
 import { chromium } from 'playwright-core'; import './age-patch.mjs';
 const BASE = 'http://localhost:8765';
 const post = async (b, t) => (await fetch(BASE + '/api/play', { method: 'POST', headers: { 'content-type': 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(b) })).json();
-const tok = (await post({ a: 'register', username: 'rx' + Date.now() % 1e7, email: 'rx' + Date.now() % 1e7 + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+const tok = (await post({ a: 'register', username: 'rx' + Date.now() % 1e7, email: 'rx' + Date.now() % 1e7 + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' — ' + d)); };
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const errs = [];
 for (const vp of [{ width: 398, height: 770 }, { width: 375, height: 600 }, { width: 1100, height: 760 }]) {

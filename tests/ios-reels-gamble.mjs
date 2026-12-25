@@ -8,7 +8,7 @@ let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; cons
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const post = async (path, body, tok) => { const r = await fetch(U + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}), Origin: 'http://localhost:8766' }, body: JSON.stringify(body) }); return { s: r.status, j: await r.json().catch(() => ({})) }; };
 const sfx = Date.now().toString(36).slice(-5);
-const reg = async u => (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).j.token;
+const reg = async u => (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).j.token;
 const adminTok = (await post('/api/admin', { a: 'login', username: 'e2eowner', password: 'Owner123x' })).j.token;
 const IPHONE = { ...devices['iPhone 13'], reducedMotion: 'reduce' }, ANDROID = { ...devices['Pixel 7'], reducedMotion: 'no-preference' };
 async function open(profile, tok, game = 'royal-crown-40', extra = {}) {

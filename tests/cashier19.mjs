@@ -11,7 +11,7 @@ const play = (a, args = {}, tok) => post('/api/play', { a, ...args }, tok);
 const adm = (a, args = {}, tok) => post('/api/admin', { a, ...args }, tok, AORIGIN);
 const tag = Date.now().toString(36).slice(-5);
 const PW = 'Test1234x';
-async function newPlayer(name) { const r = await play('register', { username: name, email: name + '@example.test', password: PW, confirm: PW, adult: true }); if (r.s !== 200) throw new Error('register ' + JSON.stringify(r.j)); return r.j.token; }
+async function newPlayer(name) { const r = await play('register', { username: name, email: name + '@example.test', password: PW, confirm: PW, adult: true, dob: '1990-01-01' }); if (r.s !== 200) throw new Error('register ' + JSON.stringify(r.j)); return r.j.token; }
 async function staff(owner, username, role) {
   const pw = 'Staff1234x', next = 'Staff1234y';
   let r = await adm('login', { username, password: next }); if (r.s === 200) return r.j.token;

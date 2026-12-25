@@ -8,7 +8,7 @@ const say = s => { log.push(s); console.log(s); };
 const ok = (c, m, d = '') => { c ? pass++ : fail++; say((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' — ' + d)); };
 const E = c => (c / 100).toFixed(2) + ' €';
 async function post(path, b, t) { const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(b) }); const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || r.status); e.code = j.code; e.status = r.status; throw e; } return j; }
-const reg = async u => (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+const reg = async u => (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
 const login = async u => (await post('/api/play', { a: 'login', username: u, password: 'Secret123' })).token;
 const T = (a, b, t) => post('/api/table', { a, ...b }, t);
 const sleep = ms => new Promise(r => setTimeout(r, ms));

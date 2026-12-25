@@ -1,0 +1,9 @@
+// r37.03: every slot that is on has Romanian rules, and they hold every number of the English ones. node tests/rules-ro.mjs
+const { RULES } = await import('../demo-app/js/v2/index.js'), M = await import('../demo-app/js/v2/rules-ro.js'); let fail = 0, n = 0;
+const W = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, o: 1, 'două': 2, doi: 2, trei: 3, patru: 4, cinci: 5, 'șase': 6 };
+const num = t => (t.replace(/(\d)[.,](\d{3})\b/g, '$1$2').replace(/(\d),(\d)/g, '$1.$2').match(/\d+(\.\d+)?/g) || []).map(Number).sort((a, b) => a - b), few = a => [...new Set(a)].join();
+for (const [id, t] of Object.entries(M.RO)) { const d = RULES[id]; if (!d || t.length !== 3) { fail++; console.log('FAIL no such slot', id); continue; } ['howWin', 'feature', 'ending'].forEach((k, i) => { n++; const a = few(num(d[k])), b = few(num(t[i])); if (a !== b) { fail++; console.log('FAIL', id, k, '\n EN', a, '\n RO', b); } if (/\b(the|and|spins?|reels?)\b/.test(t[i].replace(/[A-Z][\w ]+/g, ''))) { fail++; console.log('FAIL English left', id, k); } });
+  const h = d.sheet({ stake: 1, fmt: v => v + ' €', src: s => s, title: 't', minBet: .2, maxBet: 100, ro: M }); if (/undefined|NaN|Round ends|RTP/.test(h)) { fail++; console.log('FAIL sheet', id); } }
+const OFF = 'royal-crown-40 blazing-sevens candy-cascade thunder-peak 40-golden-bells lucky-clover-link diamond-fortune cherry-inferno desert-scroll big-catch-reels ruby-classic-15 fruit-fiesta super-hot-20 golden-bell-deluxe neon-sevens clover-stacks crown-of-sevens midnight-diamonds lucky-lemons vegas-nights-40 grape-escape treasure-vault hot-melon-5 star-burst-20 blazing-fruits regal-crown crown-bell-link-40 sweet-tumble'.split(' ');
+const miss = Object.keys(RULES).filter(id => !M.RO[id] && !OFF.includes(id)); if (miss.length) { fail++; console.log('FAIL no Romanian rules:', miss.join()); }
+console.log(`${n} texts, ${Object.keys(M.RO).length} slots, ${fail} problems`); process.exit(fail ? 1 : 0);

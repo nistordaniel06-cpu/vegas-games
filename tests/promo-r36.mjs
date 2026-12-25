@@ -6,7 +6,7 @@ let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; cons
 const post = async (path, body, tok) => { const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://localhost:8766', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); j._s = r.status; return j; };
 const at = (await post('/api/admin', { a: 'login', username: 'e2eowner', password: 'Owner123x' })).token;
 ok(!!at, 'admin signs in');
-const mk = async p => { const u = p + Date.now().toString(36).slice(-6); const tok = (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token; await post('/api/admin', { a: 'adjust', id: u, field: 'cash', delta: 2000, reason: 'promo test' }, at); return { u, tok }; };
+const mk = async p => { const u = p + Date.now().toString(36).slice(-6); const tok = (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token; await post('/api/admin', { a: 'adjust', id: u, field: 'cash', delta: 2000, reason: 'promo test' }, at); return { u, tok }; };
 const A = await mk('pa'), B = await mk('pb');
 const me = async t => (await post('/api/play', { a: 'me' }, t)).account;
 const spin = (t, game, i) => post('/api/play', { a: 'spin', game, bet: 0.2, useFree: false, nonce: 'p' + i + Math.random().toString(36).slice(2, 10) }, t);

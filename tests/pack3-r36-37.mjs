@@ -16,7 +16,7 @@ const page = async (tok, account) => {
   await ctx.addInitScript(([t, a]) => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, account: a, settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1, guest: { demo: 5000, favorites: [] } })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, [tok || null, account || null]);
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); return p;
 };
-const reg = async n => { const u = n + (Date.now() % 1e6); const r = await play('register', { username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true }); return { u, tok: r.token }; };
+const reg = async n => { const u = n + (Date.now() % 1e6); const r = await play('register', { username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' }); return { u, tok: r.token }; };
 const nonce = () => 'n' + Math.random().toString(36).slice(2, 12);
 
 // ---- 1. Big wins: nothing invented

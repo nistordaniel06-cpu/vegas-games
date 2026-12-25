@@ -12,7 +12,7 @@ const { default: handler } = await import('../demo-app/api/play.js');
 const core = await import('../demo-app/api/_core.js');
 const srv = http.createServer((q, s) => handler(q, s)).listen(0); const BASE = 'http://localhost:' + srv.address().port;
 const post = async (body, tok) => (await fetch(BASE + '/api/play', { method: 'POST', headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body) })).json();
-const u = 'gb' + Date.now() % 1e6, tok = (await post({ a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+const u = 'gb' + Date.now() % 1e6, tok = (await post({ a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
 await core.update('player', u, x => { x.cash = 1000; x.bonus = 0; });
 await core.poolUpdate(p => { p.bell.mini = 321.45; });
 const r = await post({ a: 'spin', game: id, bet: 2, nonce: 'n' + Date.now() }, tok);

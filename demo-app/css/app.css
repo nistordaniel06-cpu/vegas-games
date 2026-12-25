@@ -2489,3 +2489,12 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 @media (orientation:portrait){.game.freeplay .machine.framed .fsbar{top:0;transform:translate(-50%,calc(-100% + 2px));padding:3px 14px;font-size:14px}}
 @media (orientation:portrait) and (max-width:700px){.game.rows7.tight .qbets{display:none}}   /* 7 rows on a small phone: the stake is changed with the coins button */
 .game.rows7 .sym{grid-template:100%/100%}.game.rows7 .sym img{width:92%!important;height:92%!important;object-fit:contain;place-self:center}
+/* r37.03 */
+.field.fdob{gap:8px}.field.fdob .flab{color:#c9b9a0;font-size:15px;white-space:nowrap}.field.fdob input{flex:1;min-width:0;text-align:right;color-scheme:dark}
+.qr{background:#fff;border-radius:12px;padding:8px;width:200px;max-width:70%;margin:12px auto}.qr svg{display:block;width:100%;height:auto}
+[data-key]{word-break:break-all;user-select:all;font-size:14px}.rcodes{font-size:16px;line-height:1.7;text-align:center;user-select:all;background:#0006;border-radius:12px;padding:10px}
+.limoffer{border-color:#d9a83e88}.limpick{display:flex;flex-wrap:wrap;gap:6px}
+.kycs{text-align:center}.kycs h2{font-size:22px}
+.kycpick{display:grid;place-items:center;min-height:120px;margin:10px 0;border:2px dashed #d9a83e88;border-radius:14px;cursor:pointer;color:#e9d5a6;overflow:hidden;text-align:center}.kycpick:focus-within{outline:2px solid #ffd34a;outline-offset:2px}.kycpick img{display:block;max-width:100%;max-height:220px}.kycpick span{padding:8px}
+.hero.firsts{height:245px;min-height:0;box-sizing:border-box;margin:0}.hero.firsts.bar{margin-top:75px}.hero.firsts .hero-track{height:100%}.hero.firsts .slide{height:100%;min-height:0;box-sizing:border-box}
+@media (min-width:700px){.hero.firsts{height:344px;margin:0}.hero.firsts.bar{margin-top:72px}}

@@ -18,11 +18,11 @@ export { termsGate as ageGate } from './legal.js';   // r36.86: 18+ and the Term
 
 /* ---- daily time limit: counts the minutes this page is open and visible; lower applies now, higher from tomorrow ---- */
 // Signed-in players: the server holds the limit and counts the time (the heartbeat below); the browser copy is only for visitors.
-const srv = () => st.me()?.tlim ? (() => { const l = { ...st.me().tlim }; if (l.day !== day()) { l.cur = l.next; l.day = day(); } return l; })() : null;
+const srv = () => st.me()?.tlim ? (() => { const l = { ...st.me().tlim }; if (l.cur !== l.next && (l.at ? Date.now() >= l.at : l.day !== day())) l.cur = l.next; l.day = day(); return l; })() : null;
 export const timeLimit = () => { const sv = srv(); if (sv) return sv; return localLimit(); };
 const localLimit = () => { const l = rd(K_LIM, { cur: 0, next: 0, day: day() }); if (l.day !== day()) { l.cur = l.next; l.day = day(); wr(K_LIM, l); } return l; };
 export function setTimeLimit(min) {
-  if (st.me()) { st.api('rg', { timeLimit: min }).then(r => { if (r?.account) st.state().account = r.account; }).catch(() => {}); const a = st.me(), l = a.tlim || { cur: 0, next: 0, day: day() }; l.next = min; if (!min || !l.cur || min < l.cur) l.cur = min; l.day = day(); a.tlim = l; return l; }
+  if (st.me()) { st.api('rg', { timeLimit: min }).then(r => { if (r?.account) st.state().account = r.account; }).catch(() => {}); const a = st.me(), l = a.tlim || { cur: 0, next: 0, day: day() }; l.next = min; if (min === l.cur || (min && (!l.cur || min < l.cur))) { l.cur = min; delete l.at; } else l.at = Date.now() + 48 * 36e5; l.day = day(); a.tlim = l; return l; }
   const l = localLimit(); l.next = min; if (!l.cur || min < l.cur || !min) l.cur = min; wr(K_LIM, l); return l;
 }
 const played = () => { const p = rd(K_PLAY, { day: day(), ms: 0 }); return p.day === day() ? p : { day: day(), ms: 0 }; };
@@ -36,7 +36,7 @@ function limitScreen() {
     <a class="btn btn-gold btn-block" href="#/account/limits" data-x>Responsible play</a>`, 'limit');
 }
 
-let lastPing = 0, last = Date.now(), sessionStart = Date.now(), lastRemind = Date.now();
+let warned = '', lastPing = 0, last = Date.now(), sessionStart = Date.now(), lastRemind = Date.now();
 export function resetReminder() { sessionStart = lastRemind = Date.now(); }
 
 /* ---- session tally: what was staked and won since this page was opened, and in the game being played ---- */
@@ -94,6 +94,8 @@ function tick() {
   const p = played(); p.ms += dt; wr(K_PLAY, p); sessMs += dt;
   if (st.me() && now - lastPing >= 55000) { lastPing = now; st.api('rgPing').then(r => { const a = st.me(); if (a && r) { a.tlim = r.limit; a.tplay = { day: day(), ms: r.played }; } }).catch(() => {}); }
   const lim = timeLimit().cur; if (lim && playedMs() >= lim * 6e4) return limitScreen();
+  // r37.03: ten minutes before the end, once a day, when no round is running
+  if (lim && lim * 6e4 - playedMs() <= 6e5 && warned !== day() && !probe?.() && !document.querySelector('.rg-ov')) { warned = day(); import('./ui.js').then(u => u.toast(`${Math.max(1, Math.ceil((lim * 6e4 - playedMs()) / 6e4))} minutes left of today's time limit.`)); }
   const hs = summaryHours();
   while (sumIx < hs.length && sessMs >= hs[sumIx] * 36e5) {                       // a milestone passed: show it once, when no round is running and nothing else is open
     if (document.querySelector('.rg-ov') || probe?.()) break;

@@ -32,7 +32,7 @@ ok(pub.banners.length === 1 && pub.banners[0].first && pub.banners[0].img === 'n
 await adm('resetSection', { section: 'banners' });
 
 // ---- recent wins + my stats (r36.31, r36.32): a real player plays a few rounds
-const u = 'annamaria' + (Date.now() % 1e5), reg = await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true }), tok = reg.token;
+const u = 'annamaria' + (Date.now() % 1e5), reg = await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' }), tok = reg.token;
 ok(!!tok, 'a test player is registered');
 await adm('saveSettings', { section: 'ticker', value: { on: true, min: 1 } });
 let wins = 0; for (let i = 0; i < 120 && wins < 3; i++) { const r = await post('/api/play', { a: 'spin', game: 'burning-hot-vegas', bet: 2, useFree: false, nonce: 'w' + i + Math.random().toString(36).slice(2, 8) }, tok); if (r.error) { console.log('spin', r.error); break; } if ((r.total || r.round?.total || r.win || 0) >= 1) wins++; }

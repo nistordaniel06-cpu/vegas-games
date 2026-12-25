@@ -4,7 +4,7 @@ import './age-patch.mjs';
 const P = 'http://localhost:8765', A = 'http://localhost:8766', out = process.argv[2] || '/tmp/shots10';
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? '  ✓ ' : '  ✗ ') + m); };
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
-const reg = async u => { const r = await fetch(P + '/api/play', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true }) }); return (await r.json()).token; };
+const reg = async u => { const r = await fetch(P + '/api/play', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' }) }); return (await r.json()).token; };
 const sfx = Date.now().toString(36).slice(-5);
 const userA = 'ana' + sfx, userB = 'bob' + sfx, tA = await reg(userA), tB = await reg(userB);
 async function player(tok, w = 390) {

@@ -6,7 +6,7 @@ const core = await import('../demo-app/api/_core.js');
 const srv = http.createServer((q, s) => handler(q, s)).listen(0); const BASE = 'http://localhost:' + srv.address().port;
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' — ' + d)); };
 const post = async (body, tok) => (await fetch(BASE + '/api/play', { method: 'POST', headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body) })).json();
-const u = 'cb' + Date.now() % 1e6; const reg = await post({ a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true }); const tok = reg.token;
+const u = 'cb' + Date.now() % 1e6; const reg = await post({ a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' }); const tok = reg.token;
 let r = await post({ a: 'cashback' }, tok); ok(r.code === 'none', 'nothing to claim at the start', JSON.stringify(r));
 const prev = core.weekMon(Date.now() - 7 * 864e5);
 await core.update('player', u, a => { a.cb = { wk: prev, out: 1000, in: 200 }; a.vip = 1000; });          // lost 800 last week, Pro tier (2%)

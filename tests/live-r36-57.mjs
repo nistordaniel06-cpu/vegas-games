@@ -19,7 +19,7 @@ ok(Object.entries(back).every(([k, b]) => Math.abs(b / N - R[k]) < (k === '51' ?
 const miss = C2.drawTop(() => 0.1); ok(miss.k === null && C2.WH_TOP.reel.includes(miss.near[0]) && miss.near[1] >= 2, 'wheel: a miss still shows what the reels stopped on');
 // ---- browser
 const post = async (b, t) => (await fetch(BASE + '/api/play', { method: 'POST', headers: { 'content-type': 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(b) })).json();
-const tok = (await post({ a: 'register', username: 'lv' + Date.now() % 1e7, email: 'lv' + Date.now() % 1e7 + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+const tok = (await post({ a: 'register', username: 'lv' + Date.now() % 1e7, email: 'lv' + Date.now() % 1e7 + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const errs = [];
 for (const vp of [{ width: 398, height: 770 }, { width: 375, height: 600 }, { width: 412, height: 839 }]) {
   const ctx = await br.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

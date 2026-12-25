@@ -3,7 +3,7 @@ import { chromium, devices } from 'playwright-core'; import fs from 'node:fs';
 import './age-patch.mjs';
 const U = 'http://localhost:8765', OUT = process.argv[2] || '/tmp/shots11', KEY = 'vegas-games-demo-v2';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
-const reg = async u => (await (await fetch(U + '/api/play', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true }) })).json()).token;
+const reg = async u => (await (await fetch(U + '/api/play', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' }) })).json()).token;
 for (const [name, prof, game] of [['iphone', { ...devices['iPhone 13'], reducedMotion: 'reduce' }, 'royal-crown-40'], ['android', { ...devices['Pixel 7'], reducedMotion: 'no-preference' }, 'royal-crown-40'], ['iphone-blazing', { ...devices['iPhone 13'], reducedMotion: 'reduce' }, 'blazing-sevens']]) {
   const tok = await reg('fr' + name.slice(0, 3) + Date.now().toString(36).slice(-5));
   const c = await b.newContext(prof);

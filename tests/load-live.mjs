@@ -3,7 +3,7 @@
 const BASE = process.argv[2] || 'http://localhost:8765', N = +process.argv[3] || 30, ROUNDS = +process.argv[4] || 2;
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (d ? ' — ' + d : '')); };
 const post = async (path, body, tok) => { const t0 = Date.now(); const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); return { s: r.status, j, ms: Date.now() - t0 }; };
-const reg = async n => { const u = n + Math.random().toString(36).slice(2, 7); const r = await (await fetch(BASE + '/api/play', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true }) })).json(); return r.token; };
+const reg = async n => { const u = n + Math.random().toString(36).slice(2, 7); const r = await (await fetch(BASE + '/api/play', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' }) })).json(); return r.token; };
 const toks = await Promise.all(Array.from({ length: N }, (_, i) => reg('ld' + i)));
 const start = await Promise.all(toks.map(t => post('/api/table', { a: 'state' }, t)));
 const before = start.map(r => r.j.demo);

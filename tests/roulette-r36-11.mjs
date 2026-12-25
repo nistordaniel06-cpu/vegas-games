@@ -12,7 +12,7 @@ ok(cover('orph') === '1,6,9,14,17,20,31,34' && ANNOUNCED.orph.bets.length === 5,
 ok(cover('jeu0') === '0,3,12,15,26,32,35' && ANNOUNCED.jeu0.bets.length === 4, 'Jeu Zéro: 4 chips over 7 numbers');
 ok(neighbours(0).join() === '3,26,0,32,15' && neighbours(26).join() === '35,3,26,0,32', 'neighbours follow the wheel order (n and 2 either side)');
 const post = async (path, b) => (await (await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json());
-const u = 'r11' + Date.now() % 1e6; const tok = (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+const u = 'r11' + Date.now() % 1e6; const tok = (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
 const ctx = await br.newContext({ ...devices['Pixel 7'] }); await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en' }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); }, tok);
 const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));

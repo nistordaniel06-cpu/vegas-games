@@ -1,6 +1,7 @@
 // Admin API for the Vegas Games admin panel (separate site). POST /api/admin { a: action, ...args }.
 // Roles: support (view, notes, messages) < admin (balances, blocks, game and promo settings) < owner (admins, maintenance, deletes).
 import * as PR from './_promo.js';
+import { tlimit } from './_core.js';
 import {
   cors, body, Fail, send, hashPw, randHex, safeEq, checkPw, newSession, readSession, endSession, endAllSessions,
   settings, saveSettings, defaultSettings, tierOf, pools, poolUpdate, pid, total, note, publicAccount, events, audit,
@@ -295,10 +296,25 @@ A.resetPassword = async (req, b) => {
   await audit(adm, 'reset_password', pid(b.id));
   return { temp };
 };
+// ---------- r37.03 safety: backups, linked accounts, identity checks, date of birth, phone code, launch checklist ----------
+const SF = () => import('./_safety.js');
+A.safety = async req => { const adm = await who(req); need(adm, 'admin'); const S = await SF(), [bak, L, kyc, conf, chk] = await Promise.all([S.bakList(), S.links(), S.kycList(), S.kycConf(), getDoc('cfg', 'launch')]); await audit(adm, 'safety_view', '*'); return { backups: bak, links: L, kyc, kycConf: conf, check: chk?.data || {}, owner: adm.role === 'owner' }; };
+A.backupNow = async req => { const adm = await who(req); need(adm, 'admin'); const last = (await (await SF()).bakList()).rows?.[0]; if (last && now() - last.at < 60e3) throw new Fail('A copy was made less than a minute ago.', 429); const r = await (await SF()).backup(adm.username); await audit(adm, 'backup_now', r.id, { docs: r.docs }); return { row: r }; };
+A.backupCheck = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const r = await (await SF()).bakCheck(b.id); await audit(adm, 'backup_check', str(b.id), { ok: r.ok }); return r; };
+A.backupPart = async (req, b) => { const adm = await who(req); need(adm, 'owner'); const i = Math.floor(Number(b.part) || 0), r = await (await SF()).bakPart(b.id, i, b.pw); if (!i) await audit(adm, 'backup_download', str(b.id)); return r; };
+A.linkOk = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const r = await (await SF()).linkOk(adm, b.key, b.on !== false, b.why); await audit(adm, 'link_ok', str(b.key), { on: b.on !== false }); return r; };
+A.kycSave = async (req, b) => { const adm = await who(req); need(adm, 'owner'); const v = await (await SF()).kycSave(b); await audit(adm, 'kyc_settings', '*', v); return { kycConf: v }; };
+A.kycImage = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const r = await (await SF()).kycImage(b.id); await audit(adm, 'kyc_view', r.u, { id: str(b.id) }); return r; };
+A.kycDecide = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const r = await (await SF()).kycDecide(adm, { ...b, id: pid(b.id) }); await audit(adm, b.ok ? 'kyc_ok' : 'kyc_refused', pid(b.id)); return r; };
+A.setDob = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const why = str(b.why, 200); if (why.length < 3) throw new Fail('Write why you change it.'); const dob = (await SF()).checkDob(b.dob); let old = ''; const r = await update('player', pid(b.id), a => { old = a.dob || ''; a.dob = dob; note(a, 'Your date of birth was corrected by Vegas Games.'); }); if (r.missing) throw new Fail('Player not found.', 404); await audit(adm, 'set_dob', pid(b.id), { old, dob, why }); return { dob }; };
+A.code2Player = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const why = str(b.why, 200); if (why.length < 3) throw new Fail('Write how you checked that it is really the player.'); const r = await update('player', pid(b.id), a => { if (!a.totp) return { abort: true }; a.totp = null; note(a, 'Your phone code was switched off by support. If you did not ask for this, contact us now.'); }); if (r.missing) throw new Fail('Player not found.', 404); if (r.abort) throw new Fail('The phone code is not on.'); await endAllSessions('player', pid(b.id)); await audit(adm, 'player_code2_off', pid(b.id), { why }); return { ok: true }; };
+A.launchGet = async req => { const adm = await who(req); need(adm, 'support'); return { check: (await getDoc('cfg', 'launch'))?.data || {} }; };
+A.launchCheck = async (req, b) => { const adm = await who(req); need(adm, 'support'); const p = Math.floor(+b.phone), i = Math.floor(+b.step); if (!(p >= 0 && p < 3 && i >= 0 && i < 40)) throw new Fail('Unknown step.'); const r = await update('cfg', 'launch', d => { d.phones ||= ['', '', '']; d.steps ||= {}; if (b.name != null) d.phones[p] = str(b.name, 40); else { const k = p + '.' + i; if (!['ok', 'bad'].includes(b.v)) delete d.steps[k]; else d.steps[k] = { v: b.v, note: str(b.note, 200), by: adm.username, at: now() }; } }, { create: () => ({}) }); return { check: r.data }; };
 A.deletePlayer = async (req, b) => {
   const adm = await who(req); need(adm, 'owner');
   if (str(b.confirm) !== pid(b.id)) throw new Fail('Type the username to confirm.');
   await endAllSessions('player', pid(b.id));
+  for (const id of (await getDoc('player', pid(b.id)))?.data.kyc?.ids || []) await delDoc('kyc', id).catch(() => {});
   await delDoc('player', pid(b.id));
   await audit(adm, 'delete_player', pid(b.id));
   return { ok: true };
@@ -326,10 +342,10 @@ A.p360 = async (req, b) => {
   const more = ev.length > P360_PAGE, rounds = ev.slice(0, P360_PAGE).map(roundRow);
   const [sum, bonuses] = await Promise.all([call('events', { username: id, kinds: ['spin'], limit: P360_MAX }), call('events', { username: id, kind: 'bonus', limit: 20 })]);
   const tier = tierOf(s, a.vip || 0), next = s.vip.find(t => t.at > (a.vip || 0)) || null;
-  const today = new Date().toISOString().slice(0, 10), tl = a.tlim ? (a.tlim.day === today ? a.tlim.cur : a.tlim.next) : 0, tp = a.tplay?.day === today ? Math.floor(a.tplay.ms / 6e4) : 0;
+  const today = new Date().toISOString().slice(0, 10), tl = a.tlim ? tlimit(structuredClone(a)).cur : 0, tp = a.tplay?.day === today ? Math.floor(a.tplay.ms / 6e4) : 0;
   const missions = s.missions.filter(m => a.missions?.[m.id]).map(m => { const st = a.missions[m.id]; return { id: m.id, title: m.title, goal: m.goal, progress: st.progress || 0, claimed: !!st.claimed, started: st.started || 0, expired: !st.claimed && st.progress < m.goal && now() > (st.started || 0) + m.hours * 36e5 }; });
   const out = {
-    profile: { id, username: a.username, display: a.display, email: a.email, created: a.created, lastSeen: a.lastSeen, status: a.status || 'active', blockReason: a.blockReason || '', pin: !!a.pin, welcome: !!a.welcome },
+    profile: { id, username: a.username, display: a.display, email: a.email, created: a.created, lastSeen: a.lastSeen, status: a.status || 'active', blockReason: a.blockReason || '', pin: !!a.pin, code2: !!a.totp?.on, dob: a.dob || '', kyc: a.kyc?.st || '', welcome: !!a.welcome },
     wallet: { cash: a.cash, bonus: a.bonus, freeSpins: a.freeSpins, reserved: round2(a.reserved || 0) },
     payout: a.payout ? { holder: a.payout.holder || '', iban: (await import('./_cashier.js')).maskIban(a.payout.iban) } : null,
     limits: {

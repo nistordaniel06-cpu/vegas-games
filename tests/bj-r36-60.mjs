@@ -12,7 +12,7 @@ ok(bjHint(['As', '7h'], 'Tc', A) === 'hit' && bjHint(['As', '7h'], '8c', A) === 
 const post = async (b, t) => (await fetch(BASE + '/api/play', { method: 'POST', headers: { 'content-type': 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(b) })).json();
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const errs = [];
 for (const vp of [{ width: 398, height: 770 }, { width: 375, height: 600 }]) {
-  const tok = (await post({ a: 'register', username: 'b6' + Date.now() % 1e7, email: 'b6' + Date.now() % 1e7 + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+  const tok = (await post({ a: 'register', username: 'b6' + Date.now() % 1e7, email: 'b6' + Date.now() % 1e7 + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
   const ctx = await br.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, tok);
   const P = await ctx.newPage(); P.on('pageerror', e => errs.push(e.message)); const tag = vp.width + 'x' + vp.height;

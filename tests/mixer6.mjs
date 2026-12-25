@@ -2,7 +2,7 @@
 import { chromium, devices } from 'playwright-core';
 const BASE = process.argv[2] || 'http://localhost:8765';
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' — ' + d)); };
-const r = await fetch(BASE + '/api/play', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a: 'register', username: 'mx' + Date.now() % 1e6, email: 'mx' + Date.now() % 1e6 + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true }) }).then(r => r.json());
+const r = await fetch(BASE + '/api/play', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a: 'register', username: 'mx' + Date.now() % 1e6, email: 'mx' + Date.now() % 1e6 + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' }) }).then(r => r.json());
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--autoplay-policy=no-user-gesture-required'] });
 const c = await br.newContext({ ...devices['iPhone 13'] }); const errs = [];
 await c.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: true, lang: 'en' } })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, r.token);

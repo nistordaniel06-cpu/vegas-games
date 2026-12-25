@@ -11,7 +11,7 @@ for (const s of ['welcome', 'shop', 'home']) await adm('resetSection', { section
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- API ----------
-const u = 'ig51' + (Date.now() % 1e6), R = await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true });
+const u = 'ig51' + (Date.now() % 1e6), R = await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' });
 const tok = R.token, T = (a, b = {}) => post('/api/table', { a, ...b }, tok), P = (a, b = {}) => post('/api/play', { a, ...b }, tok);
 await adm('adjust', { id: u, field: 'cash', delta: 50, reason: 'r36.51 test' });
 const bal = async () => (await T('inState')).balance;

@@ -4,6 +4,11 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
+  { id: '2026-12-25b', date: '25 December 2026', title: 'A safer account', cta: ['Open Security', '#/account/security'], items: [
+    ['/assets/ui/m/verify.webp', 'Code from your phone', 'A stolen password alone will not open your account.'],
+    ['/img/btn/history.webp', 'Limits that hold', 'A higher limit starts after 48 hours, a lower one now.'],
+    ['/img/btn/language.webp', 'Rules in Romanian', 'Choose Română in the menu to read them.']
+  ] },
   { id: '2026-12-25a', date: '25 December 2026', title: 'Four new games', cta: ['Play Vegas Gem Quake', '#/game/vegas-gem-quake'], items: [
     ['/assets/slots/vegas-gem-quake/symbols/gqball.webp', 'Gem Quake', 'Marked places multiply, up to x128.'],
     ['/assets/slots/vegas-alley-cats-20/symbols/achouse.webp', 'Alley Cats 20', 'Cat Houses stay for 12 free spins.'],

@@ -101,10 +101,12 @@ export async function playerCreate(u, b) {
   if (cents < cfg.minCents) throw fail('below_min', { min: moneyCents(cfg.minCents, 'en'), minCents: cfg.minCents });
   if (cents > cfg.maxCents) throw fail('above_max', { max: moneyCents(cfg.maxCents, 'en'), maxCents: cfg.maxCents });
   const idem = /^[\w-]{8,64}$/.test(b.idem || '') ? b.idem : null;
-  let id = null, existing = null;
+  let id = null, existing = null, wag0 = 0;
   // reserve on the player record first (one open request per player; the same idem returns the same request)
   const r = await update('player', u, a => {
     if (a.status === 'blocked') throw fail('blocked', {}, 403);
+    if (!a.dob) throw fail('dob');   // r37.03: older accounts add it once, before the next deposit
+    wag0 = round2(a.wagT || 0);
     if (idem && a.depIdem?.[idem]) { existing = a.depIdem[idem]; return { abort: true }; }
     if (a.depOpen) { existing = a.depOpen; return { abort: true }; }
     applyPendingLimits(a);
@@ -120,7 +122,7 @@ export async function playerCreate(u, b) {
     currency: 'EUR', method, minCents: cfg.minCents, maxCents: cfg.maxCents, rev: cfg.rev || 0, test: !!cfg.test, hours: cfg.hours || '',
     ...(method === 'bank' ? { beneficiary: cfg.bank.beneficiary, iban: fmtIban(cfg.bank.iban), bic: cfg.bank.bic || '', bank: cfg.bank.bank || '' } : { link: cfg.revolut.link, label: cfg.revolut.label || 'Revolut', beneficiary: cfg.bank?.beneficiary || '' })
   };
-  const dep = { id, username: u, cents, currency: 'EUR', method, status: 'awaiting', created: at, updated: at, terms, idem, history: [{ at, by: u, role: 'player', from: null, to: 'awaiting', note: '' }] };
+  const dep = { id, username: u, cents, currency: 'EUR', method, status: 'awaiting', created: at, updated: at, terms, idem, wag0, history: [{ at, by: u, role: 'player', from: null, to: 'awaiting', note: '' }] };
   await putDoc('dep', id, dep, { create: true });
   return { dep: playerView(dep) };
 }
@@ -162,7 +164,7 @@ export async function playerCancel(u, b) {
 // a withdrawal as its owner sees it (no staff names, no outgoing payment record)
 export function wdView(w) {
   if (!w) return null;
-  const { paidBy, approvedBy, decidedBy, payRef, idem, ...rest } = w;
+  const { paidBy, approvedBy, decidedBy, payRef, idem, wag, ...rest } = w;
   return { ...rest, kind: 'wd', history: (w.history || []).map(h => ({ at: h.at, from: h.from, to: h.to, who: h.by === w.username ? 'you' : 'team', note: h.to === 'rejected' ? h.note : '' })) };
 }
 // the account that receives withdrawals; a change applies to new requests only (open ones keep theirs)
@@ -187,7 +189,7 @@ export async function playerWithdraw(u, b) {
   const fee = feeOf(cents, cfg.feeBp), net = cents - fee;
   if (net <= 0) throw fail('bad_amount');
   const idem = /^[\w-]{8,64}$/.test(b.idem || '') ? b.idem : null, id = wdId(u, idem), at = now();
-  const doc = { id, kind: 'wd', username: u, cents, feeCents: fee, netCents: net, feeBp: cfg.feeBp || 0, currency: 'EUR', status: 'pending', created: at, updated: at,
+  const doc = { id, kind: 'wd', username: u, cents, feeCents: fee, netCents: net, feeBp: cfg.feeBp || 0, currency: 'EUR', status: 'pending', created: at, updated: at, wag: round2(a.wagT || 0),
     dest: { holder: a.payout.holder, iban: a.payout.iban }, terms: { minWithdrawCents: cfg.minWithdrawCents, feeBp: cfg.feeBp || 0, rev: cfg.rev || 0, test: !!cfg.test }, idem,
     history: [{ at, by: u, role: 'player', from: null, to: 'pending', note: '' }] };
   let out;

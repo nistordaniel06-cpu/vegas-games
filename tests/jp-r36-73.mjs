@@ -34,7 +34,7 @@ try {
   r = await post('/api/admin', { a: 'setJpGames', map: { [gB]: 'gold' } }, at); ok(!!r.error, 'admin: an unknown jackpot is refused');
   const pub2 = await post('/api/play', { a: 'pub' }); ok(pub2.games[gB].jackpot === 'bell' && pub2.games[gN].jackpot === 'none', 'the app is told each slot\'s jackpot');
   // paid spins: Golden Bell grows from gB only, Vegas from gV only, none from gN
-  const n = 'jp' + Date.now() % 1e7, tok = (await post('/api/play', { a: 'register', username: n, email: n + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+  const n = 'jp' + Date.now() % 1e7, tok = (await post('/api/play', { a: 'register', username: n, email: n + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
   const spin = async id => { const x = await post('/api/play', { a: 'spin', game: id, bet: 10, nonce: 'n' + Math.random() }, tok); if (x.error) console.log('   spin', id, x.error); else if (process.env.DBG) console.log('   spin', id, x.kind, x.stake, x.total); return x; };
   const sum = p => Object.values(p).reduce((a, b) => a + b, 0);
   let p0 = (await post('/api/play', { a: 'pools' })).pools; for (let i = 0; i < 3; i++) await spin(gB); let p1 = (await post('/api/play', { a: 'pools' })).pools;

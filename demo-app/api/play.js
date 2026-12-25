@@ -1,6 +1,7 @@
 // Player API: POST /api/play { a: action, ...args } with "Authorization: Bearer <token>" once logged in.
 // Every Real-mode balance change happens here; the browser only shows results.
 import * as GU from './_guard.js';
+import * as SF from './_safety.js';
 import { buildReels, spin as engineSpin, gambleDraw, FREE_SPINS } from '../js/engine.js';
 import { RULES, playRound, kOf, resolveRound, publicRound } from '../js/v2/index.js';
 import {
@@ -96,11 +97,12 @@ A.register = async (req, b) => {
   checkPw(b.password);
   if (b.password !== b.confirm) throw new Fail('Passwords must match.');
   if (!b.adult) throw new Fail('You must be 18 or older and accept the terms.');
+  const dob = SF.checkDob(b.dob);   // r37.03: the server works out the age
   await GU.signupLimit(req);
   const id = pid(username);
   const dupe = await import('./_db.js').then(m => m.call('list', { col: 'player', q: email, limit: 20 }));
   if (dupe.rows.some(r => String(r.data.email).toLowerCase() === email.toLowerCase())) throw new Fail('An account with this email already exists.');
-  const a = newAccount(s, { username, email });
+  const a = newAccount(s, { username, email }); a.dob = dob; SF.seeNet(a, req);
   if (b.ref) { const rid = pid(String(b.ref).slice(0, 20)); if (rid && rid !== id && (await getDoc('player', rid))) { a.refBy = rid; a.refN = 0; } }   // r36.46 invited by a friend
   a.salt = randHex(16); a.pass = await hashPw(b.password, a.salt); GU.seeDevice(a, req, b);
   try { await putDoc('player', id, a, { create: true }); } catch { throw new Fail('This username is taken.'); }
@@ -127,7 +129,8 @@ A.login = async (req, b) => {
   if (a.pin) {
     if (!b.pin) throw new Fail('Enter your 6-digit login PIN.', 400, { needPin: true });
   }
-  await update('player', id, x => { x.lastSeen = now(); if (GU.seeDevice(x, req, b)) note(x, `New sign-in on your account from ${devLabel(req)}. If this was not you, change your password.`); });
+  if (a.totp?.on) { if (!b.code) throw new Fail('Enter the 6-digit code from your phone.', 401, { code: 'need2' }); await SF.useCode2(req, id, b.code); }   // r37.03
+  await update('player', id, x => { x.lastSeen = now(); SF.seeNet(x, req); if (GU.seeDevice(x, req, b)) note(x, `New sign-in on your account from ${devLabel(req)}. If this was not you, change your password.`); });
   return { token: await newSession('player', id, 24 * 30, { dev: devLabel(req) }), account: publicAccount(a) };
 };
 
@@ -435,7 +438,7 @@ A.credits = async req => {
 A.limits = async (req, b) => {
   const ses = await me(req);
   if (b.kind === 'loss' || b.kind === 'wager') {   // r36.43
-    const r = await update('player', ses.u, a => { applyPendingRg(a); const L = setRgLimits(a, b.kind === 'loss' ? 'llim' : 'wlim', b); note(a, L.pending ? `${b.kind === 'loss' ? 'Loss' : 'Wager'} limits saved. Higher limits take effect in 24 hours.` : `Your ${b.kind} limits were updated.`); });
+    const r = await update('player', ses.u, a => { applyPendingRg(a); const L = setRgLimits(a, b.kind === 'loss' ? 'llim' : 'wlim', b); note(a, L.pending ? `${b.kind === 'loss' ? 'Loss' : 'Wager'} limits saved. Higher limits take effect in 48 hours.` : `Your ${b.kind} limits were updated.`); });
     return { account: publicAccount(r.data) };
   }
   const r = await update('player', ses.u, a => {
@@ -445,8 +448,8 @@ A.limits = async (req, b) => {
       const lower = v !== 0 && (cur === 0 || v < cur);
       if (lower || v === cur) a.limits[p] = v; else pending[p] = v;
     }
-    a.limits.pending = Object.keys(pending).length ? { at: now() + DAY, ...pending } : null;
-    note(a, a.limits.pending ? 'Limit changes saved. Higher limits take effect in 24 hours.' : 'Your limits were updated.');
+    a.limits.pending = Object.keys(pending).length ? { at: now() + 2 * DAY, ...pending } : null;
+    note(a, a.limits.pending ? 'Limit changes saved. Higher limits take effect in 48 hours.' : 'Your limits were updated.');
   });
   return { account: publicAccount(r.data) };
 };
@@ -580,7 +583,7 @@ A.profile = async (req, b) => {
   const r = await update('player', ses.u, a => {
     if (b.email != null) { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(b.email).trim())) throw new Fail('Enter a valid email address.'); a.email = String(b.email).trim(); }
     if (b.display != null) a.display = String(b.display).trim().slice(0, 24) || a.username;
-    if (b.dob != null) { if (b.dob && (now() - Date.parse(b.dob)) / (365.25 * DAY) < 18) throw new Fail('You must be 18 or older.'); a.dob = String(b.dob).slice(0, 10); }
+    if (b.dob && b.dob !== a.dob) { if (a.dob) throw new Fail('Your date of birth is already saved. Contact support to correct it.', 409, { code: 'dobset' }); a.dob = SF.checkDob(b.dob); }   // r37.03: once
     if (b.avatar != null) a.avatar = Math.max(0, Math.min(15, Math.round(+b.avatar)));   // r36.34: 16 portraits
     if (b.portrait != null) a.portrait = !!b.portrait;
     if (b.frame != null) { const f = String(b.frame); if (f && !(a.frames || []).includes(f)) throw new Fail('Get this frame in the shop first.'); a.frame = f; }   // r36.51
@@ -771,7 +774,7 @@ A.shopBuy = async (req, b) => {
 A.myData = async req => {
   const ses = await me(req), a = (await getDoc('player', ses.u)).data, { call } = await import('./_db.js');
   const [rows, devs] = await Promise.all([call('events', { username: ses.u, before: null, limit: 1000 }), listSessions('player', ses.u)]);
-  const { salt, pass, pin, devs: _known, adminNotes, pending, rounds, gambleLast, depIdem, wdIdem, ...acc } = a;
+  const { salt, pass, pin, devs: _known, nets: _nets, totp: _t, adminNotes, pending, rounds, gambleLast, depIdem, wdIdem, ...acc } = a;
   return { exported: new Date().toISOString(), about: 'Your Vegas Games data: profile, settings, balances and limits, plus the last 1,000 records of your activity (rounds, payments, bonuses).', account: { ...acc, pin: !!pin }, devices: devs.map(x => ({ dev: x.dev || '', at: x.at || null })), activity: rows };
 };
 A.closeAccount = async (req, b) => {
@@ -780,7 +783,7 @@ A.closeAccount = async (req, b) => {
   await update('player', ses.u, a => {
     if ((a.cash || 0) > 0.004 || (a.reserved || 0) > 0.004) throw new Fail('Withdraw your Cash first. An account with Cash or a withdrawal in progress can\'t be closed.', 400, { code: 'cash' });
     a.status = 'closed'; a.closedAt = now(); a.closeReason = String(b.reason || '').slice(0, 80);
-    a.bonus = 0; a.freeSpins = 0; a.email = ''; a.dob = ''; a.display = a.username; a.portrait = false; a.payout = null;
+    a.bonus = 0; a.freeSpins = 0; a.email = ''; a.dob = ''; a.nets = []; a.totp = null; a.display = a.username; a.portrait = false; a.payout = null;
   });
   for (const x of await listSessions('player', ses.u)) await endSession(x.id);
   await events([{ kind: 'rg', username: ses.u, meta: { closed: true, reason: String(b.reason || '').slice(0, 80) } }]);
@@ -818,10 +821,13 @@ A.dep = async (req, b) => {
   else if (b.step === 'sent') out = await C.playerSent(ses.u, b);
   else if (b.step === 'cancel') out = await C.playerCancel(ses.u, b);
   else if (b.step === 'payout') out = await C.playerPayout(ses.u, b);
-  else if (b.step === 'withdraw') out = await C.playerWithdraw(ses.u, b);
+  else if (b.step === 'withdraw') { const a = (await getDoc('player', ses.u)).data; await SF.kycGate(a, Number(b.cents) || 0); if (a.totp?.on) { if (!b.code) throw new Fail('Enter the 6-digit code from your phone.', 401, { code: 'need2' }); await SF.useCode2(req, ses.u, b.code); } out = await C.playerWithdraw(ses.u, b); }
   else return C.playerGet(ses.u);
   return { ...out, ...(await C.playerGet(ses.u)) };
 };
+
+A.code2 = async (req, b) => SF.code2(req, await me(req), b);          // r37.03 code from the phone
+A.kyc = async (req, b) => SF.kycPlayer(await me(req), b);
 
 // ---------- live support (player side). Signed-in players use their account; visitors use their own secret. ----------
 A.chat = async (req, b) => {
@@ -848,7 +854,7 @@ export default async function handler(req, res) {
   try {
     const b = req.method === 'GET' ? Object.fromEntries(new URL(req.url, 'http://x').searchParams) : await body(req);
     const fn = Object.hasOwn(A, b.a) ? A[b.a] : null;
-    GU.throttle(req); if (['login', 'register', 'password', 'closeAccount', 'dep', 'chat', 'promo', 'promoCode', 'err', 'forgot', 'resetPw'].includes(b.a)) GU.throttle(req, 'slow', 1, 15);
+    GU.throttle(req); if (['login', 'register', 'password', 'closeAccount', 'dep', 'chat', 'promo', 'promoCode', 'err', 'forgot', 'resetPw', 'code2', 'kyc'].includes(b.a)) GU.throttle(req, 'slow', 1, 15);
     if (!fn) throw new Fail('Unknown action.', 404);
     send(res, 200, await fn(req, b));
   } catch (e) {

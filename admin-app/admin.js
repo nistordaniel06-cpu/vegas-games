@@ -107,7 +107,7 @@ async function logout() {
 const NAV = [
   ['dashboard', 'Dashboard', '▦', 'support'], ['support', 'Support inbox', '💬', 'support'], ['alerts', 'Alerts', '⚠', 'support'], ['notifications', 'Notifications', '🔔', 'support'], ['players', 'Players', '👤', 'support'], ['p360', 'Player 360', '🔎', 'support'], ['cashier', 'Cashier', '🏦', 'support'], ['activity', 'Activity', '⚡', 'support'], ['reports', 'Reports', '📈', 'support'], ['daily', 'Daily report', '📅', 'admin'],
   ['games', 'Games', '🎰', 'admin'], ['lobby', 'Lobby', '🏠', 'admin'], ['tables', 'Table games', '🃏', 'support'], ['promos', 'Promotions', '🎁', 'admin'], ['wheel', 'Champion Wheel', '🎡', 'admin'], ['events', 'Tournaments & drops', '🏆', 'admin'], ['missions', 'Missions', '🏅', 'admin'],
-  ['jackpots', 'Jackpots', '♠', 'admin'], ['vip', 'VIP tiers', '👑', 'admin'], ['messages', 'Messages', '✉', 'support'], ['audit', 'Audit log', '🧾', 'admin'], ['health', 'App health', '🩺', 'support'],
+  ['jackpots', 'Jackpots', '♠', 'admin'], ['vip', 'VIP tiers', '👑', 'admin'], ['messages', 'Messages', '✉', 'support'], ['audit', 'Audit log', '🧾', 'admin'], ['health', 'App health', '🩺', 'support'], ['safety', 'Safety', '🛟', 'admin'], ['launch', 'General test', '✅', 'support'],
   ['admins', 'Admins', '🛡', 'owner'], ['settings', 'Settings', '⚙', 'support']
 ];
 const navName = id => t('nav.' + id);
@@ -139,6 +139,7 @@ const PIC = { dashboard: 'chart', support: 'chat', alerts: 'alert', players: 'pl
 const navIcon = (id, ic) => PIC[id] ? `<img class="ic icp" src="img/ic/${PIC[id]}.webp" alt="" width="30" height="30">` : `<span class="ic" aria-hidden="true">${ic || NAV.find(n => n[0] === id)?.[2] || ''}</span>`;
 const TABS = [['dashboard', 'Home', 'Acasă'], ['players', 'Players', 'Jucători'], ['cashier', 'Cashier', 'Casierie'], ['games', 'Games', 'Jocuri']];
 const HINT = {
+  safety: ['Safety copies, linked accounts, documents to check', 'Copii de siguranță, conturi legate, acte de verificat'], launch: ['40 steps on three phones before opening', '40 de pași pe trei telefoane înainte de deschidere'],
   health: ['Errors on the players’ phones and slots that pay more or less than they should', 'Erori de pe telefoanele jucătorilor și jocuri care plătesc altfel decât trebuie'],
   dashboard: ['What needs you now and how the casino is doing', 'Ce ai de făcut acum și cum merge cazinoul'], support: ['Answer players in chat', 'Răspunzi jucătorilor pe chat'], alerts: ['Things to check: unusual wins, errors', 'De verificat: câștiguri neobișnuite, erori'],
   notifications: ['Everything sent to you', 'Tot ce ai primit'], players: ['Find a player, change balance, block', 'Cauți un jucător, modifici soldul, blochezi'], p360: ['One player: money, games, limits', 'Un jucător: bani, jocuri, limite'],
@@ -154,7 +155,7 @@ const NAV_GROUPS = [
   [() => LR('Players', 'Jucători'), ['players', 'p360', 'messages']],
   [() => LR('Casino', 'Cazinou'), ['games', 'lobby', 'tables', 'jackpots']],
   [() => LR('Promotions', 'Promoții'), ['promos', 'wheel', 'events', 'missions', 'vip']],
-  [() => LR('System', 'Sistem'), ['health', 'audit', 'admins', 'settings']]
+  [() => LR('System', 'Sistem'), ['health', 'safety', 'launch', 'audit', 'admins', 'settings']]
 ];
 // every setting a search can find: [page hash, heading to scroll to ('' = top of the page), title, extra words (English and Romanian)]
 const FIND = [
@@ -179,6 +180,7 @@ const FIND = [
   ['#/support', '', 'Support inbox (chat)', 'suport chat'], ['#/reports', '', 'Reports', 'rapoarte'], ['#/reports', 'Report per game', 'Report per game', 'raport joc speciala bonus returnat'], ['#/daily', 'Check a round receipt', 'Check a round receipt', 'verificare runda chitanta'],
   ['#/settings', 'Maintenance mode', 'Maintenance mode', 'mentenanta inchis'], ['#/settings', 'My password', 'My password', 'parola'], ['#/settings', 'Notifications on this phone', 'Notifications on this phone', 'notificari telefon'],
   ['#/admins', '', 'Staff accounts & roles', 'admini personal roluri'], ['#/audit', '', 'Audit log', 'jurnal'], ['#/alerts', '', 'Alerts', 'alerte'],
+  ['#/safety', 'Safety copy', 'Safety copy (backup)', 'copie de siguranta backup descarca refacere'], ['#/safety', 'Linked accounts', 'Linked accounts', 'conturi legate duble abuz dispozitiv'], ['#/safety', 'Documents', 'Documents to check (identity)', 'acte buletin verificare kyc'], ['#/launch', '', 'General test (40 steps)', 'proba generala test lansare telefoane'],
   ['#/health', 'Game watch', 'Game watch: does every slot pay what it should', 'paza jocurilor plata rtp verde rosu'], ['#/health', 'Errors on phones', 'Errors on phones', 'erori telefoane defect bug'], ['#/health', 'Password by email', 'Password by email', 'parola uitata email resend']
 ];
 const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -242,7 +244,8 @@ async function render() {
   if (me.mustChange) return changePwView();
   const [p0, p1, p2] = location.hash.slice(2).split('/');
   if (p0 === 'deposits') return location.replace('#/cashier' + (p1 ? '/dep/' + p1 : ''));   // older links
-  const pages = { health: healthPage, lobby: lobbyPage, events: eventsPage, dashboard, daily: dailyPage, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), p360: () => p360Page(p1 ? decodeURIComponent(p1) : null), cashier: () => p1 && p2 ? cashierItem(p1 === 'wd' ? 'wd' : 'dep', decodeURIComponent(p2)) : cashierPage(p1), activity, reports, games, tables: () => tablesPage(p1 || 'settings'), promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
+  const SFP = f => async () => { const m = await import('./safety.js'); return m.pages({ $, $$, api, esc, LR, shell, navName, modal, busy, toast, when, eur, can, me })[f](); };
+  const pages = { safety: SFP('safety'), launch: SFP('launch'), health: healthPage, lobby: lobbyPage, events: eventsPage, dashboard, daily: dailyPage, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), p360: () => p360Page(p1 ? decodeURIComponent(p1) : null), cashier: () => p1 && p2 ? cashierItem(p1 === 'wd' ? 'wd' : 'dep', decodeURIComponent(p2)) : cashierPage(p1), activity, reports, games, tables: () => tablesPage(p1 || 'settings'), promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
   const page = pages[p0] ? p0 : 'dashboard';
   const need = NAV.find(n => n[0] === page)?.[3] || 'support';
   if (!can(need)) { location.hash = '#/dashboard'; return; }
@@ -315,9 +318,12 @@ async function player(id) {
   <div class="grid2"><div class="card"><h2>Responsible play</h2><table><tbody>
     <tr><td>Top-up limits (day / week / month)</td><td class="r">${['daily', 'weekly', 'monthly'].map(k => a.limits[k] ? eur(a.limits[k]) : 'none').join(' / ')}</td></tr>
     <tr><td>Reality check</td><td class="r">${a.reminder ? a.reminder + ' min' : 'off'}</td></tr>
-    <tr><td>Daily time limit (today played)</td><td class="r">${(() => { const t = new Date().toISOString().slice(0, 10), l = a.tlim ? (a.tlim.day === t ? a.tlim.cur : a.tlim.next) : 0, m = a.tplay?.day === t ? Math.floor(a.tplay.ms / 6e4) : 0; return l ? `${l / 60} h · ${m} min${m >= l ? ' · reached' : ''}` : 'off'; })()}</td></tr>
+    <tr><td>Daily time limit (today played)</td><td class="r">${(() => { const t = new Date().toISOString().slice(0, 10), T = a.tlim, l = T ? (T.cur !== T.next && (T.at ? Date.now() >= T.at : T.day !== t) ? T.next : T.cur) : 0, m = a.tplay?.day === t ? Math.floor(a.tplay.ms / 6e4) : 0; return l ? `${l / 60} h · ${m} min${m >= l ? ' · reached' : ''}` : 'off'; })()}</td></tr>
     <tr><td>Break until</td><td class="r">${a.breakUntil > Date.now() ? when(a.breakUntil) : '—'}</td></tr>
     <tr><td>Self-excluded until</td><td class="r">${a.excludedUntil > Date.now() ? when(a.excludedUntil) : '—'}</td></tr>
+    <tr><td>${LR('Date of birth', 'Data nașterii')}</td><td class="r">${esc(a.dob || '—')} ${can('admin') ? `<button class="btn btn-sm btn-dark" data-dob>${LR('Correct', 'Corectează')}</button>` : ''}</td></tr>
+    <tr><td>${LR('Code from the phone', 'Cod din telefon')}</td><td class="r">${a.code2 ? `${LR('on', 'pornit')} ${can('admin') ? `<button class="btn btn-sm btn-dark" data-c2off>${LR('Turn off', 'Oprește')}</button>` : ''}` : LR('off', 'oprit')}</td></tr>
+    <tr><td>${LR('Identity document', 'Act de identitate')}</td><td class="r">${a.kyc ? { ok: LR('verified', 'verificat'), no: LR('refused', 'refuzat'), sent: LR('to check', 'de verificat') }[a.kyc.st] : '—'}</td></tr>
     <tr><td>Welcome package</td><td class="r">${a.welcome ? 'claimed' : 'not claimed'}</td></tr>
     <tr><td>Wheel streak / last spin</td><td class="r">${a.wheel?.streak || 0} · ${when(a.wheel?.last)}</td></tr>
     <tr><td>Running free-spins feature</td><td class="r">${a.feature ? `${esc(gameTitle(a.feature.game))} · ${a.feature.left} left` : '—'}</td></tr></tbody></table>
@@ -352,6 +358,9 @@ async function player(id) {
   $('[data-block]')?.addEventListener('click', () => modal('Block ' + a.username, `<p class="muted">The player is logged out at once and can't sign in until unblocked.</p><label class="lbl">Reason (the player sees it)</label><input class="inp" data-r maxlength="200"><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-red" data-s>Block</button></div>`, (b, close) => {
     $('[data-s]', b).onclick = e => busy(e.target, async () => { await api('status', { id, status: 'blocked', reason: $('[data-r]', b).value }); toast('Player blocked.'); close(); player(id); });
   }));
+  // r37.03: corrections that need a reason; both go to the audit log and the player gets a message
+  $('[data-dob]')?.addEventListener('click', () => modal(LR('Date of birth', 'Data nașterii') + ' · ' + a.username, `<label class="lbl">${LR('Date of birth', 'Data nașterii')}</label><input class="inp" type="date" data-d value="${esc(a.dob || '')}"><label class="lbl">${LR('Why (which document you saw)', 'Motivul (ce act ai văzut)')}</label><input class="inp" data-w maxlength="200"><button class="btn btn-gold btn-block" style="margin-top:12px" data-s>${LR('Save', 'Salvează')}</button>`, (b, close) => { $('[data-s]', b).onclick = e => busy(e.target, async () => { await api('setDob', { id, dob: $('[data-d]', b).value, why: $('[data-w]', b).value }); close(); toast(LR('Saved.', 'Salvat.')); player(id); }); }));
+  $('[data-c2off]')?.addEventListener('click', () => modal(LR('Turn off the phone code', 'Oprește codul din telefon') + ' · ' + a.username, `<p class="muted">${LR('Only when the player lost the phone and the recovery codes. They are signed out everywhere.', 'Doar când jucătorul a pierdut telefonul și codurile de rezervă. E deconectat de peste tot.')}</p><label class="lbl">${LR('How did you check that it is really the player?', 'Cum ai verificat că e chiar jucătorul?')}</label><input class="inp" data-w maxlength="200"><button class="btn btn-red btn-block" style="margin-top:12px" data-s>${LR('Turn off', 'Oprește')}</button>`, (b, close) => { $('[data-s]', b).onclick = e => busy(e.target, async () => { await api('code2Player', { id, why: $('[data-w]', b).value }); close(); toast(LR('Turned off.', 'Oprit.')); player(id); }); }));
   $('[data-unblock]')?.addEventListener('click', async e => { if (await confirmBox('Unblock', `Let ${a.username} sign in and play again?`, 'Unblock')) busy(e.target, async () => { await api('status', { id, status: 'active' }); toast('Player unblocked.'); player(id); }); });
   $('[data-reset]')?.addEventListener('click', async e => { if (await confirmBox('Reset password', `Create a temporary password for ${a.username}? Their login PIN is turned off and they are logged out everywhere.`, 'Reset')) busy(e.target, async () => { const r = await api('resetPassword', { id }); modal('Temporary password', `<p>Give this password to <b>${esc(a.username)}</b> through a trusted channel. They should change it in Security after signing in.</p><p style="font:700 24px var(--fd);text-align:center" class="goldtext">${esc(r.temp)}</p>`); }); });
   $('[data-del]')?.addEventListener('click', () => modal('Delete ' + a.username, `<p class="bad">This deletes the account permanently. Play history stays in reports.</p><label class="lbl">Type the username to confirm</label><input class="inp" data-c><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-red" data-s>Delete permanently</button></div>`, (b, close) => {

@@ -4,7 +4,7 @@ import { chromium, devices } from 'playwright-core'; import './age-patch.mjs';
 const BASE = 'http://localhost:8765';
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' — ' + d)); };
 const post = async (path, b, tok) => (await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(b) })).json();
-const u = 'wt' + (Date.now() % 1e6), R = await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true });
+const u = 'wt' + (Date.now() % 1e6), R = await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' });
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const ctx = await br.newContext(devices['Pixel 7']); const errs = [];
 await ctx.addInitScript(([t, a]) => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, account: a, settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, [R.token, R.account]);
 const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));

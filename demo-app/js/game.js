@@ -1,5 +1,6 @@
 // Unified slot shell: jackpot header, themed reels, quick stakes + full stake ladder, spin/autoplay/turbo,
 // Gamble x2, free spins, Buy Bonus, paytable. Real mode plays through the server; Demo mode plays locally.
+import { lang } from './i18n.js';
 import { BUILD } from './build.js';
 import { GAMES, JACKPOTS, TIERS, STAKES, SYMBOL_NAMES } from './data.js';
 import { buildReels, spin as localSpin, PAYS, SCATTER_PAYS, FREE_SPINS, gambleDraw, rng } from './engine.js';
@@ -1282,7 +1283,7 @@ function mount(g, opts) {
     }, null, { vgp: true, cls: 'autobox', emblem: PANEL_ICON.auto, sub: 'Play a set number of spins automatically.' });
   }
   function info() {
-    if (def?.sheet) return modal('How to play', def.sheet({ title: g.title, stake: bet, fmt: st.fmt, src: symSrc }));
+    if (def?.sheet) { const show = ro => modal(ro ? 'Cum se joacă' : 'How to play', def.sheet({ title: g.title, stake: bet, fmt: st.fmt, src: symSrc, ro })); return lang() === 'ro' ? import('./v2/rules-ro.js').then(show, () => show()) : show(); }
     if (def) return modal('How to play', rulesSheet(def, { title: g.title, stake: bet, minBet, maxBet, fmt: st.fmt, src: symSrc, jackpotName: JACKPOTS[g.jackpot] ? (st.conf().jackpots?.[g.jackpot]?.name || JACKPOTS[g.jackpot].name) : '', payout: g.payout ?? 100, choice: def.choices ? pairOf() : undefined }), b => {
       const tabs = [...b.querySelectorAll('[data-htab]')];
       const pick = t => { tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; b.querySelector(`[data-hpanel="${x.dataset.htab}"]`).hidden = !on; }); b.scrollTop = 0; };

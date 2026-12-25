@@ -6,7 +6,7 @@ const [BASE = 'http://localhost:8765', OUT = '/tmp/mp'] = process.argv.slice(2);
 fs.mkdirSync(OUT, { recursive: true });
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' — ' + d)); };
 async function post(path, b, t) { const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(b) }); const j = await r.json().catch(() => ({})); return { ...j, _s: r.status }; }
-const reg = async u => (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+const reg = async u => (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
 const T = (a, b, t) => post('/api/table', { a, ...b }, t);
 const tag = Date.now() % 1e6, errs = [];
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });

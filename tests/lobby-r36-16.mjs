@@ -5,7 +5,7 @@ import { chromium, devices } from 'playwright-core'; import './age-patch.mjs'; i
 const BASE = process.argv[2] || 'http://localhost:8765', OUT = process.argv[3] || '/tmp/r3616'; fs.mkdirSync(OUT, { recursive: true });
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' — ' + d)); };
 const post = async b => (await (await fetch(BASE + '/api/play', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json());
-const u = 'l' + Date.now() % 1e6; const tok = (await post({ a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+const u = 'l' + Date.now() % 1e6; const tok = (await post({ a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
 const { defaultBrowserType, ...dev } = devices['Pixel 7'];
 const ctx = await br.newContext(dev); const errs = [];

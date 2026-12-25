@@ -8,7 +8,7 @@ const at = (await post('/api/admin', { a: 'login', username: 'e2eowner', passwor
 let S = await post('/api/admin', { a: 'settings' }, at);
 ok(S.stakes.includes(300) && S.stakes.includes(500) && Math.max(...S.stakes) === 500, 'stake list goes up to €500', JSON.stringify(S.stakes));
 ok(S.settings.games['blazing-sevens'].maxBet === 100, 'default max stake stays €100');
-const u = 'st' + Date.now() % 1e6, tok = (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+const u = 'st' + Date.now() % 1e6, tok = (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
 await post('/api/admin', { a: 'adjust', id: u, field: 'cash', delta: 5000, reason: 'stakes test' }, at);
 let r = await post('/api/play', { a: 'spin', game: 'blazing-sevens', bet: 300, nonce: 'x' + Date.now() }, tok);
 ok(r._s >= 400 && /€100/.test(r.error), '€300 refused while the max is €100', r.error);

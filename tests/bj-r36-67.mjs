@@ -3,7 +3,7 @@ import { chromium } from 'playwright-core'; import './age-patch.mjs';
 const BASE = process.argv[2] || 'http://localhost:8765';
 let pass = 0, fail = 0; const ok = (c, m, x = '') => { c ? pass++ : fail++; console.log((c ? 'ok   ' : 'FAIL ') + m + (c ? '' : ' — ' + x)); };
 const post = async (u, b, t) => (await fetch(BASE + u, { method: 'POST', headers: { 'content-type': 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(b) })).json();
-const reg = async p => (await post('/api/play', { a: 'register', username: p + Date.now() % 1e7, email: p + Date.now() % 1e7 + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+const reg = async p => (await post('/api/play', { a: 'register', username: p + Date.now() % 1e7, email: p + Date.now() % 1e7 + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
 const seated = async id => (await post('/api/table', { a: 'mpLobby' }, await reg('lk'))).tables.find(t => t.id === id).players;
 // make bj2 clearly the busiest
 const b1 = await seated('bj1'), b2 = await seated('bj2'), need = Math.max(0, b1 - b2 + 2);

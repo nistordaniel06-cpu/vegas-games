@@ -12,7 +12,7 @@ fs.mkdirSync(OUT, { recursive: true });
 let pass = 0, fail = 0; const log = [];
 const ok = (c, m, d = '') => { c ? pass++ : fail++; const s = (c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' — ' + d); log.push(s); console.log(s); };
 async function post(path, b, t) { const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(b) }); const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error); e.code = j.code; throw e; } return j; }
-const reg = async u => (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+const reg = async u => (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
 const T = (a, b, t) => post('/api/table', { a, ...b }, t);
 const tag = Date.now() % 1e6;
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });

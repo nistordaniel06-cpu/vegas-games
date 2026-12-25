@@ -1036,6 +1036,17 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.03 — updates 1–9 before launch
+
+- `api/_safety.js`: date of birth on sign-up (age by calendar day in Romania), older accounts add it before the next deposit; phone code for players (`code2`), asked at sign-in and withdrawal; daily backup, identity check (off), linked accounts, launch checklist.
+- Limits: a raise or a removal waits 48 h (`RAISE_MS`), the daily time limit too; warning 10 minutes before the end.
+- Backup: collection `bak`, one encrypted copy a day from `push.js`, read back and counted, 30 kept. It lives in the same database: the owner downloads a file from Admin → Safety. Restore: `BACKUP_PASSWORD=… node tools/restore-backup.mjs file.vgbak restored.json` (separate local store, never the live one). Round history, sign-ins and identity pictures are not in it.
+- Identity check: `cfg/kyc`, off by default. Pictures are AES-256-GCM encrypted in `kyc`, deleted by the daily run after `keepDays`.
+- Linked accounts: keyed hashes of device and connection only; nothing is blocked automatically.
+- Speed: `index.html` paints the first slide before the stylesheet and the modules (class `firsts`); the test phone shows the main picture in about 1.5 s (2.7 s before).
+- `js/v2/rules-ro.js`: Romanian rules for the 54 engine5 slots; `tests/rules-ro.mjs` compares every number with the English text.
+- Tests: `r37-03.mjs`, `rules-ro.mjs`, `perf9.mjs`.
+
 ## r37.02 — pack F (two classic slots, two feature slots)
 
 - `vegas-two-way-stars-20` (`two-way`): 20 lines paid from both ends (five equal once), a Star fills its reel when it helps, 10 free spins with one whole Star reel each, at most 50.

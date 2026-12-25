@@ -14,7 +14,7 @@ ok(s.missions.some(m => m.id === 'wk-wager') && s.missions.some(m => m.id === 'w
 ok(s.missions.find(m => m.id === def.missions[0].id).enabled === false, 'a mission the admin switched off stays off');
 ok(s.missions.filter(m => m.id === def.missions[1].id).length === 1, 'no duplicates');
 const pub = await post({ a: 'pub' }); ok(pub.missions.some(m => m.id === 'wk-wager'), 'players see the weekly missions', JSON.stringify(pub.missions?.map(m => m.id)));
-const u = 'mp' + Date.now() % 1e6; const tok = (await post({ a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+const u = 'mp' + Date.now() % 1e6; const tok = (await post({ a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
 let r = await post({ a: 'mission', id: 'wk-wager', step: 'opt' }, tok); ok(r.account?.missions?.['wk-wager']?.progress === 0, 'a player can join a weekly mission', JSON.stringify(r).slice(0, 120));
 r = await post({ a: 'pushPrefs', tour: false }, tok); ok(r.tour === false, 'tournament alerts can be switched off', JSON.stringify(r));
 r = await post({ a: 'me' }, tok); ok(r.account.tourPush === false, 'the choice is kept on the account');

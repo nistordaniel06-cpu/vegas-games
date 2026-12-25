@@ -26,7 +26,7 @@ let n2 = 0; const N = 60000; for (let i = 1; i <= N; i++) if (cpOf(i) >= 2) n2++
 ok(Math.abs(n2 / N - 0.485) < 0.008, `Rocket Rush: the round chain flies past 2.00x in ${(n2 / N * 100).toFixed(1)}% of rounds (48.5% expected)`);
 
 // ---------- Rocket Rush API ----------
-const mk = async n => { const u = n + (Date.now() % 1e6), R = await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true }); await adm('adjust', { id: u, field: 'cash', delta: 50, reason: 'r36.52 test' }); return { u, tok: R.token, T: (a, b = {}) => post('/api/table', { a, ...b }, R.token) }; };
+const mk = async n => { const u = n + (Date.now() % 1e6), R = await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' }); await adm('adjust', { id: u, field: 'cash', delta: 50, reason: 'r36.52 test' }); return { u, tok: R.token, T: (a, b = {}) => post('/api/table', { a, ...b }, R.token) }; };
 const A = await mk('rra'), Bb = await mk('rrb'), Cc = await mk('rrc');
 const g0 = await post('/api/table', { a: 'rkState' });
 ok(g0.round?.n > 0 && Array.isArray(g0.bets) && g0.hist.length === 20 && g0.my === null, 'Rocket Rush: anyone can watch the shared round (no account needed)', JSON.stringify(g0.round));

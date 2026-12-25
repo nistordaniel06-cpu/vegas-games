@@ -84,9 +84,9 @@ ok(lcp > 0 && lcp <= 2500, 'LCP on the emulated slow phone is 2.5 s or less (med
   await pg.addInitScript(() => { try { localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); localStorage.removeItem('vg-appcard'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); } catch {} });
   await pg.goto(BASE + '/', { waitUntil: 'networkidle' });
   await pg.evaluate(() => { window.__prompted = 0; const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.__prompted++; return Promise.resolve(); }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
-  await pg.waitForSelector('[data-appinst]', { timeout: 5000 }).catch(() => {});
-  ok(await pg.locator('[data-appinst]').count() === 1, 'the browser\'s install offer is turned into an "Install app" button');
-  await pg.locator('[data-appinst]').click().catch(() => {}); await pg.waitForTimeout(300); ok(await pg.evaluate(() => window.__prompted) === 1, 'tapping it opens the browser\'s install dialog'); await cx.close();
+  await pg.waitForSelector('[data-inst=android]', { timeout: 5000 }).catch(() => {});
+  ok(await pg.locator('[data-inst=android]').count() >= 1, 'Home has an Install button');
+  await pg.locator('[data-inst=android]').click().catch(() => {}); await pg.waitForTimeout(300); ok(await pg.evaluate(() => window.__prompted) === 1, 'tapping it opens the browser\'s install dialog'); await cx.close();
 }
 srv?.kill();
 await br.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

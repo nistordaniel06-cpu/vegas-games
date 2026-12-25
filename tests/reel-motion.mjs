@@ -25,7 +25,7 @@ async function account(ctx, tag) {
   await p.addInitScript(() => { try { sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); } catch {} }); // no welcome-gift modal over the form
   await p.goto(U + '#/auth?tab=register'); await p.waitForTimeout(400);
   const u = 'mt' + tag + Date.now().toString(36);
-  await p.fill('[name=username]', u); await p.fill('[name=email]', u + '@x.io'); await p.fill('#pw', 'Secret123'); await p.fill('#pw2', 'Secret123'); await p.check('[name=adult]');
+  await p.fill('[name=username]', u); await p.fill('[name=email]', u + '@x.io'); await p.fill('#pw', 'Secret123'); await p.fill('#pw2', 'Secret123'); await p.fill('[name=dob]', '1990-01-01'); await p.check('[name=adult]');
   await p.click('[type=submit]'); await p.waitForTimeout(900);
   return p;
 }

@@ -18,7 +18,7 @@ const api = spawn('node', ['--input-type=module', '-e', boot, 'x', APP, '8799'],
 let err = ''; api.stderr.on('data', d => { err += d; });
 await new Promise(r => setTimeout(r, 1500));
 const post = async (b, tok) => { const r = await fetch('http://127.0.0.1:8799/api/play', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://localhost:8765', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(b) }); return { status: r.status, ...(await r.json()) }; };
-const u = 'lat' + process.pid, reg = await post({ a: 'register', username: u, email: u + '@test.local', password: 'Passw0rd!x', confirm: 'Passw0rd!x', password2: 'Passw0rd!x', dob: '1990-01-01', age: true, terms: true, adult: true }); if (!reg.token) { console.log('register', reg); process.exit(1); }
+const u = 'lat' + process.pid, reg = await post({ a: 'register', username: u, email: u + '@test.local', password: 'Passw0rd!x', confirm: 'Passw0rd!x', password2: 'Passw0rd!x', dob: '1990-01-01', age: true, terms: true, adult: true, dob: '1990-01-01' }); if (!reg.token) { console.log('register', reg); process.exit(1); }
 { const d = await DB.getDoc('player', u); d.data.cash = 5000; await DB.putDoc('player', u, d.data, { if_version: d.version }); }
 const pools0 = (await DB.getDoc('cfg', 'pools'))?.data; hang = HANG;
 let bal = 5000 + ((await DB.getDoc('player', u)).data.bonus || 0), ms = [], stake = 0, bad = 0;

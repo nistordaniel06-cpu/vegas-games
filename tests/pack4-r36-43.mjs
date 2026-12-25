@@ -8,7 +8,7 @@ const post = async (path, body, tok, adm) => { const r = await fetch(BASE + path
 const atok = (await post('/api/admin', { a: 'login', username: 'e2eowner', password: 'Owner123x' }, null, true)).token;
 const adm = (a, b) => post('/api/admin', { a, ...b }, atok, true);
 const play = (a, b, t) => post('/api/play', { a, ...b }, t);
-const reg = async (n, extra = {}) => { const u = n + (Date.now() % 1e6); const r = await play('register', { username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, ...extra }); return { u, tok: r.token }; };
+const reg = async (n, extra = {}) => { const u = n + (Date.now() % 1e6); const r = await play('register', { username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01', ...extra }); return { u, tok: r.token }; };
 const nonce = () => 'n' + Math.random().toString(36).slice(2, 12);
 const spin = (t, stake = 1, game = 'burning-hot-vegas') => play('spin', { game, bet: stake, useFree: false, nonce: nonce() }, t);
 for (const s of ['refer', 'promoCodes']) await adm('resetSection', { section: s });
@@ -104,7 +104,7 @@ const pi = await page(I.tok, ia); await pi.goto(BASE + '/#/invite'); await pi.wa
 const link = await pi.$eval('[data-invl]', e => e.value).catch(() => '');
 ok(link.includes('ref=' + I.u), 'Invite page shows the personal link', link); await pi.screenshot({ path: '/tmp/out/p4-invite.png' });
 const pj = await page(); await pj.goto(link.replace(/^https?:\/\/[^/]+/, BASE)); await pj.waitForSelector('[data-form]');
-ok(await pj.evaluate(() => sessionStorage.getItem('vg-ref')) === I.u && /Create Account/.test(await pj.$eval('.auth-t', e => e.textContent)), 'the link opens Create Account and keeps the invite');
+ok(await pj.evaluate(() => sessionStorage.getItem('vg-ref')) === I.u && /Create Account/.test(await pj.$eval('.authpage', e => e.innerText + e.innerHTML)), 'the link opens Create Account and keeps the invite');
 await adm('resetSection', { section: 'refer' });
 ok(!errs.length, 'no page errors', errs.join(' | '));
 await br.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

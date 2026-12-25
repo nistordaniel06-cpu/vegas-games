@@ -70,7 +70,7 @@ for (const w of [360, 390, 430]) {
 }
 // Demo/Real with an account
 {
-  const tok = (await (await fetch(U + '/api/play', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'register', username: 'sk' + Date.now().toString(36).slice(-6), email: 'sk' + Date.now() + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true }) })).json()).token;
+  const tok = (await (await fetch(U + '/api/play', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'register', username: 'sk' + Date.now().toString(36).slice(-6), email: 'sk' + Date.now() + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' }) })).json()).token;
   const c = await b.newContext({ ...devices['iPhone 13'] });
   await c.addInitScript(([k, t]) => { localStorage.setItem(k, JSON.stringify({ token: t, settings: { motionV: 2 }, tut: 1 })); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-daily-seen', new Date().toDateString()); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); }, [KEY, tok]);
   const p = await c.newPage(); await p.goto(U + '/#/game/royal-crown-40?demo'); await p.waitForTimeout(1500);

@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core'; import { spawn } from 'node:child_pr
 const BASE = 'http://localhost:8765', ADMIN = 'http://localhost:8766';
 let pass = 0, fail = 0; const ok = (c, m, x = '') => { c ? pass++ : fail++; console.log((c ? 'ok   ' : 'FAIL ') + m + (c ? '' : ' — ' + x)); };
 const mk = base => async (u, b, t) => (await fetch(base + u, { method: 'POST', headers: { 'content-type': 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(b) })).json();
-const reg = async (post, p) => { const n = p + Date.now() % 1e7; return { n, t: (await post('/api/play', { a: 'register', username: n, email: n + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token }; };
+const reg = async (post, p) => { const n = p + Date.now() % 1e7; return { n, t: (await post('/api/play', { a: 'register', username: n, email: n + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token }; };
 // 1) a server whose storage answers slowly (300 ms a call): the round is noted with the calls it waited for
 const FILE = '/tmp/slow68-' + Date.now() + '.json', root = new URL('..', import.meta.url).pathname;
 const srv = spawn('node', [root + 'tests/serve.mjs', root + 'demo-app', '8771'], { stdio: 'ignore', env: { ...process.env, VGD_LOCAL_FILE: FILE, VGD_LOCAL_LAG: '300' } });

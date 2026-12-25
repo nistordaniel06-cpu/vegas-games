@@ -9,7 +9,7 @@ await post('/api/admin', { a: 'saveSettings', section: 'events', value: [{ id: '
   { id: 'uilive', name: 'Live Weekend', kind: 'tables', metric: 'net', games: ['roulette', 'baccarat'], start: Date.now() + 864e5, end: Date.now() + 3 * 864e5, prizes: '50' }] }, at);
 await post('/api/admin', { a: 'saveSettings', section: 'drops', value: { on: true, games: ['blazing-sevens', 'lucky-lemons', 'super-hot-20'], pool: 200, chance: 150, prizes: '0.5,1,2,5,10,25' } }, at);
 await new Promise(z => setTimeout(z, 16000));
-const u = 'pu' + Date.now() % 1e6, tok = (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+const u = 'pu' + Date.now() % 1e6, tok = (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const errs = [];
 const ctx = await br.newContext(devices['Pixel 7']); await ctx.addInitScript(t => { localStorage.setItem('vegas-games-demo-v2', JSON.stringify({ token: t, settings: { sound: false, lang: 'en', motionV: 2 }, tut: 1 })); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); localStorage.setItem('vg-tut', '1'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); }, tok);
 const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));

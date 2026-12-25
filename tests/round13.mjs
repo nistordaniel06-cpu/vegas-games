@@ -6,7 +6,7 @@ let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; cons
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const post = async (p, body, t) => (await (await fetch(U + p, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(t ? { Authorization: 'Bearer ' + t } : {}), Origin: 'http://localhost:8766' }, body: JSON.stringify(body) })).json());
 const sfx = Date.now().toString(36).slice(-5);
-const reg = async u => (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+const reg = async u => (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
 const at = (await post('/api/admin', { a: 'login', username: 'e2eowner', password: 'Owner123x' })).token;
 const IPH = devices['iPhone 13'];
 const init = (c, extra = {}) => c.addInitScript(([k, ex]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ settings: { motionV: 2, sound: false, speed: 1, ...ex.settings }, tut: 1, guest: { demo: 5000, favorites: [] }, ...(ex.token ? { token: ex.token } : {}) })); localStorage.setItem('vg-tut', '1'); localStorage.setItem('vg-daily-seen', new Date().toDateString()); localStorage.setItem('vg-age', 'true'), localStorage.setItem('vg-terms', '"9999"'), localStorage.setItem('vg-news', '9999'); sessionStorage.setItem('vg-daily', new Date().toISOString().slice(0, 10)); if (ex.bet) localStorage.setItem('vg-bet', ex.bet); }, [KEY, extra]);

@@ -66,7 +66,7 @@ if (!up) console.log('SKIP server checks (no dev server on ' + BASE + ')');
 else {
   const post = async (path, body, tok) => (await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://localhost:8766', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body) })).json();
   const u = 'ml' + Date.now().toString(36).slice(-6);
-  const tok = (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token;
+  const tok = (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token;
   const at = (await post('/api/admin', { a: 'login', username: 'e2eowner', password: 'Owner123x' })).token;
   await post('/api/admin', { a: 'adjust', id: u, field: 'cash', delta: 5000, reason: 'mech lot 1 test' }, at);
   const bal = async () => (await post('/api/play', { a: 'me' }, tok)).account?.cash;

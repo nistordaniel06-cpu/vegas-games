@@ -3,7 +3,7 @@ import { chromium, devices } from 'playwright-core';
 const BASE = process.argv[2] || 'http://localhost:8765';
 let pass = 0, fail = 0; const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' — ' + d)); };
 const post = async (path, body, tok) => (await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body) })).json();
-const mk = async n => { const u = n + Date.now() % 1e6; return (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true })).token; };
+const mk = async n => { const u = n + Date.now() % 1e6; return (await post('/api/play', { a: 'register', username: u, email: u + '@x.io', password: 'Secret123', confirm: 'Secret123', adult: true, dob: '1990-01-01' })).token; };
 const A = await mk('ra'), B = await mk('rb');
 const L = await post('/api/table', { a: 'mpLobby' }, A); const rl = L.tables.find(t => t.game === 'roulette');
 const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const c = await br.newContext({ ...devices['iPhone 13'] });

@@ -13,7 +13,7 @@ async function post(path, body, tok, origin) { const r = await fetch(BASE + path
 const play = (a, args = {}, tok) => post('/api/play', { a, ...args }, tok);
 const adm = (a, args = {}, tok) => post('/api/admin', { a, ...args }, tok, AORIGIN);
 const tag = Date.now().toString(36).slice(-6);
-async function newPlayer(name) { const pw = 'Test1234x'; const r = await play('register', { username: name, email: name + '@example.test', password: pw, confirm: pw, adult: true }); if (r.s !== 200) throw new Error('register ' + JSON.stringify(r.j)); return r.j.token; }
+async function newPlayer(name) { const pw = 'Test1234x'; const r = await play('register', { username: name, email: name + '@example.test', password: pw, confirm: pw, adult: true, dob: '1990-01-01' }); if (r.s !== 200) throw new Error('register ' + JSON.stringify(r.j)); return r.j.token; }
 async function staff(owner, username, role) {
   const pw = 'Staff1234x', next = 'Staff1234y';
   let r = await adm('login', { username, password: next });

@@ -314,3 +314,5 @@ details.bulk summary h2{margin:0;font-size:16px}details.bulk summary::after{cont
 
 /* r36.88 report per game: headers that sort */
 .linkb{background:none;border:0;padding:4px 0;color:inherit;font:inherit;cursor:pointer;text-align:right}.linkb[aria-pressed=true]{color:#ffd34a}
+/* r37.03: label and value tables on the player page fit a phone */
+@media (max-width:760px){.grid2>.card>table{width:100%;min-width:0}.grid2>.card>table td{white-space:normal}.grid2>.card>table td.r{width:46%}}

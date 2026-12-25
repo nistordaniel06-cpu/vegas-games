@@ -340,11 +340,11 @@ function playTumble(def, ctx) {
 // ---------- rules text for the "How to play" sheet ----------
 const tbl = pays => `<table>${Object.entries(pays).sort((a, b) => b[0] - a[0]).map(([c, v]) => `<tr><td>${c}</td><td>${v}×</td></tr>`).join('')}</table>`;
 function sheetOf(def) {
-  return ({ stake, fmt, src, title }) => {
-    const m = MATH[def.id], line = def.lines ? stake / def.lines : stake;
-    const rows = Object.entries(m.paytable).reverse().map(([s, pays]) => `<div class="pt"><div class="pt-i"><img src="${src(s)}" alt=""></div><b>${NAMES[s] || s}</b><small>${def.lines ? 'per line' : 'cluster'}</small>${tbl(pays)}</div>`).join('');
-    const extra = [m.scatter && `<div class="pt"><div class="pt-i"><img src="${src(m.scatter.sym)}" alt=""></div><b>${NAMES[m.scatter.sym]}</b><small>scatter · × total stake</small>${tbl(m.scatter.pays)}</div>`].filter(Boolean).join('');
-    return `<div class="rules"><h3>${title || def.title}</h3><p>${def.howWin}</p><p><b>Feature.</b> ${def.feature}</p><p><b>Round ends.</b> ${def.ending}</p><p>Current ${def.lines ? 'line bet' : 'total stake'}: <b>${fmt(line)}</b>. Results are decided by the server. Gamble ×2 is available after a win.</p><div class="ptgrid">${rows}${extra}</div></div>`;
+  return ({ stake, fmt, src, title, ro }) => {   // ro: the Romanian texts (rules-ro.js), when the player reads in Romanian
+    const X = ro?.UI, [howWin, feature, ending] = ro?.RO[def.id] || [def.howWin, def.feature, def.ending], m = MATH[def.id], line = def.lines ? stake / def.lines : stake;
+    const rows = Object.entries(m.paytable).reverse().map(([s, pays]) => `<div class="pt"><div class="pt-i"><img src="${src(s)}" alt=""></div><b>${NAMES[s] || s}</b><small>${X ? (def.lines ? X.perLine : X.group) : def.lines ? 'per line' : 'cluster'}</small>${tbl(pays)}</div>`).join('');
+    const extra = [m.scatter && `<div class="pt"><div class="pt-i"><img src="${src(m.scatter.sym)}" alt=""></div><b>${NAMES[m.scatter.sym]}</b><small>${X ? X.scat : 'scatter · × total stake'}</small>${tbl(m.scatter.pays)}</div>`].filter(Boolean).join('');
+    return `<div class="rules"><h3>${title || def.title}</h3><p>${howWin}</p><p><b>${X ? X.feature : 'Feature.'}</b> ${feature}</p><p><b>${X ? X.ends : 'Round ends.'}</b> ${ending}</p><p>${X ? (def.lines ? X.lineBet : X.stake) : `Current ${def.lines ? 'line bet' : 'total stake'}`}: <b>${fmt(line)}</b>. ${X ? X.server : 'Results are decided by the server.'}${def.features.gamble ? ' ' + (X ? X.gamble : 'Gamble ×2 is available after a win.') : ''}</p><div class="ptgrid">${rows}${extra}</div></div>`;
   };
 }
 
