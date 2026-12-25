@@ -1,0 +1,199 @@
+{
+ "id": "vegas-four-corners-20",
+ "version": 1,
+ "evaluator": "four-corners",
+ "family": "classic",
+ "title": "Vegas Four Corners 20",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 20,
+ "symbols": {
+  "fcgreen": "low",
+  "fcorange": "low",
+  "fcyellow": "low",
+  "fcaqua": "low",
+  "fcheart": "high",
+  "fcblue": "high",
+  "fcemerald": "high",
+  "fcbell": "high",
+  "fcseven": "high",
+  "fcdiamond": "wild",
+  "fcstar": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "fcgreen": 17,
+    "fcorange": 17,
+    "fcyellow": 16,
+    "fcaqua": 16,
+    "fcheart": 11,
+    "fcblue": 10,
+    "fcemerald": 8,
+    "fcbell": 6,
+    "fcseven": 4,
+    "fcstar": 2.4
+   },
+   {
+    "fcgreen": 17,
+    "fcorange": 17,
+    "fcyellow": 16,
+    "fcaqua": 16,
+    "fcheart": 11,
+    "fcblue": 10,
+    "fcemerald": 8,
+    "fcbell": 6,
+    "fcseven": 4,
+    "fcstar": 2.4,
+    "fcdiamond": 3.923
+   },
+   {
+    "fcgreen": 17,
+    "fcorange": 17,
+    "fcyellow": 16,
+    "fcaqua": 16,
+    "fcheart": 11,
+    "fcblue": 10,
+    "fcemerald": 8,
+    "fcbell": 6,
+    "fcseven": 4,
+    "fcstar": 2.4,
+    "fcdiamond": 3.923
+   },
+   {
+    "fcgreen": 17,
+    "fcorange": 17,
+    "fcyellow": 16,
+    "fcaqua": 16,
+    "fcheart": 11,
+    "fcblue": 10,
+    "fcemerald": 8,
+    "fcbell": 6,
+    "fcseven": 4,
+    "fcstar": 2.4,
+    "fcdiamond": 3.923
+   },
+   {
+    "fcgreen": 17,
+    "fcorange": 17,
+    "fcyellow": 16,
+    "fcaqua": 16,
+    "fcheart": 11,
+    "fcblue": 10,
+    "fcemerald": 8,
+    "fcbell": 6,
+    "fcseven": 4,
+    "fcstar": 2.4
+   }
+  ]
+ },
+ "paytable": {
+  "fcgreen": {
+   "3": 12,
+   "4": 40,
+   "5": 160
+  },
+  "fcorange": {
+   "3": 12,
+   "4": 40,
+   "5": 160
+  },
+  "fcyellow": {
+   "3": 14,
+   "4": 45,
+   "5": 180
+  },
+  "fcaqua": {
+   "3": 14,
+   "4": 45,
+   "5": 180
+  },
+  "fcheart": {
+   "3": 25,
+   "4": 80,
+   "5": 320
+  },
+  "fcblue": {
+   "3": 30,
+   "4": 100,
+   "5": 400
+  },
+  "fcemerald": {
+   "3": 40,
+   "4": 150,
+   "5": 600
+  },
+  "fcbell": {
+   "3": 70,
+   "4": 250,
+   "5": 1000
+  },
+  "fcseven": {
+   "3": 150,
+   "4": 600,
+   "5": 3000
+  }
+ },
+ "wild": {
+  "sym": "fcdiamond",
+  "notFor": [
+   "fcstar"
+  ]
+ },
+ "scatter": {
+  "sym": "fcstar",
+  "pays": {
+   "3": 2,
+   "4": 10,
+   "5": 100
+  }
+ },
+ "corners": {
+  "fcgreen": {
+   "3": 2,
+   "4": 20
+  },
+  "fcorange": {
+   "3": 2,
+   "4": 20
+  },
+  "fcyellow": {
+   "3": 2,
+   "4": 20
+  },
+  "fcaqua": {
+   "3": 2,
+   "4": 20
+  },
+  "fcheart": {
+   "3": 5,
+   "4": 80
+  },
+  "fcblue": {
+   "3": 8,
+   "4": 100
+  },
+  "fcemerald": {
+   "3": 10,
+   "4": 150
+  },
+  "fcbell": {
+   "3": 15,
+   "4": 300
+  },
+  "fcseven": {
+   "3": 40,
+   "4": 1000
+  }
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9592,
+  "simRounds": 60000000,
+  "note": "calibrated with tools/engine5/csim/packk.c, a separate copy of the rules."
+ }
+}

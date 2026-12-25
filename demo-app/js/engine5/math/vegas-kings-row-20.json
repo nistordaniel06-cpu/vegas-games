@@ -332,7 +332,7 @@
     "krjester": 5,
     "krqueen": 3.5,
     "krcastle": 2,
-    "krking": 0.5549
+    "krking": 0.5595
    },
    {
     "krcoins": 15,
@@ -346,7 +346,7 @@
     "krjester": 5,
     "krqueen": 3.5,
     "krcastle": 2,
-    "krking": 0.5549
+    "krking": 0.5595
    },
    {
     "krcoins": 15,
@@ -360,7 +360,7 @@
     "krjester": 5,
     "krqueen": 3.5,
     "krcastle": 2,
-    "krking": 0.5549
+    "krking": 0.5595
    },
    {
     "krcoins": 15,
@@ -449,6 +449,9 @@
  "gamble": true,
  "rtp": {
   "target": 0.96,
-  "scale": 1
+  "scale": 1,
+  "measured": 0.9597,
+  "simRounds": 60000000,
+  "note": "r37.05: calibrated with tools/engine5/csim/packk.c, a separate copy of the rules."
  }
 }

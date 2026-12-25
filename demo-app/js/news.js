@@ -4,6 +4,12 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
+  { id: '2026-12-25d', date: '25 December 2026', title: 'Four new games', cta: ['Play Vegas Giant Harvest 40', '#/game/vegas-giant-harvest-40'], items: [
+    ['/assets/slots/vegas-giant-harvest-40/symbols/ghmelon.webp', 'Giant Harvest 40', 'Giant fruits fill four places.'],
+    ['/assets/slots/vegas-dice-sum-10/symbols/dssix.webp', 'Dice Sum 10', 'Very low or very high sums pay.'],
+    ['/assets/slots/vegas-twin-crowns-10/symbols/tccrown.webp', 'Twin Crowns 10', 'Two Crowns fill the places between them.'],
+    ['/assets/slots/vegas-kings-row-20/symbols/krking.webp', "King's Row 20", 'A winning King fills his whole row.']
+  ] },
   { id: '2026-12-25c', date: '25 December 2026', title: 'Wins that break', cta: ['Play Vegas Olimp Gates', '#/game/vegas-olimp-gates'], items: [
     ['/assets/slots/vegas-gem-quake/symbols/gqball.webp', 'Winners shatter', 'Winning symbols break into pieces.'],
     ['/assets/slots/vegas-olimp-gates/symbols/ogviolet.webp', 'The rest falls', 'Symbols above drop into the empty places.'],

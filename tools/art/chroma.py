@@ -36,6 +36,10 @@ def clean(o):
     f=o.astype(np.int16); a=(o[...,3]>20).astype(np.uint8); e=(a-cv2.erode(a,np.ones((11,11),np.uint8)))>0; c=np.minimum(f[...,0],f[...,1])-f[...,2]; t=e&(c>4)
     for k in(0,1): f[...,k]=np.where(t,f[...,2]+4,f[...,k])
     y=(~e)&(f[...,0]>200)&(f[...,1]>215)&(c>25); f[...,3]=np.where(y,0,f[...,3]); return np.clip(f,0,255).astype(np.uint8)
+def cleanpink(o):
+    """the same for a magenta sheet; small gaps inside a symbol are opened too"""
+    f=o.astype(np.int16); z=(f[...,0]>140)&(f[...,2]>140)&(f[...,1]<130)&(np.abs(f[...,0]-f[...,2])<80); z=nd.binary_dilation(z&~nd.binary_opening(z,iterations=9),iterations=1); f[...,3]=np.where(z,0,f[...,3]); a=(o[...,3]>20).astype(np.uint8); e=(a-cv2.erode(a,np.ones((9,9),np.uint8)))>0; c=np.minimum(f[...,0],f[...,2])-f[...,1]; t=e&(c>12)
+    f[...,0]=np.where(t,np.minimum(f[...,0],f[...,1]+10),f[...,0]); f[...,2]=np.where(t,np.minimum(f[...,2],f[...,1]+30),f[...,2]); return np.clip(f,0,255).astype(np.uint8)
 def noglow(o):
     """a golden symbol with a bright halo: only the gold stays"""
     f=o[...,:3].astype(int); m=(f[...,0]<150)&(o[...,3]>40)&(f[...,2]>60)&(f[...,2]>f[...,0]+25); m=nd.binary_opening(m,iterations=1); m=nd.binary_closing(m,iterations=4); n,l,st,_=cv2.connectedComponentsWithStats(m.astype(np.uint8)); m=nd.binary_fill_holes(l==1+st[1:,4].argmax()); o=o.copy(); o[...,3]=np.clip(cv2.GaussianBlur(nd.binary_erosion(m,iterations=2).astype(np.float32),(0,0),1.1)*255,0,255).astype(np.uint8); ys,xs=np.where(m); return o[ys.min():ys.max()+1,xs.min():xs.max()+1]

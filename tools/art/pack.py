@@ -40,7 +40,7 @@ if C.get('logos'):
 for i,(g,c) in enumerate(C['games'].items()):
     os.makedirs(D+g+'/symbols',exist_ok=True); row=[]
     for nm,o in zip(c['symbols'].split(),cells(key(page(c['page'])),*c['grid'])):
-        q=dice(o,len(row)+1) if c.get('dice') else square(clean(noglow(o) if nm in c.get('noglow',[]) else o),256); row.append(q)
+        q=dice(o,len(row)+1) if c.get('dice') else square((cleanpink if c.get('sheet')=='magenta' else clean)(noglow(o) if nm in c.get('noglow',[]) else o),256); row.append(q)
         if nm[0]!='_': W(D+g+'/symbols/'+nm+'.webp',q,88)
     row+=[np.zeros((256,256,4),np.uint8)]*(12-len(row)); pv.append(np.hstack([on(cv2.resize(x,(160,160)),(25,20,30) if j%2 else (170,170,170)) for j,x in enumerate(row)]))
     W(D+g+'/logo.webp',fit(logos[i],520,240),86); cv=page(c['cover']); W(D+g+'/cover.webp',cover(cv,logos[i],c['dark']),76)

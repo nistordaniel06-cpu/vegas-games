@@ -1,0 +1,133 @@
+{
+ "id": "vegas-blue-diamonds-5",
+ "version": 1,
+ "evaluator": "diamond-count",
+ "family": "classic",
+ "title": "Vegas Blue Diamonds 5",
+ "board": {
+  "reels": 3,
+  "rows": 3
+ },
+ "lines": 5,
+ "lineShapes": [
+  [
+   1,
+   1,
+   1
+  ],
+  [
+   0,
+   0,
+   0
+  ],
+  [
+   2,
+   2,
+   2
+  ],
+  [
+   0,
+   1,
+   2
+  ],
+  [
+   2,
+   1,
+   0
+  ]
+ ],
+ "symbols": {
+  "bdcherry": "low",
+  "bdlemon": "low",
+  "bdorange": "low",
+  "bdapple": "low",
+  "bdmelon": "high",
+  "bdbell": "high",
+  "bdbar": "high",
+  "bdseven": "high",
+  "bddiamond": "wild"
+ },
+ "weights": {
+  "base": [
+   {
+    "bdcherry": 19,
+    "bdlemon": 18,
+    "bdorange": 17,
+    "bdapple": 15,
+    "bdmelon": 11,
+    "bdbell": 8,
+    "bdbar": 6,
+    "bdseven": 4,
+    "bddiamond": 4.0871
+   },
+   {
+    "bdcherry": 19,
+    "bdlemon": 18,
+    "bdorange": 17,
+    "bdapple": 15,
+    "bdmelon": 11,
+    "bdbell": 8,
+    "bdbar": 6,
+    "bdseven": 4,
+    "bddiamond": 4.0871
+   },
+   {
+    "bdcherry": 19,
+    "bdlemon": 18,
+    "bdorange": 17,
+    "bdapple": 15,
+    "bdmelon": 11,
+    "bdbell": 8,
+    "bdbar": 6,
+    "bdseven": 4,
+    "bddiamond": 4.0871
+   }
+  ]
+ },
+ "paytable": {
+  "bdcherry": {
+   "3": 5
+  },
+  "bdlemon": {
+   "3": 5
+  },
+  "bdorange": {
+   "3": 6
+  },
+  "bdapple": {
+   "3": 8
+  },
+  "bdmelon": {
+   "3": 15
+  },
+  "bdbell": {
+   "3": 30
+  },
+  "bdbar": {
+   "3": 60
+  },
+  "bdseven": {
+   "3": 150
+  },
+  "bddiamond": {
+   "3": 200
+  }
+ },
+ "wild": {
+  "sym": "bddiamond",
+  "notFor": []
+ },
+ "byCount": {
+  "1": 2,
+  "2": 3,
+  "3": 5
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9594,
+  "simRounds": 3000000,
+  "note": "calibrated with tools/engine5/csim/packk.c, a separate copy of the rules."
+ }
+}
