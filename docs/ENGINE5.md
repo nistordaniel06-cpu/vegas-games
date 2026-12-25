@@ -1036,6 +1036,11 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.08 (25 Dec 2026): sound after coming back to the app
+- The owner's recording (Vegas Olimp Gates) showed clean sound until he opened another app; from the moment he came back every note had copies at each 1,000 Hz: the phone cut the sound every millisecond. On Android the app now opens a new sound output when it comes back (`renewAudio`) and asks for a larger buffer (`latencyHint: 'balanced'`). An iPhone keeps its output, because a new one needs a touch.
+- Effects asked for while the app is away are dropped (they used to play all at once on return). Effects and music share one last limiter.
+- `tests/r37-08.mjs` renders every sound of all games and measures level, silence and clipping; `theme.level` corrects sounds that stood out (Burning Vegas wild, Oath of Steel, Frost Vault, Raven Prism).
+
 ## r37.07 (25 Dec 2026): pack N, updates 7 to 10 of the EGT and Pragmatic style list
 - `evaluators/packn.js`: `rolling-ways` (Vegas Rolling Ways, reels of 2 to 6 symbols, falling), `gold-train` (Vegas Gold Train, row 0 is the train), `night-howl`, `mask-thief` (Vegas Mask Thief 20), `tower-climb` (Vegas Tower Climb 20), `lock` (Vegas Mine Cart 20 with `lock.rows`, Vegas Gold Magnet 25 with `lock.magnet`), `treasure-dig` (Vegas Treasure Dig 25). All have BUY and a highest win of 5,000 stakes.
 - Math: `tools/engine5/tables/pack-n.py` (prize tables), `csim/packn.c` + `calibrate-packn.py` (`--price` sets the price of BUY to the average bought round ÷ 0.96). `tests/r37-07.mjs` counts and follows every round a second way.

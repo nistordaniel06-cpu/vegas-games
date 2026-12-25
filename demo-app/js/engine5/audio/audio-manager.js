@@ -19,7 +19,7 @@ export class AudioManager {
   /** @param {string} gameId @param {{ctx?:BaseAudioContext, storage?:Storage, volume?:number}} [opts] ctx: inject an OfflineAudioContext (tests, previews) */
   constructor(gameId, opts = {}) {
     this.gameId = gameId; this.theme = { ...DEFAULT, ...(THEMES[gameId] || themeFor(gameId) || {}) };
-    this.ctx = opts.ctx || null; this.volume = opts.volume ?? 0.8;
+    this.ctx = opts.ctx || null; this.outNode = opts.out || null; this.volume = opts.volume ?? 0.8;
     this.storage = opts.storage ?? (typeof localStorage !== 'undefined' ? localStorage : null);
     this.muted = this._load();
     this.lobby = opts.lobby !== false;                         // background = the casino lobby ambience; { lobby:false } plays the game's own loop
@@ -31,7 +31,7 @@ export class AudioManager {
   _save() { try { this.storage?.setItem(KEY, this.muted ? 'muted' : 'on'); } catch { /* storage may be blocked: the mute still works for this visit */ } }
   _build() {
     const c = this.ctx; this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : this.volume;
-    const comp = c.createDynamicsCompressor(); this.master.connect(comp); comp.connect(c.destination);
+    const comp = c.createDynamicsCompressor(); this.master.connect(comp); comp.connect(this.outNode || c.destination);
     this.music = c.createGain(); this.music.gain.value = 0.55; this.music.connect(this.master);
     this.S = new Synth(c, this.master); this.M = new Synth(c, this.music);
   }
@@ -66,6 +66,8 @@ export class AudioManager {
         (this._cuts ||= []).push(g);
       }
     }
+    const lv = this.theme.level?.[name];   // r37.08: a sound measured too loud or too quiet next to the other games
+    if (lv) { const g = this.ctx.createGain(); g.gain.value = lv; g.connect(S.out); const Q = new Synth(this.ctx, g); Q._noise = S.noiseBuf(); Q._r = S._r; S = Q; }
     fn(S, at ?? this.ctx.currentTime + 0.01, arg); return true;
   }
   /** fade out the win music still playing (themes with cutOnSpin) */

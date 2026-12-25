@@ -2,13 +2,16 @@
 // Every sound goes through one master bus with a compressor, so stacked effects stay punchy, not harsh.
 import { settings } from './store.js';
 import { AudioManager } from './engine5/audio/audio-manager.js';
-let ctx = null, bus = null, noiseBuf = null;
+let ctx = null, bus = null, out = null, noiseBuf = null;
+const UA = navigator.userAgent, IOS = /iP(hone|ad|od)/.test(UA) || (/Mac/.test(UA) && navigator.maxTouchPoints > 1), DROID = /Android/.test(UA);
 function ac() {
   if (ctx && ctx.state === 'closed') { mgr?.stopMusic(); mgr = null; ctx = null; }   // r36.5: a context the phone closed is rebuilt
   if (!ctx) {
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    // r37.08: Android gets a larger sound buffer; its fastest path cut the sound every millisecond after the app came back
+    ctx = new (window.AudioContext || window.webkitAudioContext)(DROID ? { latencyHint: 'balanced' } : undefined);
+    out = ctx.createDynamicsCompressor(); out.threshold.value = -4; out.knee.value = 3; out.ratio.value = 20; out.attack.value = .002; out.release.value = .12; out.connect(ctx.destination);   // effects and music together never go over the top
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .18;
-    bus = ctx.createGain(); bus.gain.value = .9 * (Number.isFinite(Number(settings().vol)) ? Number(settings().vol) : 1); bus.connect(comp).connect(ctx.destination);
+    bus = ctx.createGain(); bus.gain.value = .9 * (Number.isFinite(Number(settings().vol)) ? Number(settings().vol) : 1); bus.connect(comp).connect(out);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;    setTimeout(loadBank, 0);
   }
   if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {});   // 'suspended' (Android) or 'interrupted' (iPhone)
@@ -54,10 +57,15 @@ export function duck(ms = 1500) {
 ['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, () => { try { if (on() && (!ctx || ctx.state !== 'running')) { ac(); wakeMusic(); } } catch {} }, { passive: true, capture: true }));
 // r36.5: leaving the app (home screen, another app, screen off) pauses all sound; coming back resumes it and restarts
 // the music from now. Android otherwise kept a 'running' but silent context after the app came back.
-function sleepAudio() { try { mgr?.stopMusic(); if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); } catch {} }
+function sleepAudio() { slept = true; try { mgr?.stopMusic(); if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); } catch {} }
 function wakeMusic() { try { if (gid && on()) { mgr?.stopMusic(); syncMusic(); } } catch {} }
+let slept = false;
+// r37.08: after WhatsApp, a call or the home screen the old sound output can stay broken on Android (a buzz over every note), so the
+// app opens a new one. An iPhone allows a new one only after a touch, so there the old one goes on.
+function renewAudio() { if (IOS || !ctx) return; const old = ctx; mgr?.stopMusic(); mgr = null; ctx = bus = out = null; old.close?.().catch(() => {}); ac(); }
 function wakeAudio() {
   if (!ctx || document.hidden || !on()) return;
+  if (slept) { slept = false; try { renewAudio(); } catch {} } else if (ctx.state === 'running' && mgr?.musicOn) return;   // a second signal of the same return
   try { (ctx.state === 'running' ? Promise.resolve() : ctx.resume()).then(wakeMusic, wakeMusic); } catch {}
 }
 document.addEventListener('visibilitychange', () => document.hidden ? sleepAudio() : wakeAudio());
@@ -79,7 +87,8 @@ function noise({ when = 0, dur = .1, vol = .2, type = 'bandpass', f = 2000, q = 
 function bell(freq, when = 0, vol = .12, dur = .9) {
   [[1, 1], [2.76, .45], [5.4, .25], [8.9, .12]].forEach(([m, v]) => osc(freq * m, { when, dur: dur / Math.sqrt(m), vol: vol * v, type: 'sine', attack: .002 }));
 }
-const safe = f => (...a) => { if (!on()) return; try { f(...a); } catch {} };
+const safe = f => (...a) => { if (!on() || document.hidden) return;   // sounds asked for while the app is away would all play at once later
+  try { f(...a); } catch {} };
 
 // ---------- haptics: Android vibrates; iOS 18+ Safari ticks through a hidden switch control ----------
 let iosSwitch = null;
@@ -101,11 +110,11 @@ const gm = () => {
   if (!gid || !on()) return null;
   try {
     const c = ac();
-    if (!mgr || mgr.gameId !== gid) { mgr?.stopMusic(); mgr = new AudioManager(gid, { ctx: c, storage: memStore, volume: .9 * vol(), lobby: musicStyle() !== 'game' }); applyMix(); }
+    if (!mgr || mgr.gameId !== gid) { mgr?.stopMusic(); mgr = new AudioManager(gid, { ctx: c, out, storage: memStore, volume: .9 * vol(), lobby: musicStyle() !== 'game' }); applyMix(); }
     return mgr;
   } catch { return null; }
 };
-const themed = (name, arg) => { const m = gm(); if (!m || typeof m.theme[name] !== 'function') return false; m.play(name, arg); return true; };
+const themed = (name, arg) => { if (document.hidden) return true; const m = gm(); if (!m || typeof m.theme[name] !== 'function') return false; m.play(name, arg); return true; };
 /** the game (or table) whose sound theme is active; null when the player leaves it */
 export function useGameSound(id) {
   if (id !== gid) { mgr?.stopMusic(); mgr = null; }
