@@ -134,6 +134,9 @@ export const sfx = {
   morph: safe(() => { if (themed('morph')) { haptic('light'); return; } bell(1318, 0, .1, .5); bell(1760, .08, .08, .5); }),
   rewind: safe(() => { if (themed('rewind')) { haptic('light'); return; } osc(880, { type: 'triangle', dur: .6, vol: .08, slide: .4 }); }),
   giant: safe(() => { if (themed('giant')) { haptic('stop'); return; } osc(80, { type: 'sine', dur: .3, vol: .3, slide: .5 }); }),
+  train: safe(() => { [0, .34].forEach(w => [392, 494, 587].forEach(f => osc(f, { type: 'triangle', dur: w ? .55 : .22, vol: .06, when: w }))); for (let i = 0; i < 7; i++) noise({ dur: .1, vol: .07, f: 900, f2: 300, q: .8, when: .25 + i * .13 }); }),   // r37.07
+  howl: safe(() => { osc(294, { type: 'triangle', dur: .5, vol: .12, slide: 1.9, attack: .08 }); osc(560, { type: 'triangle', dur: 1, vol: .12, slide: .72, when: .42, attack: .05 }); osc(280, { type: 'sine', dur: 1, vol: .06, slide: .72, when: .42, attack: .05 }); }),
+  magnet: safe(() => { osc(90, { type: 'sawtooth', dur: .9, vol: .06, slide: 3.2, attack: .1 }); osc(182, { type: 'triangle', dur: .9, vol: .08, slide: 3, attack: .1 }); }),
   tease: safe(() => { osc(220, { type: 'sawtooth', dur: 1, vol: .035, slide: 2.2, attack: .2 }); noise({ dur: 1, vol: .05, f: 400, f2: 5000, q: 1.2 }); }),
   collectAll: safe(() => { [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => bell(587.33 * 2 ** (s / 12), i * .07, .11, .8)); }),
   click: safe(() => { osc(1800, { type: 'triangle', dur: .035, vol: .06 }); }),

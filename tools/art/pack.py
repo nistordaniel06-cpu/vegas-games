@@ -35,15 +35,18 @@ def cover(c,logo,rgb):   # the name of the game over the dark lower part, a thin
     q=fit(logo,760,500); a=q[...,3]/255.; x0,y0=100,1280-44-500; sh=cv2.GaussianBlur(np.pad(a,((40,40),(40,40))),(0,0),12)[40-12:540-12,40:800]*.75; Z=c[y0:y0+500,x0:x0+760]; Z*=1-sh[...,None]; Z[:]=Z*(1-a[...,None])+q[...,:3]*a[...,None]
     cv2.rectangle(c,(3,3),(956,1276),(74,184,243),6); return cv2.resize(np.clip(c,0,255).astype(np.uint8),(420,560),interpolation=cv2.INTER_AREA)
 m=json.load(open(D+'manifest.json')); logos=[]
-if C.get('logos'):
-    L=C['logos']; im=page(L['page']); k=key(im); bg=np.median(im[:12].reshape(-1,3),axis=0); z=nd.binary_dilation(np.linalg.norm(im.astype(np.float32)-bg,axis=2)<95,iterations=2); k[z,3]=0; logos=[clean(o) for o in cells(k,*L['grid'])]
+for L in (C['logos'] if isinstance(C.get('logos'),list) else [C['logos']] if C.get('logos') else []):
+    im=page(L['page']); k=key(im); bg=np.median(im[:12].reshape(-1,3),axis=0); z=nd.binary_dilation(np.linalg.norm(im.astype(np.float32)-bg,axis=2)<95,iterations=2); k[z,3]=0; logos+=[clean(o) for o in cells(k,*L['grid'])]
 for i,(g,c) in enumerate(C['games'].items()):
     os.makedirs(D+g+'/symbols',exist_ok=True); row=[]
-    for nm,o in zip(c['symbols'].split(),cells(key(page(c['page'])),*c['grid'])):
-        q=dice(o,len(row)+1) if c.get('dice') else square((cleanpink if c.get('sheet')=='magenta' else clean)(noglow(o) if nm in c.get('noglow',[]) else o),256); row.append(q)
+    sheet=page(c['page']); cut=cells(key(sheet),*c['grid']); place=list(PLACE)
+    for nm,o,xy in zip(c['symbols'].split(),cut,place):
+        if nm in c.get('gaps',[]): o=gaps(o)
+        if nm in c.get('solidtop',[]): f=solid(o,sheet,xy); t=int(o.shape[0]*.56); o=np.vstack([f[:t],o[t:]])
+        q=dice(o,len(row)+1) if c.get('dice') else square((cleanpink if c.get('sheet')=='magenta' else clean)(noglow(o) if nm in c.get('noglow',[]) else o),256) if nm not in c.get('solid',[]) else square(solid(o,sheet,xy),256); row.append(q)
         if nm[0]!='_': W(D+g+'/symbols/'+nm+'.webp',q,88)
     row+=[np.zeros((256,256,4),np.uint8)]*(12-len(row)); pv.append(np.hstack([on(cv2.resize(x,(160,160)),(25,20,30) if j%2 else (170,170,170)) for j,x in enumerate(row)]))
-    W(D+g+'/logo.webp',fit(logos[i],520,240),86); cv=page(c['cover']); W(D+g+'/cover.webp',cover(cv,logos[i],c['dark']),76)
+    W(D+g+'/logo.webp',fit(logos[c.get('logo',i)],520,240),86); cv=page(c['cover']); W(D+g+'/cover.webp',cover(cv,logos[c.get('logo',i)],c['dark']),76)
     W(D+g+'/background.webp',cv2.resize(edges(cv,1080,1920,.7),(810,1440),interpolation=cv2.INTER_AREA),76); W(D+g+'/background-wide.webp',edges(cv,1600,900,.62),76)
     f,meta=frame(*c['board'],c['frame']); W(D+g+'/frame.webp',f,82); m['frames'][g]=meta
     for f in sorted(glob.glob(D+g+'/**/*.webp',recursive=True)):

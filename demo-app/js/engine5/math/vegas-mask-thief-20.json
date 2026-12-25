@@ -1,0 +1,253 @@
+{
+ "id": "vegas-mask-thief-20",
+ "version": 1,
+ "evaluator": "mask-thief",
+ "family": "classic",
+ "title": "Vegas Mask Thief 20",
+ "board": {
+  "reels": 5,
+  "rows": 3
+ },
+ "lines": 20,
+ "symbols": {
+  "mtfan": "low",
+  "mtglove": "low",
+  "mtrose": "low",
+  "mtcandle": "low",
+  "mtkey": "low",
+  "mtring": "high",
+  "mtpearl": "high",
+  "mtclock": "high",
+  "mtpainting": "high",
+  "mtduchess": "high",
+  "mtthief": "wild",
+  "mtmask": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "mtfan": 15,
+    "mtglove": 15,
+    "mtrose": 14,
+    "mtcandle": 14,
+    "mtkey": 12,
+    "mtring": 10,
+    "mtpearl": 9,
+    "mtclock": 8,
+    "mtpainting": 5.5,
+    "mtduchess": 4,
+    "mtmask": 3.7941
+   },
+   {
+    "mtfan": 15,
+    "mtglove": 15,
+    "mtrose": 14,
+    "mtcandle": 14,
+    "mtkey": 12,
+    "mtring": 10,
+    "mtpearl": 9,
+    "mtclock": 8,
+    "mtpainting": 5.5,
+    "mtduchess": 4,
+    "mtmask": 3.7941,
+    "mtthief": 2
+   },
+   {
+    "mtfan": 15,
+    "mtglove": 15,
+    "mtrose": 14,
+    "mtcandle": 14,
+    "mtkey": 12,
+    "mtring": 10,
+    "mtpearl": 9,
+    "mtclock": 8,
+    "mtpainting": 5.5,
+    "mtduchess": 4,
+    "mtmask": 3.7941,
+    "mtthief": 2
+   },
+   {
+    "mtfan": 15,
+    "mtglove": 15,
+    "mtrose": 14,
+    "mtcandle": 14,
+    "mtkey": 12,
+    "mtring": 10,
+    "mtpearl": 9,
+    "mtclock": 8,
+    "mtpainting": 5.5,
+    "mtduchess": 4,
+    "mtmask": 3.7941,
+    "mtthief": 2
+   },
+   {
+    "mtfan": 15,
+    "mtglove": 15,
+    "mtrose": 14,
+    "mtcandle": 14,
+    "mtkey": 12,
+    "mtring": 10,
+    "mtpearl": 9,
+    "mtclock": 8,
+    "mtpainting": 5.5,
+    "mtduchess": 4,
+    "mtmask": 3.7941
+   }
+  ],
+  "free": [
+   {
+    "mtfan": 15,
+    "mtglove": 15,
+    "mtrose": 14,
+    "mtcandle": 14,
+    "mtkey": 12,
+    "mtring": 10,
+    "mtpearl": 9,
+    "mtclock": 8,
+    "mtpainting": 5.5,
+    "mtduchess": 4
+   },
+   {
+    "mtfan": 15,
+    "mtglove": 15,
+    "mtrose": 14,
+    "mtcandle": 14,
+    "mtkey": 12,
+    "mtring": 10,
+    "mtpearl": 9,
+    "mtclock": 8,
+    "mtpainting": 5.5,
+    "mtduchess": 4,
+    "mtthief": 8
+   },
+   {
+    "mtfan": 15,
+    "mtglove": 15,
+    "mtrose": 14,
+    "mtcandle": 14,
+    "mtkey": 12,
+    "mtring": 10,
+    "mtpearl": 9,
+    "mtclock": 8,
+    "mtpainting": 5.5,
+    "mtduchess": 4,
+    "mtthief": 8
+   },
+   {
+    "mtfan": 15,
+    "mtglove": 15,
+    "mtrose": 14,
+    "mtcandle": 14,
+    "mtkey": 12,
+    "mtring": 10,
+    "mtpearl": 9,
+    "mtclock": 8,
+    "mtpainting": 5.5,
+    "mtduchess": 4,
+    "mtthief": 8
+   },
+   {
+    "mtfan": 15,
+    "mtglove": 15,
+    "mtrose": 14,
+    "mtcandle": 14,
+    "mtkey": 12,
+    "mtring": 10,
+    "mtpearl": 9,
+    "mtclock": 8,
+    "mtpainting": 5.5,
+    "mtduchess": 4
+   }
+  ]
+ },
+ "paytable": {
+  "mtfan": {
+   "3": 8,
+   "4": 22,
+   "5": 90
+  },
+  "mtglove": {
+   "3": 8,
+   "4": 22,
+   "5": 90
+  },
+  "mtrose": {
+   "3": 9,
+   "4": 30,
+   "5": 105
+  },
+  "mtcandle": {
+   "3": 9,
+   "4": 30,
+   "5": 105
+  },
+  "mtkey": {
+   "3": 15,
+   "4": 45,
+   "5": 150
+  },
+  "mtring": {
+   "3": 22,
+   "4": 70,
+   "5": 225
+  },
+  "mtpearl": {
+   "3": 30,
+   "4": 90,
+   "5": 330
+  },
+  "mtclock": {
+   "3": 38,
+   "4": 120,
+   "5": 450
+  },
+  "mtpainting": {
+   "3": 60,
+   "4": 225,
+   "5": 750
+  },
+  "mtduchess": {
+   "3": 120,
+   "4": 450,
+   "5": 2250
+  }
+ },
+ "wild": {
+  "sym": "mtthief",
+  "notFor": [
+   "mtmask"
+  ]
+ },
+ "scatter": {
+  "sym": "mtmask",
+  "pays": {
+   "3": 2,
+   "4": 10,
+   "5": 50
+  }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "mtmask",
+   "count": 3
+  },
+  "spins": 10
+ },
+ "buys": [
+  {
+   "id": "free",
+   "name": "10 FREE SPINS",
+   "spins": 10,
+   "cost": 33
+  }
+ ],
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9543,
+  "simRounds": 24000000,
+  "note": "calibrated with tools/engine5/csim/packn.c, a separate copy of the rules."
+ }
+}

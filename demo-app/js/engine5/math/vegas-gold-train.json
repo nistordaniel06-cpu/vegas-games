@@ -1,0 +1,310 @@
+{
+ "id": "vegas-gold-train",
+ "version": 1,
+ "evaluator": "gold-train",
+ "family": "classic",
+ "title": "Vegas Gold Train",
+ "board": {
+  "reels": 6,
+  "rows": 5
+ },
+ "lines": 0,
+ "symbols": {
+  "gtshoe": "low",
+  "gtlasso": "low",
+  "gtboots": "low",
+  "gtlantern": "low",
+  "gtwhistle": "low",
+  "gtwatch": "high",
+  "gthat": "high",
+  "gtbag": "high",
+  "gtbars": "high",
+  "gtdriver": "high",
+  "gtstar": "wild",
+  "gtstation": "scatter"
+ },
+ "weights": {
+  "base": [
+   {
+    "gtshoe": 14,
+    "gtlasso": 14,
+    "gtboots": 14,
+    "gtlantern": 13,
+    "gtwhistle": 12,
+    "gtwatch": 11,
+    "gthat": 9,
+    "gtbag": 8,
+    "gtbars": 6,
+    "gtdriver": 4.5,
+    "gtstation": 2.2395
+   },
+   {
+    "gtshoe": 14,
+    "gtlasso": 14,
+    "gtboots": 14,
+    "gtlantern": 13,
+    "gtwhistle": 12,
+    "gtwatch": 11,
+    "gthat": 9,
+    "gtbag": 8,
+    "gtbars": 6,
+    "gtdriver": 4.5,
+    "gtstation": 2.2395,
+    "gtstar": 1.5
+   },
+   {
+    "gtshoe": 14,
+    "gtlasso": 14,
+    "gtboots": 14,
+    "gtlantern": 13,
+    "gtwhistle": 12,
+    "gtwatch": 11,
+    "gthat": 9,
+    "gtbag": 8,
+    "gtbars": 6,
+    "gtdriver": 4.5,
+    "gtstation": 2.2395,
+    "gtstar": 1.5
+   },
+   {
+    "gtshoe": 14,
+    "gtlasso": 14,
+    "gtboots": 14,
+    "gtlantern": 13,
+    "gtwhistle": 12,
+    "gtwatch": 11,
+    "gthat": 9,
+    "gtbag": 8,
+    "gtbars": 6,
+    "gtdriver": 4.5,
+    "gtstation": 2.2395,
+    "gtstar": 1.5
+   },
+   {
+    "gtshoe": 14,
+    "gtlasso": 14,
+    "gtboots": 14,
+    "gtlantern": 13,
+    "gtwhistle": 12,
+    "gtwatch": 11,
+    "gthat": 9,
+    "gtbag": 8,
+    "gtbars": 6,
+    "gtdriver": 4.5,
+    "gtstation": 2.2395,
+    "gtstar": 1.5
+   },
+   {
+    "gtshoe": 14,
+    "gtlasso": 14,
+    "gtboots": 14,
+    "gtlantern": 13,
+    "gtwhistle": 12,
+    "gtwatch": 11,
+    "gthat": 9,
+    "gtbag": 8,
+    "gtbars": 6,
+    "gtdriver": 4.5,
+    "gtstation": 2.2395
+   }
+  ],
+  "free": [
+   {
+    "gtshoe": 14,
+    "gtlasso": 14,
+    "gtboots": 14,
+    "gtlantern": 13,
+    "gtwhistle": 12,
+    "gtwatch": 11,
+    "gthat": 9,
+    "gtbag": 8,
+    "gtbars": 6,
+    "gtdriver": 4.5
+   },
+   {
+    "gtshoe": 14,
+    "gtlasso": 14,
+    "gtboots": 14,
+    "gtlantern": 13,
+    "gtwhistle": 12,
+    "gtwatch": 11,
+    "gthat": 9,
+    "gtbag": 8,
+    "gtbars": 6,
+    "gtdriver": 4.5,
+    "gtstar": 5.5
+   },
+   {
+    "gtshoe": 14,
+    "gtlasso": 14,
+    "gtboots": 14,
+    "gtlantern": 13,
+    "gtwhistle": 12,
+    "gtwatch": 11,
+    "gthat": 9,
+    "gtbag": 8,
+    "gtbars": 6,
+    "gtdriver": 4.5,
+    "gtstar": 5.5
+   },
+   {
+    "gtshoe": 14,
+    "gtlasso": 14,
+    "gtboots": 14,
+    "gtlantern": 13,
+    "gtwhistle": 12,
+    "gtwatch": 11,
+    "gthat": 9,
+    "gtbag": 8,
+    "gtbars": 6,
+    "gtdriver": 4.5,
+    "gtstar": 5.5
+   },
+   {
+    "gtshoe": 14,
+    "gtlasso": 14,
+    "gtboots": 14,
+    "gtlantern": 13,
+    "gtwhistle": 12,
+    "gtwatch": 11,
+    "gthat": 9,
+    "gtbag": 8,
+    "gtbars": 6,
+    "gtdriver": 4.5,
+    "gtstar": 5.5
+   },
+   {
+    "gtshoe": 14,
+    "gtlasso": 14,
+    "gtboots": 14,
+    "gtlantern": 13,
+    "gtwhistle": 12,
+    "gtwatch": 11,
+    "gthat": 9,
+    "gtbag": 8,
+    "gtbars": 6,
+    "gtdriver": 4.5
+   }
+  ]
+ },
+ "paytable": {
+  "gtshoe": {
+   "3": 2,
+   "4": 4,
+   "5": 8,
+   "6": 20
+  },
+  "gtlasso": {
+   "3": 2,
+   "4": 4,
+   "5": 8,
+   "6": 20
+  },
+  "gtboots": {
+   "3": 2,
+   "4": 5,
+   "5": 10,
+   "6": 25
+  },
+  "gtlantern": {
+   "3": 2,
+   "4": 5,
+   "5": 10,
+   "6": 25
+  },
+  "gtwhistle": {
+   "3": 3,
+   "4": 6,
+   "5": 15,
+   "6": 40
+  },
+  "gtwatch": {
+   "3": 4,
+   "4": 8,
+   "5": 20,
+   "6": 50
+  },
+  "gthat": {
+   "3": 5,
+   "4": 12,
+   "5": 30,
+   "6": 80
+  },
+  "gtbag": {
+   "3": 6,
+   "4": 15,
+   "5": 40,
+   "6": 120
+  },
+  "gtbars": {
+   "3": 8,
+   "4": 25,
+   "5": 80,
+   "6": 250
+  },
+  "gtdriver": {
+   "3": 15,
+   "4": 50,
+   "5": 200,
+   "6": 800
+  }
+ },
+ "waysDiv": 36,
+ "wild": {
+  "sym": "gtstar",
+  "notFor": [
+   "gtstation"
+  ]
+ },
+ "train": {
+  "p": 0.25,
+  "reels": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "cargo": {
+   "gtwhistle": 10,
+   "gtwatch": 10,
+   "gthat": 9,
+   "gtbag": 8,
+   "gtbars": 7,
+   "gtdriver": 6,
+   "gtstar": 15
+  }
+ },
+ "scatter": {
+  "sym": "gtstation",
+  "pays": {
+   "3": 1,
+   "4": 5,
+   "5": 20,
+   "6": 100
+  }
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "gtstation",
+   "count": 3
+  },
+  "spins": 10
+ },
+ "buys": [
+  {
+   "id": "free",
+   "name": "10 FREE SPINS",
+   "spins": 10,
+   "cost": 31
+  }
+ ],
+ "maxWin": 5000,
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9623,
+  "simRounds": 24000000,
+  "note": "calibrated with tools/engine5/csim/packn.c, a separate copy of the rules."
+ }
+}
