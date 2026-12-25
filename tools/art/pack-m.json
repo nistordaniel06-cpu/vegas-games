@@ -1,0 +1,6 @@
+{ "logos": { "page": 63, "grid": [2, 2] },
+  "games": {
+    "vegas-twin-tables-10": { "page": 59, "grid": [3, 3], "symbols": "ttcherry ttlemon ttorange ttplum ttmelon ttberry ttbell ttseven ttstar", "cover": 64, "dark": [20, 4, 6], "board": [5, 6], "frame": "bulb" },
+    "vegas-ring-of-sevens-5": { "page": 60, "grid": [3, 3], "sheet": "magenta", "symbols": "rglemon rgorange rgcherry rgmelon rgbell rgbar rggreen rgseven rgring", "cover": 65, "dark": [12, 3, 3], "board": [3, 3], "frame": "chrome" },
+    "vegas-sugar-trail": { "page": 61, "grid": [4, 3], "symbols": "stdrop stbear stleaf stheart stcube stberry stswirl stlolly stcaramel sttrail _marsh _choc", "cover": 66, "dark": [38, 10, 34], "board": [7, 7], "frame": "candy" },
+    "vegas-honey-hive": { "page": 62, "grid": [3, 3], "sheet": "magenta", "symbols": "hhsun hhdaisy hhclover hhpoppy hhbell hhfly hhbarrel hhhoney hhqueen", "cover": 67, "dark": [34, 16, 2], "board": [7, 7], "frame": "wood" } } }

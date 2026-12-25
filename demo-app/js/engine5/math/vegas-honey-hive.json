@@ -1,0 +1,154 @@
+{
+ "id": "vegas-honey-hive",
+ "version": 1,
+ "evaluator": "honey-hive",
+ "family": "classic",
+ "title": "Vegas Honey Hive",
+ "board": {
+  "reels": 7,
+  "rows": 7
+ },
+ "lines": 0,
+ "symbols": {
+  "hhdaisy": "low",
+  "hhclover": "low",
+  "hhbell": "low",
+  "hhsun": "high",
+  "hhpoppy": "high",
+  "hhfly": "high",
+  "hhbarrel": "high",
+  "hhhoney": "wild",
+  "hhqueen": "scatter"
+ },
+ "weights": {
+  "base": {
+   "hhdaisy": 21,
+   "hhclover": 19,
+   "hhbell": 17,
+   "hhsun": 14,
+   "hhpoppy": 12,
+   "hhfly": 9.5,
+   "hhbarrel": 7.5,
+   "hhhoney": 2,
+   "hhqueen": 1.6
+  },
+  "free": {
+   "hhdaisy": 21,
+   "hhclover": 19,
+   "hhbell": 17,
+   "hhsun": 14,
+   "hhpoppy": 12,
+   "hhfly": 9.5,
+   "hhbarrel": 7.5,
+   "hhhoney": 8
+  }
+ },
+ "paytable": {
+  "hhdaisy": {
+   "5": 0.1,
+   "6": 0.1,
+   "8": 0.3,
+   "10": 0.6,
+   "12": 1.5,
+   "15": 3.5
+  },
+  "hhclover": {
+   "5": 0.1,
+   "6": 0.2,
+   "8": 0.4,
+   "10": 0.8,
+   "12": 1.8,
+   "15": 4.5
+  },
+  "hhbell": {
+   "5": 0.1,
+   "6": 0.2,
+   "8": 0.4,
+   "10": 0.9,
+   "12": 2.4,
+   "15": 6.0
+  },
+  "hhsun": {
+   "5": 0.2,
+   "6": 0.3,
+   "8": 0.6,
+   "10": 1.5,
+   "12": 3.0,
+   "15": 9.0
+  },
+  "hhpoppy": {
+   "5": 0.2,
+   "6": 0.4,
+   "8": 0.9,
+   "10": 2.1,
+   "12": 4.5,
+   "15": 15
+  },
+  "hhfly": {
+   "5": 0.4,
+   "6": 0.8,
+   "8": 1.5,
+   "10": 3.0,
+   "12": 7.5,
+   "15": 24
+  },
+  "hhbarrel": {
+   "5": 0.8,
+   "6": 1.5,
+   "8": 3.0,
+   "10": 6.0,
+   "12": 15,
+   "15": 60
+  }
+ },
+ "wild": {
+  "sym": "hhhoney",
+  "notFor": [
+   "hhqueen"
+  ]
+ },
+ "columns": [
+  4,
+  5,
+  6,
+  7,
+  6,
+  5,
+  4
+ ],
+ "honey": {
+  "max": 32
+ },
+ "scatter": {
+  "sym": "hhqueen",
+  "pays": {
+   "3": 1,
+   "4": 5,
+   "5": 20
+  }
+ },
+ "cascade": {
+  "maxSteps": 40
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "hhqueen",
+   "count": 3
+  },
+  "spins": 10
+ },
+ "maxWin": 5000,
+ "buys": [
+  {
+   "id": "free",
+   "name": "10 FREE SPINS",
+   "spins": 10,
+   "cost": 76
+  }
+ ],
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1
+ }
+}

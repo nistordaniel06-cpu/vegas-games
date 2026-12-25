@@ -2196,6 +2196,10 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .game[data-gid="vegas-magma-grove"] .reel.exp{background:none}.sg-card>b{margin-bottom:6px}
 /* r36.89 living backgrounds: under everything of the game, over its picture */
 .game.living{isolation:isolate}.game .ambient{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+/* r37.06 symbols that travel over the board; two tables; honeycomb */
+.slidel{position:absolute;inset:0;z-index:4;pointer-events:none}.slidel img{position:absolute;object-fit:contain;filter:drop-shadow(0 5px 6px #000a)}
+.game.twintables .reels::after{content:"";position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;z-index:2;border-radius:3px;background:linear-gradient(#fff3bf,#d99a2b 45%,#7a4a10);box-shadow:0 0 10px #ffce5a88,0 2px 4px #000;pointer-events:none}
+.game.hive .machine .reel{--off:calc(7 - var(--n));clip-path:inset(0 0 calc(var(--off)/7*100%) 0);transform:translateY(calc(var(--off)/14*100%));background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M20 3h60l19 47-19 47H20L1 50z' fill='%23301603' fill-opacity='.62' stroke='%23f3a81f' stroke-opacity='.75' stroke-width='3'/%3E%3C/svg%3E") 0 0/100% calc(100%/7)}
 /* r37.05 giant fruits */
 .sym.undr>*{visibility:hidden}.sym.undr.win::before{display:none}.gfruit.win{border-radius:14px;box-shadow:0 0 0 2px var(--tglow),0 0 16px var(--tglow),inset 0 0 18px color-mix(in srgb,var(--tglow) 40%,transparent)}.gfruit{position:absolute;z-index:3;display:grid;place-items:center;pointer-events:none}.gfruit>img{width:96%;height:96%;object-fit:contain;filter:drop-shadow(0 8px 10px #000b);animation:gland .45s cubic-bezier(.2,1.5,.4,1)}.gfruit.win>img{animation:gwin 1.1s ease-in-out infinite}.gfruit.dim>img{opacity:.45}
 @media (prefers-reduced-motion:reduce){.gfruit>img{animation:none!important}}
