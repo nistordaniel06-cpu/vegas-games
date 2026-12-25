@@ -1,0 +1,131 @@
+{
+ "id": "vegas-ring-of-sevens-5",
+ "version": 1,
+ "evaluator": "ring-turn",
+ "family": "classic",
+ "title": "Vegas Ring of Sevens 5",
+ "board": {
+  "reels": 3,
+  "rows": 3
+ },
+ "lines": 5,
+ "symbols": {
+  "rglemon": "low",
+  "rgorange": "low",
+  "rgcherry": "low",
+  "rgmelon": "low",
+  "rgbell": "high",
+  "rgbar": "high",
+  "rggreen": "high",
+  "rgseven": "high",
+  "rgring": "wild"
+ },
+ "weights": {
+  "base": [
+   {
+    "rglemon": 18,
+    "rgorange": 17,
+    "rgcherry": 16,
+    "rgmelon": 14,
+    "rgbell": 11,
+    "rgbar": 8,
+    "rggreen": 6,
+    "rgseven": 4,
+    "rgring": 2.7276
+   },
+   {
+    "rglemon": 18,
+    "rgorange": 17,
+    "rgcherry": 16,
+    "rgmelon": 14,
+    "rgbell": 11,
+    "rgbar": 8,
+    "rggreen": 6,
+    "rgseven": 4,
+    "rgring": 2.7276
+   },
+   {
+    "rglemon": 18,
+    "rgorange": 17,
+    "rgcherry": 16,
+    "rgmelon": 14,
+    "rgbell": 11,
+    "rgbar": 8,
+    "rggreen": 6,
+    "rgseven": 4,
+    "rgring": 2.7276
+   }
+  ]
+ },
+ "paytable": {
+  "rglemon": {
+   "3": 5
+  },
+  "rgorange": {
+   "3": 5
+  },
+  "rgcherry": {
+   "3": 6
+  },
+  "rgmelon": {
+   "3": 8
+  },
+  "rgbell": {
+   "3": 12
+  },
+  "rgbar": {
+   "3": 25
+  },
+  "rggreen": {
+   "3": 50
+  },
+  "rgseven": {
+   "3": 120
+  },
+  "rgring": {
+   "3": 250
+  }
+ },
+ "wild": {
+  "sym": "rgring",
+  "notFor": []
+ },
+ "ring": {
+  "max": 7
+ },
+ "lineShapes": [
+  [
+   1,
+   1,
+   1
+  ],
+  [
+   0,
+   0,
+   0
+  ],
+  [
+   2,
+   2,
+   2
+  ],
+  [
+   0,
+   1,
+   2
+  ],
+  [
+   2,
+   1,
+   0
+  ]
+ ],
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9584,
+  "simRounds": 40000000,
+  "note": "calibrated with tools/engine5/csim/packm.c, a separate copy of the rules."
+ }
+}

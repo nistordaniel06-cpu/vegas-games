@@ -1036,6 +1036,12 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.06 (25 Dec 2026): pack M, updates 5 and 6 of the EGT and Pragmatic style list
+- `evaluators/packm.js`: `twin-tables` (Vegas Twin Tables 10: a 5×6 board, rows 1–3 and 4–6 are two tables, 10 lines each), `ring-turn` (Vegas Ring of Sevens 5), `sugar-trail` (Vegas Sugar Trail), `honey-hive` (Vegas Honey Hive: columns of 4, 5, 6, 7, 6, 5, 4 places, `math.columns`). The two falling games have BUY.
+- Math: `tools/engine5/csim/packm.c` + `calibrate-packm.py` (`--buy` measures the bought spins; the price is the average win of the 10 free spins divided by 0.96). `tests/r37-06.mjs` follows every fall, walk and turn a second way.
+- Screen: `slide()` moves copies of symbols over the board (`ring` steps, `walk` + `view` on a `tumble` step); `boardCls` (`twintables`, `hive`); shorter reels are padded with `hhnone` below and clipped.
+- Art: Canva pages 59–67, `tools/art/pack-m.json`.
+
 ## r37.05 (25 Dec 2026): packs K and L, updates 1 to 4 of the EGT and Pragmatic style list
 - `evaluators/packl.js`: `four-corners` (Vegas Four Corners 20), `diamond-count` (Vegas Blue Diamonds 5), `pharaoh-gate` (Vegas Pharaoh Gate 20), `best-symbols` (Vegas Amazon Drum 20). Same simulator (`packk.c`, KIND 5 to 8); in the last two the weight of the scatter is turned. Art: Canva pages 50–58, `tools/art/pack-l.json`. A step can carry `note`, shown before the win.
 - `evaluators/packk.js`: `giant-fruit` (Vegas Giant Harvest 40), `dice-sum` (Vegas Dice Sum 10), `twin-crowns` (Vegas Twin Crowns 10), `kings-row` (Vegas King's Row 20). One spin is one round. The rules are in the "?" sheet of each game, in English and Romanian.

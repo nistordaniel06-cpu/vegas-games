@@ -1,0 +1,276 @@
+{
+ "id": "vegas-twin-tables-10",
+ "version": 1,
+ "evaluator": "twin-tables",
+ "family": "classic",
+ "title": "Vegas Twin Tables 10",
+ "board": {
+  "reels": 5,
+  "rows": 6
+ },
+ "lines": 20,
+ "symbols": {
+  "ttcherry": "low",
+  "ttlemon": "low",
+  "ttorange": "low",
+  "ttplum": "low",
+  "ttmelon": "high",
+  "ttberry": "high",
+  "ttbell": "high",
+  "ttseven": "high",
+  "ttstar": "wild"
+ },
+ "weights": {
+  "base": [
+   {
+    "ttcherry": 17,
+    "ttlemon": 17,
+    "ttorange": 16,
+    "ttplum": 15,
+    "ttmelon": 11,
+    "ttberry": 9,
+    "ttbell": 6.5,
+    "ttseven": 4
+   },
+   {
+    "ttcherry": 17,
+    "ttlemon": 17,
+    "ttorange": 16,
+    "ttplum": 15,
+    "ttmelon": 11,
+    "ttberry": 9,
+    "ttbell": 6.5,
+    "ttseven": 4,
+    "ttstar": 2.3878
+   },
+   {
+    "ttcherry": 17,
+    "ttlemon": 17,
+    "ttorange": 16,
+    "ttplum": 15,
+    "ttmelon": 11,
+    "ttberry": 9,
+    "ttbell": 6.5,
+    "ttseven": 4,
+    "ttstar": 2.3878
+   },
+   {
+    "ttcherry": 17,
+    "ttlemon": 17,
+    "ttorange": 16,
+    "ttplum": 15,
+    "ttmelon": 11,
+    "ttberry": 9,
+    "ttbell": 6.5,
+    "ttseven": 4,
+    "ttstar": 2.3878
+   },
+   {
+    "ttcherry": 17,
+    "ttlemon": 17,
+    "ttorange": 16,
+    "ttplum": 15,
+    "ttmelon": 11,
+    "ttberry": 9,
+    "ttbell": 6.5,
+    "ttseven": 4
+   }
+  ]
+ },
+ "paytable": {
+  "ttcherry": {
+   "3": 10,
+   "4": 40,
+   "5": 150
+  },
+  "ttlemon": {
+   "3": 10,
+   "4": 40,
+   "5": 150
+  },
+  "ttorange": {
+   "3": 12,
+   "4": 45,
+   "5": 160
+  },
+  "ttplum": {
+   "3": 12,
+   "4": 45,
+   "5": 160
+  },
+  "ttmelon": {
+   "3": 25,
+   "4": 80,
+   "5": 300
+  },
+  "ttberry": {
+   "3": 30,
+   "4": 100,
+   "5": 400
+  },
+  "ttbell": {
+   "3": 60,
+   "4": 200,
+   "5": 800
+  },
+  "ttseven": {
+   "3": 120,
+   "4": 500,
+   "5": 2500
+  }
+ },
+ "wild": {
+  "sym": "ttstar",
+  "notFor": []
+ },
+ "lineShapes": [
+  [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  [
+   0,
+   1,
+   2,
+   1,
+   0
+  ],
+  [
+   2,
+   1,
+   0,
+   1,
+   2
+  ],
+  [
+   0,
+   0,
+   1,
+   2,
+   2
+  ],
+  [
+   2,
+   2,
+   1,
+   0,
+   0
+  ],
+  [
+   1,
+   0,
+   0,
+   0,
+   1
+  ],
+  [
+   1,
+   2,
+   2,
+   2,
+   1
+  ],
+  [
+   0,
+   1,
+   1,
+   1,
+   0
+  ],
+  [
+   4,
+   4,
+   4,
+   4,
+   4
+  ],
+  [
+   3,
+   3,
+   3,
+   3,
+   3
+  ],
+  [
+   5,
+   5,
+   5,
+   5,
+   5
+  ],
+  [
+   3,
+   4,
+   5,
+   4,
+   3
+  ],
+  [
+   5,
+   4,
+   3,
+   4,
+   5
+  ],
+  [
+   3,
+   3,
+   4,
+   5,
+   5
+  ],
+  [
+   5,
+   5,
+   4,
+   3,
+   3
+  ],
+  [
+   4,
+   3,
+   3,
+   3,
+   4
+  ],
+  [
+   4,
+   5,
+   5,
+   5,
+   4
+  ],
+  [
+   3,
+   4,
+   4,
+   4,
+   3
+  ]
+ ],
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.959,
+  "simRounds": 40000000,
+  "note": "calibrated with tools/engine5/csim/packm.c, a separate copy of the rules."
+ }
+}

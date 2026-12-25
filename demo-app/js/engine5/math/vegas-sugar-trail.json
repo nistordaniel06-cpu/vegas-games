@@ -1,0 +1,154 @@
+{
+ "id": "vegas-sugar-trail",
+ "version": 1,
+ "evaluator": "sugar-trail",
+ "family": "classic",
+ "title": "Vegas Sugar Trail",
+ "board": {
+  "reels": 7,
+  "rows": 7
+ },
+ "lines": 0,
+ "symbols": {
+  "stdrop": "low",
+  "stbear": "low",
+  "stleaf": "low",
+  "stheart": "high",
+  "stcube": "high",
+  "stberry": "high",
+  "stswirl": "high",
+  "sttrail": "wild",
+  "stcaramel": "wild",
+  "stlolly": "scatter"
+ },
+ "weights": {
+  "base": {
+   "stdrop": 22,
+   "stbear": 20,
+   "stleaf": 17,
+   "stheart": 14,
+   "stcube": 11.5,
+   "stberry": 9,
+   "stswirl": 6.5,
+   "stlolly": 0.7245
+  },
+  "free": {
+   "stdrop": 23,
+   "stbear": 20,
+   "stleaf": 17,
+   "stheart": 14,
+   "stcube": 11,
+   "stberry": 8.5,
+   "stswirl": 6.5
+  }
+ },
+ "paytable": {
+  "stdrop": {
+   "5": 0.1,
+   "7": 0.2,
+   "9": 0.5,
+   "11": 1.0,
+   "13": 2.0,
+   "15": 5.0
+  },
+  "stbear": {
+   "5": 0.1,
+   "7": 0.2,
+   "9": 0.5,
+   "11": 1.0,
+   "13": 2.0,
+   "15": 6.0
+  },
+  "stleaf": {
+   "5": 0.1,
+   "7": 0.3,
+   "9": 0.8,
+   "11": 1.5,
+   "13": 3.0,
+   "15": 8.0
+  },
+  "stheart": {
+   "5": 0.2,
+   "7": 0.5,
+   "9": 1.0,
+   "11": 2.0,
+   "13": 4.0,
+   "15": 12
+  },
+  "stcube": {
+   "5": 0.3,
+   "7": 0.8,
+   "9": 1.5,
+   "11": 3.0,
+   "13": 6.0,
+   "15": 20
+  },
+  "stberry": {
+   "5": 0.5,
+   "7": 1.2,
+   "9": 2.5,
+   "11": 5.0,
+   "13": 12,
+   "15": 40
+  },
+  "stswirl": {
+   "5": 1.0,
+   "7": 2.5,
+   "9": 5.0,
+   "11": 10,
+   "13": 25,
+   "15": 100
+  }
+ },
+ "wild": {
+  "sym": "sttrail",
+  "notFor": [
+   "stlolly"
+  ]
+ },
+ "wilds": [
+  "sttrail",
+  "stcaramel"
+ ],
+ "walker": {
+  "sym": "stcaramel",
+  "trail": "sttrail",
+  "base": 1,
+  "free": 2
+ },
+ "scatter": {
+  "sym": "stlolly",
+  "pays": {
+   "3": 1,
+   "4": 5,
+   "5": 20
+  }
+ },
+ "cascade": {
+  "maxSteps": 40
+ },
+ "freeSpins": {
+  "trigger": {
+   "sym": "stlolly",
+   "count": 3
+  },
+  "spins": 10
+ },
+ "maxWin": 5000,
+ "buys": [
+  {
+   "id": "free",
+   "name": "10 FREE SPINS",
+   "spins": 10,
+   "cost": 95
+  }
+ ],
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9576,
+  "simRounds": 12000000,
+  "note": "calibrated with tools/engine5/csim/packm.c, a separate copy of the rules."
+ }
+}

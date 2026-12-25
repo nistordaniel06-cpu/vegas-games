@@ -97,9 +97,11 @@ function mount(g, opts) {
   const onPause = () => { auto = 0; if (alive && !busy) render(); };   // the reality check stops autoplay
   window.addEventListener('vg:pause', onPause);
   let demoGamble = 0, demoFeature = null, gambling = false;
-  const COLS = def?.board.reels ?? 5, ROWS = def?.board.rows ?? 3, FR = reg.frame;
+  const COLS = def?.board.reels ?? 5, ROWS = def?.board.rows ?? 3, HIGH = ROWS * (def?.cellH || 1), FR = reg.frame;   // r37.06 HIGH: height of the board in cell widths (Vegas Twin Tables 10 has low cells, so that it fills the screen from side to side)
+ 
   let grid = (def ? stripsOf(def) : reels).map(strip => Array.from({ length: ROWS }, (_, k) => strip[k]));
-  const symSrc = s => reg.symbolImages[s] || art(s);
+  const NOPIC = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';   // a place outside the honeycomb
+  const symSrc = s => s === 'hhnone' ? NOPIC : reg.symbolImages[s] || art(s);
 
   // r36.86: the game opens as it was left: the last symbols, stake and win (this phone's copy at once, the account's if newer)
   const lastKey = () => `vg-last:${mode === 'real' ? st.me()?.username || '' : 'guest'}:${g.id}`, known = new Set((def ? stripsOf(def) : reels).flat());
@@ -107,12 +109,13 @@ function mount(g, opts) {
   const readLast = () => { try { const l = JSON.parse(localStorage.getItem(lastKey())); return okLast(l) ? l : null; } catch { return null; } };
   let last = readLast(), touched = false;
   const useLast = l => { last = l; grid = l.g.map(c => [...c]); lastWin = l.w || 0; if (l.b && ladder.includes(l.b)) bet = l.b; };
-  const saveLast = (res, stake) => { try { const sp = [...(res.round?.steps || [res])].reverse().find(x => x.grid); if (!sp || res.round?.done === false) return; localStorage.setItem(lastKey(), JSON.stringify({ g: sp.morph ? sp.view : sp.grid, b: bet, w: lastWin, t: Date.now(), ...(sp.bells ? { bl: sp.bells, k: res.round.k ?? kOf(def) * (g.payout ?? 100) / 100, s: stake } : {}) })); } catch {} };
+  const saveLast = (res, stake) => { try { const sp = [...(res.round?.steps || [res])].reverse().find(x => x.grid); if (!sp || res.round?.done === false) return; localStorage.setItem(lastKey(), JSON.stringify({ g: sp.morph || sp.walk ? sp.view : sp.grid, b: bet, w: lastWin, t: Date.now(), ...(sp.bells ? { bl: sp.bells, k: res.round.k ?? kOf(def) * (g.payout ?? 100) / 100, s: stake } : {}) })); } catch {} };
 
   const root = document.createElement('section');
   root.className = 'game theme-' + reg.themeId + (g.fx ? ' fx-' + g.fx : '');
   root.setAttribute('aria-label', g.title);
   if (def?.holdOnReels) root.classList.add('gbells', ...(def.token === 'goldclover' ? ['gclover'] : []));   // r36.87: the Golden Bells family shares its look
+  if (def?.boardCls) root.classList.add(def.boardCls);   // r37.06: two tables, honeycomb
   if (def?.orbArt) root.classList.add('anyw', ...(def.lord ? ['haslord'] : [])); else if (def?.buys) root.classList.add('deal');
   root.dataset.gid = g.id;   // r36.79: per-game looks in CSS (Vegas Golden Bells 40 reels)
   root.style.cssText = `--cols:${COLS};--rows:${ROWS};--tbg:${reg.theme.bg};--treel:${reg.theme.reel};--tpat:${reg.theme.pattern};--tglow:${reg.theme.glow}`;
@@ -129,9 +132,9 @@ function mount(g, opts) {
     <div class="jcol r">${['minor', 'mini'].map(t => `<div class="jpill ${t}" title="${t.toUpperCase()}"><b data-jp="${t}">…</b><span class="s">${SUIT[t]}</span></div>`).join('')}</div>
   </header>
   <div class="g-body">
-    <div class="machine ${FR ? 'framed' : ''}" ${FR ? `style="${frameVars(FR, COLS, ROWS)}"` : ''}>
+    <div class="machine ${FR ? 'framed' : ''}" ${FR ? `style="${frameVars(FR, COLS, HIGH)}"` : ''}>
       <div class="fsbar" data-fsbar hidden></div>
-      <div class="reels ${ROWS > 3 ? 'tall' : ''}" data-reels style="aspect-ratio:${COLS}/${(ROWS * 1.017).toFixed(3)};${reg.reelBackground ? `background-image:url(${reg.reelBackground})` : ''}">${Array.from({ length: COLS }, (_, i) => i).map(r => `<div class="reel"><div class="strip" data-strip="${r}"></div></div>`).join('')}</div>
+      <div class="reels ${ROWS > 3 ? 'tall' : ''}" data-reels style="aspect-ratio:${COLS}/${(HIGH * 1.017).toFixed(3)};${reg.reelBackground ? `background-image:url(${reg.reelBackground})` : ''}">${Array.from({ length: COLS }, (_, i) => i).map(r => `<div class="reel"${def?.columns ? ` style="--n:${def.columns[r]}"` : ''}><div class="strip" data-strip="${r}"></div></div>`).join('')}</div>
       <svg class="linesvg" viewBox="0 0 ${COLS * 100} ${ROWS * 100}" preserveAspectRatio="none" data-lines></svg>
     </div>
     <div class="sr" data-live role="status" aria-live="polite"></div>
@@ -246,7 +249,7 @@ function mount(g, opts) {
       if (w.kind === 'corners') { q('[data-msg]').textContent = `${w.count} corners · ${symName(w.sym)} = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'sum') { q('[data-msg]').textContent = `Sum ${w.count} · x${w.mult} = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'catch') { q('[data-msg]').textContent = `${w.count} bass collected = ${st.fmt(w.amount)}`; return; }
-      if (w.kind === 'anywhere' || w.kind === 'cluster') { const nm = symName(w.sym).replace(/ \(.*\)/, ''); q('[data-msg]').textContent = w.kind === 'cluster' ? `Cluster of ${w.count} × ${nm} = ${st.fmt(w.amount)}` : `${w.count} × ${nm} anywhere = ${st.fmt(w.amount)}`; return; }
+      if (w.kind === 'anywhere' || w.kind === 'cluster') { const nm = symName(w.sym).replace(/ \(.*\)/, ''); q('[data-msg]').textContent = w.kind === 'cluster' ? `Cluster of ${w.count} × ${nm}${w.x > 1 && def?.columns ? ` · x${w.x}` : ''} = ${st.fmt(w.amount)}` : `${w.count} × ${nm} anywhere = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'collect' && def?.ringer) { q('[data-msg]').textContent = `${w.count} Coin${w.count > 1 ? 's' : ''}${w.x > 1 ? ` · x${w.x}` : ''} = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'collect' || w.kind === 'dice' || w.kind === 'wheel') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-lines]').innerHTML = ''; q('[data-msg]').textContent = `BONUS WIN ${st.fmt(w.amount)}`; return; }
       const e = def && w.entry ? def.entries.find(x => x.id === w.entry) : null;
@@ -535,6 +538,15 @@ function mount(g, opts) {
     }
   }
   // r36.90 pack 3: symbols that change after the reels stop (Gold Nails forge, Ruby Shields open)
+  // r37.06 symbols that move over the board, from one place to another ([reel, row] each): copies travel above the reels
+  async function slide(moves, ms, bow = 0) {
+    const R = q('[data-reels]'), b = R.getBoundingClientRect(), L = document.createElement('div'); L.className = 'slidel'; L.setAttribute('aria-hidden', 'true');
+    const all = moves.map(([f, t]) => { const e = cellEl(...f), i = e.querySelector('img'), o = i.getBoundingClientRect(), p = cellEl(...t).getBoundingClientRect(), a = e.getBoundingClientRect(), c = document.createElement('img'), dx = p.left - a.left, dy = p.top - a.top; c.src = i.src; c.style.cssText = `left:${o.left - b.left}px;top:${o.top - b.top}px;width:${o.width}px;height:${o.height}px`; L.append(c); return { e, c, dx, dy }; });
+    R.append(L); all.forEach(x => x.e.classList.add('broke'));
+    await Promise.all(all.map(({ c, dx, dy }) => c.animate([{ transform: 'none' }, { transform: `translate(${dx / 2}px,${dy / 2 - bow}px)`, offset: .5 }, { transform: `translate(${dx}px,${dy}px)` }], { duration: ms, easing: 'cubic-bezier(.45,0,.3,1)', fill: 'forwards' }).finished.catch(() => {})));
+    return () => { L.remove(); $$('.sym.broke', root).forEach(e => e.classList.remove('broke')); };
+  }
+  const RING8 = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]];
   async function morph(stp) {
     q('[data-msg]').textContent = stp.morphMsg || ''; const fast = set.speed === 3, els = stp.morph.map(([r, row, s]) => [cellEl(r, row), s]).filter(x => x[0]);
     els.forEach(([e]) => e.classList.add('morph')); sfx.morph(); await wait(fast ? 160 : 340); if (!alive) return;
@@ -860,6 +872,8 @@ function mount(g, opts) {
         if (def?.orbArt) labels.forEach(l => l.classList.add('still'));
         if (!calm) { await drop(moves, ROWS, { rate, onLand: x => sfx.land(x) }); if (!alive) return; }
         fresh.forEach(l => { l.style.opacity = ''; if (!calm) l.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.15)' }, { transform: 'none' }], 220); });
+        if (stp.walk) {   // r37.06 the Caramel walks one place and leaves a wild behind
+          const done = calm ? null : await slide(stp.walk, 340 / rate, 12); if (!alive) return; ctl.draw(stp.view); grid = stp.view; done?.(); sfx.land(stp.n); }
         q('[data-msg]').textContent = `TUMBLE ${stp.n}${stp.mult > 1 ? ` · x${stp.mult}` : ''}`;
         if (stp.mult > 1 && !stp.values) { const f = q('[data-fsbar]'); if (f) { f.hidden = false; f.className = 'fsbar'; f.textContent = stp.bar || `FREE SPIN · MULTIPLIER x${stp.mult}`; } }   // r33: grid free spins show the multiplier that pays this screen
         if (stp.values) { if (def.orbArt) orbsIn(stp, round.steps[i - 1]); else if (stp.meter !== round.steps[i - 1]?.meter) meterPill(stp.meter); }
@@ -868,6 +882,12 @@ function mount(g, opts) {
         if (def?.orbArt) paintInf({ win: spinWin });
         await wait(stp.total > 0 ? pace : 450);
         continue;
+      }
+      if (stp.type === 'ring') {   // r37.06 Vegas Ring of Sevens 5: the outer places turn one place clockwise and the screen is paid again
+        clearLines(); q('[data-msg]').textContent = `RING TURN ${stp.turn}`; sfx.twin(); const done = reduced() ? null : await slide(RING8.map((f, j) => [f, RING8[(j + 1) % 8]]), 520 / [1, 1.35, 2][(set.speed || 1) - 1]); if (!alive) return;
+        ctl.draw(stp.grid); grid = stp.grid; done?.(); shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
+        if (stp.total > 0) { sfx.win(false); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); q('[data-msg]').textContent = `RING TURN ${stp.turn} · +${st.fmt(stp.total)}`; }
+        await wait(stp.total > 0 ? 1300 : 500); if (!alive) return; continue;
       }
       if (stp.type === 'tour') {
         clearLines(); labels.forEach(l => l.remove()); labels = [];
@@ -1440,7 +1460,7 @@ function mount(g, opts) {
     const others = [...body.children].filter(e => e !== m && !e.hidden && e.offsetParent !== null);
     const used = others.reduce((a, e) => a + e.getBoundingClientRect().height, 0) + gap * others.length;
     let availH = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used - 4;
-    const asp = COLS / (ROWS * 1.017), innerW = body.clientWidth - 16;
+    const asp = COLS / (HIGH * 1.017), innerW = body.clientWidth - 16;
     // r36.92: the reels take the whole width of the screen in every slot. The painted frame is drawn as a slim band around
     // them (FT px, `border-image` in app.css) instead of growing with the picture, and the controls give way step by step
     const W = body.clientWidth, side0 = pc || root.classList.contains('full') && innerWidth > innerHeight && innerHeight < 600;   // a phone on its side: the controls stand beside the reels
@@ -1454,7 +1474,7 @@ function mount(g, opts) {
     // a short phone: the rows get a little lower instead, so the board still goes from one side to the other
     let tall = 1; if (innerW < 700 && !side0) { if (w < Math.min(wide, maxW) - 1) { const w2 = Math.floor(Math.min(wide, maxW, w / (COLS === 3 ? .7 : ROWS > 6 ? .72 : .78))); tall = w / w2; w = w2; } else tall = Math.min(1.2, Math.max(1, 1 + (availH - FT * 2 - w / asp) * .72 / (w / asp))); }
     if (Math.abs(w - fitW) < 2 && Math.abs(tall - fitT) < .02) return;
-    fitW = w; fitT = tall; reels.style.aspectRatio = `${COLS}/${(ROWS * 1.017 * tall).toFixed(3)}`;
+    fitW = w; fitT = tall; reels.style.aspectRatio = `${COLS}/${(HIGH * 1.017 * tall).toFixed(3)}`;
     if (FR) { m.style.setProperty('--mw', w + 'px'); m.style.setProperty('--ft', FT + 'px'); }
     else { reels.style.width = w + 'px'; reels.style.margin = '0 auto'; }
   }
