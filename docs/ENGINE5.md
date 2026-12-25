@@ -1036,9 +1036,10 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
-## r37.05 (25 Dec 2026): pack K, updates 1 and 2 of the EGT and Pragmatic style list
+## r37.05 (25 Dec 2026): packs K and L, updates 1 to 4 of the EGT and Pragmatic style list
+- `evaluators/packl.js`: `four-corners` (Vegas Four Corners 20), `diamond-count` (Vegas Blue Diamonds 5), `pharaoh-gate` (Vegas Pharaoh Gate 20), `best-symbols` (Vegas Amazon Drum 20). Same simulator (`packk.c`, KIND 5 to 8); in the last two the weight of the scatter is turned. Art: Canva pages 50–58, `tools/art/pack-l.json`. A step can carry `note`, shown before the win.
 - `evaluators/packk.js`: `giant-fruit` (Vegas Giant Harvest 40), `dice-sum` (Vegas Dice Sum 10), `twin-crowns` (Vegas Twin Crowns 10), `kings-row` (Vegas King's Row 20). One spin is one round. The rules are in the "?" sheet of each game, in English and Romanian.
-- Math: `mk` values in `math/*.json`, calibrated with `tools/engine5/csim/packk.c` (`calibrate-packk.py`), a separate copy of the rules; `tests/r37-05.mjs` counts the prizes a third way.
+- Math: `math/*.json`, calibrated with `tools/engine5/csim/packk.c` (`calibrate-packk.py`), a separate copy of the rules; `tests/r37-05.mjs` counts the prizes a third way.
 - Screen: `giants` (one picture over 2×2 places, `.gfruit`), `dice`/`sum`/`sumx` (the sum of the middle row), `morph` with `rowMsg` for the Crowns and the King.
 - Art: sheets made in Canva ("Simboluri păcănele", pages 41–49); cut by `python3 tools/art/pack.py tools/art/pack-k.json <folder>`, then `python3 tools/light-art.py`. The points on the dice are drawn by the tool.
 

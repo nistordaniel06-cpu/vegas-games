@@ -243,6 +243,7 @@ function mount(g, opts) {
       if (w.kind === 'meter') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-msg]').textContent = `METER x${w.mult} · ${st.fmt(w.base)} → ${st.fmt(Math.round((w.base + w.amount) * 100) / 100)}`; return; }
       if (w.kind === 'tour' || w.kind === 'chest' || w.kind === 'pair') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-msg]').textContent = `BONUS WIN ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'expand') { q('[data-msg]').textContent = `${symName(w.sym).toUpperCase()} on ${w.count} reels · all lines = ${st.fmt(w.amount)}`; return; }
+      if (w.kind === 'corners') { q('[data-msg]').textContent = `${w.count} corners · ${symName(w.sym)} = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'sum') { q('[data-msg]').textContent = `Sum ${w.count} · x${w.mult} = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'catch') { q('[data-msg]').textContent = `${w.count} bass collected = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'anywhere' || w.kind === 'cluster') { const nm = symName(w.sym).replace(/ \(.*\)/, ''); q('[data-msg]').textContent = w.kind === 'cluster' ? `Cluster of ${w.count} × ${nm} = ${st.fmt(w.amount)}` : `${w.count} × ${nm} anywhere = ${st.fmt(w.amount)}`; return; }
@@ -914,6 +915,7 @@ function mount(g, opts) {
         await wait(stp.n === 1 ? 700 : 400);
         const shields = stp.heldCells ? overlay(stp.heldCells, stp.heldCls || 'shielded') : []; shields.forEach(e => { e.firstChild.src = symSrc(stp.heldSym); }); if (stp.heldx) shields.forEach((e, j) => { e.classList.add('still2'); const b = document.createElement('b'); b.className = 'hx'; b.textContent = 'x' + stp.heldx[stp.heldCells[j].join()]; e.append(b); });   // r36.90: locked Shields stand still while the reels turn
         if (stp.giant) giantSpin(stp.giant);
+        if (def?.freeOut) ctl.without(def.freeOut);
         if (stp.twin) twinBox(stp.twin);
         ctl.start(set.speed, stp.heldReels || []);
         await ctl.land(stp.grid);
@@ -985,7 +987,8 @@ function mount(g, opts) {
       { const rg = def?.ringer && stp.wins.find(w => w.kind === 'collect'); if (rg) { grid.forEach((col, r) => col.forEach((s, y) => { if (s === def.ringer || s === def.token) cellEl(r, y)?.classList.add(s === def.ringer ? 'ringing' : 'win'); })); sfx.collectAll(); await flash(`${rg.x > 1 ? `CALL BELLS x${rg.x}` : 'CALL BELL'} · ${st.fmt(rg.amount)}`); $$('.sym.ringing', root).forEach(e => e.classList.remove('ringing')); if (!alive) return; } }   // r37.00
       if (stp.wildx) { labels = valueLabels(stp.wildx, stake, k, true); }   // r37.02
       if (stp.spots) paintSpots(stp.spots);
-      if (stp.say && stp.total > 0) { sfx.bonus(); await flash(`STREAK WIN x${stp.mult}`); if (!alive) return; }
+      if (stp.note && stp.total > 0) { sfx.bonus(); await flash(stp.note); if (!alive) return; }   // r37.05
+      if (stp.say && stp.mult && stp.total > 0) { sfx.bonus(); await flash(`STREAK WIN x${stp.mult}`); if (!alive) return; }
       if (stp.fullx) { sfx.bonus(); await flash(`FULL SCREEN x${stp.fullx}`); if (!alive) return; }   // r36.94
       if (stp.stacked) q('[data-msg]').textContent = def.stackMsg || `${symName(stp.stack).toUpperCase()} FILLS ${stp.stacked.length} REEL${stp.stacked.length > 1 ? 'S' : ''}`;
       const wheelAmt = stp.wheel?.amount || 0, lineTotal = Math.round((stp.total - wheelAmt) * 100) / 100;
@@ -1001,6 +1004,7 @@ function mount(g, opts) {
         q('[data-msg]').textContent = nfs > 0 ? `BONUS! ${nfs} FREE SPINS` : 'BONUS!'; sfx.bonus(); cast(); await wait(1200); if (!alive) return; if (ff) { await (nfs > 0 ? freeStart(stp, nfs) : freeGate('BONUS')); if (!alive) return; } if (stp.pick) await (def?.bookReveal ? bookReveal(stp.pick, nfs) : revealPick(stp.pick)); }
       if (i < round.steps.length - 1) await wait(stp.total > 0 ? 1300 : 500);
     }
+    if (def?.freeOut) ctl.without(null);
     if (root.classList.contains('freeplay')) { await freeEnd(round.steps, stake); if (!alive) return; }
     flames.forEach(f => f.remove()); q('.spbadge')?.remove();   // r36.8: the special-symbol badge ends with the free spins
     // value labels stay on their bells until the next spin starts (clearLines removes them)

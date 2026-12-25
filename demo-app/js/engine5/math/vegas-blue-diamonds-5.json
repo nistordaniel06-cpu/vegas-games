@@ -58,7 +58,7 @@
     "bdbell": 8,
     "bdbar": 6,
     "bdseven": 4,
-    "bddiamond": 4.0871
+    "bddiamond": 4.0928
    },
    {
     "bdcherry": 19,
@@ -69,7 +69,7 @@
     "bdbell": 8,
     "bdbar": 6,
     "bdseven": 4,
-    "bddiamond": 4.0871
+    "bddiamond": 4.0928
    },
    {
     "bdcherry": 19,
@@ -80,7 +80,7 @@
     "bdbell": 8,
     "bdbar": 6,
     "bdseven": 4,
-    "bddiamond": 4.0871
+    "bddiamond": 4.0928
    }
   ]
  },
@@ -126,8 +126,8 @@
  "rtp": {
   "target": 0.96,
   "scale": 1,
-  "measured": 0.9594,
-  "simRounds": 3000000,
+  "measured": 0.9568,
+  "simRounds": 60000000,
   "note": "calibrated with tools/engine5/csim/packk.c, a separate copy of the rules."
  }
 }
