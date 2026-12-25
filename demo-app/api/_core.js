@@ -84,7 +84,7 @@ export async function endAllSessions(kind, user) {
 export const defaultFooter = () => ({
   logo: true, age: true, ageText: '18+', build: true,
   links: [['About', '#/page/about'], ['Terms', '#/page/terms'], ['Privacy', '#/page/privacy'], ['Help & FAQ', '#/page/faq'], ['Responsible Gaming', '#/page/responsible'], ['Limits', '#/account/limits'], ['Support', 'chat']].map(([label, href]) => ({ label, href, on: true })),
-  note: "Vegas Games is play-money entertainment. All balances are in EUR for play only: they can't be bought, sold or paid out. Game titles and studios are fictional.",
+  note: "All balances are in EUR. Sign-up gifts and Bonus can be played, not withdrawn.",
   copy: '© {year} Vegas Games'
 });
 export const SHOP_ITEMS = [

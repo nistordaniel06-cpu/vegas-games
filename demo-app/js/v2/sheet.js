@@ -90,7 +90,7 @@ export function rulesSheet(def, { stake, minBet, maxBet, fmt, src, jackpotName, 
         ${def.features.gamble ? '<li>Gamble x2: after a win you may pick red or black; a correct guess doubles the win (up to 5 times), a wrong one loses it. Collect keeps it.</li>' : ''}
         ${def.features.jackpot && jackpotName ? `<li>${esc(jackpotName)}: GRAND, MAJOR, MINOR and MINI can drop at random on any paid spin in Real mode.</li>` : ''}
         <li>Malfunction voids all pays and plays. Wins shown are rounded to the cent.</li></ul><p class="muted" style="font-size:12px">${esc(def.legacy)} · rules version ${def.version}</p>`)}
-      <p class="notice">Vegas Games is an entertainment demo. Balances are play money with no cash value.</p>
+      <p class="notice">In Real mode you play from your account balance. Demo mode uses free practice credits.</p>
     </div>
     <div class="htp-p" role="tabpanel" id="htp-p-pay" aria-labelledby="htp-t-pay" data-hpanel="pay" hidden>
       <div class="htp-h"><span>Paytable</span></div><div class="htp-at">AT ${fmt(stake)}${def.choices ? ` · REELS ${(choice ?? 1) + 1}–${(choice ?? 1) + 2} LINKED` : ''}</div>

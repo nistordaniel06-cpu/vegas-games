@@ -1036,6 +1036,12 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.04 (25 Dec 2026): winners break, the rest falls
+- `js/breakfx.js`: `shatter()` cuts each winning symbol into canvas shards, `falls()` gives how many rows every survivor dropped (from `removed`), `drop()` animates the fall with gravity and a small bounce; new symbols come from above the reel. Used by the `tumble` branch in `game.js`, so all ten falling games have it. Results are not touched.
+- The old CSS fall never ran: its `var(--ft)` was overwritten by the frame thickness, and the glowing `.wlayer` copies hid the break. Both are gone. Reduced motion keeps a short fade.
+- Money texts follow the wallet: `pub` returns `cash` (cashier open and not in test). Open: "Real money."; closed: "Real balance in EUR. Deposits are not open right now."
+- Test: `tests/r37-04.mjs`.
+
 ## r37.03 — updates 1–9 before launch
 
 - `api/_safety.js`: date of birth on sign-up (age by calendar day in Romania), older accounts add it before the next deposit; phone code for players (`code2`), asked at sign-in and withdrawal; daily backup, identity check (off), linked accounts, launch checklist.

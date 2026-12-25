@@ -71,7 +71,7 @@ const hoursText = h => h < 1 ? `${Math.round(h * 60)} minutes` : `${h % 1 ? h.to
 /** the session summary: shown after 1, then 3, 6 and 12 hours of play in one visit (the hours and the on/off switch are set in the admin panel) */
 export function summaryScreen(s, hours = 0) {
   if (document.querySelector('.rg-ov')) return;
-  const o = overlay(`<h2>Session summary</h2><p class="muted">${hours ? `You have been playing for ${hoursText(hours)}. ` : ''}Here is how this session went. Play credits are not money.</p>${statsHtml(s)}<button class="btn btn-gold btn-block" data-ok>Close</button>`, 'sum');
+  const o = overlay(`<h2>Session summary</h2><p class="muted">${hours ? `You have been playing for ${hoursText(hours)}. ` : ''}Here is how this session went.</p>${statsHtml(s)}<button class="btn btn-gold btn-block" data-ok>Close</button>`, 'sum');
   o.querySelector('[data-ok]').onclick = () => o.remove();
 }
 /** hours of play (page open and visible) that trigger the summary; [] when the admin switched it off */

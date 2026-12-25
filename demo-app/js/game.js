@@ -29,6 +29,7 @@ import { mustTag } from './mustdrop.js';
 import { startAmbient } from './ambient.js';
 import { isLite, watchFrames, setLite, liteSeg, applyLite } from './lite.js';
 import { openSwitcher, keptBet } from './switcher.js';
+import { shatter, falls, drop } from './breakfx.js';
 import { noteGame, goalsPanel, missionReady } from './ingame.js';
 import { $$, esc, art, toast, modal, confirmBox, confetti, go, goReplace, lobbyTarget } from './ui.js';
 
@@ -802,7 +803,7 @@ function mount(g, opts) {
     if (before == null) { root.classList.remove('freeplay'); q('.spots')?.remove(); } if (def?.orbArt) paintInf({ mult: 0, left: 0, win: 0 }); if (isBigWin(round.total || 0, stake)) preload('big', 'bg-1', DIGITS, bigWinTier(round.total, stake).level > 1 ? ['mega', 'bg-2'] : []); if (reg.freeScene && round.steps.some(x => x.type === 'feature')) { new Image().src = reg.freeScene; preload('free', 'you', DIGITS); } { const t = round.steps.some(x => x.type === 'hold') ? holdTitle() : { dice: 'DICE THROW', wheel: 'FORTUNE WHEEL' }[round.steps.find(x => x.type === 'prize')?.kind]; if (t) preload([ART[t], BONUS_BG[t]].filter(Boolean), 'bonus', DIGITS); }   // r36.95: the scene is ready before the bonus
     for (let i = 0; i < round.steps.length && alive; i++) {
       const stp = round.steps[i];
-      const roll = def?.orbArt && stp.type === 'tumble';   // r36.98: the numbers stay on the Orbs until they fall
+      const roll = stp.type === 'tumble';   // r36.98: the numbers stay on the Orbs until they fall
       if (!roll) { labels.forEach(l => l.remove()); labels = []; }
       if (def?.orbArt) spinWin = Math.round(((['tumble', 'meter'].includes(stp.type) ? spinWin : 0) + stp.total) * 100) / 100;
       if (stp.type === 'hold') {
@@ -836,24 +837,26 @@ function mount(g, opts) {
       }
       if (stp.type === 'tumble') {
         // winners leave, the rest fall, new symbols drop in from the top; then this screen is paid
-        clearInterval(cycleTimer); q('[data-lines]').innerHTML = '';
+        // r37.04: the glowing copies are taken off first (they used to cover the break), the winners burst, the rest falls by its weight
+        clearInterval(cycleTimer); q('[data-lines]').innerHTML = ''; q('.wlayer')?.remove(); $$('.sym.wq', root).forEach(e => e.classList.remove('wq'));
         $$('.sym', root).forEach(e => e.classList.remove('dim', 'win'));
-        (stp.removed || []).forEach(([r, row]) => cellEl(r, row)?.classList.add('gone'));
-        if (!roll) { labels.forEach(l => l.remove()); labels = []; }
-        await wait(set.speed === 3 ? 200 : 340);
-        if (!alive) return; if (roll) { labels.forEach(l => l.remove()); labels = []; }
-        ctl.draw(stp.grid); grid = stp.grid; $$('.sym.gone', root).forEach(e => e.classList.remove('gone'));
-        const rmBy = {}; (stp.removed || []).forEach(([r, row]) => { (rmBy[r] ||= []).push(row); });
-        for (const [r, rows] of Object.entries(rmBy)) {
-          const low = Math.max(...rows), n = stp.drops[r];
-          for (let row = 0; row <= low; row++) { const e = cellEl(+r, row); if (!e) continue; e.classList.remove('fall'); void e.offsetWidth; e.style.setProperty('--dy', row < n ? n : rows.filter(x => x > row).length || n); e.classList.add('fall'); }
-        }
-        sfx.spin(); await wait(set.speed === 3 ? 220 : 380);
-        $$('.sym.fall', root).forEach(e => e.classList.remove('fall'));
+        const rate = [1, 1.35, 2][(set.speed || 1) - 1], rmBy = {}, calm = reduced(); (stp.removed || []).forEach(([r, row]) => { (rmBy[r] ||= []).push(row); });
+        const hit = (stp.removed || []).map(([r, row]) => cellEl(r, row)).filter(Boolean);
+        if (calm) { hit.forEach(e => e.classList.add('broke')); await wait(160); } else { sfx.shatter(hit.length); await shatter(q('[data-reels]'), hit, { rate, lite: isLite() }); }
+        if (!alive) return; if (stp.spots) paintSpots(stp.spots);
+        labels.forEach(l => l.remove()); ctl.draw(stp.grid); grid = stp.grid; $$('.sym.broke', root).forEach(e => e.classList.remove('broke'));
+        // a multiplier that was already there falls with its Orb; a new one gets its number when it has landed
+        labels = stp.values ? valueLabels(stp.values, stake, k, true) : []; const lab = Object.fromEntries(Object.keys(stp.values || {}).map((c, x) => [c, labels[x]])), moves = [], fresh = [];
+        for (const [r, rows] of Object.entries(rmBy)) falls(rows, ROWS).forEach((dist, row) => {
+          const el = cellEl(+r, row), l = lab[r + ',' + row]; if (!el || !dist) return; moves.push({ el, dist, r: +r, row });
+          if (l) { if (row < rows.length) { l.style.opacity = 0; fresh.push(l); if (def.orbArt) { const im = el.querySelector('img'); if (im) im.src = symSrc(def.orbArt(stp.values[r + ',' + row])); } } else moves.push({ el: l, dist, r: +r, row }); }
+        });
+        if (def?.orbArt) labels.forEach(l => l.classList.add('still'));
+        if (!calm) { await drop(moves, ROWS, { rate, onLand: x => sfx.land(x) }); if (!alive) return; }
+        fresh.forEach(l => { l.style.opacity = ''; if (!calm) l.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.15)' }, { transform: 'none' }], 220); });
         q('[data-msg]').textContent = `TUMBLE ${stp.n}${stp.mult > 1 ? ` · x${stp.mult}` : ''}`;
         if (stp.mult > 1 && !stp.values) { const f = q('[data-fsbar]'); if (f) { f.hidden = false; f.className = 'fsbar'; f.textContent = stp.bar || `FREE SPIN · MULTIPLIER x${stp.mult}`; } }   // r33: grid free spins show the multiplier that pays this screen
-        if (stp.spots) paintSpots(stp.spots);
-        if (stp.values) { labels = valueLabels(stp.values, stake, k, true); if (def.orbArt) { labels.forEach(l => l.classList.add('still')); orbsIn(stp, round.steps[i - 1]); } else if (stp.meter !== round.steps[i - 1]?.meter) meterPill(stp.meter); }
+        if (stp.values) { if (def.orbArt) orbsIn(stp, round.steps[i - 1]); else if (stp.meter !== round.steps[i - 1]?.meter) meterPill(stp.meter); }
         shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
         if (stp.total > 0) { sfx.win(false); showWins({ wins: stp.wins }); q('[data-win]').textContent = st.fmt(shownTotal); }
         if (def?.orbArt) paintInf({ win: spinWin });

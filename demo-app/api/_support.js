@@ -12,8 +12,8 @@ export const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(
 
 // ---------- automatic assistant (same answers the site had before, now saved on the server) ----------
 const BOT = [
-  [/euro|eur|balance|top.?up|deposit|money|credit/i, 'Balances are free EUR for play. Open Wallet and tap "Add EUR". There are no deposits or payouts.'],
-  [/withdraw|cash ?out|payout/i, 'Vegas Games has no withdrawals: play balances have no cash value.'],
+  [/euro|eur|balance|top.?up|deposit|money|credit/i, 'Open Wallet to see your Cash and Bonus. When deposits are open, choose Deposit there; the amount is added after our team has checked the transfer.'],
+  [/withdraw|cash ?out|payout/i, 'Open Wallet → Withdraw. Cash from approved deposits and what it wins can be withdrawn; sign-up gifts and Bonus can only be played.'],
   [/wheel|spin.*day/i, 'You can spin the Champion Wheel once every 24 hours. Bonus prizes are multiplied by your VIP tier.'],
   [/mission/i, 'Open Slot Missions, opt in, then play. When the bar is full, claim your reward under Completed.'],
   [/free ?spin/i, 'Free spins play on any slot in Real mode and are used before your balance. You can switch that off in the stake drawer.'],

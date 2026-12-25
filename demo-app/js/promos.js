@@ -43,7 +43,7 @@ export async function promotionsPage(view) {
     ${done.length ? `<h2 class="pr-sec">Recently ended</h2>${done.map(evCard).join('')}` : ''}
     ${!ev.length && !D.on ? '<p class="muted" style="text-align:center">No promotions right now. Check back soon.</p>' : ''}
     <section class="sec card"><h2>Always on</h2><div class="pr-links"><a class="btn btn-ghost" href="#/daily">Daily Tournament</a><a class="btn btn-ghost" href="#/tournaments">Weekly Tournaments</a><a class="btn btn-ghost" href="#/wheel">Champion Wheel</a><a class="btn btn-ghost" href="#/missions">Missions</a></div></section>
-    <p class="muted" style="font-size:12px;text-align:center">Only paid rounds count. One account per player. Prizes are play money.</p>`;
+    <p class="muted" style="font-size:12px;text-align:center">Only paid rounds count. One account per player. Prizes are paid as Bonus.</p>`;
   const tick = () => { for (const el of view.querySelectorAll('[data-left]')) { const t = +el.dataset.left; if (!t) continue; const l = t - Date.now(); el.textContent = el.closest('.pr-ev') ? (el.closest('.pr-ev').querySelector('.pr-st.upcoming') ? 'Starts in ' : 'Ends in ') + timeLeft(l) : timeLeft(l); } };
   tick(); const iv = setInterval(() => { if (!document.contains(box)) return clearInterval(iv); tick(); }, 1000);
   box.querySelectorAll('[data-claim]').forEach(b => b.onclick = async () => {

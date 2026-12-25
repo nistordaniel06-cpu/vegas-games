@@ -11,7 +11,7 @@ pre.slots=fetch('assets/slots/manifest.json',{cache:'no-cache'});pre.games=fetch
 pre.pub.catch(function(){});pre.slots.catch(function(){});pre.games.catch(function(){});}catch(e){}})();
 </script>
 <meta name="theme-color" content="#0A0806">
-<meta name="description" content="Vegas Games: slots entertainment with play money. No real money.">
+<meta name="description" content="Vegas Games: online slots, live tables and jackpots. 18+">
 <title>Vegas Games · Slots</title>
 <link rel="icon" href="img/icon-48.png" sizes="48x48">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
@@ -27,7 +27,7 @@ pre.pub.catch(function(){});pre.slots.catch(function(){});pre.games.catch(functi
 // r36.93: a page opened on a slot (link, reload) fetches the game's own files at once; the lobby fetches its first slide (the seasonal one when a theme was on last time).
 (function(){try{function add(rel,href,as){var l=document.createElement('link');l.rel=rel;l.href=href;if(as){l.as=as;l.fetchPriority='high'}document.head.appendChild(l)}
 var h=location.hash,s=localStorage.getItem('vg-season')||'';
-if(/^#\/game\//.test(h))['game','engine','reels','mixer','bigwin','autoplay','panels','mustdrop','ambient','ingame','v2/core','v2/index','v2/sheet','v2/classics','v2/respins','v2/holds','v2/grids','v2/freespins','v2/interactive','v2/cal','v2/engine5','v2/bonus','engine5/rng','engine5/math/packed','engine5/evaluators/base','engine5/evaluators/standard-line','engine5/evaluators/cluster-scatter','engine5/evaluators/hold-and-spin','engine5/evaluators/sticky-wild','engine5/evaluators/collection','engine5/evaluators/collection3','engine5/evaluators/collection4'].forEach(function(f){add('modulepreload','js/'+f+'.js')});
+if(/^#\/game\//.test(h))['game','breakfx','engine','reels','mixer','bigwin','autoplay','panels','mustdrop','ambient','ingame','v2/core','v2/index','v2/sheet','v2/classics','v2/respins','v2/holds','v2/grids','v2/freespins','v2/interactive','v2/cal','v2/engine5','v2/bonus','engine5/rng','engine5/math/packed','engine5/evaluators/base','engine5/evaluators/standard-line','engine5/evaluators/cluster-scatter','engine5/evaluators/hold-and-spin','engine5/evaluators/sticky-wild','engine5/evaluators/collection','engine5/evaluators/collection3','engine5/evaluators/collection4'].forEach(function(f){add('modulepreload','js/'+f+'.js')});
 else if(h===''||h==='#/')add('preload',/^\/(img|assets)\/[\w\/.-]+\.webp$/.test(localStorage.getItem('vg-first')||'')?localStorage.getItem('vg-first'):/^(christmas|easter|newyear)$/.test(s)?'/assets/seasons/'+s+'/hero.webp':'/img/promo/seven.webp','image')}catch(e){}})();
 </script>
 <template id="pre">

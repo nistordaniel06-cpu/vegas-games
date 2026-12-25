@@ -86,7 +86,7 @@ function shell() {
     <a href="#/account/language"><img class="btnic" src="/img/btn/language.webp" alt=""><span>${t('menu.language')}</span></a>
     <div class="sp"></div>
     ${a ? `<button data-logout>${I.logout}<span>${t('nav.logout')}</span></button>` : `<a class="btn btn-red" href="#/auth?tab=register" style="justify-content:center">${t('nav.register')}</a><a class="btn btn-ghost" href="#/auth" style="justify-content:center">${t('nav.signin')}</a>`}
-    <p class="muted" style="font-size:12px;padding:8px 4px 0">EUR play balance. No real money. 18+</p>`;
+    <p class="muted" style="font-size:12px;padding:8px 4px 0">${cashOpen() ? 'Real money in EUR' : 'Real balance in EUR'} · 18+</p>`;
   $('[data-tabs]').innerHTML = TABS.map(([h, k, i]) => `<a href="${h}" ${cur(h)}><span class="tic"><img src="/img/skin/nav-${TABIMG[h]}.webp" alt="" draggable="false"></span><span>${t(k)}</span>${h === '#/menu' && (n || newsUnread()) ? `<span class="dot">${n + newsUnread()}</span>` : h === '#/menu' && rwN ? `<span class="dot rw" aria-label="${rwN} rewards to collect">${rwN}</span>` : ''}</a>`).join('');
   $('[data-top]').innerHTML = `<a href="#/" aria-label="Home" class="top-logo"><img class="logo" src="img/logo-sm.webp" alt="Vegas Games"></a>
     <form class="search" role="search" data-topsearch><label class="sr" for="tq">Search slots</label><input id="tq" name="q" placeholder="Search slots" autocomplete="off">${I.search}</form>
@@ -455,7 +455,7 @@ function wheelCard() {
 }
 
 // r36.53 the footer comes from Admin → Lobby → Footer (plain text; links to casino pages, https addresses or the chat)
-const FOOT_DEF = { logo: true, age: true, ageText: '18+', build: true, links: [['About', '#/page/about'], ['Terms', '#/page/terms'], ['Privacy', '#/page/privacy'], ['Help & FAQ', '#/page/faq'], ['Responsible Gaming', '#/page/responsible'], ['Limits', '#/account/limits'], ['Support', 'chat']].map(([label, href]) => ({ label, href, on: true })), note: "Vegas Games is play-money entertainment. All balances are in EUR for play only: they can't be bought, sold or paid out. Game titles and studios are fictional.", copy: '© {year} Vegas Games' };
+const FOOT_DEF = { logo: true, age: true, ageText: '18+', build: true, links: [['About', '#/page/about'], ['Terms', '#/page/terms'], ['Privacy', '#/page/privacy'], ['Help & FAQ', '#/page/faq'], ['Responsible Gaming', '#/page/responsible'], ['Limits', '#/account/limits'], ['Support', 'chat']].map(([label, href]) => ({ label, href, on: true })), note: "All balances are in EUR. Sign-up gifts and Bonus can be played, not withdrawn.", copy: '© {year} Vegas Games' };
 function footer() {
   const f = { ...FOOT_DEF, ...(st.conf().footer || {}) }, links = (f.links || []).filter(l => l.on !== false);
   const link = l => l.href === 'chat' ? `<button data-chat style="color:var(--silver)">${esc(l.label)}</button>` : /^https:/.test(l.href) ? `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)}</a>` : `<a href="${esc(l.href)}">${esc(l.label)}</a>`;
@@ -746,7 +746,7 @@ function auth(q) {
       <label class="field">${I.lock}<span class="sr">Confirm password</span><input id="pw2" name="confirm" type="password" autocomplete="new-password" placeholder="Confirm Password" required>${eye('pw2')}</label>
       <div class="checks v" data-checks></div>
       <label class="field fdob">${I.cal || I.user}<span class="flab">Date of birth</span><input name="dob" type="date" autocomplete="bday" min="1900-01-01" required></label>
-      <label class="cb"><input type="checkbox" name="adult"><span>I am 18+ and agree to the <a href="#/page/terms" style="color:var(--gold-1)">Terms &amp; Conditions</a> and <a href="#/page/privacy" style="color:var(--gold-1)">Privacy Policy</a>. Balances are EUR for play.</span></label>`
+      <label class="cb"><input type="checkbox" name="adult"><span>I am 18+ and agree to the <a href="#/page/terms" style="color:var(--gold-1)">Terms &amp; Conditions</a> and <a href="#/page/privacy" style="color:var(--gold-1)">Privacy Policy</a>.</span></label>`
       : `<label class="field">${I.user}<span class="sr">Username</span><input name="username" autocomplete="username" placeholder="Username" required></label>
       <label class="field">${I.lock}<span class="sr">Password</span><input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Password" required>${eye('pw')}</label>
       ${needPin ? `<label class="field">${I.shield}<span class="sr">6-digit login PIN</span><input id="pin" name="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit login PIN"></label>` : ''}${needCode ? `<label class="field">${I.shield}<span class="sr">Code from your phone</span><input id="cd" name="code" maxlength="12" autocomplete="one-time-code" placeholder="Code from your phone"></label>` : ''}`}
@@ -755,7 +755,7 @@ function auth(q) {
     <div class="or"><span>${tab === 'register' ? 'Already a member?' : 'New to Vegas Games?'}</span></div>
     <button class="btn btn-ghost btn-block btn-lg" data-switch>${tab === 'register' ? 'Sign In' : 'Create Account'}</button>
     ${tab === 'login' ? `<p class="muted" style="text-align:center;font-size:13px">Forgot your password? ${st.conf().mailReset ? '<button type="button" data-forgot style="color:var(--gold-1);min-height:44px">Get a link by email</button>' : 'Contact <button data-chat style="color:var(--gold-1)">support</button> to reset it.'}</p>` : ''}
-    <p class="notice" style="margin-top:14px">No deposits, no payouts, no real money.</p></div>`;
+    <p class="notice" style="margin-top:14px">${cashOpen() ? '<b>Real money.</b> Deposits and withdrawals are in your Wallet. Sign-up gifts and Bonus can be played, not withdrawn.' : '<b>Real balance in EUR.</b> Deposits are not open right now. Sign-up gifts and Bonus can be played, not withdrawn.'}</p></div>`;
     $('[data-forgot]')?.addEventListener('click', forgotBox);
     $('[data-switch]').onclick = () => { tab = tab === 'register' ? 'login' : 'register'; needPin = needCode = false; paint(); };
     $$('[data-eye]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.eye); i.type = i.type === 'password' ? 'text' : 'password'; });
@@ -1308,8 +1308,9 @@ function notifications() {
 }
 
 // ---------------- static pages ----------------
+const cashOpen = () => st.conf().cash === true;   // r37.04: the wallet really takes deposits now (the server says so)
 const PAGES = {
-  about: ['About Vegas Games', `<p>Vegas Games is a slots entertainment product with original slot games from fictional studios, jackpots, a daily Champion Wheel, missions and a VIP club.</p><p>All balances are EUR for entertainment only.</p>`],
+  about: ['About Vegas Games', `<p>Vegas Games is a slots entertainment product with original slot games from fictional studios, jackpots, a daily Champion Wheel, missions and a VIP club.</p><p>In Real mode you play from your account balance in EUR. Cash from approved deposits and what it wins can be withdrawn; sign-up gifts and Bonus can only be played. Demo mode uses free practice credits.</p>`],
   terms: ['Terms & conditions', TERMS_HTML],
   privacy: ['Privacy policy', `<p>We store your username, email, date of birth, a hashed password and your play history so the service works. Passwords and PINs are stored as salted PBKDF2 hashes.</p><p>To find accounts that belong to the same person we keep a coded mark of your devices and internet connections (90 days for connections), never the address itself. If you send an identity document it is encrypted and deleted after the check.</p><p>Once a day we make an encrypted safety copy of accounts and balances. Copies are kept for 30 days.</p><p>Vegas Games staff can see your account and play history to give support. Ask support to delete your account at any time.</p><p>If the app breaks on your phone it sends us a short technical note: the error, the page or game, the app version and the kind of phone. It never contains passwords, codes, messages or amounts.</p>`],
   responsible: ['Responsible play', `<p>Play for fun, set limits and take breaks. Use <a href="#/account/limits" style="color:var(--gold-1)">Responsible play</a> in your account to set top-up limits, reminders, breaks or a full self-exclusion.</p><p>Signs to watch: playing longer than planned, chasing losses, hiding play from others, feeling anxious when not playing.</p><p>Free, confidential help: <a href="https://www.begambleaware.org" target="_blank" rel="noopener" style="color:var(--gold-1)">BeGambleAware</a>, <a href="https://www.gamblingtherapy.org" target="_blank" rel="noopener" style="color:var(--gold-1)">Gambling Therapy</a>.</p>`]
@@ -1338,7 +1339,7 @@ const FAQ = [
     ['How do tournaments work?', 'The Daily Tournament has one slot a day: your best win in one paid round, as a multiple of your stake, places you on the board. Weekly tournaments are on the Tournaments page. Only real players are on the boards.'],
     ['What if my connection drops during a round?', 'The round is finished on the server. Open the game again: an open bonus continues where it stopped, and Game history shows the result.']]],
   ['Responsible play', [
-    ['How do I set limits?', 'My Account → Responsible play: top-up, loss and wager limits (daily, weekly, monthly), a daily time limit and reality-check reminders. Lower limits apply at once, higher ones after 24 hours.'],
+    ['How do I set limits?', 'My Account → Responsible play: top-up, loss and wager limits (daily, weekly, monthly), a daily time limit and reality-check reminders. Lower limits apply at once, higher ones after 48 hours.'],
     ['How do I take a break or self-exclude?', 'My Account → Responsible play: a break of 24 hours, 7 or 30 days, or self-exclusion for 6 months or longer. A break or exclusion can\'t be ended early.'],
     ['Where can I check my play?', 'Responsible play → Check your play: nine short questions. Your answers stay on your device.']]],
   ['Support', [
@@ -1385,8 +1386,8 @@ async function invitePage() {
 
 // ---------------- support chat ----------------
 const BOT = [
-  [/euro|eur|balance|top.?up|deposit|money|credit/i, 'Balances are free EUR for play. Open Wallet and tap "Add EUR". There are no deposits or payouts.'],
-  [/withdraw|cash ?out|payout/i, 'Vegas Games has no withdrawals: play balances have no cash value.'],
+  [/euro|eur|balance|top.?up|deposit|money|credit/i, 'Open Wallet to see your Cash and Bonus. When deposits are open, choose Deposit there; the amount is added after our team has checked the transfer.'],
+  [/withdraw|cash ?out|payout/i, 'Open Wallet → Withdraw. Cash from approved deposits and what it wins can be withdrawn; sign-up gifts and Bonus can only be played.'],
   [/wheel|spin.*day/i, 'You can spin the Champion Wheel once every 24 hours. Bonus prizes are multiplied by your VIP tier.'],
   [/mission/i, 'Open Slot Missions, opt in, then play. When the bar is full, claim your reward under Completed.'],
   [/free ?spin/i, 'Free spins play on any slot in Real mode and are used before your balance. You can switch that off in the stake drawer.'],

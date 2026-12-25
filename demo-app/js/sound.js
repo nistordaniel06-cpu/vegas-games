@@ -186,6 +186,9 @@ export const sfx = {
   blackjack: safe(() => { [659, 784, 988, 1319].forEach((f, i) => bell(f, i * .07, .1, .8)); duck(1200); haptic('big'); }),
   gambleWin: safe(() => { if (!themed('gambleWin')) sfx.win(false); }),
   gambleLose: safe(() => { if (!themed('gambleLose')) osc(220, { type: 'triangle', dur: .35, vol: .1, slide: .6 }); }),
+  // r37.04 falling games: the winners break like glass, the new ones land with a soft knock
+  shatter: safe((n = 8) => { const v = Math.min(1, .6 + n * .03); noise({ dur: .05, vol: .2 * v, type: 'highpass', f: 2600 }); noise({ when: .03, dur: .26, vol: .13 * v, type: 'bandpass', f: 6200, f2: 2600, q: 1.2 }); osc(150, { type: 'sine', dur: .14, vol: .2 * v, slide: .5 }); for (let i = 0; i < 7; i++) bell(2300 + Math.random() * 2600, .03 + i * .032 + Math.random() * .02, .03 * v, .22); haptic('medium'); }),
+  land: safe((i = 0) => { osc(150 + i * 8, { type: 'sine', dur: .09, vol: .13, slide: .6, attack: .002 }); noise({ dur: .03, vol: .06, type: 'lowpass', f: 1500 }); }),
   lose: safe(() => { osc(220, { type: 'triangle', dur: .35, vol: .1, slide: .6 }); }),
   coin: safe(() => { if (themed('coin')) return; bell(1975, 0, .08, .45); bell(2637, .05, .05, .35); }),
   tick: safe(i => { if (performance.now() < sampleUntil || gm()?.theme?.ownWins) return;   // r36.22: a theme with its own win music has no count-up ticks on top

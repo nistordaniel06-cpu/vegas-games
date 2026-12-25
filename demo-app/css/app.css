@@ -637,10 +637,6 @@ h1,h2,h3{margin:0;font-family:var(--fd);letter-spacing:.02em;font-weight:700}
 .reels.tall{width:min(100%,calc((100svh - 490px) * var(--cols) / var(--rows)));margin:0 auto;gap:2px;padding:3px}
 .reels.tall .reel{border-radius:4px}
 .reels.tall .sym img{width:86%;height:86%}
-.sym.gone{animation:gone .32s ease-in forwards}
-@keyframes gone{60%{transform:scale(1.25);filter:brightness(2)}to{transform:scale(0);opacity:0}}
-.sym.fall{animation:fall var(--ft,.32s) cubic-bezier(.3,0,.6,1) both}
-@keyframes fall{from{transform:translateY(calc(var(--dy) * -100%))}to{transform:none}}
 .vlabel.orbx b{background:#1a1060e6;color:#fff6b0;border-color:#ffd34a}
 .meterpill{display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:99px;background:linear-gradient(#2a1a6a,#120a3a);border:1px solid #ffd34a;color:#fff6b0;font:800 14px/1.2 var(--fd);letter-spacing:.04em}
 .meterpill.bump{animation:bump .4s}
@@ -2498,3 +2494,4 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .kycpick{display:grid;place-items:center;min-height:120px;margin:10px 0;border:2px dashed #d9a83e88;border-radius:14px;cursor:pointer;color:#e9d5a6;overflow:hidden;text-align:center}.kycpick:focus-within{outline:2px solid #ffd34a;outline-offset:2px}.kycpick img{display:block;max-width:100%;max-height:220px}.kycpick span{padding:8px}
 .hero.firsts{height:245px;min-height:0;box-sizing:border-box;margin:0}.hero.firsts.bar{margin-top:75px}.hero.firsts .hero-track{height:100%}.hero.firsts .slide{height:100%;min-height:0;box-sizing:border-box}
 @media (min-width:700px){.hero.firsts{height:344px;margin:0}.hero.firsts.bar{margin-top:72px}}
+.sym.broke{visibility:hidden}.brk{position:absolute;z-index:6;pointer-events:none}   /* r37.04 breakfx.js */
