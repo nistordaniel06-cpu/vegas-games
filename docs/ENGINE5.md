@@ -1036,6 +1036,15 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.14 — ten updates: own specials for 28 slots, four games, guard, rewards, Romanian
+
+- Payout guard: `saveSettings` answers `confirm_over` unless `confirmOver:true` when a slot that is on would return 100% or more. Admin shows the slots that lose money or pay very little. Test `r37-16.mjs`.
+- `js/v2/special.js` + `special-data.js`: 28 slots (still OFF) have their own special in 7 kinds (rings, ladder, drop, drums, match, race, pump). About a tenth of the return comes from it, the other pays are scaled by 0.9. Shown by `js/specials.js`. Test `r37-17.mjs`.
+- Sounds: every slot already had its own; the Golden Clover family and the Bells family no longer share one, and the 7 specials have theirs (`sfx.special`).
+- `api/_instant3.js` + `js/instant3.js`: Dragon Tiger (`dt`), Vegas Three Card (`tcp`), Scratch Cards (`scratch`, six tickets), Vegas Bingo (`bingo`, one draw every 5 minutes, players who left are paid by the sweep). Returns (admin only): 96.1–97.1%, ante edge 3.37% and Pair Plus 97.68%, 96%, 95.9%. Test `r37-18.mjs`.
+- `api/_perks.js`: level and birthday rewards (`settings.perks`, OFF), what bonuses cost per day, campaigns for groups. Players with limits, on a break, excluded or blocked never get a campaign. Admin page `#/bonuses`. Test `r37-19.mjs`.
+- Romanian: `js/ro.js` + `js/ro-texts.js`, loaded only when the player chose Romanian; swaps known texts as they appear, brings them back for another language. A new English text in a page needs one line in `ro-texts.js`. Titles in `img/titles/ro`. Test `r37-20.mjs`.
+
 ## r37.13 — six instant games, one-slot tournament, symbol album
 
 - `api/_instant2.js` + `js/instant2.js` + `css/instant2.css` (loaded only on those pages): Vegas Jacks and Vegas Deuces (video poker), Vegas Keno, High Card, Lucky Line, Three Dice. Same rules as `_instant.js`: the server decides, whole cents, stake and round in one atomic write; the cards still to come never leave the server.

@@ -1,5 +1,6 @@
 // Admin API for the Vegas Games admin panel (separate site). POST /api/admin { a: action, ...args }.
 // Roles: support (view, notes, messages) < admin (balances, blocks, game and promo settings) < owner (admins, maintenance, deletes).
+import * as PK from './_perks.js';
 import { cleanAlbum } from './_symalbum.js';
 import * as PR from './_promo.js';
 import { tlimit } from './_core.js';
@@ -233,6 +234,12 @@ A.broadcast = async (req, b) => {
   await audit(adm, 'broadcast', b.audience === 'players' ? 'players' : 'all', { title, url, sent: r.sent, total: r.total });
   return r;
 };
+// r37.14 bonus costs and campaigns (see _perks.js)
+A.bonusCosts = async (req, b) => { const adm = await who(req); need(adm, 'admin'); return PK.bonusCosts([1, 7, 30, 90].includes(+b.days) ? +b.days : 30); };
+A.campPreview = async (req, b) => { const adm = await who(req); need(adm, 'admin'); return PK.campPreview(b, await settings(true)); };
+A.campCreate = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const c = await PK.campCreate(b, await settings(true), adm.username); await audit(adm, 'campaign', c.id, { group: c.group, amount: c.amount, planned: c.planned, text: c.text }); return c; };
+A.campRun = async (req, b) => { const adm = await who(req); need(adm, 'admin'); return PK.campRun(b.id, await settings(true)); };
+A.camps = async req => { const adm = await who(req); need(adm, 'admin'); return { rows: await PK.campList() }; };
 A.pushStats = async req => {
   await who(req); const P = await import('./_push.js');
   let total = 0, players = 0; for await (const d of P.allSubs()) { total++; if (d.data.user) players++; }
@@ -496,6 +503,7 @@ function cleanSection(section, v, s) {
     case 'jackpotRate': return num(v, 0, 10, 'Jackpot drop rate');
     case 'events': return PR.cleanEvents(v, GAMES.map(g => g.id), ['roulette', 'blackjack', 'baccarat', 'holdem', 'wheel']);
     case 'symalbum': return cleanAlbum(v);
+    case 'perks': return PK.cleanPerks(v, s);
     case 'drops': return PR.cleanDrops(v, GAMES.map(g => g.id));
     case 'mechOff': return Object.fromEntries(Object.keys(RULES).filter(id => (RULES[id].fs || RULES[id].gfs || RULES[id].fsx || RULES[id].wheel) && v && v[id]).map(id => [id, true]));   // bonus features switched off, per slot
     case 'vip': return s.vip.map((t, i) => ({ ...t, name: str(v[i]?.name, 20) || t.name, at: i === 0 ? 0 : num(v[i]?.at, 1, 1e9, 'Points'), mult: num(v[i]?.mult, 1, 1000, 'Multiplier') }));

@@ -35,7 +35,11 @@ export const fmt = v => money(v);
 export const fmt0 = v => money(Math.round(Number(v) || 0), undefined, 0);
 // Language: the account's choice when signed in (kept on the server), else this browser's choice.
 export const langPref = () => pickLang(S.account?.lang || S.settings.lang || 'en');
-export function applyLang() { setLang(langPref()); }
+let roP = null;
+export function applyLang() {
+  setLang(langPref()); if (typeof document === 'undefined') return;   // Romanian: the texts written straight into the pages are swapped by js/ro.js, loaded only then
+  if (langPref() === 'ro') (roP ||= import('./ro.js')).then(m => langPref() === 'ro' && m.startRo()).catch(() => { roP = null; }); else roP?.then(m => langPref() !== 'ro' && m.stopRo()).catch(() => {});
+}
 export async function saveLang(l) {
   S.settings.lang = pickLang(l); save(); applyLang();
   if (S.token) await api('profile', { lang: S.settings.lang });

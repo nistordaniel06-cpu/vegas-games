@@ -104,6 +104,7 @@ export function defaultSettings() {
     promos: PROMOS.map(p => ({ ...p, enabled: true })),
     wheel: { cooldownHours: 24, extraAfter: 100, segments: WHEEL.map(w => ({ ...w })) },
     events: [],                                               // r36: event tournaments (admin), see _promo.js
+    perks: { lvOn: false, levels: {}, bdOn: false, bd: 5 },   // r37.14 level and birthday rewards (Bonus), off until the owner turns them on
     symalbum: { on: false, page: 1, all: 50 },   // r37.13 symbol album rewards (Bonus), off until the owner turns them on
     drops: { on: false, games: [], pool: 200, chance: 150, prizes: [0.5, 1, 2, 5, 10, 25], minStake: 0.2 },   // r36: daily surprise drops
     missions: MISSIONS.map(m => ({ ...m, enabled: true })),
@@ -250,7 +251,7 @@ export const note = (a, text) => { a.notes = [{ at: now(), text, read: false }, 
 export function tierOf(s, points) { let t = s.vip[0]; for (const v of s.vip) if (points >= v.at) t = v; return t; }
 
 export function publicAccount(a) {
-  const { syPaid, sy, salt, pass, pin, devs, nets, totp, kyc, wagT, credits, rounds, last, adminNotes, pending, gambleLast, depIdem, wdIdem, ...rest } = a;   // never send staff notes or round cache to players
+  const { camps, lvPaid, bdAt, syPaid, sy, salt, pass, pin, devs, nets, totp, kyc, wagT, credits, rounds, last, adminNotes, pending, gambleLast, depIdem, wdIdem, ...rest } = a;   // never send staff notes or round cache to players
   // open bonus rounds: the player sees the round so far, never what is still hidden (chest awards, vault seals)
   const open = Object.fromEntries(Object.entries(pending || {}).map(([gid, p]) => { const { hidden, ...round } = p.round; return [gid, { round, stake: p.stake, nonce: p.nonce }]; }));
   // wallet parts: eligible (withdrawable Cash), play (Cash that can't be withdrawn), reserved (held for withdrawals)

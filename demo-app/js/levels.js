@@ -40,15 +40,15 @@ const eur = c => st.fmt0(c / 100);
 export function levelCardHtml() {
   const w = L().w, p = progress(w), open = canClaim();
   return `<div class="card lvlcard" data-lvlcard>
-    <div class="lvl-h"><img class="lvl-fr" src="/assets/ui/${p.level.frame}.webp" alt="" width="44" height="44" draggable="false"><div><b class="lvl-n goldtext" data-lvl-name>${esc(p.level.name)}</b><div class="muted" style="font-size:13px">Play level</div></div></div>
+    <div class="lvl-h"><img class="lvl-fr" src="/assets/ui/${p.level.frame}.webp" alt="" width="44" height="44" draggable="false"><div><b class="lvl-n goldtext" data-lvl-name>${esc(p.level.name)}</b><div class="muted" style="font-size:13px">Demo level</div></div></div>
     <div class="bar" role="progressbar" aria-label="Progress to ${esc(p.next ? p.next.name : p.level.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.pct}"><i style="width:${p.pct}%" data-lvl-bar></i></div>
     <p class="muted" style="font-size:13px;margin:6px 0 10px" data-lvl-txt>${p.next ? `${eur(w)} staked · ${eur(p.toNext)} more to reach ${esc(p.next.name)}` : `${eur(w)} staked · top level reached`}</p>
     <div class="lvl-row">${LEVELS.map((l, i) => `<span class="${i <= p.index ? 'on' : ''}" data-lvl="${l.id}">${esc(l.name)}<small>+${st.fmt0(l.daily)}</small></span>`).join('')}</div>
-    <button class="btn btn-gold btn-block" data-lvl-claim ${open ? '' : 'disabled'}>${open ? `Collect daily level bonus +${st.fmt0(dailyAmount())}` : 'Level bonus collected today'}</button>
-    <p class="muted" style="font-size:12px;margin:8px 0 0">Levels count what you stake in rounds. Free spins don't count. Play credits are not money.</p></div>`;
+    <button class="btn btn-gold btn-block" data-lvl-claim ${open ? '' : 'disabled'}>${open ? `Collect ${st.fmt0(dailyAmount())} Demo credits for today` : 'Demo credits collected today'}</button>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Levels count what you stake in rounds. Free spins don't count. Demo credits are for practice only; they are not money.</p></div>`;
 }
 export function wireLevelCard(root, after) {
   root.querySelector('[data-lvl-claim]')?.addEventListener('click', e => {
-    const amt = claimDaily(); if (!amt) return; confetti(); toast(`+${st.fmt0(amt)} play credits added`); e.target.disabled = true; e.target.textContent = 'Level bonus collected today'; after?.();
+    const amt = claimDaily(); if (!amt) return; confetti(); toast(`+${st.fmt0(amt)} Demo credits added`); e.target.disabled = true; e.target.textContent = 'Demo credits collected today'; after?.();
   });
 }

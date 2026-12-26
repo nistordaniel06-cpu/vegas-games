@@ -121,7 +121,7 @@ ok(/STOP/.test(await p.$eval('[data-go]', b => b.textContent)), 'Gold Drop page:
 await p.screenshot({ path: '/tmp/out/t-plinko.png' });
 await p.goto(BASE + '/#/casino'); await p.waitForTimeout(1200);
 ok(await p.evaluate(() => !document.documentElement.classList.contains('igopen') && getComputedStyle(document.querySelector('.tabs')).display !== 'none'), 'leaving a game brings back the menu bar and scrolling');
-ok(await p.$$eval('#cs-instant .ig-card', x => x.map(a => a.textContent.trim()).join()).then(x => x.startsWith('ORIGINALRocket Rush,ORIGINALMine Field,ORIGINALGold Drop,') && x.split(',').length === 9), 'Casino page: Rocket Rush, Mine Field, Gold Drop first of nine');
+ok(await p.$$eval('#cs-instant .ig-card', x => x.map(a => a.textContent.trim()).join()).then(x => x.startsWith('ORIGINALRocket Rush,ORIGINALMine Field,ORIGINALGold Drop,') && x.split(',').length === 13), 'Casino page: Rocket Rush, Mine Field, Gold Drop first of nine');
 ok(await p.$$eval('.tile .tdemo', x => x.length) === 0, 'no DEMO label on slot covers');
 ok(!errs.length, 'no page errors', errs.join(' | '));
 await br.close(); await wk.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

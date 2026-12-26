@@ -708,11 +708,12 @@ function vip() {
     <div class="card" style="text-align:center"><p class="muted" style="margin:0">Your tier</p><p style="font:800 40px/1.1 var(--fd);margin:4px 0" class="goldtext">${a ? esc(tier.name).toUpperCase() : 'GUEST'}</p>
     <p class="muted">${a ? `${Math.floor(pts).toLocaleString('en-US')} VIP points${next ? ` · ${Math.ceil(next.at - pts).toLocaleString('en-US')} to ${esc(next.name)}` : ' · top tier reached'}` : 'Sign in and play in Real mode to earn VIP points.'}</p>
     ${next ? `<div class="bar"><i style="width:${Math.min(100, (pts - tier.at) / (next.at - tier.at) * 100)}%"></i></div>` : ''}</div>
-    ${levelCardHtml()}
+    ${levelCardHtml()}<div data-perks></div>
     <div class="card"><table class="tbl"><thead><tr><th>Tier</th><th>Points</th><th class="r">Wheel bonus</th></tr></thead><tbody>
     ${VIPS.map(v => `<tr${v.id === tier.id && a ? ' style="color:var(--gold-2)"' : ''}><td><b>${esc(v.name)}</b></td><td>${v.at.toLocaleString('en-US')}+</td><td class="r">x${v.mult}</td></tr>`).join('')}</tbody></table>
     <p class="muted" style="font-size:13px">You earn 1 VIP point for every €1 staked in Real mode. Free spins don't earn points.</p></div>
     <a class="btn btn-gold btn-block" href="#/wheel" style="margin-top:14px">Spin the Champion Wheel</a>${footer()}`;
+  import('./perks.js').then(m => m.perksCard($('[data-perks]', view))).catch(() => {});   // r37.14
   wireLevelCard(view);
 }
 

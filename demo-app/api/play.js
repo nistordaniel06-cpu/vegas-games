@@ -4,6 +4,7 @@ import * as GU from './_guard.js';
 import * as SF from './_safety.js';
 import { buildReels, spin as engineSpin, gambleDraw, FREE_SPINS } from '../js/engine.js';
 import * as SY from './_symalbum.js';
+import * as PK from './_perks.js';
 import { RULES, playRound, kOf, resolveRound, publicRound } from '../js/v2/index.js';
 import {
   cors, body, Fail, send, hashPw, randHex, rand, safeEq, checkPw, newSession, readSession, endSession, userHint, afterAnswer,
@@ -481,6 +482,8 @@ A.rg = async (req, b) => { // reminder, break, self-exclusion
   return { account: publicAccount(r.data) };
 };
 
+A.perks = async req => { const u = await meOpt(req), s = await settings(); return PK.perksOf(u ? (await getDoc('player', u))?.data : null, s); };   // r37.14
+A.perkClaim = async (req, b) => { const ses = await me(req), s = await settings(), r = await PK.claimPerk(ses.u, s, String(b.id || ''), playable); return { amount: r.amount, ...PK.perksOf(r.a, s), account: publicAccount(r.a) }; };
 A.cashback = async req => {          // pays last week's VIP cashback once, as Bonus
   const ses = await me(req), s = await settings(); let amount = 0, ev = [];
   const r = await update('player', ses.u, a => {
