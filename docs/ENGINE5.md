@@ -1036,6 +1036,12 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.11 — Vegas Golden Bells 10 and 6
+
+- `vegas-golden-bells-10`: 5×3, 10 lines, Bells 2× to 250×, bonus once in about 270 rounds. `vegas-golden-bells-6`: 6×4, 20 lines, Crowns on reels 2–5, bonus from 6 Bells, once in about 170 rounds. Both feed Vegas Golden Bell.
+- The rules text of `bells()` and the fast copy `csim/bells.c` now take the size of the board from the math file. `registry.js`: a slot that shares art can have its own frame.
+- Art: Canva pages 44–46, `tools/art/golden-bells.py`. Test: `r37-11.mjs`.
+
 ## r37.10 — Vegas Last Midnight
 
 - `evaluators/anywhere.js`: `def.midnight` = `{ fall, syms }`. When the screen of that fall has landed and is paid, the listed symbols leave with the winners, once per spin; the step carries `midnight: true`. Games without it play as before.

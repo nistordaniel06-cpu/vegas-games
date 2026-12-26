@@ -168,9 +168,9 @@
  "gamble": true,
  "rtp": {
   "target": 0.96,
-  "measured": 0.97048,
-  "simRounds": 4149248,
-  "note": "tools/engine5/calibrate.mjs, own rules engine"
+  "measured": 0.9624,
+  "simRounds": 52336000,
+  "note": "tools/engine5/calibrate.mjs, then 52.3 million rounds of the same rules (\u00b1 0.15 points)"
  },
  "midnight": {
   "fall": 4,

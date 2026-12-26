@@ -1894,7 +1894,21 @@
   "assets/slots/vegas-last-midnight/lord.webp",
   "assets/slots/vegas-last-midnight/free.webp",
   "assets/slots/vegas-last-midnight/cover-s.webp",
-  "assets/slots/vegas-last-midnight/background-s.webp"
+  "assets/slots/vegas-last-midnight/background-s.webp",
+  "assets/slots/vegas-golden-bells-10/logo.webp",
+  "assets/slots/vegas-golden-bells-10/cover.webp",
+  "assets/slots/vegas-golden-bells-10/background.webp",
+  "assets/slots/vegas-golden-bells-10/background-wide.webp",
+  "assets/slots/vegas-golden-bells-10/frame.webp",
+  "assets/slots/vegas-golden-bells-6/logo.webp",
+  "assets/slots/vegas-golden-bells-6/cover.webp",
+  "assets/slots/vegas-golden-bells-6/background.webp",
+  "assets/slots/vegas-golden-bells-6/background-wide.webp",
+  "assets/slots/vegas-golden-bells-6/frame.webp",
+  "assets/slots/vegas-golden-bells-6/cover-s.webp",
+  "assets/slots/vegas-golden-bells-10/cover-s.webp",
+  "assets/slots/vegas-golden-bells-6/background-s.webp",
+  "assets/slots/vegas-golden-bells-10/background-s.webp"
  ],
  "frames": {
   "royal-crown-40": {
@@ -3034,6 +3048,30 @@
    "pb": 0.0915,
    "it": 0.1046,
    "ib": 0.1046,
+   "il": 0.0915,
+   "ir": 0.0915
+  },
+  "vegas-golden-bells-10": {
+   "aspect": 1.4676,
+   "win": 1.6388,
+   "pl": 0.0915,
+   "pr": 0.0915,
+   "pt": 0.0915,
+   "pb": 0.0915,
+   "it": 0.1343,
+   "ib": 0.1343,
+   "il": 0.0915,
+   "ir": 0.0915
+  },
+  "vegas-golden-bells-6": {
+   "aspect": 1.3585,
+   "win": 1.4749,
+   "pl": 0.0915,
+   "pr": 0.0915,
+   "pt": 0.0915,
+   "pb": 0.0915,
+   "it": 0.1243,
+   "ib": 0.1243,
    "il": 0.0915,
    "ir": 0.0915
   }

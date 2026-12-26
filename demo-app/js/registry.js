@@ -31,7 +31,7 @@ const BY_ID = {
   'candy-cascade': 'candy', 'neon-sevens': 'neon', 'vegas-nights-40': 'neon', 'star-burst-20': 'neon',
   'lucky-clover-link': 'ember', 'clover-stacks': 'ember',
   'golden-book': 'temple', 'blazing-fruits': 'ember', 'regal-crown': 'crimson', 'crown-bell-link-40': 'neon', 'sweet-tumble': 'candy', 'burning-hot-vegas': 'ember',
-  'burning-vegas-20': 'ember', 'burning-vegas-40': 'ember', 'burning-vegas-100': 'ember', 'shining-vegas-10': 'ember', 'vegas-golden-bells-40': 'royal', 'vegas-golden-bells-20': 'royal', 'vegas-golden-bells-100': 'royal', 'vegas-golden-clover-40': 'royal', 'vegas-golden-clover-20': 'royal', 'vegas-golden-clover-100': 'royal',
+  'burning-vegas-20': 'ember', 'burning-vegas-40': 'ember', 'burning-vegas-100': 'ember', 'shining-vegas-10': 'ember', 'vegas-golden-bells-40': 'royal', 'vegas-golden-bells-20': 'royal', 'vegas-golden-bells-100': 'royal', 'vegas-golden-bells-10': 'royal', 'vegas-golden-bells-6': 'royal', 'vegas-golden-clover-40': 'royal', 'vegas-golden-clover-20': 'royal', 'vegas-golden-clover-100': 'royal',
   'vegas-frost-vault': 'olympus', 'vegas-magma-grove': 'crimson', 'vegas-final-whistle': 'ember', 'vegas-velvet-orbit': 'neon',   // r36.88: the 27-slot collection, pack 1
   'vegas-rose-bazaar': 'neon', 'vegas-onyx-avenue': 'crimson', 'vegas-comet-atlas': 'reef', 'vegas-raven-prism': 'olympus',   // pack 2
   'vegas-clover-forge': 'royal', 'vegas-oath-of-steel': 'crimson', 'vegas-dune-clock': 'reef', 'vegas-ember-codex': 'ember',   // r36.90: pack 3
@@ -67,7 +67,7 @@ export function entry(g) {
     freeScene: has(own + 'free.webp') ? '/' + own + 'free.webp' : null,   // r36.95: the picture of the free spins
     logo: has(own + 'logo.webp') ? '/' + own + 'logo.webp' : null,   // r37.01: the name of the game as a picture
     symbolImages: symbols,
-    frame: frames[art] && has(base + 'frame.webp') ? { img: '/' + base + 'frame.webp', ...frames[art] } : null
+    frame: frames[g.id] && has(own + 'frame.webp') ? { img: '/' + own + 'frame.webp', ...frames[g.id] } : frames[art] && has(base + 'frame.webp') ? { img: '/' + base + 'frame.webp', ...frames[art] } : null
   };
 }
 export const SLOTS_REGISTRY = new Proxy({}, { get: (_, id) => { const g = GAMES.find(x => x.id === id); return g ? entry(g) : undefined; } });
