@@ -195,7 +195,7 @@ A.spin = async (req, b) => {
     if (def && kind !== 'feature') {
       // v2 rules: the round carries its exact steps and payout breakdown
       const choice = def.choices ? (def.choices.includes(Number(b.pair)) ? Number(b.pair) : 1) : undefined;
-      const noFeature = !!((def.fs || def.gfs || def.fsx || def.wheel) && s.mechOff?.[g.id]);   // bonus feature switched off by the admin (own calibrated pay factor)
+      const noFeature = !!((def.fs || def.gfs || def.fsx || def.wheel || def.sp) && s.mechOff?.[g.id]);   // bonus feature switched off by the admin (own calibrated pay factor)
       const k = kOf(def, choice, noFeature, ante, buy) * (g.payout ?? 100) / 100, sk = String(stake);
       round = playRound(g.id, stake, rand, { k, choice, noFeature, state: a.vstate?.[g.id]?.[sk] || null, paid: kind === 'paid', buy, way, ante });
       if (round.nextState) { a.vstate ||= {}; (a.vstate[g.id] ||= {})[sk] = round.nextState; }

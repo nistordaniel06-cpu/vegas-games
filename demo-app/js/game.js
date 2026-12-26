@@ -370,7 +370,7 @@ function mount(g, opts) {
       if (w.kind === 'ladder') { q('[data-msg]').textContent = `${w.count} Sevens · step ${w.count - 3} = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'anywhere' || w.kind === 'cluster') { const nm = symName(w.sym).replace(/ \(.*\)/, ''); q('[data-msg]').textContent = w.kind === 'cluster' ? `Cluster of ${w.count} × ${nm}${w.x > 1 && def?.columns ? ` · x${w.x}` : ''} = ${st.fmt(w.amount)}` : `${w.count} × ${nm} anywhere = ${st.fmt(w.amount)}`; return; }
       if (w.kind === 'collect' && def?.ringer) { q('[data-msg]').textContent = `${w.count} Coin${w.count > 1 ? 's' : ''}${w.x > 1 ? ` · x${w.x}` : ''} = ${st.fmt(w.amount)}`; return; }
-      if (w.kind === 'collect' || w.kind === 'dice' || w.kind === 'wheel') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-lines]').innerHTML = ''; q('[data-msg]').textContent = `BONUS WIN ${st.fmt(w.amount)}`; return; }
+      if (w.kind === 'collect' || w.kind === 'dice' || w.kind === 'wheel' || w.kind === 'sp') { $$('.sym', root).forEach(e => e.classList.remove('dim')); q('[data-lines]').innerHTML = ''; q('[data-msg]').textContent = `BONUS WIN ${st.fmt(w.amount)}`; return; }
       const e = def && w.entry ? def.entries.find(x => x.id === w.entry) : null;
       const name = w.any ? 'mixed BARs' : (e?.name || symName(w.sym || w.entry)).replace(/ \(.*\)/, '');
       q('[data-msg]').textContent = w.scatter || w.kind === 'scatter' ? `${w.count} × ${symName(w.sym).replace(/ \(.*\)/, '')} anywhere = ${st.fmt(w.amount)}` : w.ways ? `${w.count} × ${name} · ${w.ways} way${w.ways > 1 ? 's' : ''} = ${st.fmt(w.amount)}` : `Line ${w.line + 1} · ${w.count} × ${name}${w.x > 1 ? ` · x${w.x}` : ''} = ${st.fmt(w.amount)}`;
@@ -886,6 +886,7 @@ function mount(g, opts) {
     q('[data-reels]').append(d); sfx.bonus(); await wait(set.speed === 3 ? 1200 : 2000); d.remove();
   }
   // r34 Bonus Wheel: the server already decided the segment; the wheel only shows it
+  const spMod = () => import('./specials.js').then(m => (m.loadCss(), m));
   async function bonusWheel(w) {
     const n = w.segments.length, seg = 360 / n, d = document.createElement('div');
     d.className = 'bwheel' + (w.fw ? ' fw' : ''); d.setAttribute('role', 'img'); d.setAttribute('aria-label', 'Bonus Wheel');
@@ -1051,6 +1052,15 @@ function mount(g, opts) {
         sfx.bonus(); await wait(1600);
         continue;
       }
+      if (stp.type === 'prize' && stp.kind === 'sp') {   // r37.14: the new special of the 28 older slots
+        clearInterval(cycleTimer); q('[data-lines]').innerHTML = ''; const nm = def.sp[lang() === 'ro' ? 'ro' : 'name'], M = await spMod(), tk = round.steps[0].tk, robot = navigator.webdriver && !window.__vgGate, top = [...def.entries].filter(e => def.symbols[e.id]).sort((a, b) => Math.max(...Object.values(b.pays || { 0: 0 })) - Math.max(...Object.values(a.pays || { 0: 0 }))).map(e => symSrc(e.id)); { const h = symSrc(def.sp.hero), i = top.indexOf(h); if (i >= 0) top.splice(i, 1); top.unshift(h); }
+        await bonusStart(nm, { sym: top[0], cells: tk.length, note: lang() === 'ro' ? `${tk.length} SEMNE DE AUR` : `${tk.length} GOLD MARKS`, skip: robot }); if (!alive) return;
+        await M.playSpecial({ root, step: stp, name: nm, syms: top, fmt: st.fmt, sfx, fast: set.speed === 3, calm: reduced(), auto: robot || replaying || auto > 0, wait, alive: () => alive }); if (!alive) return;
+        shownTotal = Math.round((shownTotal + stp.total) * 100) / 100; q('[data-win]').textContent = st.fmt(shownTotal); q('[data-msg]').textContent = `BONUS WIN ${st.fmt(stp.total)}`;
+        if (!robot && !isBigWin(round.total, stake)) await bonusTotal(nm, stp.total, { top: `x${stp.mult}` }); else await wait(400);
+        root.classList.remove('freeplay'); if (!alive) return;
+        continue;
+      }
       if (stp.type === 'prize') {                 // r36.94: one throw of two dice or one turn of the prize wheel, started by the player
         clearInterval(cycleTimer); q('[data-lines]').innerHTML = ''; const pt = stp.kind === 'dice' ? 'DICE THROW' : 'FORTUNE WHEEL', trig = round.steps[0].triggerCells || [];
         await bonusStart(pt, { sym: trig[0] && symSrc(round.steps[0].grid[trig[0][0]][trig[0][1]]), cells: trig.length, note: stp.kind === 'dice' ? (stp.by > 1 ? `POINTS x${stp.by} · A DOUBLE COUNTS TWICE` : 'A DOUBLE COUNTS TWICE') : 'ONE TURN', skip: navigator.webdriver && !window.__vgGate }); if (!alive) return;
@@ -1137,6 +1147,7 @@ function mount(g, opts) {
       grid = stp.grid; if (stp.ways) waysPill(stp.ways); if (stp.train) { await trainIn(stp); if (!alive) return; }   // r37.07
       if (!i && !stp.total) { const nm = nearMiss(g.id, stp.grid, stp.trigger); if (nm) { q('[data-msg]').textContent = nm; q('[data-msg]').dataset.near = '1'; } }
       if (stp.morph) { await morph(stp); if (!alive) return; }
+      if (stp.tk) { stp.tk.forEach(([r, y]) => cellEl(r, y)?.insertAdjacentHTML('beforeend', `<i class="spk${stp.tk.length > 2 ? ' go' : ''}"></i>`)); sfx.coin(); if (stp.tk.length > 2) { spMod(); sfx.bonus(); q('[data-msg]').textContent = def.sp[lang() === 'ro' ? 'ro' : 'name'].toUpperCase() + '!'; await wait(set.speed === 3 ? 500 : 1100); if (!alive) return; } }   // r37.14 gold marks
       if (stp.giants) { giantFruits(stp.giants); if (stp.total > 0) q('[data-msg]').textContent = stp.giants.length > 1 ? 'GIANT FRUITS!' : 'GIANT FRUIT!'; await wait(set.speed === 3 ? 160 : 420); if (!alive) return; }   // r37.05
       if (stp.dice) { q('[data-msg]').textContent = `${stp.dice.join(' + ')} = ${stp.sum}`; if (stp.sumx) { stp.dice.forEach((_, r) => cellEl(r, 1)?.classList.add('win')); sfx.bonus(); await flash(`SUM ${stp.sum} · x${stp.sumx}`); } else await wait(set.speed === 3 ? 60 : 200); if (!alive) return; }
       if (stp.split) { await cutSyms(stp.split); if (!alive) return; }   // r37.09

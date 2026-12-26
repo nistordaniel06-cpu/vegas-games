@@ -1,4 +1,5 @@
 // "How to Play" sheet, generated from the same rules definition the engine runs.
+import { spText } from './special.js';
 import { LINES, stepRound } from './core.js';
 import { kOf, replayRound } from './index.js';
 
@@ -86,6 +87,7 @@ export function rulesSheet(def, { stake, minBet, maxBet, fmt, src, jackpotName, 
       ${card(coinIc, X ? X.bet : 'How to bet', X ? `<p>${X.choose(fmt(minBet), fmt(maxBet))}${def.lines ? X.plays(R, Rw, def.lines, fmt(lineBet)) : X.grid(R, Rw)}</p>` : `<p>Choose a stake from ${fmt(minBet)} to ${fmt(maxBet)} with the stake buttons or the coins drawer, then press Spin. ${def.lines ? `Each spin plays ${R} reels on ${Rw} rows with ${def.lines} fixed lines; the line bet is the stake ÷ ${def.lines} (${fmt(lineBet)} now).` : `Each spin plays a ${R}×${Rw} grid. Every award is shown for your current stake.`}</p>`)}
       ${card(dia, X ? X.win : 'How you win', howWin)}
       ${card(`<img src="${src(ftSym || featSym)}" alt="" class="htp-sym">`, featTitle, `<p>${esc(def.feature)}</p><p class="muted">${esc(def.ending)}</p>`)}
+      ${def.sp ? (() => { const z = spText(def, !!X); return card('<i class="spk sheet"></i>', z.name, z.text.map(p => `<p>${esc(p)}</p>`).join('')); })() : ''}
       ${card(`<img src="/img/quick/jackpots.webp" alt="" class="htp-sym sq">`, X ? X.also : 'Also in this game', X ? `<ul>${def.features.gamble ? `<li>${X.gamble}</li>` : ''}${def.features.jackpot && jackpotName ? `<li>${X.jack(esc(jackpotName))}</li>` : ''}<li>${X.malf}</li></ul>` : `<ul>
         ${def.features.gamble ? '<li>Gamble x2: after a win you may pick red or black; a correct guess doubles the win (up to 5 times), a wrong one loses it. Collect keeps it.</li>' : ''}
         ${def.features.jackpot && jackpotName ? `<li>${esc(jackpotName)}: GRAND, MAJOR, MINOR and MINI can drop at random on any paid spin in Real mode.</li>` : ''}

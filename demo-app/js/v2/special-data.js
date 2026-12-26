@@ -1,0 +1,2 @@
+// r37.14 what the special screens show (kept equal to special.js; tests/r37-17.mjs checks it)
+export const DEFS = { ladder: { v: [4, 6, 9, 13, 20, 30, 50, 100] }, rings: { a: [4, 5, 6, 8, 10, 12, 15, 20], b: [1, 2, 1, 3, 1, 2, 1, 5] }, drop: { v: [25, 10, 5, 3, 2, 3, 5, 10, 25] }, drums: { v: [1, 2, 3, 4, 5, 6, 8, 10] }, match: { v: [6, 10, 16, 40] }, race: { v: [8, 14, 25, 60] }, pump: { v: [3, 3, 4, 5, 6, 8, 10, 15, 25, 40] } };

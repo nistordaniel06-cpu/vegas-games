@@ -32,3 +32,7 @@
 @media (orientation:portrait){[data-gid=vegas-last-midnight] .g-logo>img.glet{width:clamp(88px,25vw,132px)!important;bottom:-4px}[data-gid=vegas-last-midnight] .lord.mini{top:-9px}[data-gid=vegas-last-midnight] .lord.mini img{transform-origin:50% 20%;scale:1.12}}
 /* r37.13 a live tournament on this slot: the player's place on the trophy button */
 .goalbtn .lt-pl{position:absolute;left:50%;bottom:-5px;translate:-50% 0;padding:2px 6px;border-radius:99px;background:linear-gradient(#ff4b57,#b30d1c);color:#fff;font:800 10px/1.2 var(--f,sans-serif);font-style:normal;white-space:nowrap;box-shadow:0 0 0 1px #ffd970}
+/* r37.14 gold marks on the symbols of the 28 older slots */
+.spk{position:absolute;right:5%;bottom:5%;width:36%;aspect-ratio:1;z-index:4;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fffbe0,#ffcf4a 45%,#a8660c);box-shadow:0 0 0 2px #5a3204,0 0 14px #ffc94aaa;animation:spk .35s cubic-bezier(.3,1.9,.5,1)}.spk::after{content:"";width:62%;aspect-ratio:1;background:#7a3b06;clip-path:polygon(50% 0,62% 36%,100% 38%,70% 60%,81% 97%,50% 75%,19% 97%,30% 60%,0 38%,38% 36%)}.spk.go{animation:spkg .5s ease-in-out 3}@keyframes spk{from{transform:scale(0)}}@keyframes spkg{50%{transform:scale(1.35);filter:brightness(1.4)}}
+.spk.sheet{position:static;width:52px;animation:none}
+.sp-sheet{margin-top:14px;padding:12px 14px;border-radius:14px;background:#0006;border:1px solid #d9a44166}.sp-sheet h3{display:flex;gap:10px;align-items:center;margin:0 0 6px;color:#ffe08a}.sp-sheet .spk{width:30px}

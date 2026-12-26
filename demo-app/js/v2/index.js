@@ -9,6 +9,7 @@ import { FREESPINS } from './freespins.js';
 import { INTERACTIVE } from './interactive.js';
 import { CAL } from './cal.js';
 import { ENGINE5 } from './engine5.js';
+import { setupSpecials, addSpecial } from './special.js';
 
 export const TARGET_RTP = 0.955;   // proposed parameter, flagged for owner review
 export const RULES = Object.fromEntries([...CLASSICS, ...RESPINS, ...HOLDS, ...GRIDS, ...FREESPINS, ...INTERACTIVE, ...ENGINE5].map(d => [d.id, d]));
@@ -34,7 +35,10 @@ for (const d of Object.values(RULES)) {   // the rules sheet says what the new s
   if (d.wheel) d.ending += ' BONUS WHEEL: on any paid spin the Bonus Wheel can drop at random after the round. It lands on a multiple of your stake (x2 up to x100) that is added to the round win.';
 }
 // Neon Sevens: one factor per reel pair so every pair has the same expected return
-export const kOf = (def, choice, noFeature, ante, buy) => (buy && CAL[def.id]?.kBuy) || (ante && !noFeature && CAL[def.id]?.kAnte) || (noFeature && CAL[def.id]?.kOff) || (choice != null && CAL[def.id]?.kChoice?.[choice]) || CAL[def.id]?.k || 1;
+setupSpecials(RULES, TARGET_RTP);
+const kBase = (def, choice, noFeature, ante, buy) => (buy && CAL[def.id]?.kBuy) || (ante && !noFeature && CAL[def.id]?.kAnte) || (noFeature && CAL[def.id]?.kOff) || (choice != null && CAL[def.id]?.kChoice?.[choice]) || CAL[def.id]?.k || 1;
+// r37.14: a slot with a new special gives a tenth of its return through it, so its other pays are scaled down by the same tenth
+export const kOf = (def, choice, noFeature, ante, buy) => { const k = kBase(def, choice, noFeature, ante, buy); return def.sp && !noFeature && !buy ? k * def.sp.c : k; };
 export const isV2 = id => !!RULES[id];
 
 // r34 BONUS WHEEL (def.wheel = { chance, segments: [[multiple, weight], ...] }): after a paid round, with probability `chance` the Bonus Wheel is awarded.
@@ -58,6 +62,7 @@ export function playRound(id, stake, rand, opts = {}) {
   const k = opts.k ?? kOf(def, opts.choice, opts.noFeature, ante, !!opts.buy);
   const r = def.play(def, { stake: round2(stake), rand, strips: stripsOf(def, ante), ante, k, state: opts.state || null, choice: opts.choice, paid: opts.paid, buy: opts.buy, way: opts.way || 0, noFeature: !!opts.noFeature });
   if (def.wheel && !opts.noFeature && !opts.buy) addWheel(def, r, stake, k, rand);
+  if (def.sp && !opts.noFeature && !opts.buy && opts.paid !== false) addSpecial(def, r, round2(stake), k / kOf(def, opts.choice, false, ante, false), rand);
   r.k = k; if (ante) r.ante = true;      // the pay factor this round used: the screen shows token values with exactly it
   return r;
 }
