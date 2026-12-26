@@ -1036,6 +1036,15 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.18 — ten updates
+
+1. Champion Wheel text: JACKPOT = the Vegas Jackpot MINI (the payment was already right). 2. Welcome banner follows `settings.welcome` and leaves once claimed; the sign-up page names both gifts. 3. Chat button 48 px, half in the edge at rest (`fab-dock`). 4. `NEWEST` + `badgeOf` in `data.js`: New = the last 16 releases; edit the list with every release. An admin's NEW lasts 30 days (`newAt`).
+5. Promotions: `always()` cards (`assets/ui/promo-*`). 6. Gold buttons on every page except Home and Slots (`gbtn` on the view). 8. Wallet and Account: folds (`details.fold`, `.how`), Deposit / Withdraw on top.
+7. Roulette, blackjack, wheel show: scenes `*-scene.webp` (`tools/art/scenes6.py`), `tables-look.css`; sideways phones (`orientation:landscape`, max-height 539 px) have the table left and the buttons right; roulette uses its flat table.
+9. Live lobby: "Playing now", busy tables first; a guest at a private table sends the absent owner a message (`tellOwner`, once per guest).
+10. Admin → Table games → Live now: every player with chips or bet, `tableFree` (audit `table_free`) = the player leaves by the rules.
+- Test: `r37-24.mjs`.
+
 ## r37.17 — leaving a table, new buttons
 
 - Leaving (`leaveTable` in `_mp.js`, `leave` / `sweep` in `_poker.js`, `visit` in `js/tables/shell.js`): the app says goodbye when a table closes. Seat and name go at once. Blackjack before the cards: the bet goes back; with cards: the hand stands. Poker: the hand is folded and the chips are paid out. Roulette, baccarat, hold'em, wheel: a bet on the table is played and paid.

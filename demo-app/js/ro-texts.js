@@ -871,6 +871,29 @@ Every bonus waits for your START.|Fiecare specială așteaptă să apeși START.
 Trophy and full screen|Cupa și ecran întreg
 Stats, missions and replay. Turn the phone for wide reels.|Statistici, misiuni și reluare. Întoarce telefonul pentru role late.
 See the live tables|Vezi mesele live
+Every day at Vegas Games|În fiecare zi la Vegas Games
+Best win of the day. New board every night.|Cel mai bun câștig al zilei. Clasament nou în fiecare noapte.
+See the board|Vezi clasamentul
+Two boards: slots and live tables.|Două clasamente: sloturi și mese live.
+See the boards|Vezi clasamentele
+Your free spin is ready.|Rotirea ta gratuită e gata.
+One free spin every day.|O rotire gratuită în fiecare zi.
+Play, finish them, collect the reward.|Joacă, termină-le și ia premiul.
+See missions|Vezi misiunile
+Collect six symbols in every slot.|Strânge șase simboluri la fiecare slot.
+Open the album|Deschide albumul
+Ready|Gata
+Level, cashback and app|Nivel, cashback și aplicație
+How your balance works|Cum funcționează soldul
+Tables remade|Mese refăcute
+Roulette, blackjack and the wheel show.|Ruletă, blackjack și Wheel Show.
+Turn your phone|Întoarce telefonul
+Every table now fits sideways too.|Toate mesele încap acum și pe orizontală.
+Playing now|Se joacă acum
+See at once where the players are.|Vezi imediat unde sunt jucătorii.
+New Promotions page|Pagină nouă de promoții
+Everything that runs every day, in one place.|Tot ce merge zilnic, într-un singur loc.
+Remade tables and promotions|Mese și promoții refăcute
 New buttons, free tables|Butoane noi, mese libere
 New buttons|Butoane noi
 Gold frames in every game.|Rame aurii la fiecare joc.
@@ -1255,6 +1278,8 @@ export const RX = [
   [/^([\d,]+) VIP points · ([\d,]+) to (.+)$/, m => `${n(m[1])} puncte VIP · încă ${n(m[2])} până la ${m[3]}`], [/^([\d,]+) VIP points · top tier reached$/, m => `${n(m[1])} puncte VIP · cel mai înalt nivel`], [/^(.+) staked · (.+) more to reach (.+)$/, m => `${m[1]} mizați · încă ${m[2]} până la ${{ Silver: 'Argint', Gold: 'Aur', Platinum: 'Platină', Diamond: 'Diamant' }[m[3]] || m[3]}`], [/^Collect (.+) Demo credits for today$/, m => `Ia ${m[1]} credite Demo pe azi`],
   [/^(@\w+) · Member since (\w+) (\d+)$/, m => `${m[1]} · membru din ${MO[m[2]] || m[2]} ${m[3]}`], [/^Member since (.+)$/, m => `Membru din ${m[1]}`], [/^(\d+) (January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})$/, m => `${m[1]} ${MO[m[2]]} ${m[3]}`], [/^(\d+) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec), (\d\d:\d\d)$/, m => `${m[1]} ${MO[m[2]]}, ${m[3]}`],
   [/^Signed in (\d+) (\w{3}), (\S+) · until (\d+) (\w{3}), (\S+)$/, m => `Conectat ${m[1]} ${MO[m[2]] || m[2]}, ${m[3]} · până la ${m[4]} ${MO[m[5]] || m[5]}, ${m[6]}`], [/^Used: (.+)$/, m => `Folosit: ${m[1]}`], [/^Lost so far: (.+)$/, m => `Pierdut până acum: ${m[1]}`], [/^Staked so far: (.+)$/, m => `Mizat până acum: ${m[1]}`], [/^Stop playing for the day after this much time\. A lower limit applies at once, a higher one after 48 hours\. Played today: (\d+) min\.$/, m => `Te oprește pe ziua respectivă după atâta timp. O limită mai mică se aplică imediat, una mai mare după 48 de ore. Jucat azi: ${m[1]} min.`],
+  [/^(.+) joined your private table\. Your friends are waiting for you\.$/, m => `${m[1]} a intrat la masa ta privată. Prietenii te așteaptă.`],
+  [/^(?:You start with (.+?) to play\.|Join Vegas Games\.)(?: Then claim the welcome package on Home: (.+)\.)?$/, m => `${m[1] ? `Pornești cu ${m[1]} de joc.` : 'Intră în Vegas Games.'}${m[2] ? ` Apoi iei pachetul de bun venit de pe prima pagină: ${m[2].replace('free spins', 'rotiri gratuite')}.` : ''}`],
   [/^Join Vegas Games and get (.+) in EUR$/, m => `Intră în Vegas Games și primești ${m[1]} de joc`], [/^Version of (.+)$/, m => `Versiunea din ${m[1]}`], [/^(\d+) players? bailed$/, m => `${m[1]} ${m[1] === '1' ? 'jucător a încasat' : 'jucători au încasat'}`], [/^(\d+)\/(\d+) players have bailed$/, m => `Au încasat ${m[1]} din ${m[2]}`], [/^(\d+) players? on board$/, m => `${m[1]} ${m[1] === '1' ? 'jucător' : 'jucători'} la bord`], [/^Last (\d+) rounds · biggest win$/, m => `Ultimele ${m[1]} runde · cel mai mare câștig`], [/^· net$/, () => '· net'],
   [/^BONUS WIN (.+)$/, m => `CÂȘTIG ${m[1]}`], [/^ROUND WIN (.+)$/, m => `CÂȘTIG RUNDĂ ${m[1]}`], [/^SPIN WIN (.+)$/, m => `CÂȘTIG ROTIRE ${m[1]}`], [/^COLLECTED (.+)$/, m => `AI ÎNCASAT ${m[1]}`], [/^SPINS LEFT (\d+)$/, m => `ROTIRI RĂMASE ${m[1]}`], [/^RESPINS LEFT (\d+)$/, m => `RE-ROTIRI RĂMASE ${m[1]}`], [/^FREE SPIN (\d+\/\d+)(.*)$/, m => `ROTIRE GRATUITĂ ${m[1]}${m[2]}`], [/^FEATURE SPIN (\d+\/\d+) · (\d+) LOCKED$/, m => `ROTIRE SPECIALĂ ${m[1]} · ${m[2]} BLOCATE`], [/^BONUS! (\d+) FREE SPINS$/, m => `SPECIALĂ! ${m[1]} ROTIRI GRATUITE`], [/^(\d+) FREE SPINS$/, m => `${m[1]} ROTIRI GRATUITE`], [/^\+(\d+) FREE SPINS · (\d+) IN TOTAL$/, m => `+${m[1]} ROTIRI GRATUITE · ${m[2]} ÎN TOTAL`], [/^(\d+) RESPINS$/, m => `${m[1]} RE-ROTIRI`], [/^(\d+) SPINS$/, m => `${m[1]} ROTIRI`],
   [/^A NEW (.+) BRINGS ALL (\d+) BACK$/, m => `ORICE ${m[1]} NOU LE READUCE PE TOATE ${m[2]}`], [/^EVERY NEW (.+) BRINGS ALL (\d+) BACK$/, m => `ORICE ${m[1]} NOU LE READUCE PE TOATE ${m[2]}`], [/^TUMBLE (\d+)(.*)$/, m => `CĂDEREA ${m[1]}${m[2]}`], [/^METER x(.+)$/, m => `MULTIPLICATOR x${m[1]}`], [/^MULTIPLIER x(.+)$/, m => `MULTIPLICATOR x${m[1]}`], [/^SPECIAL SYMBOL: (.+)$/, m => `SIMBOL SPECIAL: ${m[1]}`], [/^(.+) EXPANDS!$/, m => `${m[1]} SE EXTINDE!`], [/^(.+) FILLS (\d+) REELS?$/, m => `${m[1]} UMPLE ${m[2]} ${m[2] === '1' ? 'ROLĂ' : 'ROLE'}`], [/^LINE (\d+) PAYS x3$/, m => `LINIA ${m[1]} PLĂTEȘTE x3`], [/^FULL SCREEN x(.+)$/, m => `ECRAN PLIN x${m[1]}`], [/^FULL BOARD(.*)! BONUS WIN (.+)$/, m => `TABLĂ PLINĂ${m[1]}! CÂȘTIG ${m[2]}`], [/^FULL REEL x(.+)!$/, m => `ROLĂ PLINĂ x${m[1]}!`], [/^STREAK WIN x(.+)$/, m => `SERIE x${m[1]}`], [/^LOCKED · WIN SO FAR (.+)$/, m => `BLOCAT · CÂȘTIG ACUM ${m[1]}`], [/^(\d+) TWIN REELS$/, m => `${m[1]} ROLE GEMENE`], [/^(\d+) ROWS BURN!$/, m => `ARD ${m[1]} RÂNDURI!`], [/^(\d+) SYMBOLS CUT IN TWO!$/, m => `${m[1]} SIMBOLURI TĂIATE ÎN DOUĂ!`], [/^FLOOR (\d+) · x(.+)$/, m => `ETAJUL ${m[1]} · x${m[2]}`], [/^ROCK (\d+) OF 3$/, m => `PIATRA ${m[1]} DIN 3`], [/^YOU FOUND (.+)$/, m => `AI GĂSIT ${m[1]}`], [/^VINE STEP (.+)$/, m => `VIȚA: PASUL ${m[1]}`], [/^CHEST (\d) · (.+)$/, m => `CUFĂRUL ${m[1]} · ${m[2]}`], [/^ALL WINS ×(\d+)$/, m => `CÂȘTIGURI ×${m[1]}`],

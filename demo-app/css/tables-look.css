@@ -12,3 +12,67 @@
 .bx-area .bx-hand{background:linear-gradient(#5f9bff66,#0000 26%),linear-gradient(#123a9cd9,#06113ae6);border-color:#8fb8ff;box-shadow:inset 0 1px 0 #ffffff66,0 0 22px #1f6bff55}.bx-area .bx-hand.b{background:linear-gradient(#ff7a7066,#0000 26%),linear-gradient(#a3141dd9,#3a0508e6);border-color:#ff9a90;box-shadow:inset 0 1px 0 #ffffff66,0 0 22px #ff2a2a55}.bx-area .bx-hand.win{box-shadow:0 0 0 3px #ffe58f,0 0 40px #ffb300}
 .bx-hh small{font:800 19px/1 Oswald,Impact,sans-serif;text-shadow:0 2px 4px #000a}.bx-tot{background:radial-gradient(circle at 35% 26%,#fff,#dfe6f8 60%,#a8b8e0);box-shadow:0 0 0 3px #8fb8ff,0 4px 10px #0009}.bx-hand.b .bx-tot{background:radial-gradient(circle at 35% 26%,#fff,#ffe2de 60%,#e8a8a0)}
 .lx .lx-spot{box-shadow:inset 0 1px 0 #ffffff73,inset 0 -3px 0 #0006,0 4px 10px #0007;background-blend-mode:normal;text-shadow:0 1px 3px #000a}.lx .lx-spot:active{transform:translateY(1px)}
+
+/* ================= r37.18 roulette, blackjack and the wheel show, rebuilt look (own Canva scenes) ================= */
+.rl.rl2{background:#03150c url(/assets/tables/rl-scene.webp) 50% 0/cover no-repeat}
+.rb{border:2.5px solid #ffd76a;border-radius:16px;background:linear-gradient(#0d6b39cc,#04351bd9);box-shadow:0 0 0 3px #4a2a00,0 0 24px #ffc83a44,0 12px 30px #000c,inset 0 0 26px #0008}
+.rb>button{border-color:#ffe39a80;font-family:Oswald,Impact,sans-serif;font-weight:700;font-size:clamp(15px,4.7vw,22px)}
+.rb .rb-n.red{background:linear-gradient(180deg,#ff5b52,#d5151f 42%,#a30a13 58%,#c3131c)}.rb .rb-n.black{background:linear-gradient(180deg,#575a66,#22242c 42%,#0a0b0f 58%,#1a1c23)}
+.rb .rb-z{background:linear-gradient(180deg,#4fe38a,#129a49 45%,#077034 60%,#0f8a42);font-size:clamp(20px,6vw,27px)}
+.rb .rb-o{font-family:Oswald,Impact,sans-serif;font-weight:600;font-size:clamp(12px,3.6vw,17px);letter-spacing:.02em;background:linear-gradient(135deg,#ffffff1f,#0000 45%)}
+.rb .rb-n.hit,.rb .rb-z.hit{box-shadow:inset 0 0 0 3px #fff2b0,0 0 22px #ffd36b}
+.rl2 .rl-total2{border:1.5px solid #ffd76a;border-radius:12px;background:linear-gradient(#2c0d14,#0c0407);padding:4px 10px;box-shadow:inset 0 1px 0 #fff3}
+.rl-bar{background:linear-gradient(#22090ff2,#070204);border-top:0;box-shadow:0 -1px 0 #ffd76a88,0 -10px 24px #0008}
+.rl2 .rl-last span.red{background:linear-gradient(#ff5b52,#b00d17)}.rl2 .rl-last span.black{background:linear-gradient(#575a66,#0d0e12)}
+/* blackjack: a sapphire lounge, the oval table lit from above */
+.lb2,.lb2[data-tid]{background:#030712 url(/assets/tables/bj-scene.webp) 50% 0/cover no-repeat}
+.lb2 .lb-ctrl,.lb2 .bj-ctrl,.lx-bju .lx-ctrl{border-radius:0;background:linear-gradient(#0a1430ee,#040814f7);border-top:0;box-shadow:0 -1px 0 #ffd76a88,0 -10px 24px #0009}
+.lb2 .lb-st.empty button{background:radial-gradient(circle at 40% 30%,#1b8a55,#07331f);border:1.5px dashed #ffe39a;color:#ffe9b0}
+.lb2 .lb-st.me button{box-shadow:0 0 0 2.5px #ffe08a,0 0 18px #ffcf5c}
+.lb2 .lb-dt,.lb2 .lb-tt{background:linear-gradient(#2a3f7a,#0b1433);border-color:#ffd76a;font-family:Oswald,Impact,sans-serif}
+.lb2 .lb-feltsvg text{fill:#fff3c9}.lb2 .lb-feltsvg .lbf-line{stroke:#ffe39a88}
+/* the wheel show: neon studio, coloured places */
+.lx-wheel{background:#0a0414 url(/assets/tables/wh-scene.webp) 50% 0/cover no-repeat}
+.lx-wheel .lx-ctrl{background:linear-gradient(#1a0730ee,#070210f7);border-top:0;box-shadow:0 -1px 0 #ff7be088,0 -10px 24px #0009}
+.lx-wheel .lx-spot{border:1.5px solid #ffffff66;color:#fff}.lx-wheel .lx-spot small{opacity:1;font-weight:700}
+.lx-wheel .lx-spot.w1{background:linear-gradient(#5b9bff,#1446b8)}.lx-wheel .lx-spot.w3{background:linear-gradient(#ff6a60,#a80f18)}.lx-wheel .lx-spot.w12{background:linear-gradient(#4fdc84,#0a7034)}.lx-wheel .lx-spot.w25{background:linear-gradient(#ffc45c,#c46a00)}.lx-wheel .lx-spot.w51{background:linear-gradient(#fff0b0,#d99a1a);color:#3a1a00;text-shadow:none}.lx-wheel .lx-spot.wchest{background:linear-gradient(#ff6fa8,#8e0f45)}.lx-wheel .lx-spot.wrace{background:linear-gradient(#b07bff,#4a12b8)}
+.lx-wheel .wh-sn{background:none!important;box-shadow:none;font:800 21px/1 Oswald,Impact,sans-serif;text-shadow:0 2px 3px #0007}.lx-wheel .w51 .wh-sn{color:#3a1a00;text-shadow:none}
+.wh-svg text{font-family:Oswald,Impact,sans-serif}
+
+/* ---------- a phone held sideways: the table on the left, the buttons on the right, all on one screen ---------- */
+@media (orientation:landscape) and (max-height:539px){
+  .tg-top{min-height:38px;padding:2px 8px}.tg-top .tg-logo img{height:30px;width:auto}.tg-foot button{min-height:34px}
+  .tg-stage{justify-content:stretch;grid-template-columns:minmax(0,1fr)}
+  .tg-stage>.lb2,.tg-stage>.lx,.tg-stage>.pk,.tg-stage>.rl2.wide{width:100%;max-width:none;height:100%}
+  .lb2,.lx{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(310px,44%);grid-template-rows:auto auto minmax(0,1fr)}
+  .lb2>.lv-bar,.lx>.lv-bar{grid-column:1/-1;grid-row:1}.lx>.lv-pl,.lb2>.lv-pl{grid-column:1;grid-row:2}
+  .lx>.lx-area{grid-column:1;grid-row:3}.lb2>.lb-area{grid-column:1;grid-row:2/4}
+  .lx>.lx-ctrl,.lb2>.lb-ctrl,.lb2>.bj-ctrl{grid-column:2;grid-row:2/4;overflow-y:auto;display:flex;flex-direction:column;justify-content:center;border-left:1px solid #ffd76a55;min-height:0!important}
+  .lb2 .lb-table{max-height:none;min-height:0;height:auto;flex:1 1 60%;margin-top:0}.lb2 .lb-mine{height:auto;flex:0 0 34%;min-height:0}.lb2 .lb-mine .pc.md{--cw:clamp(26px,8.4vh,40px)}.lb2 .lb-dealer .pc.md{--cw:clamp(24px,7.4vh,34px)}.lb2 .lb-st button,.lb2 .lb-st.me button{width:27px;height:27px}.lb2 .lb-st>small,.lb2 .lb-st>em{font-size:8.5px}
+  .lb2 .lb-mine .lb-help{font-size:11px;padding:4px 8px}
+  .lb2 .tg-chips .chipbtn .tchip,.lx .lx-row .chipbtn .tchip{--s:33px!important}.lx .lx-row .tg-btn.sm:not(#_){font-size:12px;padding-inline:8px}
+  .lb2 .lb-chiprow{gap:3px}.lb2 .lb-chiprow .tg-chips{gap:1px}.lb2 .lb-round small{font-size:8px;letter-spacing:0}
+  .bx-area .bx-guide{display:none}.bx-area .pc.bc{--cw:clamp(24px,9vh,36px)}.lx-baccarat .bx-roads{max-height:62px}
+  .wh-area{flex-direction:row!important}.wh-slot{width:31%!important;align-self:center;margin:0 0 0 4px}.wh-big{min-height:0;height:100%}
+  .ch-area .ch-tab{grid-template-columns:1fr 1.5fr;grid-template-rows:1fr 1fr}.ch-area .ch-row.me{grid-column:1;grid-row:2}.ch-area .ch-row:nth-child(2){grid-column:2;grid-row:1/3}.ch-area .ch-row{flex-direction:column!important}.ch-area .pc.bc{--cw:clamp(20px,min(8vh,5vw),36px)}.ch-area .ch-row{gap:2px;padding:2px 4px}.ch-area .ch-row:nth-child(2) .bx-cards{flex-wrap:nowrap;gap:4px}
+  /* poker */
+  .pk{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(290px,38%);grid-template-rows:minmax(0,1fr)}.pk>.pk-ctrl{overflow-y:auto;display:flex;flex-direction:column;justify-content:center;border-left:1px solid #ffd76a55;border-top:0}
+  /* roulette: the flat table over the whole width; the wheel comes over it for the spin */
+  .rl2.wide{--wh:0px;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;column-gap:8px;padding:2px 10px 4px;background:#03150c url(/assets/tables/rl-scene.webp) 50% 30%/cover no-repeat}
+  .rl2.wide>.lv-bar{grid-row:1;grid-column:1/-1}.rl2.wide .rl-head{grid-row:1;grid-column:1/-1;display:flex;padding:0;min-height:0;height:0;overflow:visible;justify-content:flex-end;z-index:4}.rl2.wide .rl-plate,.rl2.wide .rl-seats,.rl2.wide .rl-race,.rl2.wide .rl-thint{display:none!important}.rl2.wide .rl-last{position:absolute;right:120px;top:2px}.rl2.wide .rl-last span{width:24px;min-width:24px;height:24px;font-size:11px}.rl2.wide .rl-total2{position:absolute;right:10px;top:1px;display:flex;gap:6px;align-items:center;padding:3px 8px}
+  .rl2.wide:not(.live){padding-top:32px}.rl2.wide.live .rl-last,.rl2.wide.live .rl-total2{top:34px;display:none}
+  .rl2.wide.live{padding-right:50px}
+  .rl2.wide .rb{grid-row:2;grid-column:1/-1;width:100%;height:100%;aspect-ratio:auto;align-self:stretch}.rl2.wide .rb>button{font-size:clamp(14px,4.6vh,20px)}.rl2.wide .rb .rb-o{font-size:clamp(11px,3.4vh,15px)}.rl2.wide .rb .rb-e .dm{width:15px;height:15px}
+  .rl2.wide .rl-bar{grid-row:3;grid-column:1/-1;padding:5px 0 0;gap:10px;box-shadow:none}.rl2.wide .rl-bar .tg-chips{gap:5px}.rl2.wide .rl-bar .chipbtn .tchip{--s:40px}.rl2.wide .rl-row{justify-content:flex-end;gap:8px}.rl2.wide .rl-row .spin{width:auto;min-width:130px;height:44px;min-height:44px;margin:0;border-radius:14px;box-shadow:none}.rl2.wide .rl-row .undo{width:46px;height:42px;min-height:42px;border-radius:12px}
+  .rl2.wide .rl-wbox{grid-row:1/4;grid-column:1/-1;opacity:0;pointer-events:none;transition:opacity .3s}.rl2.wide.spin .rl-wbox,.rl2.wide.zoom .rl-wbox{opacity:1}.rl2.wide.wout .rl-wbox{opacity:0}
+  .rl2.wide .rl-wbox .rl-wheel{width:min(92cqh,62cqw);margin-top:0;translate:0 calc(50cqh - min(92cqh,62cqw) / 2)}.rl2.wide.spin .rl-wbox .rl-wheel{translate:0 calc(50cqh - min(92cqh,62cqw) / 2)}
+  .rl2.wide .rl-resc,.rl2.wide:not(.live) .rl-resc{position:absolute;grid-row:2;grid-column:1/-1;right:10px;left:auto;top:36px;width:min(420px,60%);max-height:70%;margin:0}
+}
+
+/* r37.18 live lobby: where people play now */
+.lc-now{display:grid;gap:8px;margin:10px 0 4px}.lc-now>b{display:flex;align-items:center;gap:8px;font:800 17px/1 var(--fd,Oswald);color:#8dffb0}.lc-now>b::before,.lc-on::before{content:"";width:9px;height:9px;border-radius:50%;background:#2ee66b;box-shadow:0 0 8px #2ee66b;flex:none}
+.lc-now div{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.lc-now div::-webkit-scrollbar{display:none}
+.lc-now a{flex:none;display:grid;gap:3px;min-width:132px;padding:10px 12px;border-radius:14px;border:1.5px solid #2ee66b99;background:linear-gradient(#0d3b22,#06180e);color:#fff;text-decoration:none;font:700 13px/1.2 Manrope,system-ui,sans-serif}.lc-now a small{color:#a9f5c4;font-size:12px}
+.lc-on{display:inline-flex;align-items:center;gap:6px;color:#8dffb0;font-weight:800}
+.lc.busy .lc-a{border-color:#2ee66b99;box-shadow:0 0 0 1px #2ee66b55,0 6px 16px #0008}
+@media (orientation:landscape) and (max-height:539px) and (max-width:700px){.lb2 .tg-chips .chipbtn .tchip,.lx .lx-row .chipbtn .tchip{--s:28px!important}.lb2 .lb-round:not(#_) i{width:28px;height:28px}}

@@ -2511,3 +2511,6 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .pr-one{display:flex;gap:12px;align-items:center;margin:10px 0;padding:8px;border-radius:14px;background:#0007;border:1px solid #c8922a66;color:inherit;text-decoration:none}.pr-one img{width:72px;height:96px;border-radius:10px;object-fit:cover}.pr-one span{display:grid;gap:5px;justify-items:start}.pr-one b{font-size:18px}.pr-one i{font-style:normal}.pr-one small{color:#ffd970;font-size:14px;font-weight:700}
 .pk-r{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;border-top:1px solid #c8922a33}.pk-r span{display:grid;gap:2px}.pk-r small{color:#c9b48d;font-size:13px}.pk-r i{font-style:normal;font-weight:800;color:#ffd970;white-space:nowrap}.pk-r .ok{color:#7dff9b}
 .ig-card .tg-nm,.tg-card .tg-nm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tg-card{position:relative}.igsec .tg-cv{border-color:#ffffff40;box-shadow:0 8px 20px #000a}   /* r37.16: the name is part of the picture */
+
+/* r37.18 the chat button: smaller, half in the edge while the page rests (it comes out on scroll up, focus or a new message) */
+.fab{width:48px;height:48px;right:8px}.fab.fab-dock{transform:translateX(26px);opacity:.9}.fab.fab-dock:focus-visible,.fab.fab-dock:hover{transform:none;opacity:1}

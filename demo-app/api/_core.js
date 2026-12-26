@@ -1,6 +1,6 @@
 // Shared server logic for the player API (play.js) and the admin API (admin.js).
 import crypto from 'node:crypto';
-import { GAMES, JACKPOTS, JP_KEYS, JP_LEGACY, TIERS, VIP, WHEEL, MISSIONS, PROMOS, STAKES, DEFAULT_BANNERS, BANNER_ART, BANNER_LINKS } from '../js/data.js';
+import { badgeOf, GAMES, JACKPOTS, JP_KEYS, JP_LEGACY, TIERS, VIP, WHEEL, MISSIONS, PROMOS, STAKES, DEFAULT_BANNERS, BANNER_ART, BANNER_LINKS } from '../js/data.js';
 import { call, getDoc, putDoc, update, delDoc } from './_db.js';
 
 export const round2 = v => Math.round((Number(v) || 0) * 100) / 100;
@@ -191,7 +191,7 @@ export function gameFor(s, id) {
   const g = GAMES.find(x => x.id === id); if (!g) return null;
   const c = s.games[id] || {}, pv = s.payouts?.games?.[id];
   const pct = pv?.pct ?? c.payout ?? 100;
-  return { ...g, jackpot: [...JP_KEYS, 'none'].includes(c.jackpot) ? c.jackpot : 'vegas', title: c.title || g.title, badge: c.badge ?? g.badge, enabled: c.enabled !== false, minBet: c.minBet ?? g.minBet ?? STAKES[0], maxBet: c.maxBet ?? g.maxBet ?? 100, payout: pct, payoutRev: pv?.rev ?? 0, order: c.order ?? 0, baseScale: g.scale, scale: g.scale * pct / 100 };
+  return { ...g, jackpot: [...JP_KEYS, 'none'].includes(c.jackpot) ? c.jackpot : 'vegas', title: c.title || g.title, badge: badgeOf(id, c, g.badge), enabled: c.enabled !== false, minBet: c.minBet ?? g.minBet ?? STAKES[0], maxBet: c.maxBet ?? g.maxBet ?? 100, payout: pct, payoutRev: pv?.rev ?? 0, order: c.order ?? 0, baseScale: g.scale, scale: g.scale * pct / 100 };
 }
 export async function payouts() { const d = await getDoc('cfg', 'payout'); return d ? d.data : { games: {} }; }
 // settings for opening a round: cached settings + the payout factors read now (no 15 s cache delay)

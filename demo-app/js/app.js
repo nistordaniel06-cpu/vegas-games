@@ -26,7 +26,7 @@ import { sfx } from './sound.js';
 import { I } from './icons.js';
 import { tt as ttT } from './tables/tt.js';
 import { instantCards, instantOn, INSTANT } from './instant-cards.js';
-import { pageTitle, $, $$, esc, art, go, goReplace, rememberLobby, toast, modal, confirmBox, tile, confetti, timeLeft, when, cover } from './ui.js';
+import { btnCss, pageTitle, $, $$, esc, art, go, goReplace, rememberLobby, toast, modal, confirmBox, tile, confetti, timeLeft, when, cover } from './ui.js';
 // the slot engine (game.js and the v2 rules) loads only when a game or a round replay is opened
 let gameMod = null;
 const closeGame = () => { closeEntry(); gameMod?.closeGame(); };
@@ -161,6 +161,7 @@ function render() {
   shell();
   document.querySelector('.app > .main')?.classList.toggle('lobbybg', !p0);   // patterned background on the lobby only
   document.querySelector('.app')?.classList.add('hall');   // casino-hall backdrop on every page (slots, jackpots, wheel, menu, sign-in, the rest)
+  const gb = !!p0 && p0 !== 'home' && p0 !== 'slots'; view.classList.toggle('gbtn', gb); if (gb) btnCss();   // r37.18: the gold buttons on every page but Home and Slots
   applySeason(p0);
   if (q.get?.('chat') === '1' || /[?&]chat=1/.test(location.hash)) setTimeout(openChat, 300);
   const need = () => { if (!st.me()) { go('#/auth?next=' + encodeURIComponent(location.hash)); return true; } };
@@ -240,13 +241,17 @@ function placeLobbyBg() {
 addEventListener('scroll', () => document.querySelector('.app')?.classList.toggle('scrolled', scrollY > 8), { passive: true });   // r36.48 slim garland when scrolled
 { let y = scrollY, tmr; addEventListener('scroll', () => { const f = document.querySelector('.fab'); if (!f) return; const d = scrollY - y; y = scrollY;
     if (scrollY < 80 || d < -6) f.classList.remove('fab-away'); else if (d > 6) f.classList.add('fab-away');
-    clearTimeout(tmr); }, { passive: true }); }
+    f.classList.remove('fab-dock'); clearTimeout(tmr); tmr = setTimeout(dock, 2500); }, { passive: true });
+  // r37.18: at rest it slides half into the edge, so it does not lie on games and buttons; an unread message keeps it out
+  const dock = () => { const f = document.querySelector('.fab'); if (f && !f.querySelector('.fab-n:not([hidden])')) f.classList.add('fab-dock'); }; setTimeout(dock, 4000); addEventListener('hashchange', () => { clearTimeout(tmr); tmr = setTimeout(dock, 2500); }); }
 // ---------------- home ----------------
 function home() {
   onVisit();
   const list = games(), bnr = (st.conf().banners || []).filter(b => !(b.link === '#/table/live' && st.hid('live')) && !(b.link === '#/casino' && !casinoOn())).map(b => ({ title: b.title, strong: b.strong, line: b.line, extra: '', extraSub: '', cta: b.cta, action: b.link, art: 'bnr-' + b.img, first: b.first, bid: b.id }));
   const sea = SEASON[st.conf().season] ? [{ ...SEASON[st.conf().season], extra: '', extraSub: '', action: '#/slots', art: 'bnr-' + st.conf().season, bid: 'season-' + st.conf().season }] : [];
-  const promos = [...sea, ...bnr.filter(b => b.first), ...(st.conf().promos || []), ...bnr.filter(b => !b.first)];   // r36.28: the admin's banners around the promotions
+  const promos0 = [...sea, ...bnr.filter(b => b.first), ...(st.conf().promos || []), ...bnr.filter(b => !b.first)];   // r36.28: the admin's banners around the promotions
+  // r37.18: the welcome banner says what the button really gives (admin → Lobby → Welcome), and leaves once it is claimed
+  const wel = st.conf().welcome || {}, promos = promos0.flatMap(p => p.action !== 'welcome' ? [p] : st.me()?.welcome || !(wel.bonus > 0 || wel.freeSpins > 0) ? [] : [{ ...p, title: wel.bonus > 0 ? st.fmt0(wel.bonus) : String(wel.freeSpins), ...(wel.bonus > 0 ? { extra: wel.freeSpins > 0 ? '+ ' + wel.freeSpins : '', extraSub: wel.freeSpins > 0 ? 'FREE SPINS' : '' } : { strong: 'FREE SPINS', extra: '', extraSub: '' }) }]);
   const newest = list.filter(g => g.badge === 'NEW');
   const popular = list.filter(g => g.badge === 'HOT').concat(list.filter(g => !g.badge)).slice(0, 12);
   const jpTotal = () => Object.keys(JACKPOTS).map(k => `<span><i class="jn">${esc((st.conf().jackpots?.[k]?.name || JACKPOTS[k].name).toUpperCase())}</i> · ${SUIT.grand} <i class="jl">GRAND</i> <b class="num" data-pool="${k}.grand">${st.fmt(st.pools()[k]?.grand)}</b></span>`).join('');
@@ -340,6 +345,11 @@ function home() {
       catch (err) { toast(err.message, 'red'); e.currentTarget.disabled = false; }
     };
   }
+}
+// r37.18: two gifts, said apart: the one that comes with the account and the welcome package claimed on Home
+function signupText() {
+  const w = st.conf().welcome, now = w.signupOn === false ? 0 : (w.signupCash || 0) + (w.signupBonus || 0), pack = [w.bonus > 0 ? `${st.fmt0(w.bonus)} Bonus` : '', w.freeSpins > 0 ? `${w.freeSpins} free spins` : ''].filter(Boolean).join(' + ');
+  return `${now > 0 ? `You start with ${st.fmt0(now)} to play.` : 'Join Vegas Games.'}${pack ? ` Then claim the welcome package on Home: ${pack}.` : ''}`;
 }
 async function promo(action, btn) {
   if (String(action).startsWith('#/')) return go(action);   // r36.28: a banner leads to a game or a section
@@ -641,7 +651,7 @@ function wheel() {
     <img class="pointer wptr" src="/assets/wheel/pointer.webp" alt="" draggable="false"></div>
   <button class="spinnow" data-spinw>SPIN NOW</button>
   <div class="cooldown num" data-cool aria-live="polite">${a ? (left > 0 ? 'NEXT FREE SPIN IN ' + timeLeft(left) : 'YOUR FREE SPIN IS READY') : 'SIGN IN TO SPIN'}</div>${bought ? `<p class="muted wx" style="text-align:center;margin:4px 0 0">Shop spins ready: ${a.wheelBuy}</p>` : ''}${a && xa > 0 ? `<p class="muted wx" style="text-align:center;margin:4px 0 0">${extraOk ? 'EXTRA SPIN UNLOCKED: you played ' + xa + ' paid spins today' : xToday && xs.used ? 'Extra spin used today' : `Extra spin: ${Math.min(xa, xToday ? xs.n : 0)}/${xa} paid spins today`}</p>` : ''}${a ? '<div class="notifyme" data-notifyme hidden><button class="btn btn-ghost btn-sm" data-notifyon>Notify me when my spin is ready</button></div>' : ''}
-  <section class="sec card"><h2 style="font-size:20px">Prizes</h2><p class="muted">Free spins play at ${st.fmt(st.conf().welcome.fsStake)} on any slot. Bonus prizes are multiplied by your VIP tier (x${tier.mult}). JACKPOT pays the current Lucky Clover ♣ MINI meter. Spin every day to build your streak.</p></section>${footer()}`;
+  <section class="sec card"><h2 style="font-size:20px">Prizes</h2><p class="muted">Free spins play at ${st.fmt(st.conf().welcome.fsStake)} on any slot. Bonus prizes are multiplied by your VIP tier (x${tier.mult}). JACKPOT pays the current Vegas Jackpot MINI meter. Spin every day to build your streak.</p></section>${footer()}`;
   pushState().then(ps => { const n = $('[data-notifyme]'); if (n && (ps === 'off' || ps === 'install-first')) { n.hidden = false; n.querySelector('button').onclick = async () => { if (await enablePush()) n.hidden = true; }; } });
   let spinning = false, rot = 0;
   const btns = $$('[data-spinw]');
@@ -749,7 +759,7 @@ function auth(q) {
   const paint = () => {
     view.innerHTML = `<div class="narrow authpage"><div class="auth-hero"><img src="img/logo.webp" alt="Vegas Games"></div>
     ${tab === 'register' ? pageTitle('create', 'Create Account') : pageTitle('signin', 'Sign In')}
-    <p class="muted" style="text-align:center;margin:-4px 0 14px">${tab === 'register' ? `Join Vegas Games and get ${st.fmt0(st.conf().welcome.signupCash + st.conf().welcome.signupBonus)} in EUR` : 'Access your Vegas Games account'}</p>
+    <p class="muted" style="text-align:center;margin:-4px 0 14px">${tab === 'register' ? signupText() : 'Access your Vegas Games account'}</p>
     <form data-form novalidate class="authform">${tab === 'register' ? `
       <label class="field">${I.user}<span class="sr">Username</span><input name="username" autocomplete="username" placeholder="Username" required></label>
       <label class="field">${I.chat}<span class="sr">Email</span><input name="email" type="email" autocomplete="email" placeholder="Email" required></label>
@@ -880,13 +890,11 @@ function menu() {
   view.innerHTML = `<div class="narrow">
     <div class="profile-h mprof"><span class="tframe${a.frame ? ' shopfr' : ''}">${avatar(a)}<img class="tring" src="${a.frame ? `/assets/shop/frame-${esc(a.frame)}.webp` : `/assets/ui/${frameFor(Object.keys(TFRAME).indexOf(tier.id), TFRAME[tier.id] || 'frame-bronze')}.webp`}" alt="" draggable="false"></span><div><span class="tierchip"><img class="uic" src="/assets/ui/vip.webp" alt="" draggable="false"> ${esc(tier.name)}</span><h1>${esc(a.display)}</h1><span class="muted">@${esc(a.username)} · Member since ${new Date(a.created).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span>
       <a class="balchip" href="#/wallet">${I.wallet} ${t('menu.balance')}: <b class="num">${st.fmt(st.total(a))}</b></a></div></div>
+    <div class="acts2"><a class="btn btn-gold" href="#/wallet" data-gotab="deposit">${t('c.tabDeposit')}</a><a class="btn btn-dark" href="#/wallet" data-gotab="withdraw">${t('c.tabWithdraw')}</a></div>
     ${rewardsCard(a)}
-    ${appCard('menu')}
-    ${levelCardHtml()}
-    ${a11yCardHtml()}
-    ${cashbackCard(a, tier)}
     ${st.conf().shop?.on ? `<a class="card coinbar" href="#/shop"><img src="/assets/shop/coin.webp" alt="" width="44" height="44" draggable="false"><span><b class="num">${(a.coins || 0).toLocaleString('en-US')} VG Coins</b><small>Open the shop: free spins, wheel spins, frames</small></span><img src="/assets/shop/bag.webp" alt="" width="40" height="40" draggable="false"></a>` : ''}
     <div class="tiles4"><a href="#/wallet"><img src="/img/skin/wallet.webp" alt="" draggable="false">${t('nav.wallet')}</a><a href="#/missions"><img src="/img/skin/cat-missions.webp" alt="" draggable="false">${t('nav.missions')}</a><a href="#/wheel"><img src="/img/skin/cat-wheel.webp" alt="" draggable="false">${t('nav.wheel')}</a><a href="#/notifications"><img src="/img/skin/bell.webp" alt="" draggable="false">${t('menu.inbox')}${n ? `<span class="dot">${n}</span>` : ''}</a></div>
+    <details class="card fold" data-lvfold${cashbackCard(a, tier).includes('data-cbk') ? ' open' : ''}><summary>Level, cashback and app</summary>${levelCardHtml()}${cashbackCard(a, tier)}${a11yCardHtml()}${appCard('menu')}</details>
     <div class="card list biglist mlist"><h3 class="mlist-h">My account</h3>
       <a href="#/wallet"><img class="mic" src="/img/skin/wallet.webp" alt="" width="34" height="34" draggable="false">${t('nav.wallet')}<span class="chev">${I.chev}</span></a>
       <a href="#/slots?cat=fav"><img class="mic" src="/assets/ui/m/fav.webp" alt="" width="34" height="34" draggable="false">${t('menu.favorites')}<span class="chev">${I.chev}</span></a>
@@ -902,6 +910,7 @@ function menu() {
       <a href="#/vip"><img class="mic" src="/assets/ui/m/vip.webp" alt="" width="34" height="34" draggable="false">${t('nav.vip')}<span class="chev">${I.chev}</span></a></div>
     <div class="card list mlist"><h3 class="mlist-h">Help &amp; settings</h3>${infoLinks}<button data-logout><img class="mic" src="/assets/ui/m/logout.webp" alt="" width="34" height="34" draggable="false">${t('nav.logout')}</button></div>${footer()}</div>`;
   wireLevelCard(view, () => shell()); wireA11yCard(view); wireRewards(view);
+  $$('[data-gotab]').forEach(b => b.addEventListener('click', () => sessionStorage.setItem(DEP_TAB, b.dataset.gotab)));
   $('[data-tpush]')?.addEventListener('click', async e => { try { const r = await st.api('pushPrefs', { tour: a.tourPush === false }); a.tourPush = r.tour; render(); } catch (err) { toast(err.message, 'red'); } });
   $('[data-cbk]')?.addEventListener('click', async e => { e.target.disabled = true; try { const r = await st.api('cashback'); if (r.account) st.state().account = r.account; toast(`Cashback ${st.fmt(r.claimed)} added to your Bonus.`); render(); } catch (err) { toast(err.message, 'red'); e.target.disabled = false; } });
 }
@@ -945,8 +954,8 @@ function wallet() {
     <div class="seg ctabs" role="tablist" aria-label="${t('c.title')}">${[['deposit', 'c.tabDeposit'], ['withdraw', 'c.tabWithdraw'], ['mine', 'c.tabMine']].map(([k, l]) => `<button role="tab" data-ctab="${k}" aria-selected="${k === tab}">${t(l)}</button>`).join('')}</div>
     <div class="card" data-cpanel><div class="empty">…</div></div>
     <div class="card"><div class="sec-h" style="margin:0"><h2 style="font-size:20px">${t('w.recent')}</h2><a href="#/account/history">${t('w.all')}</a></div><div data-pend></div><div data-tx><div class="empty">…</div></div></div>
-    <form class="card" data-promo-code><h2 style="font-size:20px">Promo code</h2><p class="muted" style="font-size:14px;margin-top:4px">Got a code from Vegas Games? Type it here. Each code works once per account.</p>
-      <div class="row" style="gap:8px;border:0"><input class="inp" name="code" maxlength="20" autocomplete="off" placeholder="CODE" style="text-transform:uppercase;flex:1"><button class="btn btn-gold">Apply</button></div></form>
+    <details class="card fold"><summary>Promo code</summary><form data-promo-code><p class="muted" style="font-size:14px;margin-top:4px">Got a code from Vegas Games? Type it here. Each code works once per account.</p>
+      <div class="row" style="gap:8px;border:0"><input class="inp" name="code" maxlength="20" autocomplete="off" placeholder="CODE" style="text-transform:uppercase;flex:1"><button class="btn btn-gold">Apply</button></div></form></details>
     <p class="notice" data-wnotice hidden></p></div>`;
   $('[data-promo-code]').onsubmit = async e => {   // r36.46
     e.preventDefault(); const f = e.target, btn = f.querySelector('button'); btn.disabled = true;
@@ -965,8 +974,9 @@ function balCard(a) {
     <div class="cbal"><div><span>${t('c.available')}</span><b class="num">${st.fmt(a.eligible ?? 0)}</b><small>${t('c.availableSub')}</small></div>
       <div><span>${t('w.bonus')}</span><b class="num">${st.fmt(a.bonus)}</b></div>
       <div><span>🔒 ${t('c.reserved')}</span><b class="num">${st.fmt(a.reserved || 0)}</b></div></div>
-    ${a.playCash > 0 ? `<p class="playcash"><span>${t('c.play')}</span><b class="num">${st.fmt(a.playCash)}</b></p><p class="muted" style="font-size:12px;margin:2px 0 0">${t('c.playHint')}</p>` : ''}
-    <p class="muted" style="margin:10px 0 0;font-size:13px">${t('w.bonusAfter')} ${a.freeSpins ? t('w.freeSpins', { n: a.freeSpins }) : ''}</p>`;
+    ${a.playCash > 0 ? `<p class="playcash"><span>${t('c.play')}</span><b class="num">${st.fmt(a.playCash)}</b></p>` : ''}
+    ${a.freeSpins ? `<p class="playcash"><span>Free spins</span><b class="num">${a.freeSpins}</b></p>` : ''}
+    <details class="how"><summary>How your balance works</summary><p>${a.playCash > 0 ? t('c.playHint') + '<br>' : ''}${t('w.bonusAfter')} ${a.freeSpins ? t('w.freeSpins', { n: a.freeSpins }) : ''}</p></details>`;
 }
 
 async function loadDeposits(first) {

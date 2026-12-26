@@ -32,7 +32,7 @@ export function toast(text, kind = '') {
 let openModals = 0;
 export function modal(title, html, onMount, onClose, opts = {}) {
   const wrap = document.createElement('div');
-  wrap.className = 'modal' + (opts.center ? ' center' : '') + (opts.vgp ? ' vgp' : '') + (opts.cls ? ' ' + opts.cls : '') + (document.querySelector('.tg,.igx,.game') ? ' gmodal' : '');
+  wrap.className = 'modal' + (opts.center ? ' center' : '') + (opts.vgp ? ' vgp' : '') + (opts.cls ? ' ' + opts.cls : '') + (document.querySelector('.tg,.igx,.game,.gbtn') ? ' gmodal' : '');
   // opts.vgp: the game-panel look (onyx, gold rules, optional round emblem and subtitle); the body scrolls, the head stays
   wrap.innerHTML = opts.vgp
     ? `<div class="sheet vgp-sheet${opts.emblem ? ' has-emb' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">${opts.emblem ? `<div class="vgp-emb" aria-hidden="true">${opts.emblem}</div>` : ''}<div class="sheet-h"><h2><span>${esc(title)}</span></h2><button class="x" data-close aria-label="Close">${I.close.replace('<svg', '<svg width="24" height="24"')}</button></div>${opts.sub ? `<p class="vgp-sub">${opts.sub}</p>` : ''}<div class="sheet-b">${html}</div></div>`

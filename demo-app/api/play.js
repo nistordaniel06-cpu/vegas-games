@@ -11,7 +11,7 @@ import {
   settings, playSettings, gameFor, pools, creditWin, eligible, poolUpdate, pid, total, debit, note, tierOf, publicAccount, topupUsed, applyPendingLimits, cbRoll, weekMon, timeUp, tlimit, setTlimit, pingPlay,
   events, getDoc, putDoc, update, round2, now, DAY, STAKES, TIERS, liveBanners, devLabel, listSessions, rgCheck, rgTrack, rgUse, setRgLimits, applyPendingRg, RG_P, defaultFooter
 } from './_core.js';
-import { CASHBACK, CASHBACK_CAP } from '../js/data.js';
+import { badgeOf, CASHBACK, CASHBACK_CAP } from '../js/data.js';
 import { LANG_IDS } from '../js/i18n.js';
 import * as PR from './_promo.js';
 import * as DB from './_db.js';
@@ -85,7 +85,7 @@ const A = {};
 A.pub = async () => {
   const [s, cc, hide] = await Promise.all([playSettings(), import('./_cashier.js').then(C => C.cashierConfig()).catch(() => null), import('./_casino.js').then(C => C.hidden()).catch(() => [])]);
   const mailReset = (await HL()).mailOn();   // r36.99: the sign-in page offers the email link only when it can be sent
-  const games = Object.fromEntries(Object.entries(s.games).map(([id, c]) => [id, { enabled: c.enabled, badge: c.badge, order: c.order, minBet: c.minBet, maxBet: c.maxBet, title: c.title, jackpot: c.jackpot || 'vegas', payout: gameFor(s, id)?.payout ?? c.payout ?? 100 }]));
+  const games = Object.fromEntries(Object.entries(s.games).map(([id, c]) => [id, { enabled: c.enabled, badge: badgeOf(id, c), order: c.order, minBet: c.minBet, maxBet: c.maxBet, title: c.title, jackpot: c.jackpot || 'vegas', payout: gameFor(s, id)?.payout ?? c.payout ?? 100 }]));
   // r37.04: the page says "real money" only while the wallet takes deposits; the two older footer notes that denied it are replaced
   const cash = !!cc?.enabled && !cc.test, F = /^Vegas Games is play-money entertainment\./.test(s.footer?.note || '') ? { ...s.footer, note: defaultFooter().note } : s.footer;
   return { games, casino: { hide }, cash, mailReset, lobby: s.lobby, footer: F, season: ['christmas', 'easter', 'newyear'].includes(s.season) ? s.season : 'none', home: { hidden: s.home?.hidden || [] }, gotm: s.gotm?.id && gameFor(s, s.gotm.id)?.enabled !== false ? { id: s.gotm.id, note: s.gotm.note || '' } : null, shop: s.shop?.on ? { on: true, perEuro: s.shop.perEuro, perMission: s.shop.perMission, items: (s.shop.items || []).filter(x => x.on) } : { on: false }, refer: { on: !!s.refer?.on && (s.refer.inviter > 0 || s.refer.friend > 0) }, ticker: { on: s.ticker?.on !== false }, calendar: { on: !!s.calendar?.on && s.calendar.days.some(v => v > 0), days: s.calendar?.days || [] }, banners: liveBanners(s).map(({ id, first, img, title, strong, line, cta, link }) => ({ id, first, img, title, strong, line, cta, link })), promos: s.promos.filter(p => p.enabled), wheel: s.wheel, missions: s.missions.filter(m => m.enabled), welcome: s.welcome, sessionSummary: s.sessionSummary, vip: s.vip, jackpots: s.jackpots, maintenance: s.maintenance, announcement: s.announcement, maxTopup: s.maxTopup, pools: await pools() };

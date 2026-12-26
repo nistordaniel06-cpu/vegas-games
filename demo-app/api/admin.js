@@ -13,7 +13,7 @@ import { PREVIEW } from './_db.js';
 import * as GU from './_guard.js';
 import { RULES, kOf, replayRound } from '../js/v2/index.js';
 import { ADMIN_CATS, autoCats, topOrder } from '../js/collections.js';
-import { TOP10, BANNER_ART, BANNER_LINKS, HOME_SECTIONS } from '../js/data.js';
+import { badgeOf, TOP10, BANNER_ART, BANNER_LINKS, HOME_SECTIONS } from '../js/data.js';
 
 const ORIGINS = (process.env.ADMIN_ORIGINS || 'https://vegas-games-admin.vercel.app,https://vegasgames-admin.vercel.app,http://localhost:8766').split(',');
 // the preview casino (test data only) also accepts the admin panel's own preview deployments
@@ -405,11 +405,13 @@ A.p360Export = async (req, b) => {
 A.events = async (req, b) => { await who(req); return { rows: await call('events', { username: b.username ? pid(b.username) : null, kind: b.kind || null, game: b.game || null, before: b.before || null, limit: 200 }) }; };
 
 // ---------- settings ----------
+// r37.18: the badge in force (an old NEW is over), so saving the Games table does not renew it
+const eff = s => ({ ...s, games: Object.fromEntries(Object.entries(s.games).map(([id, c]) => [id, { ...c, badge: badgeOf(id, c) }])) });
 A.settings = async req => {
   await who(req);
   const st = await settings(true), pv = await payouts(), live = { ...st, payouts: pv };
   // the Games table shows the payout factor in force (cfg/payout), with its version
-  const shown = { ...st, games: Object.fromEntries(Object.entries(st.games).map(([id, c]) => [id, { ...c, payout: gameFor(live, id)?.payout ?? c.payout, payoutRev: pv.games?.[id]?.rev || 0 }])) };
+  const shown = { ...st, games: Object.fromEntries(Object.entries(eff(st).games).map(([id, c]) => [id, { ...c, payout: gameFor(live, id)?.payout ?? c.payout, payoutRev: pv.games?.[id]?.rev || 0 }])) };
   return { settings: shown, promoUses: (await getDoc('cfg', 'pcuses'))?.data || {}, top10Default: TOP10, adminCats: ADMIN_CATS, bannerArt: BANNER_ART, bannerLinks: BANNER_LINKS, homeSections: HOME_SECTIONS, pools: await pools(), catalog: await DR().then(D => GAMES.map(g => ({ autoCats: autoCats(GAMES, g, topOrder(st.lobby, TOP10)), id: g.id, target: D.targetRtp(g.id, 100), title: g.title, studio: g.studio, mode: g.mode, lines: g.lines, vol: g.vol, buy: g.buy, jackpot: g.jackpot, icon: g.icon, colors: g.colors, mech: (RULES[g.id]?.fs || RULES[g.id]?.gfs) ? 'Free spins' : undefined }))), stakes: STAKES };
 };
 function cleanSection(section, v, s) {
@@ -479,7 +481,7 @@ function cleanSection(section, v, s) {
       for (const g of GAMES) {
         const c = v[g.id]; if (!c) continue;
         const minBet = num(c.minBet, STAKES[0], STAKES[STAKES.length - 1], 'Min stake'), maxBet = num(c.maxBet, minBet, STAKES[STAKES.length - 1], 'Max stake');
-        out[g.id] = { enabled: !!c.enabled, badge: ['', 'HOT', 'NEW'].includes(c.badge) ? c.badge : '', order: Math.round(num(c.order, 0, 999, 'Order')), minBet, maxBet, payout: num(c.payout, 50, 120, 'Payout factor (%)'), title: str(c.title, 40) || g.title, jackpot: ['vegas', 'bell', 'none'].includes(c.jackpot) ? c.jackpot : (s.games[g.id]?.jackpot || 'vegas') };
+        out[g.id] = { enabled: !!c.enabled, badge: ['', 'HOT', 'NEW'].includes(c.badge) ? c.badge : '', ...(c.badge === 'NEW' ? { newAt: badgeOf(g.id, s.games[g.id] || {}) === 'NEW' ? s.games[g.id]?.newAt || 0 : now() } : {}), order: Math.round(num(c.order, 0, 999, 'Order')), minBet, maxBet, payout: num(c.payout, 50, 120, 'Payout factor (%)'), title: str(c.title, 40) || g.title, jackpot: ['vegas', 'bell', 'none'].includes(c.jackpot) ? c.jackpot : (s.games[g.id]?.jackpot || 'vegas') };
       }
       return { ...s.games, ...out };
     }
@@ -534,7 +536,7 @@ A.saveSettings = async (req, b) => {
   const s = await saveSettings(x => { x[b.section] = val; });
   await audit(adm, 'settings_' + b.section, b.section, { value: val });
   for (const c of changes) await audit(adm, 'payout_change', c.game, { from: c.from, to: c.to, rev: c.rev });
-  return { settings: s, payouts: await payouts(), changes };
+  return { settings: eff(s), payouts: await payouts(), changes };
 };
 // Effect of a payout factor on a known combination of the slot (the worked example from its rules), at a stake.
 A.payoutPreview = async (req, b) => {
@@ -567,7 +569,7 @@ A.setJpGames = async (req, b) => {
   const cur = (await settings(true)).games;
   await saveSettings(x => { x.games = x.games || {}; for (const [id, v] of Object.entries(map)) { if ((cur[id]?.jackpot || 'vegas') !== v) changed.push(id + '→' + v); x.games[id] = { ...(x.games[id] || {}), jackpot: v }; } });
   if (changed.length) await audit(adm, 'jackpot_games', changed.length + ' games', { changed: changed.slice(0, 60) });
-  return { settings: await settings(true) };
+  return { settings: eff(await settings(true)) };
 };
 // r36.73: a jackpot meter (or all four) back to its starting value
 A.resetPool = async (req, b) => {
@@ -616,7 +618,17 @@ A.chatDelete = async (req, b) => {
   if (m) await audit(adm, 'chat_delete', m.u, { table: b.table, text: m.t });
   return { tables: await MP.adminLive() };
 };
-A.liveTables = async req => { await who(req); const MP = await import('./_mp.js'); return { tables: await MP.adminLive() }; };
+// r37.18: free a seat from the admin. The same road as a player who leaves: bets before the cards go back, a hand in play is finished,
+// poker chips return to the account. Written to the audit log.
+A.tableFree = async (req, b) => {
+  const adm = await who(req); need(adm, 'admin');
+  const table = String(b.table || '').replace(/[^a-z0-9]/gi, '').slice(0, 8), u = pid(b.username), pk = b.kind === 'poker';
+  const MP = await import('./_mp.js'), PK = await import('./_poker.js');
+  if (pk) { const t = (await PK.adminTables()).find(x => x.id === table), s = t?.seats.find(x => x?.u === u); if (!s) throw new Fail('This player is not at the table any more.', 404); await PK.leave(u, table, {}); await audit(adm, 'table_free', u, { table, game: 'poker', stack: s.stack / 100 }); }
+  else { await MP.leaveTable(u, table, {}); await audit(adm, 'table_free', u, { table }); }
+  return { tables: await MP.adminLive(), poker: await PK.adminTables() };
+};
+A.liveTables = async (req, b) => { await who(req); const MP = await import('./_mp.js'); return { tables: await MP.adminLive(), ...(b?.poker ? { poker: await (await import('./_poker.js')).adminTables() } : {}) }; };
 // r36.68: slow rounds kept by the casino API (timings only), newest first
 // r36.99: errors on the players' phones, and whether every slot pays what it should
 const HL = () => import('./_health.js');

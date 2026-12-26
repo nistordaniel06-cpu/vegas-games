@@ -1355,10 +1355,12 @@ async function tablesPage(tab) {
     // Below it, the rounds whose answer was slow (timings only), to find out why a spin sometimes takes seconds.
     const PH = { ins: L('insurance', 'asigurare'), bet: L('betting', 'pariuri'), play: L('playing', 'în joc'), spin: L('spinning', 'se învârte'), deal: L('dealing', 'se împart cărți'), result: L('result', 'rezultat') };
     box.innerHTML = `<div class="card"><div class="row"><h2 class="grow">${L('Live tables now', 'Mesele live acum')}</h2><span class="muted" data-nowat></span></div><div data-now><div class="empty">Loading…</div></div></div>
+      <div class="card" style="margin-top:12px"><h2>${L('Players at the tables', 'Jucătorii de la mese')}</h2><p class="muted">${L('Free the seat works like the player leaving: a bet before the cards goes back, a hand in play is finished, poker chips return to the account.', 'Eliberează locul funcționează ca și cum jucătorul ar pleca: pariul dinainte de cărți se întoarce, mâna începută se termină, fișele de la poker revin în cont.')}</p><div data-seats><div class="empty">Loading…</div></div></div>
       <div class="card" style="margin-top:12px"><h2>${L('Table chat', 'Chat la mese')}</h2><p class="muted">${L('The last messages at each live table. Links, e-mails, phone numbers and rude words are hidden automatically; Remove takes a message off the table for everyone.', 'Ultimele mesaje de la fiecare masă live. Linkurile, adresele de e-mail, numerele de telefon și cuvintele urâte sunt ascunse automat; Șterge scoate mesajul de pe masă pentru toți.')}</p><div data-chat><div class="empty">Loading…</div></div></div>
       <div class="card" style="margin-top:12px"><h2>${L('Slow rounds', 'Runde lente')}</h2><p class="muted">${L('A slot round is listed here when the server needed more than 1.2 s for it, or when the player’s phone waited 2.5 s or more for the answer. Only timings are kept (the last 80). “Phone” minus “Server” is the network or a cold start.', 'O rundă de slot apare aici când serverul a avut nevoie de peste 1,2 s, sau când telefonul jucătorului a așteptat răspunsul 2,5 s sau mai mult. Se păstrează doar timpii (ultimele 80). „Telefon” minus „Server” înseamnă rețeaua sau o pornire la rece.')}</p><div data-slow><div class="empty">Loading…</div></div></div>`;
+    { const c = $('[data-seats]', box).closest('.card'); c.style.margin = '0 0 12px'; box.prepend(c); }
     const paintNow = async () => {
-      const { tables } = await api('liveTables'); if (!document.contains(box)) return;
+      const { tables, poker = [] } = await api('liveTables', { poker: 1 }); if (!document.contains(box)) return;
       const act = tables.filter(t => t.players.length), tot = tables.reduce((n, t) => n + (t.staked || 0), 0), ppl = new Set(tables.flatMap(t => t.players)).size;
       $('[data-nowat]', box).textContent = `${ppl} ${L('players', 'jucători')} · ${cents(tot)} ${L('staked now', 'pariați acum')}`;
       $('[data-now]', box).innerHTML = `<div class="tblwrap"><table><thead><tr><th>${L('Table', 'Masă')}</th><th>${L('Phase', 'Fază')}</th><th>${L('Players', 'Jucători')}</th><th>${L('Betting', 'Pariază')}</th><th>${L('Staked this round', 'Pariat runda asta')}</th></tr></thead><tbody>
@@ -1366,6 +1368,12 @@ async function tablesPage(tab) {
           <td>${esc(PH[t.phase] || t.phase || '—')}${t.left ? ` · ${Math.ceil(t.left / 1000)}s` : ''}</td>
           <td>${t.seats ? `<b>${t.players.length}/${t.seats}</b> ` : t.players.length ? `<b>${t.players.length}</b> ` : ''}${t.players.length ? t.players.map(u => `<a href="#/players/${encodeURIComponent(u)}">${esc(u)}</a>`).join(', ') : '—'}</td>
           <td>${t.bettors || '—'}</td><td>${t.staked ? cents(t.staked) : '—'}</td></tr>`).join('')}</tbody></table></div>`;
+      // r37.18 every player at a table, live and poker, with the button that frees the seat
+      const ago = ms => ms < 15000 ? `<span class="badge b-ok">${L('here', 'prezent')}</span>` : `<span class="badge b-dim">${L('silent', 'tăcut')} ${Math.round(ms / 1000)}s</span>`;
+      const ppl2 = [...poker.flatMap(t => (t.seats || []).map((x, i) => x && { kind: 'poker', id: t.id, name: `Texas Hold’em · ${t.name}`, u: x.u, seat: i + 1, ago: x.ago, amt: `${L('chips', 'fișe')} ${cents(x.stack)}`, st: x.leaving ? L('leaving after the hand', 'pleacă după mână') : x.sitOut ? L('sitting out', 'pauză') : '' })).filter(Boolean),
+        ...tables.flatMap(t => (t.who || []).map(x => ({ kind: 'live', id: t.id, name: t.name, u: x.u, seat: x.seat, ago: x.ago, amt: x.bet ? `${L('bet', 'pariu')} ${cents(x.bet)}` : '—', st: '' })))];
+      $('[data-seats]', box).innerHTML = ppl2.length ? `<div class="tblwrap"><table><thead><tr><th>${L('Player', 'Jucător')}</th><th>${L('Table', 'Masă')}</th><th>${L('Seat', 'Loc')}</th><th>${L('At the table', 'La masă')}</th><th>${L('State', 'Stare')}</th><th></th></tr></thead><tbody>
+        ${ppl2.map(x => `<tr data-pl="${esc(x.u)}"><td><a href="#/players/${encodeURIComponent(x.u)}">${esc(x.u)}</a></td><td>${esc(x.name)}</td><td>${x.seat || '—'}</td><td>${x.amt}</td><td>${ago(x.ago)} ${esc(x.st)}</td><td>${can('admin') ? `<button class="btn btn-red btn-sm" data-free="${esc(x.u)}" data-ft="${esc(x.id)}" data-fk="${x.kind}">${L('Free the seat', 'Eliberează locul')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${L('Nobody is at a table right now.', 'Nu e nimeni la mese acum.')}</div>`;
       // r36.75 table chat, newest first, with Remove
       const msgs = tables.flatMap(t => (t.chat || []).map(m => ({ ...m, table: t.id, tname: t.name }))).sort((x, y) => y.at - x.at).slice(0, 40);
       const cbox = $('[data-chat]', box);
@@ -1375,6 +1383,11 @@ async function tablesPage(tab) {
         : `<div class="empty">${L('No messages at the live tables yet.', 'Niciun mesaj la mesele live încă.')}</div>`;
     };
     box.addEventListener('click', async e => {
+      const f = e.target.closest('[data-free]');
+      if (f) {
+        if (!await confirmBox(L('Free this seat?', 'Eliberezi locul?'), L(`${f.dataset.free} leaves the table. The money at the table goes back to the account by the rules of the game.`, `${f.dataset.free} pleacă de la masă. Banii de la masă revin în cont, după regulile jocului.`), L('Free the seat', 'Eliberează locul'))) return;
+        f.disabled = true; try { await api('tableFree', { kind: f.dataset.fk, table: f.dataset.ft, username: f.dataset.free }); toast(L('Seat freed.', 'Loc eliberat.')); await paintNow(); } catch (err) { f.disabled = false; toast(err.message); } return;
+      }
       const d = e.target.closest('[data-chatdel]'); if (!d) return;
       d.disabled = true;
       try { await api('chatDelete', { table: d.dataset.chattbl, id: d.dataset.chatdel }); toast(L('Message removed.', 'Mesaj șters.')); await paintNow(); }

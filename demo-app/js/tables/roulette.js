@@ -119,7 +119,7 @@ export async function mount(ctx) {
   const q = s => stage.querySelector(s), root = q('.rl');
   // r36.12: on a computer (wide landscape screen) the table lies flat as on a real casino table: wheel on top,
   // racetrack on the left, 0 on the left of three rows of numbers; phones keep the upright r36.11 table.
-  const MQ = matchMedia('(min-width:900px) and (min-aspect-ratio:23/20) and (min-height:540px)');
+  const MQ = matchMedia('(min-width:900px) and (min-aspect-ratio:23/20) and (min-height:540px), (orientation:landscape) and (max-height:539px) and (min-width:560px)');
   let W = MQ.matches; root.classList.toggle('wide', W);
   const rot = q('[data-rot]'), tur = q('[data-tur]'), ballX = q('[data-bx]'), wheelEl = q('.rl-wheel'), board = q('[data-board]');
   let SY = .67; const readSY = () => { SY = parseFloat(getComputedStyle(wheelEl).getPropertyValue('--sy')) || .67; };

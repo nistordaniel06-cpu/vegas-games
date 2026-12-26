@@ -4,6 +4,12 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
+  { id: '2026-12-26f', date: '26 December 2026', title: 'Remade tables and promotions', cta: ['See the live tables', '#/table/live'], items: [
+    ['/assets/tables/roulette-cover.webp', 'Tables remade', 'Roulette, blackjack and the wheel show.'],
+    ['/assets/tables/blackjack-cover.webp', 'Turn your phone', 'Every table now fits sideways too.'],
+    ['/assets/ui/live.webp', 'Playing now', 'See at once where the players are.'],
+    ['/assets/ui/promo-daily.webp', 'New Promotions page', 'Everything that runs every day, in one place.']
+  ] },
   { id: '2026-12-26e', date: '26 December 2026', title: 'New buttons, free tables', cta: ['See the live tables', '#/table/live'], items: [
     ['/assets/ui/btn/gold.webp', 'New buttons', 'Gold frames in every game.'],
     ['/assets/tables/blackjack-cover.webp', 'Tables free at once', 'When a player leaves, the seat is free.'],

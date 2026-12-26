@@ -5,8 +5,8 @@
 // that is applied once, so a double tap, a retry or two tabs can never charge or pay twice.
 // The table advances when someone calls the API (a bet, an action, or the ~1 s refresh of every open client):
 // closing bets, spinning, settling, dealing, dealer play, timeouts and the next round are applied then.
-import { Fail, now, randHex, rand, events, getDoc, settings } from './_core.js';
-import { call, Conflict } from './_db.js';
+import { Fail, now, randHex, rand, events, getDoc, settings, note } from './_core.js';
+import { call, Conflict, update } from './_db.js';
 import { decks, shuffle, bjValue, tenValue, isNatural, betInfo, rlSettle, RL, BJ, RED } from '../js/tables/core.js';
 import { rint, tgOf } from './_tables.js';
 import { take, poolIn, poolPay, balC } from './_twallet.js';
@@ -72,7 +72,9 @@ export async function adminLive() {
     return { staked, bettors: R ? Object.keys(R.hands && Object.keys(R.hands).length ? R.hands : R.bets || {}).length : 0, seats: b.game === 'blackjack' ? (T?.seats?.length || c.seats || null) : null, left: R && R.end > at ? R.end - at : 0, roundId: R?.id || null,
       chat: (T?.chat || []).slice(-20).map(m => ({ id: m.id, at: m.at, u: m.u, name: m.name, t: m.t, del: !!m.del })),
       id: b.id, game: b.game, name: b.name, on: c.own, hid: c.own && !c.on, min: c.min, max: b.game === 'roulette' ? c.maxTotal : c.max, round: T?.lastNo || 0, phase: T?.round?.phase || null,
-      players: !T ? [] : b.game !== 'blackjack' ? Object.entries(T.players || {}).filter(([, p]) => here(p, at)).map(([u]) => u) : T.seats.filter((x, i) => x && !(seatOff(x, at) && !T.round?.hands?.[i])).map(x => x.u) };
+      players: !T ? [] : b.game !== 'blackjack' ? Object.entries(T.players || {}).filter(([, p]) => here(p, at)).map(([u]) => u) : T.seats.filter((x, i) => x && !(seatOff(x, at) && !T.round?.hands?.[i])).map(x => x.u),
+      // r37.18 for the admin: seat, last sign of life and stake of each player
+      who: !T ? [] : b.game === 'blackjack' ? T.seats.map((x, i) => x && { u: x.u, seat: i + 1, ago: at - (x.seen || 0), bet: R0?.bets?.[i] || 0 }).filter(Boolean) : Object.entries(T.players || {}).filter(([x, p]) => here(p, at) || R0?.bets?.[x]).map(([x, p]) => ({ u: x, ago: at - (p.seen || 0), bet: sum(R0?.bets?.[x] || 0) })) };
   }));
 }
 export function cleanLive(v) {
@@ -523,13 +525,22 @@ async function settleOne(id, game) {
   return n;
 }
 export async function state(u, prof, id, sid) {
-  const cfg = await effCfg(id); if (!cfg) throw new Fail('This table does not exist.', 404);
+  const cfg = await effCfg(id); if (!cfg) throw new Fail('This table does not exist.', 404); let came = null;
   const r = await mutate(id, cfg.game, (T, at) => {
+    came = null; if (cfg.private && cfg.owner !== u && !(T.guests || {})[u]) { T.guests = { ...(T.guests || {}), [u]: at }; came = here(T.players?.[cfg.owner], at) || (T.seats || []).some(x => x?.u === cfg.owner && !seatOff(x, at)) ? null : prof.name; return { changed: true }; }
     if (leftAs(T, u, cleanSid(sid))) return;                          // a refresh that was still on its way when the player left
     if (cfg.game !== 'blackjack') { T.players = T.players || {}; const p = T.players[u]; if (!p || p.gone || at - p.seen > 5000) { T.players[u] = { ...(p || {}), name: prof.name, av: prof.av, pic: prof.pic, seen: at, gone: 0 }; return { changed: true }; } }
     else { const s = seatOf(T, u); if (s >= 0 && (T.seats[s].gone || at - T.seats[s].seen > 5000) && !T.seats[s].leaving) { T.seats[s].seen = at; T.seats[s].gone = 0; return { changed: true }; } }
   }, { view: true });
+  if (came) await tellOwner(cfg, came).catch(e => console.error('private table', e.message));
   return pack(u, r);
+}
+// r37.18: somebody came to a private table while its owner is away: a message in the inbox, and a notification when they are on (once per guest)
+async function tellOwner(cfg, name) {
+  const text = `${name} joined your private table. Your friends are waiting for you.`;
+  await update('player', cfg.owner, a => { note(a, text); });
+  const send = import('./_push.js').then(P => P.notifyUser(cfg.owner, { title: 'A friend is at your table', body: text, url: `/#/table/${ROUTE[cfg.game]}?live=${cfg.id}`, tag: 'pv-' + cfg.id })).catch(() => {});
+  await Promise.race([send, new Promise(r => setTimeout(r, 2500))]);
 }
 export async function react(u, prof, id, emoji) {
   const cfg = await effCfg(id); if (!cfg) throw new Fail('This table does not exist.', 404);

@@ -20,11 +20,20 @@ const TG = { roulette: 'Roulette', blackjack: 'Blackjack', baccarat: 'Baccarat',
 const fmtV = (e, v) => e.metric === 'mult' ? `${Number(v).toLocaleString('en-GB', { maximumFractionDigits: 2 })}×` : st.fmt(v);
 
 // ---------------- Promotions page ----------------
+// r37.18: what runs every day, as big cards with the player's own state (wheel ready, missions to claim)
+function always() {
+  const a = st.me(), cd = (st.conf().wheel?.cooldownHours || 24) * 36e5, ready = a && (a.wheel?.last || 0) + cd <= Date.now();
+  return [['daily', '#/daily', 'Daily Tournament', 'Best win of the day. New board every night.', 'See the board'], ['weekly', '#/tournaments', 'Weekly Tournaments', 'Two boards: slots and live tables.', 'See the boards'],
+    ['wheel', '#/wheel', 'Champion Wheel', ready ? 'Your free spin is ready.' : 'One free spin every day.', 'Spin', ready], ['missions', '#/missions', 'Missions', 'Play, finish them, collect the reward.', 'See missions'],
+    ['album', '#/symbols', 'Symbol album', 'Collect six symbols in every slot.', 'Open the album']]
+    .map(([k, h, t, d, c, hot]) => `<a class="prc" href="${h}" style="--pi:url(/assets/ui/promo-${k}.webp)"><b>${t}</b><small>${d}</small><i class="btn btn-gold btn-sm">${c}</i>${hot ? '<em>Ready</em>' : ''}</a>`).join('');
+}
 export async function promotionsPage(view) {
-  view.innerHTML = `${pageTitle('promotions', 'Promotions')}<img class="pr-hero" src="/assets/tables/promo-hero.webp" alt="" width="1200" height="444" decoding="async"><div data-pr><p class="muted" style="text-align:center">Loading…</p></div>`;
+  view.innerHTML = `${pageTitle('promotions', 'Promotions')}<img class="pr-hero" data-prhero hidden src="/assets/tables/promo-hero.webp" alt="" width="1200" height="444" decoding="async"><div data-pr><p class="muted" style="text-align:center">Loading…</p></div>`;
   let P; try { P = await promos(true); } catch (e) { view.querySelector('[data-pr]').innerHTML = `<p class="muted" style="text-align:center">${esc(e.message)}</p>`; return; }
   const box = view.querySelector('[data-pr]'); if (!box) return;
   const ev = P.events || [], D = P.drops || {};
+  view.querySelector('[data-prhero]').hidden = !(ev.length || D.on);
   const live = ev.filter(e => e.status === 'live'), next = ev.filter(e => e.status === 'upcoming'), done = ev.filter(e => e.status === 'ended');
   const gameLinks = e => e.kind === 'slots' ? e.games.map(id => byId(id)).filter(Boolean).map(g => `<a href="#/about/${g.id}">${esc(g.title)}</a>`).join(', ') : e.games.map(k => `<a href="#/table/live">${TG[k] || k}</a>`).join(', ');
   // r37.13 a tournament on one slot shows its picture and a button to play
@@ -45,8 +54,7 @@ export async function promotionsPage(view) {
     ${live.length ? `<h2 class="pr-sec">Live tournaments</h2>${live.map(evCard).join('')}` : ''}
     ${next.length ? `<h2 class="pr-sec">Coming up</h2>${next.map(evCard).join('')}` : ''}
     ${done.length ? `<h2 class="pr-sec">Recently ended</h2>${done.map(evCard).join('')}` : ''}
-    ${!ev.length && !D.on ? '<p class="muted" style="text-align:center">No promotions right now. Check back soon.</p>' : ''}
-    <section class="sec card"><h2>Always on</h2><div class="pr-links"><a class="btn btn-ghost" href="#/daily">Daily Tournament</a><a class="btn btn-ghost" href="#/tournaments">Weekly Tournaments</a><a class="btn btn-ghost" href="#/wheel">Champion Wheel</a><a class="btn btn-ghost" href="#/missions">Missions</a><a class="btn btn-ghost" href="#/symbols">Symbol album</a></div></section>
+    <h2 class="pr-sec">${ev.length || D.on ? 'Always on' : 'Every day at Vegas Games'}</h2><div class="pr-cards">${always()}</div>
     <p class="muted" style="font-size:12px;text-align:center">Only paid rounds count. One account per player. Prizes are paid as Bonus.</p>`;
   const tick = () => { for (const el of view.querySelectorAll('[data-left]')) { const t = +el.dataset.left; if (!t) continue; const l = t - Date.now(); el.textContent = el.closest('.pr-ev') ? (el.closest('.pr-ev').querySelector('.pr-st.upcoming') ? 'Starts in ' : 'Ends in ') + timeLeft(l) : timeLeft(l); } };
   tick(); const iv = setInterval(() => { if (!document.contains(box)) return clearInterval(iv); tick(); }, 1000);

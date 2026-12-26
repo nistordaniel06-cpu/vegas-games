@@ -9,7 +9,7 @@ import { rulesLive } from './tt.js';
 import { WH_WHEEL, WH_TOP } from './core2.js';
 
 const N = WH_WHEEL.length, SEG = 360 / N, SLOT_MS = 1800;
-const COL = { 1: '#2b5fb8', 3: '#c0392b', 12: '#11823b', 25: '#d4a017', 51: '#f2cf7a', chest: '#6b1020', race: '#4c1d95' };
+const COL = { 1: '#1f6fff', 3: '#e3262f', 12: '#12a24a', 25: '#ffa51f', 51: '#ffe27a', chest: '#c2185b', race: '#7b2cff' };
 const IMG = { chest: '/assets/tables/wh-chest.webp', race: '/assets/tables/wh-star.webp' };
 const NAME = k => k === 'chest' ? tt('wh.chest') : k === 'race' ? tt('wh.race') : k;
 const sym = k => IMG[k] ? `<img src="${IMG[k]}" alt="${NAME(k)}" draggable="false">` : `<b class="wn n${k}">${k}</b>`;
@@ -19,8 +19,10 @@ function wheelSvg() {
     const a0 = i * SEG - SEG / 2, a1 = a0 + SEG, [x0, y0] = p(a0, 100), [x1, y1] = p(a1, 100), [tx, ty] = p(i * SEG, 82), rot = (i * SEG).toFixed(2);
     const mark = IMG[s] ? `<image href="${IMG[s]}" x="${(tx - 7).toFixed(1)}" y="${(ty - 7).toFixed(1)}" width="14" height="14" transform="rotate(${rot} ${tx.toFixed(1)} ${ty.toFixed(1)})"/>`
       : `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${rot} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="central" font-size="${s.length > 1 ? 8 : 10}" font-weight="900" fill="${s === '51' || s === '25' ? '#2a1300' : '#fff'}" stroke="#0006" stroke-width=".4" paint-order="stroke">${s}</text>`;
-    return `<path d="M100 100L${x0.toFixed(2)} ${y0.toFixed(2)}A100 100 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${COL[s]}" stroke="#2a1300" stroke-width=".5"/>${mark}`;
-  }).join('')}<circle cx="100" cy="100" r="58" fill="none" stroke="#0005" stroke-width="1"/></g>
+    return `<path d="M100 100L${x0.toFixed(2)} ${y0.toFixed(2)}A100 100 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${COL[s]}" stroke="#ffe9a8" stroke-width=".55"/>${mark}`;
+  }).join('')}<circle cx="100" cy="100" r="58" fill="none" stroke="#ffe9a866" stroke-width="1"/></g>
+    <defs><radialGradient id="whsh" cx="50%" cy="50%" r="50%"><stop offset=".3" stop-color="#000" stop-opacity=".5"/><stop offset=".62" stop-color="#000" stop-opacity=".06"/><stop offset=".9" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></radialGradient><linearGradient id="whgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <circle cx="100" cy="100" r="100" fill="url(#whsh)"/><path d="M4 88A97 97 0 0 1 196 88Q100 40 4 88Z" fill="url(#whgl)"/>
     <circle cx="100" cy="100" r="27" fill="#14060a" stroke="#e2b45a" stroke-width="3"/><image href="/img/logo-sm.webp" x="78" y="86" width="44" height="29"/></svg>`;
 }
 export async function mount(ctx) {

@@ -82,7 +82,7 @@ const set = await adm('settings', {});
 ok(set.promoUses?.[C1] === 1, 'admin sees the uses of each code');
 const pw = await page(P2.tok, (await play('me', {}, P2.tok)).account); await pw.goto(BASE + '/#/wallet'); await pw.waitForSelector('[data-promo-code]', { timeout: 15000 }).catch(() => {});
 await adm('saveSettings', { section: 'promoCodes', value: [{ code: C1, on: true, amount: 5, spins: 3, uses: 1 }, { code: C2, on: true, amount: 2, spins: 0, uses: 0 }] });
-await pw.fill('[data-promo-code] input', C2.toLowerCase()); await pw.click('[data-promo-code] button'); await pw.waitForTimeout(1500);
+await pw.evaluate(() => { document.querySelector('[data-promo-code]').closest('details').open = true; }); await pw.fill('[data-promo-code] input', C2.toLowerCase()); await pw.click('[data-promo-code] button'); await pw.waitForTimeout(1500);
 ok(((await play('me', {}, P2.tok)).account.codes || []).includes(C2), 'Wallet: Promo code card applies a code');
 await pw.evaluate(() => document.querySelector('[data-promo-code]').scrollIntoView()); await pw.screenshot({ path: '/tmp/out/p4-promo.png' });
 await adm('resetSection', { section: 'promoCodes' });

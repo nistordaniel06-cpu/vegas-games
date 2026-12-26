@@ -318,5 +318,5 @@ export async function show(u, id) {
 // admin: tables with seats and stacks (no hole cards)
 export async function adminTables() {
   const s = await tableSettings();
-  return Promise.all(s.poker.tables.map(async c => { const d = await getDoc('pkt', c.id); const T = d?.data; return { ...c, seats: T ? T.seats.map(x => x && { u: x.u, stack: x.stack, sitOut: !!x.sitOut }) : [], hand: T?.hand ? { no: T.hand.no, id: T.hand.id, street: T.hand.street, pot: T.hand.contrib.reduce((a, b) => a + b, 0), ended: T.hand.ended } : null }; }));
+  return Promise.all(s.poker.tables.map(async c => { const d = await getDoc('pkt', c.id); const T = d?.data; return { ...c, seats: T ? T.seats.map(x => x && { u: x.u, stack: x.stack, sitOut: !!x.sitOut, ago: now() - (x.seen || 0), leaving: !!x.leaving }) : [], hand: T?.hand ? { no: T.hand.no, id: T.hand.id, street: T.hand.street, pot: T.hand.contrib.reduce((a, b) => a + b, 0), ended: T.hand.ended } : null }; }));
 }

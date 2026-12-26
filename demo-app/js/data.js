@@ -277,3 +277,9 @@ export const SYMBOL_NAMES = {
   bell: 'Golden Bell', diamond: 'Diamond', crown: 'Crown', seven: 'Red 7', clover: 'Four-Leaf Clover (Wild)',
   star: 'Star (Scatter)', dollar: 'Dollar (Scatter)'
 };
+
+// r37.18: "New" means the latest releases only. A game leaves the row when newer ones come (edit this list with every release);
+// the NEW badge an admin puts on another game counts for 30 days from the day it was put (newAt).
+export const NEWEST = ['vegas-last-midnight', 'vegas-golden-bells-10', 'vegas-golden-bells-6', 'vegas-cherry-tide', 'vegas-jungle-slice', 'vegas-neon-pulse', 'vegas-chilli-rush', 'vegas-ruby-beat', 'vegas-plume-of-dawn', 'vegas-crimson-belfry', 'vegas-sevens-ladder-5', 'vegas-royal-fruits-20', 'vegas-harbour-catch', 'vegas-temple-fall', 'vegas-wild-safari', 'vegas-cash-vault'];
+export const badgeOf = (id, c = {}, own = '') => { const b = c.badge ?? own; return b !== 'NEW' || NEWEST.includes(id) || (c.newAt && Date.now() - c.newAt < 30 * 864e5) ? b : ''; };
+GAMES.forEach(g => { g.badge = badgeOf(g.id, {}, g.badge); });
