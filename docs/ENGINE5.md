@@ -1036,6 +1036,14 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.16 — new graphics for the instant games, tables and live casino
+
+- All art is our own, made in Canva and cut by `tools/art/instant4.py`: covers `assets/tables/<game>-cover.webp`, scenes `assets/instant/<game>-scene.webp`, tiles `t-*`, props `p-*`, court cards `court-J/Q/K`.
+- `css/tables-look.css` (all tables, loaded by `shell.js`) and `css/instant-look.css` are the paint over the plain layout files (`instant2.css`, `instant3.css`, `tables*.css`); `lookCss()` in `js/instant-fx.js` keeps it last.
+- `winFx(root, back, stake)`: coins and the counted amount, only when more comes back than was bet; BIG / MEGA / EPIC from 10 / 25 / 100 times the bet. `die3` / `roll3`: CSS cubes that stop on the numbers of the server.
+- Casino page: the live games have covers too (`LVC` in `app.js`). Game names stay in the page for screen readers.
+- No change to odds, prizes or limits. Test: `r37-22.mjs`.
+
 ## r37.15 — hide live casino, tables and instant games from the admin
 
 - Admin → Games → "Tables, live, instant" (`#/games/casino`): one switch per game, saved at once (`casinoShow`, audited). `api/_casino.js` keeps the switches where they already were (`cfg/tables` `.on`, `cfg/live` per table) and adds `cfg/live._hide` (`all` or a live game), so hiding everything does not forget what was off before.

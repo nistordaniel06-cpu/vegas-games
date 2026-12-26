@@ -9,6 +9,7 @@ import { $, $$, esc, toast, go } from './ui.js';
 import { tapi, eur, uid } from './tables/shell.js';
 import { sfx, haptic } from './sound.js';
 import { INSTANT } from './instant-cards.js';
+import { winFx, lookCss } from './instant-fx.js';
 
 const GROW = 0.08, mAt = ms => Math.exp(GROW * Math.max(0, ms) / 1000), msFor = m => Math.log(m) / GROW * 1000;
 export const x2 = m => (Math.floor(m * 100) / 100).toFixed(2) + 'x';
@@ -31,6 +32,7 @@ export async function instantPage(view, id) {
   const setBal = c => { const b = $('[data-bal]', root); if (b && c != null) b.textContent = eur(c); };
   let s;
   try { [s, X] = await Promise.all([tapi('inState', { game: g.id }), own ? null : import(['dt', 'tcp', 'scratch', 'bingo'].includes(g.id) ? './instant3.js' : './instant2.js').then(async m => (await m.load(), m))]); } catch (e) { body.innerHTML = `<div class="igx-msg"><p>${esc(e.message)}</p><a class="btn btn-gold" href="#/casino">Back</a></div>`; if (e.status === 401) go('#/auth?next=' + encodeURIComponent(location.hash)); return; }
+  await lookCss(); if (!root.isConnected) return;
   setBal(s.balance);
   const mid = { mines: s.mines && !s.mines.done, jacks: s.vp && !s.vp.done, deuces: s.vp && !s.vp.done, hilo: s.hl, tcp: s.tc }[g.id];   // r37.15: an open round can be finished in a hidden game
   if (!s.conf.on[g.id] && !mid) { body.innerHTML = `<div class="igx-msg"><p>${esc(g.name)} is closed right now.</p><a class="btn btn-gold" href="#/casino">Back</a></div>`; return; }
@@ -78,7 +80,7 @@ function rocket(root, s, S, setBal) {
       <button class="btn btn-gold igx-go" data-go>PLACE WAGER</button></div>`;
   B.wire(root);
   const cv = $('[data-cv]', root), cx = cv.getContext('2d'), sky = $('.rr-sky', root);
-  const bg = new Image(); bg.src = '/assets/instant/crash-bg2.webp';
+  const bg = new Image(); bg.src = '/assets/instant/crash-scene.webp';
   const rk = new Image(); rk.src = '/assets/instant/rocket.webp';
   const boom = new Image(); boom.src = '/assets/instant/boom.webp';
   const logo = new Image(); logo.src = '/img/logo-sm.webp';
@@ -121,7 +123,7 @@ function rocket(root, s, S, setBal) {
     const t = T(), ph = R.phase;
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
     if (bg.complete && bg.naturalWidth) { const sc = Math.max(W / bg.width, H / bg.height); cx.drawImage(bg, (W - bg.width * sc) / 2, H - bg.height * sc, bg.width * sc, bg.height * sc); }
-    if (logo.complete && logo.naturalWidth) { const lw = Math.min(W * 0.62, 300), lh = lw * logo.height / logo.width; cx.globalAlpha = ph === 'bet' ? 0.9 : 0.16; cx.drawImage(logo, (W - lw) / 2, ph === 'bet' ? H * 0.52 : H * 0.42, lw, lh); cx.globalAlpha = 1; }
+    if (logo.complete && logo.naturalWidth) { const lw = Math.min(W * 0.62, 300), lh = lw * logo.height / logo.width; cx.globalAlpha = ph === 'bet' ? 0.9 : 0; cx.drawImage(logo, (W - lw) / 2, ph === 'bet' ? H * 0.52 : H * 0.42, lw, lh); cx.globalAlpha = 1; }
     const L = plist(), padL = 8, padB = 22, padR = 44, padT = 10;
     const info = $('[data-info]', root), mEl = $('[data-m]', root), sub = $('[data-sub]', root);
     if (ph === 'bet') {
@@ -172,7 +174,7 @@ function rocket(root, s, S, setBal) {
   btn.onclick = async () => {
     if (busy) return; busy = true;
     try {
-      if (my && !my.done) { const j = await tapi('rkCash'); setBal(j.balance); if (j.cancel) { my = null; toast('Wager cancelled.'); } else { my = j.my; if (my?.out) { sfx.win?.(); haptic('medium'); toast(`Bailed at ${x2(my.out)}: +${eur(my.back)}`); refreshMe(); } } }
+      if (my && !my.done) { const j = await tapi('rkCash'); setBal(j.balance); if (j.cancel) { my = null; toast('Wager cancelled.'); } else { my = j.my; if (my?.out) { sfx.win?.(); haptic('medium'); toast(`Bailed at ${x2(my.out)}: +${eur(my.back)}`); winFx(root, my.back, my.stake); refreshMe(); } } }
       else { const auto = mode === 'auto' ? parseFloat(String($('[data-autov]', root).value).replace(',', '.')) : 0; const j = await tapi('rkBet', { stake: S.stake, auto }); my = j.my; setBal(j.balance); sfx.chip?.(); if (j.next) toast('You are in the next round.'); }
       pull();
     } catch (e) { err(e); } finally { busy = false; }
@@ -229,7 +231,7 @@ function field(root, s, S, setBal) {
   $('[data-go]', root).onclick = async () => {
     if (busy) return; busy = true;
     try {
-      if (M && !M.done) { const j = await tapi('mfCash'); lastEnd = j.round; M = null; setBal(j.balance); sfx.win?.(); haptic('medium'); toast(`Collected ${eur(lastEnd.back)}`); refreshMe(); }
+      if (M && !M.done) { const j = await tapi('mfCash'); lastEnd = j.round; M = null; setBal(j.balance); sfx.win?.(); haptic('medium'); toast(`Collected ${eur(lastEnd.back)}`); winFx(root, lastEnd.back, lastEnd.stake); refreshMe(); }
       else { const j = await tapi('mfStart', { stake: S.stake, b: nb, k: uid() }); M = j.round; lastEnd = null; setBal(j.balance); sfx.chip?.(); build(); }
       paint();
     } catch (e) { err(e); } finally { busy = false; }
@@ -242,7 +244,7 @@ function field(root, s, S, setBal) {
       const j = await tapi('mfStep', { cell: +t.dataset.c, row }), r = j.round; setBal(j.balance);
       if (r.done) {
         lastEnd = r; M = null; refreshMe();
-        if (r.back) { sfx.win?.(); toast(`All ${ROWS} rows! +${eur(r.back)}`); }
+        if (r.back) { sfx.win?.(); toast(`All ${ROWS} rows! +${eur(r.back)}`); winFx(root, r.back, r.stake); }
         else { (sfx.fireBoom || sfx.bust)?.(); haptic('heavy'); win.classList.add('shake'); setTimeout(() => win.classList.remove('shake'), 500); }
       } else { M = r; sfx.coin?.(); }
       paint();
@@ -267,7 +269,7 @@ function drop(root, s, S, setBal) {
     ${B.html}`;
   B.wire(root);
   const cv = $('[data-cv]', root), cx = cv.getContext('2d'), box = $('.gd-board', root);
-  const imgs = {}; for (const k of ['ball', 'dropper', 'plinko-bg2', 'peg', 'box0', 'box1', 'box2', 'box3', 'box4']) { imgs[k] = new Image(); imgs[k].src = `/assets/instant/${k}.webp`; imgs[k].onload = () => draw(); }
+  const imgs = {}; for (const k of ['ball', 'dropper', 'plinko-scene', 'peg', 'box0', 'box1', 'box2', 'box3', 'box4']) { imgs[k] = new Image(); imgs[k].src = `/assets/instant/${k}.webp`; imgs[k].onload = () => draw(); }
   const logo = new Image(); logo.src = '/img/logo-sm.webp'; logo.onload = () => draw();
   let W = 0, H = 0, dpr = 1;
   const geo = () => { const right = 46, top = 66, slotH = 28, avail = W - right - 12, gap = Math.min(avail / (rows + 1.6), (H - top - slotH - 40) / (rows - 0.2)), rowH = Math.min(gap * 1.55, (H - top - slotH - 46) / (rows - 0.4)), cxm = 8 + avail / 2; return { gap, top, rowH, cxm, slotY: top + (rows - 1) * rowH + rowH * 0.62, slotH }; };
@@ -284,8 +286,8 @@ function drop(root, s, S, setBal) {
     if (!W) return;
     const g = geo(), tab = T[rows][risk], now = performance.now();
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
-    const bg = imgs['plinko-bg2']; if (bg.complete && bg.naturalWidth) { cx.drawImage(bg, 0, 0, W, H); }
-    if (logo.complete && logo.naturalWidth) { const lw = Math.min(110, W * 0.26), lh = lw * logo.height / logo.width; cx.globalAlpha = 0.95; cx.drawImage(logo, 12, 10, lw, lh); cx.globalAlpha = 1; }
+    const bg = imgs['plinko-scene']; if (bg.complete && bg.naturalWidth) { cx.drawImage(bg, 0, 0, W, H); }
+    if (logo.complete && logo.naturalWidth) { const lw = Math.min(110, W * 0.26), lh = lw * logo.height / logo.width; cx.globalAlpha = 0.95; cx.drawImage(logo, 16, 10, lw, lh); cx.globalAlpha = 1; }
     const dr = imgs.dropper, ds = Math.max(30, g.gap * 1.25); if (dr.complete && dr.naturalWidth) cx.drawImage(dr, g.cxm - ds / 2, g.top - ds - 4, ds, ds);
     const pr = Math.max(3.2, g.gap * 0.17), peg = imgs.peg, pegOk = peg.complete && peg.naturalWidth;
     for (let r = 0; r < rows; r++) for (let i = 0; i <= r + 2; i++) {
@@ -321,7 +323,7 @@ function drop(root, s, S, setBal) {
     for (const b of balls.filter(x => x.done)) {
       hits.push({ slot: b.slot, t: now }); pend -= b.back; setBal(lastBal - pend);
       const wb = $('[data-winb]', root); clearTimeout(winT); wb.hidden = false; wb.innerHTML = b.back ? `Win <b class="num">${eur(b.back)}</b>` : x2(b.mult); wb.classList.toggle('big', b.mult >= 3); winT = setTimeout(() => { wb.hidden = true; }, 1500);
-      if (b.mult >= 1) sfx.coin?.(); refreshMe();
+      if (b.mult >= 1) sfx.coin?.(); if (b.mult >= 5) winFx(root, b.back, b.back / b.mult); refreshMe();
     }
     balls = balls.filter(x => !x.done); hits = hits.filter(h => now - h.t < 400);
     draw(); raf = balls.length || hits.length ? requestAnimationFrame(anim) : 0;

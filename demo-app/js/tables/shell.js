@@ -7,6 +7,7 @@ import { money } from '../i18n.js';
 import { tt, rulesHtml } from './tt.js';
 import { BUILD } from '../build.js';
 import { mixerHtml, mixerWire } from '../mixer.js';
+if (!document.getElementById('tblook')) document.head.append(Object.assign(document.createElement('link'), { id: 'tblook', rel: 'stylesheet', href: '/css/tables-look.css' }));   // r37.16 the paint, only where a table opens
 
 export const eur = c => money((Number(c) || 0) / 100);
 export class TErr extends Error { constructor(m, status, code) { super(m); this.status = status; this.code = code; } }
@@ -45,7 +46,7 @@ const SUIT = { s: '♠', h: '♥', d: '♦', c: '♣' };
 export const rankTxt = r => r === 'T' ? '10' : r;
 // a playing card: face (rank + suit in the corners, a large suit in the middle) or the ruby back
 export function cardHtml(c, opts = {}) {
-  const cls = `pc${opts.cls ? ' ' + opts.cls : ''}`;
+  const cls = `pc${opts.cls ? ' ' + opts.cls : ''}${c && 'JQK'.includes(c[0]) ? ' ct ct-' + c[0] : ''}`;
   if (!c) return `<div class="${cls} pcback${opts.back === 'pk' ? ' pk' : ''}" aria-label="Hidden card"></div>`;
   const red = c[1] === 'h' || c[1] === 'd', r = rankTxt(c[0]), s = SUIT[c[1]];
   return `<div class="${cls} ${red ? 'red' : 'blk'}" aria-label="${r}${s}"><span class="pcr">${r}<i>${s}</i></span><span class="pcm">${'JQK'.includes(c[0]) ? `<b>${r}</b>` : s}</span><span class="pcr b">${r}<i>${s}</i></span></div>`;

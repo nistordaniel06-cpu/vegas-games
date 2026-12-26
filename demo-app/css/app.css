@@ -1572,9 +1572,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px soli
 .sl-fs h3{margin:14px 0 8px;font-size:15px;color:#f6d77e}.sl-fs h3:first-child{margin-top:0}
 .sl-fr{display:flex;flex-wrap:wrap;gap:8px}
 .sl-fact{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:18px}
-.cs-live{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}
-.cs-lg{display:grid;justify-items:center;gap:4px;padding:14px 8px 12px;border-radius:16px;background:linear-gradient(180deg,#2a0d0f,#120606);border:1.5px solid #b8862e66;color:#fff;text-align:center}
-.cs-lg span{font-weight:800;font-size:14px}.cs-lg small{color:#ff6b6b;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.cs-live{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.cs-lg{position:relative;text-decoration:none}.cs-lg .tg-cv{position:relative;display:block;border-radius:14px;overflow:hidden;border:1.5px solid #ffffff40;box-shadow:0 8px 20px #000a}.cs-lg .tg-cv img{display:block;width:100%;height:auto}.cs-lg .tg-nm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.cs-lg small{position:absolute;left:6px;top:6px;padding:3px 8px;border-radius:99px;background:#c4141ef2;color:#fff!important}@media (min-width:1000px){.cs-live,#cs-instant .tg-row{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
 .cs-lg small::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff3b3b;margin-right:5px;vertical-align:1px;box-shadow:0 0 6px #ff3b3b}
 /* r36.17 Burning Hot Vegas: the Clover bursts into a ring of fire; expanded and winning cells burn (original Canva art) */
 .game.fx-fire .sym.burn,.game.fx-fire .sym.win{background:url(/assets/games/fx/fire-cell.webp) center bottom/cover no-repeat;border-radius:6px;box-shadow:inset 0 0 0 2px #ffcf5a88,inset 0 -10px 18px #ff7a0066}
@@ -2512,3 +2510,4 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .sym.broke{visibility:hidden}.brk{position:absolute;z-index:6;pointer-events:none}   /* r37.04 breakfx.js */
 .pr-one{display:flex;gap:12px;align-items:center;margin:10px 0;padding:8px;border-radius:14px;background:#0007;border:1px solid #c8922a66;color:inherit;text-decoration:none}.pr-one img{width:72px;height:96px;border-radius:10px;object-fit:cover}.pr-one span{display:grid;gap:5px;justify-items:start}.pr-one b{font-size:18px}.pr-one i{font-style:normal}.pr-one small{color:#ffd970;font-size:14px;font-weight:700}
 .pk-r{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;border-top:1px solid #c8922a33}.pk-r span{display:grid;gap:2px}.pk-r small{color:#c9b48d;font-size:13px}.pk-r i{font-style:normal;font-weight:800;color:#ffd970;white-space:nowrap}.pk-r .ok{color:#7dff9b}
+.ig-card .tg-nm,.tg-card .tg-nm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tg-card{position:relative}.igsec .tg-cv{border-color:#ffffff40;box-shadow:0 8px 20px #000a}   /* r37.16: the name is part of the picture */

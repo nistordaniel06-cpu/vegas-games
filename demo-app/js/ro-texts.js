@@ -870,6 +870,15 @@ You start the bonus|Tu pornești speciala
 Every bonus waits for your START.|Fiecare specială așteaptă să apeși START.
 Trophy and full screen|Cupa și ecran întreg
 Stats, missions and replay. Turn the phone for wide reels.|Statistici, misiuni și reluare. Întoarce telefonul pentru role late.
+A new look for the casino|O înfățișare nouă pentru cazinou
+New covers|Coperți noi
+Every table, live and instant game.|La fiecare masă, joc live și joc instant.
+New game screens|Ecrane noi de joc
+Bigger scenes and dice that really roll.|Scene mai mari și zaruri care chiar se rostogolesc.
+Painted cards|Cărți pictate
+New Jacks, Queens and Kings at every table.|Valeți, dame și popi noi la fiecare masă.
+Win show|Momentul câștigului
+Coins and the amount when you win.|Monede și suma, când câștigi.
 Three cards, tickets, bingo|Trei cărți, lozuri, bingo
 New tables|Mese noi
 Dragon Tiger and Vegas Three Card.|Dragon Tiger și Vegas Three Card.

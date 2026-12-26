@@ -558,6 +558,7 @@ function slots(q) {
 
 const unfName = k => k.startsWith('in:') ? INSTANT.find(g => 'in:' + g.id === k)?.name || '' : k.startsWith('lt:') ? 'Live Blackjack' : ttT({ blackjack: 'bj', roulette: 'rl', poker: 'pk' }[k]);
 // ---------------- casino (r36.16): table games and live tables, apart from the slots ----------------
+const LVC = { roulette: 'roulette', blackjack: 'blackjack', baccarat: 'baccarat', holdem: 'choldem', wheel: 'wheelshow' };   // r37.16 covers of the live games
 function casino() {
   const g3 = [['roulette', 'rl'], ['blackjack', 'bj'], ['poker', 'pk']].filter(([id]) => !st.hid(id)), ins = instantOn().length, lv = !st.hid('live');
   const live = [['roulette', 'g.roulette', 'roulette'], ['blackjack', 'g.blackjack', 'cards'], ['baccarat', 'g.baccarat', 'cards'], ['holdem', 'g.holdem', 'chips'], ['wheel', 'g.wheel', 'wheel']].filter(([g]) => !st.hid('live:' + g));
@@ -571,7 +572,7 @@ function casino() {
     ${ins ? `<section class="sec igsec" id="cs-instant"><div class="sec-h"><h2>Instant <span class="goldtext">games</span></h2></div>${instantCards()}</section>` : ''}
     ${lv ? `<section class="sec" id="cs-live"><div class="sec-h"><h2>${ttT('live')}</h2><a href="#/table/live">See all</a></div>
       <a class="lv-banner lvb-live" href="#/table/live"><span class="lv-dot" aria-hidden="true"></span><span><b>${ttT('live')}</b><small>${ttT('l.sub')}</small></span><i aria-hidden="true">›</i></a>
-      <div class="cs-live">${live.map(([g, k, ic]) => `<a class="cs-lg" href="#/table/live?g=${g}"><img src="/assets/ui/${ic}.webp" alt="" width="44" height="44" draggable="false"><span>${esc(ttT(k))}</span><small>Live</small></a>`).join('')}</div></section>` : ''}
+      <div class="cs-live">${live.map(([g, k, ic]) => `<a class="cs-lg" href="#/table/live?g=${g}"><span class="tg-cv"><img src="/assets/tables/${LVC[g]}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"><small>Live</small></span><span class="tg-nm">${esc(ttT(k))}</span></a>`).join('')}</div></section>` : ''}
     <section class="sec" id="cs-tours"><div class="sec-h"><h2>Tournaments</h2></div>
       <a class="lv-banner lvb-tour" href="#/tournaments"><span class="lv-dot" aria-hidden="true"></span><span><b>Weekly Tournaments</b><small>${lv ? 'Most chips won at the live tables · best slot win' : 'Best slot win of the week'}</small></span><i aria-hidden="true">›</i></a></section>
     <p class="muted" style="text-align:center;font-size:13px;margin:10px 0">Table games play from your account balance, the same as the slots.</p>${footer()}`;
