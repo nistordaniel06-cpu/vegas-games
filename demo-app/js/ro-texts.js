@@ -877,6 +877,335 @@ One draw every five minutes, for everyone.|O extragere la cinci minute, pentru t
 Six tickets to scratch with your finger.|Șase lozuri de răzuit cu degetul.
 Three gold marks start a new special in 28 slots.|Trei semne de aur pornesc o specială nouă la 28 de sloturi.
 The whole casino in Romanian. Menu, then Language.|Tot cazinoul în română. Meniu, apoi Limba.
+Vegas Assistant|Asistentul Vegas
+You|Tu
+Add EUR|Adaugă EUR
+Free spins|Rotiri gratuite
+Your 20 best rounds, by how many times the stake they paid. Only you can see them.|Cele mai bune 20 de runde ale tale, după de câte ori au plătit miza. Le vezi doar tu.
+▶ Replay|▶ Reluare
+Share|Trimite
+Share my win|Trimite câștigul
+Receipt code|Codul bonului
+The server signs this round with a private key. If you ever have a question about it, send the round number and this code to support: they can confirm that the round in the server's log is exactly this one.|Serverul semnează runda cu o cheie privată. Dacă ai vreo întrebare, trimite la suport numărul rundei și codul: pot confirma că runda din jurnalul serverului e exact aceasta.
+Copy receipt|Copiază bonul
+Bonus settled|Specială plătită
+Bonus opened (paid when finished)|Specială deschisă (se plătește la final)
+View round|Vezi runda
+Verify|Verifică
+Verify round|Verifică runda
+Checking with the server…|Se verifică cu serverul…
+Loading loss and wager limits…|Se încarcă limitele…
+Loading your conversation…|Se încarcă conversația…
+No notifications.|Nicio notificare.
+Play for fun, set limits and take breaks. Use|Joacă pentru distracție, pune limite și ia pauze. Folosește
+in your account to set top-up limits, reminders, breaks or a full self-exclusion.|din cont ca să pui limite de depunere, anunțuri, pauze sau autoexcludere.
+Signs to watch: playing longer than planned, chasing losses, hiding play from others, feeling anxious when not playing.|Semne de urmărit: joci mai mult decât ai vrut, încerci să recuperezi pierderile, ascunzi jocul de alții, ești neliniștit când nu joci.
+Free, confidential help:|Ajutor gratuit și confidențial:
+Think about the last 12 months. This is a self-check, not a diagnosis. Nothing is sent anywhere.|Gândește-te la ultimele 12 luni. E un test pentru tine, nu un diagnostic. Nu se trimite nimic nicăieri.
+See my result|Vezi rezultatul
+Set limits or take a break|Pune limite sau ia o pauză
+BeGambleAware (free help)|BeGambleAware (ajutor gratuit)
+Gambling Therapy (free, many languages)|Gambling Therapy (gratuit, în multe limbi)
+Never|Niciodată
+Sometimes|Uneori
+Most of the time|De cele mai multe ori
+Almost always|Aproape mereu
+Low risk|Risc mic
+Some risk|Un risc
+Moderate risk|Risc mediu
+High risk|Risc mare
+Invite a friend is not running right now. Check back later.|Invită un prieten nu e pornit acum. Revino mai târziu.
+Play together, get Bonus|Jucați împreună, primiți Bonus
+Copy link|Copiază linkul
+friends who started playing|prieteni care au început să joace
+Bonus you received|Bonus primit de tine
+Live support|Suport live
+Close live support|Închide suportul
+Type a message|Scrie un mesaj
+Message|Mesaj
+Send|Trimite
+Retry|Încearcă din nou
+Try again|Încearcă din nou
+Can't load the conversation.|Conversația nu s-a putut încărca.
+Come back every day: the prize grows up to day 7.|Revino în fiecare zi: premiul crește până în ziua 7.
+The festive lobby is open. Good luck at the slots!|Cazinoul e în haine de sărbătoare. Baftă la sloturi!
+Spring is here. Good luck at the slots!|A venit primăvara. Baftă la sloturi!
+A new year of games is here. Good luck at the slots!|Un an nou de jocuri. Baftă la sloturi!
+You are offline|Nu ai internet
+Sign in to continue|Intră în cont ca să continui
+Welcome to Vegas Games!|Bine ai venit la Vegas Games!
+Welcome to Vegas Games|Bine ai venit la Vegas Games
+You won!|Ai câștigat!
+Sign out other devices|Deconectează celelalte dispozitive
+Sign out all other devices|Deconectează toate celelalte dispozitive
+Sign out every other browser where your account is signed in? This device stays signed in.|Deconectezi toate celelalte browsere în care e deschis contul? Acest dispozitiv rămâne conectat.
+Close your account?|Închizi contul?
+You will be signed out everywhere. Bonus and free spins are cancelled. This can only be undone by support.|Vei fi deconectat peste tot. Bonusul și rotirile gratuite se anulează. Doar suportul poate reveni asupra închiderii.
+Close account|Închide contul
+Turn off PIN|Oprește PIN-ul
+Turn off|Oprește
+Turn on|Pornește
+Sign in with your password only?|Intri doar cu parola?
+Raise your limit?|Mărești limita?
+A higher limit, or no limit, starts in 48 hours. Until then the current one stays. Lower limits start now.|O limită mai mare sau fără limită pornește peste 48 de ore. Până atunci rămâne cea de acum. Limitele mai mici pornesc acum.
+A longer time limit, or none, starts in 48 hours. Until then the current one stays.|O limită de timp mai mare sau fără limită pornește peste 48 de ore. Până atunci rămâne cea de acum.
+Raise in 48 hours|Mărește peste 48 de ore
+Log out of Vegas Games on this device?|Te deconectezi din Vegas Games pe acest dispozitiv?
+Self-exclude|Autoexcludere
+Start break|Începe pauza
+Buy Bonus|Cumpără speciala
+Buy Feature|Cumpără speciala
+Buy a Crown spin|Cumpără o rotire cu coroane
+Special Bets|Mize speciale
+Last results|Ultimele rezultate
+Play a round and its result appears here.|Joacă o rundă și rezultatul apare aici.
+The normal game.|Jocul normal.
+At least one winning line on every spin. It can pay less than the price.|Cel puțin o linie câștigătoare la fiecare rotire. Poate plăti mai puțin decât prețul.
+One of the reels 2, 3, 4 is all Crowns.|Una dintre rolele 2, 3, 4 e plină de coroane.
+Two of the reels 2, 3, 4 are all Crowns.|Două dintre rolele 2, 3, 4 sunt pline de coroane.
+Reels 2, 3 and 4 are all Crowns.|Rolele 2, 3 și 4 sunt pline de coroane.
+10 free spins, all wins x3.|10 rotiri gratuite, toate câștigurile x3.
+10 free spins with a wild reel on every spin.|10 rotiri gratuite, cu o rolă wild la fiecare rotire.
+Prizes stay, 3 spins, every new Safe brings them back.|Premiile rămân, 3 rotiri, fiecare Seif nou le readuce.
+Free spins almost twice as often.|Rotiri gratuite aproape de două ori mai des.
+Sugar Orbs in the normal spins too.|Orbi de zahăr și la rotirile normale.
+Free spins about 8 times as often.|Rotiri gratuite de circa 8 ori mai des.
+Start the free spins now.|Pornești acum rotirile gratuite.
+Five spins more from the start.|Cinci rotiri în plus de la început.
+10 spins; every Orb carries x20 or more.|10 rotiri; fiecare Orb are cel puțin x20.
+Home|Acasă
+Vegas Games home|Prima pagină Vegas Games
+Balance, add EUR|Sold, adaugă EUR
+Live jackpots|Jackpoturi în timp real
+Recent wins|Câștiguri recente
+Shortcuts|Scurtături
+Big wins from real rounds|Câștiguri mari din runde reale
+Hide for now|Ascunde acum
+Hide|Ascunde
+Footer|Subsol
+Categories|Categorii
+Casino|Cazino
+Prize wheel|Roata cu premii
+Spin the wheel|Învârte roata
+Show password|Arată parola
+Your invite link|Linkul tău de invitație
+Earned|Obținută
+Yesterday you finished|Ieri ai terminat pe locul
+FILL A ROW TO OPEN ONE|UMPLE UN RÂND CA SĂ DESCHIZI UNUL
+TAP TO CONTINUE|ATINGE CA SĂ CONTINUI
+Skip|Sari peste
+SKIP|SARI PESTE
+LINK REELS|ROLE LEGATE
+Each chest already holds an award. Open one:|Fiecare cufăr are deja un premiu. Deschide unul:
+CHOSEN SYMBOL|SIMBOLUL ALES
+expands during the free spins|se extinde la rotirile gratuite
+DOUBLE x2|DUBLEAZĂ x2
+IF CORRECT|DACĂ GHICEȘTI
+Pays in EUR for a stake of|Plăți în EUR pentru miza de
+Choose your stake|Alege miza
+Set your bet per spin.|Pune miza pe rotire.
+Back to lobby|Înapoi la cazinou
+Back to game|Înapoi la joc
+Leave the game|Ieși din joc
+Leave full screen|Ieși din ecran întreg
+Full screen|Ecran întreg
+Play mode|Modul de joc
+Spin|Învârte
+Respin|Re-rotire
+Free replay|Reluare gratuită
+Settlement|Plată
+Feature spin|Rotire specială
+Tumble|Cădere
+no win|fără câștig
+REPLAY · nothing is staked or paid|RELUARE · nu se mizează și nu se plătește nimic
+This round opened a bonus; its award is paid and listed when the bonus is finished.|Runda a deschis o specială; premiul se plătește și apare când se termină.
+Choose stake|Alege miza
+Stats, missions and tournament|Statistici, misiuni și turneu
+Paytable and rules|Plăți și reguli
+Sound|Sunet
+Settings|Setări
+Black|Negru
+Red|Roșu
+Stake per spin|Miza pe rotire
+Stop on a big win|Oprește la un câștig mare
+Stop on a balance drop|Oprește când scade soldul
+Stop on a bonus|Oprește la o specială
+Number of autoplay spins|Numărul de rotiri automate
+BIGGEST WIN HERE|CEL MAI MARE CÂȘTIG AICI
+Kept on this phone.|Păstrat pe acest telefon.
+Ended|Terminat
+No missions for this slot right now.|Nicio misiune la slotul acesta acum.
+Nobody is on the board yet. The first round counts!|Încă nu e nimeni în clasament. Prima rundă contează!
+Cash out before the rocket flies away|Ieși înainte să zboare racheta
+Step across the field, dodge the bombs|Treci câmpul și ferește-te de bombe
+Drop the ball, land on a multiplier|Lasă bila și prinde un multiplicator
+Video poker: keep the best cards|Video poker: păstrezi cele mai bune cărți
+Video poker with four wild deuces|Video poker cu patru de doi wild
+Pick up to 10 numbers of 80|Alege până la 10 numere din 80
+Higher or lower than the last card|Mai mare sau mai mică decât ultima carte
+Set the line, over or under|Pui linia, peste sau sub
+Totals, pairs and triples|Sume, perechi și triple
+One card each, the higher wins|Câte o carte, câștigă cea mai mare
+Three cards against the dealer|Trei cărți contra dealerului
+Six tickets to scratch|Șase lozuri de răzuit
+One hall, a draw every 5 minutes|O sală, o extragere la 5 minute
+Adults only (18+). Please read and accept the Terms & Conditions to continue.|Doar pentru adulți (18+). Citește și acceptă Termenii și condițiile ca să continui.
+I am 18 or older.|Am cel puțin 18 ani.
+I have read and accept the Terms & Conditions.|Am citit și accept Termenii și condițiile.
+I have read and accept the|Am citit și accept
+Enter the casino|Intră în cazinou
+I am under 18|Am sub 18 ani
+Sorry, this is for adults only|Ne pare rău, e doar pentru adulți
+You need to be 18 or older to use Vegas Games.|Trebuie să ai cel puțin 18 ani ca să folosești Vegas Games.
+Leave this site|Ieși de pe site
+Ranking|Clasament
+Minimum stake|Miza minimă
+Players|Jucători
+Player|Jucător
+Your place:|Locul tău:
+Prize claimed ✓|Premiu încasat ✓
+Left today|Rămas azi
+Ends in|Se termină în
+Latest drops|Ultimele premii
+Live tournaments|Turnee în curs
+Coming up|Urmează
+Recently ended|Terminate de curând
+This game is not available.|Jocul nu e disponibil.
+Board|Tablă
+Stakes|Mize
+Max win|Câștig maxim
+Play demo|Joacă Demo
+Play for real|Joacă pe Real
+Symbols|Simboluri
+Pays per line bet for the most in a row. Full table in the game's rules.|Plata pe miza unei linii, pentru cele mai multe la rând. Tabelul întreg e în regulile jocului.
+Pays a multiple of your total stake. Full table in the game's rules.|Plătește de câte ori miza totală. Tabelul întreg e în regulile jocului.
+Today|Azi
+Drops|Premii
+No game found|Niciun joc găsit
+Open this page in|Deschide pagina în
+Tap|Apasă
+(the square with the arrow), then|(pătratul cu săgeată), apoi
+Add to Home Screen|Adaugă la ecranul principal
+Add to Home screen|Adaugă la ecranul principal
+Add|Adaugă
+Open Vegas Games from the home screen: it runs full screen, like an app.|Deschide Vegas Games de pe ecranul principal: merge pe ecran întreg, ca o aplicație.
+Open Vegas Games from your home screen: it runs full screen, like an app.|Deschide Vegas Games de pe ecranul principal: merge pe ecran întreg, ca o aplicație.
+Open the browser menu (|Deschide meniul browserului (
+at the top right in Chrome,|sus în dreapta în Chrome,
+in Samsung Internet).|în Samsung Internet).
+Install app|Instalează aplicația
+, then|, apoi
+in Safari (the square with the arrow).|în Safari (pătratul cu săgeată).
+Choose|Alege
+Open Vegas Games from your home screen and turn on notifications there.|Deschide Vegas Games de pe ecranul principal și pornește notificările acolo.
+On iPhone, notifications work in the installed app (iOS 16.4 or newer).|Pe iPhone, notificările merg în aplicația instalată (iOS 16.4 sau mai nou).
+Notifications on ✓|Notificări pornite ✓
+Install Vegas Games|Instalează Vegas Games
+Daily time limit reached|Ai atins limita de timp pe zi
+Time played|Timp jucat
+Net result|Rezultat net
+Daily limit|Limita zilei
+Session summary|Rezumatul sesiunii
+1. Add the account to your authenticator app.|1. Adaugă contul în aplicația ta de coduri.
+Open in the app on this phone|Deschide în aplicația de pe acest telefon
+Or type this key by hand:|Sau scrie cheia de mână:
+The phone code is on. Save these 10 recovery codes now.|Codul de pe telefon e pornit. Salvează acum aceste 10 coduri de rezervă.
+Each one works once, if you lose your phone. They are not shown again.|Fiecare merge o singură dată, dacă pierzi telefonul. Nu se mai arată.
+Copy the codes|Copiază codurile
+I saved them|Le-am salvat
+We need it once before your next deposit. You must be 18 or older. It cannot be changed later.|O cerem o dată, înainte de următoarea depunere. Trebuie să ai cel puțin 18 ani. Nu se poate schimba după.
+Your account is verified|Contul tău e verificat
+Nothing else is needed.|Nu mai e nevoie de nimic.
+Your document is being checked|Documentul tău e la verificat
+You get a message here when it is done.|Primești un mesaj aici când e gata.
+Your document was not accepted.|Documentul tău nu a fost acceptat.
+Verify your account|Verifică-ți contul
+Send the document|Trimite documentul
+Turn off the phone code|Oprește codul de pe telefon
+Turn on the phone code|Pornește codul de pe telefon
+Your date of birth|Data nașterii
+Verified|Verificat
+Not accepted|Neacceptat
+No entries yet. Be the first!|Încă nimeni. Fii primul!
+You placed in last week's tournament! Prize:|Ai luat loc la turneul de săptămâna trecută! Premiu:
+into your balance.|în sold.
+UI size|Mărimea textelor
+Here are some play credits to get you going again.|Uite niște credite de joc ca să o iei de la capăt.
+Welcome back|Bine ai revenit
+SEE PRIZES|VEZI PREMIILE
+Continue|Continuă
+Recommended|Recomandate
+for you|pentru tine
+Your|Sloturile
+Our picks to start with. Play a few rounds and this row follows your taste.|Alegerile noastre de început. Joacă câteva runde și rândul acesta se schimbă după gustul tău.
+Open today's gift|Deschide cadoul de azi
+Game of the month|Jocul lunii
+Play together|Jucați împreună
+You are using the app|Folosești aplicația
+✓ You are using the app|✓ Folosești aplicația
+Big wins could not be loaded.|Câștigurile mari nu s-au putut încărca.
+Volatility|Volatilitate
+Any|Oricare
+Features|Speciale
+Paylines|Linii
+Sort by|Ordonează
+Studio|Studio
+All studios|Toate studiourile
+Reset|Resetează
+Play slots|Joacă la sloturi
+Write the email of your account. If we know it, a link arrives in a few minutes. It works once, for 30 minutes.|Scrie emailul contului. Dacă îl cunoaștem, primești un link în câteva minute. Merge o dată, timp de 30 de minute.
+Send the link|Trimite linkul
+If this email belongs to an account, the link is on its way. Look in Spam too.|Dacă emailul e al unui cont, linkul e pe drum. Uită-te și în Spam.
+At least 8 characters, 1 number and 1 uppercase letter. Every device signed in to the account is signed out.|Cel puțin 8 caractere, o cifră și o literă mare. Toate dispozitivele conectate la cont se deconectează.
+Save the new password|Salvează parola nouă
+6-digit login PIN|PIN de 6 cifre
+Get a link by email|Primește un link pe email
+Real balance in EUR.|Sold real în EUR.
+Real balance in EUR · 18+|Sold real în EUR · 18+
+Last week's cashback is claimed.|Cashbackul de săptămâna trecută e încasat.
+Want to take a break or set limits?|Vrei o pauză sau limite?
+Responsible gaming|Joc responsabil
+Your coins|Monedele tale
+Take off|Dă jos
+Wear|Poartă
+Open the shop: free spins, wheel spins, frames|Deschide magazinul: rotiri gratuite, rotiri la roată, rame
+Current password (to change the email)|Parola actuală (ca să schimbi emailul)
+Choose a 6-digit PIN|Alege un PIN de 6 cifre
+Most|Cele mai
+Day|Ziua
+Open Wallet to see your Cash and Bonus. When deposits are open, choose Deposit there; the amount is added after our team has checked the transfer.|Deschide Portofel ca să vezi Cash și Bonus. Când depunerile sunt deschise, alege acolo Depunere; suma se adaugă după ce echipa verifică transferul.
+Open Wallet → Withdraw. Cash from approved deposits and what it wins can be withdrawn; sign-up gifts and Bonus can only be played.|Deschide Portofel → Retragere. Se pot retrage banii din depuneri aprobate și ce câștigă ei; cadourile de la înscriere și Bonusul se pot doar juca.
+You can spin the Champion Wheel once every 24 hours. Bonus prizes are multiplied by your VIP tier.|Poți învârti Champion Wheel o dată la 24 de ore. Premiile bonus se înmulțesc după nivelul VIP.
+Open Slot Missions, opt in, then play. When the bar is full, claim your reward under Completed.|Deschide Misiuni, apasă Participă, apoi joacă. Când bara e plină, îți iei recompensa de la Terminate.
+Free spins play on any slot in Real mode and are used before your balance. You can switch that off in the stake drawer.|Rotirile gratuite merg la orice slot pe Real și se folosesc înaintea soldului. Poți opri asta din fereastra cu miza.
+Jackpots can drop on any paid spin in Real mode. Each stake grows the GRAND, MAJOR, MINOR and MINI meters.|Jackpoturile pot cădea la orice rotire plătită pe Real. Fiecare miză crește sumele GRAND, MAJOR, MINOR și MINI.
+Change your password or turn on the login PIN in My Account → Security. If you forgot your password, our team can reset it for you.|Schimbi parola sau pornești PIN-ul din Contul meu → Securitate. Dacă ai uitat parola, echipa ți-o poate reseta.
+Set limits, reminders, breaks or self-exclusion in My Account → Responsible play. You can also reach BeGambleAware for free help.|Pui limite, anunțuri, pauze sau autoexcludere din Contul meu → Joc responsabil. Pentru ajutor gratuit poți scrie și la BeGambleAware.
+You get 1 VIP point per €1 staked in Real mode. Tiers: Amateur, Pro, Champion, Master, Invincible.|Primești 1 punct VIP pentru fiecare 1 € mizat pe Real. Niveluri: Amateur, Pro, Champion, Master, Invincible.
+Demo mode uses a separate €5,000 play balance and doesn't touch your account.|Modul Demo folosește un sold separat de 5.000 € de joc și nu îți atinge contul.
+Hi! I'm the Vegas Assistant. How can I help?|Salut! Sunt asistentul Vegas. Cu ce te ajut?
+Thanks! I can help with your EUR balance, free spins, the wheel, missions, jackpots, VIP, security and limits. A member of our team will also see your message.|Mersi! Te pot ajuta cu soldul, rotirile gratuite, roata, misiunile, jackpoturile, VIP, securitatea și limitele. Mesajul tău îl vede și un om din echipă.
+1. Have you staked more than you could really afford to lose?|1. Ai mizat mai mult decât îți permiteai cu adevărat să pierzi?
+2. Have you needed bigger stakes to get the same excitement?|2. Ai avut nevoie de mize mai mari ca să simți aceeași emoție?
+3. Have you come back another day to try to win back money you lost?|3. Ai revenit în altă zi ca să încerci să recuperezi banii pierduți?
+4. Have you borrowed money or sold something to get money to play?|4. Ai împrumutat bani sau ai vândut ceva ca să ai bani de joc?
+5. Have you felt you might have a problem with gambling?|5. Ai simțit că ai putea avea o problemă cu jocurile de noroc?
+6. Has gambling caused you health problems, including stress or anxiety?|6. Ți-a adus jocul probleme de sănătate, inclusiv stres sau neliniște?
+7. Have people criticised your gambling or told you that you had a problem, whatever you thought?|7. Ți-a criticat cineva jocul sau ți-a spus că ai o problemă, orice ai fi crezut tu?
+8. Has your gambling caused money problems for you or your household?|8. Ți-a adus jocul probleme cu banii, ție sau familiei?
+9. Have you felt guilty about the way you gamble or what happens when you gamble?|9. Te-ai simțit vinovat pentru cum joci sau pentru ce se întâmplă când joci?
+playing|jocul
+played|jucate
+favorites|favorite
+Sending…|Se trimite…
+Not sent.|Netrimis.
+Back to the casino|Înapoi la cazinou
+How to play and your last rounds|Cum se joacă și ultimele tale runde
+Lower bet|Miză mai mică
+Raise bet|Miză mai mare
+Play balance refilled to €5,000.|Soldul de joc e din nou 5.000 €.
+Signed in earlier|Conectat mai demult
+Our Terms have changed|Termenii noștri s-au schimbat
 Gold marks|Semne de aur
 Sign in to enter the weekly tournaments.|Intră în cont ca să participi la turneele săptămânale.
 Sign in to take part|Intră în cont ca să participi
@@ -886,7 +1215,12 @@ Most chips won at the live tables · best slot win|Cele mai multe jetoane la mes
 `;
 const N = '([\\d.,\\s\\u00a0€]+?)', MO = { January: 'ianuarie', February: 'februarie', March: 'martie', April: 'aprilie', May: 'mai', June: 'iunie', July: 'iulie', August: 'august', September: 'septembrie', October: 'octombrie', November: 'noiembrie', December: 'decembrie', Jan: 'ian.', Feb: 'feb.', Mar: 'mar.', Apr: 'apr.', Jun: 'iun.', Jul: 'iul.', Aug: 'aug.', Sep: 'sept.', Oct: 'oct.', Nov: 'nov.', Dec: 'dec.' }, n = s => s.replace(/,(?=\d{3}\b)/g, '.');
 const de = v => { const x = +String(v).replace(/[.,]/g, ''); return x === 0 || x % 100 > 0 && x % 100 < 20 ? '' : 'de '; };
+const SCORE = {"Your answers show no signs of a problem. Keep playing for fun and keep your limits.": "Răspunsurile nu arată semnele unei probleme. Joacă în continuare pentru distracție și păstrează-ți limitele.", "A few answers suggest your play could start to cause problems. Setting loss and wager limits now is a good idea.": "Câteva răspunsuri arată că jocul ar putea începe să-ți facă probleme. E o idee bună să pui acum limite de pierdere și de miză.", "Your answers suggest gambling is causing some problems. Set limits now and consider a break. Talking to someone you trust or a free helpline can help.": "Răspunsurile arată că jocul îți face unele probleme. Pune limite acum și gândește-te la o pauză. Ajută să vorbești cu cineva de încredere sau cu o linie gratuită de ajutor.", "Your answers suggest gambling is causing you serious problems. Please take a break or self-exclude now and reach out for free, confidential help.": "Răspunsurile arată că jocul îți face probleme serioase. Te rugăm să iei acum o pauză sau să te autoexcluzi și să ceri ajutor gratuit și confidențial."};
 export const RX = [
+  [/^Monthly limit: (.+)\.$/, m => `Limită pe lună: ${m[1]}.`], [/^(.*\d.*) \+ (\d+) FREE SPINS$/, m => `${m[1]} + ${m[2]} ROTIRI GRATUITE`], [/^Code (\S+): (.+)\.$/, m => `Cod ${m[1]}: ${m[2].replace('free spins', 'rotiri gratuite').replace(' and ', ' și ')}.`], [/^(\d+) free spins! Wins x(.+)\.$/, m => `${m[1]} rotiri gratuite! Câștiguri x${m[2]}.`],
+  [/^Score (\d+) of (\d+)\. (.+)$/, m => `Scor ${m[1]} din ${m[2]}. ${SCORE[m[3]] || m[3]}`], [/^DAY (\d+)$/, m => `ZIUA ${m[1]}`], [/^Day (\d+)$/, m => `Ziua ${m[1]}`], [/^Collect day (\d+)$/, m => `Încasează ziua ${m[1]}`], [/^(.+) · added to your balance$/, m => `${m[1]} · adăugat în sold`], [/^Stake (.+)\. You confirm the price on the next screen\.$/, m => `Miza ${m[1]}. Confirmi prețul pe ecranul următor.`], [/^Every spin costs the price shown until you change it back\. Prizes count from your stake of (.+)\.$/, m => `Fiecare rotire costă prețul arătat până schimbi înapoi. Premiile se calculează din miza ta de ${m[1]}.`], [/^(.+) \/ spin$/, m => `${m[1]} / rotire`], [/^CHEST (\d)$/, m => `CUFĂRUL ${m[1]}`], [/^CITY TOUR · STOP (\d+) OF (\d+)$/, m => `TURUL ORAȘULUI · OPRIREA ${m[1]} DIN ${m[2]}`], [/^SUBTOTAL (.+)$/, m => `SUBTOTAL ${m[1]}`], [/^LOADING (\d+%)$/, m => `SE ÎNCARCĂ ${m[1]}`], [/^(\d+) left at (.+)$/, m => `au rămas ${m[1]}, la ${m[2]}`], [/^Claim (.*\d.*)$/, m => `Încasează ${m[1]}`], [/^(.*\d.*) left$/, m => `au rămas ${m[1]}`], [/^(.*\d.*) per round$/, m => `${m[1]} pe rundă`], [/^(.*\d.*)× the stake per round$/, m => `${m[1]}× miza pe rundă`], [/^(\d+) min of (.+)$/, m => `${m[1]} min din ${m[2]}`],
+  [/^(.+) · stake (.*\d.*) · win (.*\d[^·]*)(.*)$/, m => `${m[1]} · miza ${m[2]} · câștig ${m[3]}${m[4].replace('rules version', 'reguli versiunea')}`], [/^(.+) · stake (.*\d.*)$/, m => `${m[1]} · miza ${m[2]}`], [/^(.+)x? your stake of (.*\d.*?) · (.+)$/, m => `${m[1]} miza de ${m[2]} · ${m[3]}`], [/^You: place (\d+) · (.+)$/, m => `Tu: locul ${m[1]} · ${m[2]}`], [/^(High|Medium|Low) volatility$/, m => `Volatilitate ${{ High: 'mare', Medium: 'medie', Low: 'mică' }[m[1]]}`], [/^You've been playing for (\d+) minutes\. Take a break if you need one\.$/, m => `Joci de ${m[1]} minute. Ia o pauză dacă ai nevoie.`], [/^You set a limit of (\d+) minutes a day\. Time to rest\. You can play again tomorrow\.$/, m => `Ți-ai pus o limită de ${m[1]} minute pe zi. E timpul să te odihnești. Poți juca din nou mâine.`], [/^Welcome back! It has been (\d+) days\.$/, m => `Bine ai revenit! Au trecut ${m[1]} zile.`], [/^Collect \+(.+) play credits$/, m => `Ia +${m[1]} credite de joc`],
+  [/^Lock your account for (.+)\? You will be logged out now and can't sign in until (.+)\. (.+)$/, m => `Îți blochezi contul pentru ${m[1]}? Vei fi deconectat acum și nu poți intra până la ${m[2]}. Nu se poate anula mai devreme.`], [/^Pause Real-mode play for (.+)\? You can't end the break early\.$/, m => `Oprești jocul pe Real pentru ${m[1]}? Pauza nu se poate termina mai devreme.`], [/^Start (\d+) free spins now for (.+)\?(.*)$/, m => `Pornești acum ${m[1]} rotiri gratuite pentru ${m[2]}?`], [/^Start the (bonus|free spins) now for (.+)\?(.*)$/, m => `Pornești acum ${m[1] === 'bonus' ? 'speciala' : 'rotirile gratuite'} pentru ${m[2]}?`], [/^Buy (.+)\?$/, m => `Cumperi ${m[1]}?`], [/^You need (.+) more coins\.$/, m => `Mai ai nevoie de ${m[1]} monede.`], [/^(.+) more coins needed$/, m => `mai ai nevoie de ${m[1]} monede`], [/^Next free spin in (.+)$/, m => `Următoarea rotire gratuită în ${m[1]}`], [/^Your last (\d+) rounds in Real mode\.$/, m => `Ultimele tale ${m[1]} runde pe Real.`], [/^(\d+) devices? signed out\.$/, m => `${m[1]} dispozitive deconectate.`], [/^1st (.*\d.*)$/, m => `Locul 1: ${m[1]}`], [/^Based on the slot you play most: (.+) and three like it\.$/, m => `După slotul la care joci cel mai mult: ${m[1]} și încă trei la fel.`], [/^Free spins are used first, at (.+) each, on any slot\.$/, m => `Rotirile gratuite se folosesc primele, la ${m[1]} fiecare, la orice slot.`], [/^Shop spins ready: (\d+)$/, m => `Rotiri din magazin: ${m[1]}`], [/^Needed once, for withdrawals over (.+) in 30 days\. .+$/, m => `E nevoie o dată, pentru retrageri de peste ${m[1]} în 30 de zile. Fă o poză clară la buletin, pașaport sau permis. Numele și data nașterii trebuie să se citească ușor.`], [/^The pictures are encrypted\. .+ deleted (\d+) days after the decision\.$/, m => `Pozele sunt criptate. Doar angajatul care le verifică le poate deschide, fiecare deschidere e notată și sunt șterse la ${m[1]} zile după decizie.`], [/^Every paid spin of at least (.+) on the slots below can drop a surprise Bonus prize, until today's pool is used up\. A new pool starts at 00:00 UTC\.$/, m => `Fiecare rotire plătită de cel puțin ${m[1]} la sloturile de mai jos poate aduce un premiu surpriză în Bonus, până se termină suma zilei. O sumă nouă pornește la 00:00 UTC.`], [/^Stakes on this slot: (.+)\.$/, m => `Mize la slotul acesta: ${m[1]}.`], [/^Stakes (.+) · biggest win of one round (.+)\. Every result is decided by the server's random number generator\.$/, m => `Mize ${m[1]} · cel mai mare câștig pe rundă ${m[2]}. Fiecare rezultat e decis de generatorul de numere aleatoare al serverului.`],
   [/^View all \((\d+)\)$/, m => `Vezi tot (${m[1]})`], [/^See all \((\d+)\)$/, m => `Vezi tot (${m[1]})`], [/^on (.+)$/, m => `la ${m[1]}`], [/^Play (Vegas .+|Burning .+|[A-Z][\w' ]+)$/, m => `Joacă ${m[1]}`],
   [/^(\d+) LINES?$/, m => `${m[1]} LINI${m[1] === '1' ? 'E' : 'I'}`], [/^(\d+) lines?$/, m => `${m[1]} ${m[1] === '1' ? 'linie' : 'linii'}`], [/^([\d,]+) WAYS$/, m => `${n(m[1])} ${de(m[1]).toUpperCase()}CĂI`], [/^UP TO ([\d,]+) WAYS$/, m => `PÂNĂ LA ${n(m[1])} ${de(m[1]).toUpperCase()}CĂI`], [/^(.+) · PAY ANYWHERE$/, m => `${m[1]} · ORIUNDE`], [/^(.+) · CLUSTERS$/, m => `${m[1]} · GRUPURI`], [/^UP TO (.+) · GROUPS$/, m => `PÂNĂ LA ${m[1]} · GRUPURI`], [/^(\d+) · HONEYCOMB$/, m => `${m[1]} · FAGURE`], [/^2 × 10 LINES$/, () => '2 × 10 LINII'],
   [/^(\d+) playing( now)?$/, m => `${m[1]} joacă acum`], [/^(\d+\/\d+) seats$/, m => `${m[1]} locuri`], [/^(\d+) tables? open$/, m => `${m[1]} ${m[1] === '1' ? 'masă deschisă' : 'mese deschise'}`], [/^By real rounds played this week · (\d+) players? today\.$/, m => `După rundele reale din săptămâna asta · ${m[1]} jucători azi.`],
@@ -902,6 +1236,6 @@ export const RX = [
   [/^BONUS WIN (.+)$/, m => `CÂȘTIG ${m[1]}`], [/^ROUND WIN (.+)$/, m => `CÂȘTIG RUNDĂ ${m[1]}`], [/^SPIN WIN (.+)$/, m => `CÂȘTIG ROTIRE ${m[1]}`], [/^COLLECTED (.+)$/, m => `AI ÎNCASAT ${m[1]}`], [/^SPINS LEFT (\d+)$/, m => `ROTIRI RĂMASE ${m[1]}`], [/^RESPINS LEFT (\d+)$/, m => `RE-ROTIRI RĂMASE ${m[1]}`], [/^FREE SPIN (\d+\/\d+)(.*)$/, m => `ROTIRE GRATUITĂ ${m[1]}${m[2]}`], [/^FEATURE SPIN (\d+\/\d+) · (\d+) LOCKED$/, m => `ROTIRE SPECIALĂ ${m[1]} · ${m[2]} BLOCATE`], [/^BONUS! (\d+) FREE SPINS$/, m => `SPECIALĂ! ${m[1]} ROTIRI GRATUITE`], [/^(\d+) FREE SPINS$/, m => `${m[1]} ROTIRI GRATUITE`], [/^\+(\d+) FREE SPINS · (\d+) IN TOTAL$/, m => `+${m[1]} ROTIRI GRATUITE · ${m[2]} ÎN TOTAL`], [/^(\d+) RESPINS$/, m => `${m[1]} RE-ROTIRI`], [/^(\d+) SPINS$/, m => `${m[1]} ROTIRI`],
   [/^A NEW (.+) BRINGS ALL (\d+) BACK$/, m => `ORICE ${m[1]} NOU LE READUCE PE TOATE ${m[2]}`], [/^EVERY NEW (.+) BRINGS ALL (\d+) BACK$/, m => `ORICE ${m[1]} NOU LE READUCE PE TOATE ${m[2]}`], [/^TUMBLE (\d+)(.*)$/, m => `CĂDEREA ${m[1]}${m[2]}`], [/^METER x(.+)$/, m => `MULTIPLICATOR x${m[1]}`], [/^MULTIPLIER x(.+)$/, m => `MULTIPLICATOR x${m[1]}`], [/^SPECIAL SYMBOL: (.+)$/, m => `SIMBOL SPECIAL: ${m[1]}`], [/^(.+) EXPANDS!$/, m => `${m[1]} SE EXTINDE!`], [/^(.+) FILLS (\d+) REELS?$/, m => `${m[1]} UMPLE ${m[2]} ${m[2] === '1' ? 'ROLĂ' : 'ROLE'}`], [/^LINE (\d+) PAYS x3$/, m => `LINIA ${m[1]} PLĂTEȘTE x3`], [/^FULL SCREEN x(.+)$/, m => `ECRAN PLIN x${m[1]}`], [/^FULL BOARD(.*)! BONUS WIN (.+)$/, m => `TABLĂ PLINĂ${m[1]}! CÂȘTIG ${m[2]}`], [/^FULL REEL x(.+)!$/, m => `ROLĂ PLINĂ x${m[1]}!`], [/^STREAK WIN x(.+)$/, m => `SERIE x${m[1]}`], [/^LOCKED · WIN SO FAR (.+)$/, m => `BLOCAT · CÂȘTIG ACUM ${m[1]}`], [/^(\d+) TWIN REELS$/, m => `${m[1]} ROLE GEMENE`], [/^(\d+) ROWS BURN!$/, m => `ARD ${m[1]} RÂNDURI!`], [/^(\d+) SYMBOLS CUT IN TWO!$/, m => `${m[1]} SIMBOLURI TĂIATE ÎN DOUĂ!`], [/^FLOOR (\d+) · x(.+)$/, m => `ETAJUL ${m[1]} · x${m[2]}`], [/^ROCK (\d+) OF 3$/, m => `PIATRA ${m[1]} DIN 3`], [/^YOU FOUND (.+)$/, m => `AI GĂSIT ${m[1]}`], [/^VINE STEP (.+)$/, m => `VIȚA: PASUL ${m[1]}`], [/^CHEST (\d) · (.+)$/, m => `CUFĂRUL ${m[1]} · ${m[2]}`], [/^ALL WINS ×(\d+)$/, m => `CÂȘTIGURI ×${m[1]}`],
   [/^Line (\d+) · (\d+) × (.+)$/, m => `Linia ${m[1]} · ${m[2]} × ${m[3]}`], [/^(\d+) × (.+) anywhere = (.+)$/, m => `${m[1]} × ${m[2]} oriunde = ${m[3]}`], [/^Cluster of (\d+) × (.+)$/, m => `Grup de ${m[1]} × ${m[2]}`], [/^(\d+) × (.+) · (\d+) ways? = (.+)$/, m => `${m[1]} × ${m[2]} · ${m[3]} ${m[3] === '1' ? 'cale' : 'căi'} = ${m[4]}`],
-  [/^next round · (.+)$/, m => `runda următoare · ${m[1]}`], [/^Next free spin in (.+)$/, m => `Următoarea rotire gratuită în ${m[1]}`], [/^(\d+) minutes left of today's (.+)$/, m => `Mai ai ${m[1]} minute azi`], [/^Autoplay stopped: (.+)\.$/, m => `Jocul automat s-a oprit: ${m[1]}.`], [/^Badge unlocked: (.+)$/, m => `Insignă nouă: ${m[1]}`], [/^Bailed at (.+): \+(.+)$/, m => `Ai ieșit la ${m[1]}: +${m[2]}`], [/^Cashback (.+) added to your Bonus\.$/, m => `Cashback ${m[1]} adăugat la Bonus.`], [/^Collected (.+)$/, m => `Ai încasat ${m[1]}`], [/^Daily Drop! (.+)$/, m => `Premiu zilnic! ${m[1]}`], [/^Daily Tournament: (.+)$/, m => `Turneul zilei: ${m[1]}`], [/^Level up: (.+)!$/, m => `Nivel nou: ${m[1]}!`], [/^(.+) added as Bonus\.$/, m => `${m[1]} adăugat ca Bonus.`], [/^\+(.+) Demo credits added$/, m => `+${m[1]} credite Demo`],
+  [/^next round · (.+)$/, m => `runda următoare · ${m[1]}`], [/^Next free spin in (.+)$/, m => `Următoarea rotire gratuită în ${m[1]}`], [/^(\d+) minutes left of today's (.+)$/, m => `Mai ai ${m[1]} minute azi`], [/^Autoplay stopped: (.+)\.$/, m => `Jocul automat s-a oprit: ${m[1].replace('a bonus was triggered', 'a pornit o specială').replace(/^a single win of (.+) your stake$/, 'un câștig de $1 miza').replace(/^your balance dropped by (.+)$/, 'soldul a scăzut cu $1')}.`], [/^Badge unlocked: (.+)$/, m => `Insignă nouă: ${m[1]}`], [/^Bailed at (.+): \+(.+)$/, m => `Ai ieșit la ${m[1]}: +${m[2]}`], [/^Cashback (.+) added to your Bonus\.$/, m => `Cashback ${m[1]} adăugat la Bonus.`], [/^Collected (.+)$/, m => `Ai încasat ${m[1]}`], [/^Daily Drop! (.+)$/, m => `Premiu zilnic! ${m[1]}`], [/^Daily Tournament: (.+)$/, m => `Turneul zilei: ${m[1]}`], [/^Level up: (.+)!$/, m => `Nivel nou: ${m[1]}!`], [/^(.+) added as Bonus\.$/, m => `${m[1]} adăugat ca Bonus.`], [/^\+(.+) Demo credits added$/, m => `+${m[1]} credite Demo`],
   [/^(.+) is closed right now\.$/, m => `${m[1]} e închis acum.`], [/^Stake between (.+) and (.+)\.$/, m => `Miza între ${m[1]} și ${m[2].replace(/\.$/, '')}.`], [/^Stakes on this slot go from (.+) to (.+)\.$/, m => `La slotul acesta mizele sunt între ${m[1]} și ${m[2]}.`], [/^Place a chip of at least (.+)\.$/, m => `Pune un jeton de cel puțin ${m[1]}.`], [/^This stake would pass your (daily|weekly|monthly) wager limit \((.+)\)\. Used: (.+)\.$/, m => `Miza ar depăși limita ta de miză pe ${{ daily: 'zi', weekly: 'săptămână', monthly: 'lună' }[m[1]]} (${m[2]}). Folosit: ${m[3]}.`], [/^This stake could pass your (daily|weekly|monthly) loss limit \((.+)\)\. Lost so far: (.+)\.$/, m => `Miza ar putea depăși limita ta de pierdere pe ${{ daily: 'zi', weekly: 'săptămână', monthly: 'lună' }[m[1]]} (${m[2]}). Pierdut până acum: ${m[3]}.`], [/^Password needs 8\+ characters, 1 number and 1 uppercase letter\.$/, () => 'Parola are nevoie de cel puțin 8 caractere, o cifră și o literă mare.'], [/^You are on a break until (.+)\.$/, m => `Ești în pauză până la ${m[1]}.`], [/^This account is self-excluded until (.+)\.$/, m => `Contul e autoexclus până la ${m[1]}.`]
 ]; void N;

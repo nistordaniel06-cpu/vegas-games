@@ -1430,7 +1430,7 @@ function openChat() {
     <div class="chat-top"><img class="chat-logo" src="img/logo-sm.webp" alt="Vegas Games"></div>
     <div class="chat-h"><svg class="chat-hic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><h2 id="chat-h">Live support</h2><button class="chat-x" data-cx aria-label="Close live support">${I.close.replace('<svg', '<svg width="22" height="22"')}</button></div>
     <div class="chat-msgs" data-msgs aria-live="polite"><p class="chat-load">Loading your conversation…</p></div>
-    <div class="chat-q">${CHAT_Q.map(q => `<button type="button" class="chat-chip" data-q>${q}</button>`).join('')}</div>
+    <div class="chat-q">${CHAT_Q.map(q => `<button type="button" class="chat-chip" data-q="${q}">${q}</button>`).join('')}</div>
     <form class="chat-in" data-cf><label class="sr" for="cm">Message</label><input id="cm" placeholder="Type a message" autocomplete="off" maxlength="1000" enterkeyhint="send"><button class="chat-send" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5 21 12 3 3.5l2.6 7.4L15 12l-9.4 1.1z" fill="currentColor"/></svg></button></form>
   </div>`;
   document.body.append(w); document.body.classList.add('chat-on'); chatOpen = w;
@@ -1462,7 +1462,7 @@ function openChat() {
   const ask = t => { t = String(t || '').trim(); if (!t) return; const p = { cid: newCid(), role: 'player', text: t, at: Date.now(), state: 'sending' }; pend.push(p); savePend(pend); send(p); };
   w.addEventListener('click', e => {
     if (e.target === w || e.target.closest('[data-cx]')) return close();
-    const q = e.target.closest('[data-q]'); if (q) return ask(q.textContent);
+    const q = e.target.closest('[data-q]'); if (q) return ask(lang() === 'ro' ? q.textContent : q.dataset.q);
     const r = e.target.closest('[data-retry]'); if (r) { const p = pend.find(x => x.cid === r.dataset.retry); if (p) send(p); }
     if (e.target.closest('[data-reload]')) load(true);
   });

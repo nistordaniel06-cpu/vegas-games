@@ -28,7 +28,7 @@ const admin1 = await staff(owner, 'e2e_admin1', 'admin'), admin2 = await staff(o
 const st0 = (await adm('settings', {}, owner)).j.settings;
 await adm('saveSettings', { section: 'welcome', value: { ...st0.welcome, signupCash: 0, signupBonus: 0 } }, owner);
 const cfg = (await adm('cashier', {}, owner)).j.config;
-await adm('cashierSave', { config: { ...cfg, enabled: true, wdOn: true, feeBp: 0, minWithdrawCents: 1000 } }, owner);
+await adm('cashierSave', { config: { ...cfg, presets: [1000, 2500, 5000, 10000], minCents: 1000, maxCents: 100000, bank: { ...cfg.bank, on: true, beneficiary: 'Test Only', bank: 'Test Bank', iban: 'DE89370400440532013000' }, revolut: { ...cfg.revolut, on: true, label: 'Revolut', link: 'https://revolut.me/testonly' }, enabled: true, wdOn: true, feeBp: 0, minWithdrawCents: 1000 } }, owner);
 
 const P = 'e2ep' + tag, tok = await newPlayer(P);
 let a = await acct(tok);
@@ -41,7 +41,7 @@ ok('old "Add EUR" call refused (older app or direct call)', r.s === 410 && r.j.c
 
 // ---------- 2. start from 10 € eligible Cash (an approved 10 € deposit) ----------
 const depApprove = async (cents, method, ref) => {
-  const c = await play('dep', { step: 'create', cents, method, idem: 'i' + ref }, tok); const id = c.j.dep.id;
+  const c = await play('dep', { step: 'create', cents, method, idem: 'i' + ref }, tok); if (!c.j.dep) throw new Error('deposit refused: ' + JSON.stringify(c.j)); const id = c.j.dep.id;
   await play('dep', { step: 'sent', id }, tok);
   const x = await adm('depDecide', { id, action: 'approve', payRef: ref }, admin1); return { id, x };
 };

@@ -3,6 +3,7 @@
 //  • Mine Field: step-by-step minesweeper on a grass field, 12 rows of 5 tiles, 1-3 bombs a row, Collect any time
 //  • Gold Drop: plinko with 8-16 lines, Low / Normal / High risk, round PLAY button, Manual / Auto
 // The server decides every round (api/_instant.js); this page only shows it. Money in cents, from the account.
+import { lang } from './i18n.js';
 import * as st from './store.js';
 import { $, $$, esc, toast, go } from './ui.js';
 import { tapi, eur, uid } from './tables/shell.js';
@@ -35,11 +36,16 @@ export async function instantPage(view, id) {
   const S = { stake: Math.max(s.conf.min, Math.min(s.conf.max, +ld('vg-ig-stake', 100) || 100)), conf: s.conf };
   $('[data-help]', root).onclick = async () => {
     let h = s.hist; try { h = (await tapi('inState', { game: g.id })).hist; } catch {}
-    const m = document.createElement('div'); m.className = 'igx-sheet'; m.innerHTML = `<div class="igx-sh"><button class="igx-x" aria-label="Close">×</button><h2>How to play</h2>${X ? X.RULES2[g.id]() : RULES[g.id]}<p class="muted">Stakes ${eur(s.conf.min)}–${eur(s.conf.max)} · biggest win of one round ${eur(s.conf.maxWin)}. Every result is decided by the server's random number generator.</p><h2>Your last rounds</h2>${histHtml(h, X)}</div>`;
+    const m = document.createElement('div'); m.className = 'igx-sheet'; m.innerHTML = `<div class="igx-sh"><button class="igx-x" aria-label="Close">×</button><h2>How to play</h2>${X ? X.RULES2[g.id]() : (lang() === 'ro' ? RULES_RO : RULES)[g.id]}<p class="muted">Stakes ${eur(s.conf.min)}–${eur(s.conf.max)} · biggest win of one round ${eur(s.conf.maxWin)}. Every result is decided by the server's random number generator.</p><h2>Your last rounds</h2>${histHtml(h, X)}</div>`;
     root.appendChild(m); m.onclick = e => { if (e.target === m || e.target.closest('.igx-x')) m.remove(); };
   };
   (X ? X.SCREENS[g.id] : { crash: rocket, mines: field, plinko: drop }[g.id])(body, s, S, setBal);
 }
+const RULES_RO = {
+  crash: '<p>Toți cei conectați zboară în aceeași rundă. Pui miza cât se pregătește racheta de lansare (sau în timpul zborului, pentru runda următoare). Multiplicatorul urcă de la 1.00x până când racheta zboară, într-un moment la întâmplare. Apasă <b>Ieși</b> înainte ca să câștigi miza înmulțită cu multiplicatorul. La <b>Auto</b> ieși singur la multiplicatorul ales. Înainte de lansare poți anula miza.</p>',
+  mines: '<p>Alegi 1, 2 sau 3 bombe pe rând și apeși <b>Start</b>. Pășești pe o placă din rândul următor: fără bombă mergi mai departe și multiplicatorul crește. <b>Încasează</b> oricând vrei. Dacă pici pe o bombă, miza e pierdută. La ultimul dintre cele 12 rânduri iei multiplicatorul maxim.</p>',
+  plinko: '<p>Alegi între 8 și 16 linii și riscul, apoi apeși <b>Joacă</b>. Bila sare la stânga sau la dreapta pe fiecare linie și cade într-o căsuță; câștigi miza înmulțită cu acea căsuță. Risc mare: margini mai mari, mijloc mai mic. <b>Auto</b> lasă bilele una după alta până apeși Oprește.</p>'
+};
 const RULES = {
   crash: '<p>Everyone online flies in the same round. Place a wager while the rocket is preparing for launch (or during a flight, for the next round). The multiplier climbs from 1.00x until the rocket flies away at a random moment. Tap <b>Bail</b> before that to win your wager times the multiplier. In <b>Auto</b>, you bail automatically at the multiplier you choose. Before launch you can cancel your wager.</p>',
   mines: '<p>Choose 1, 2 or 3 bombs a row and press <b>Start</b>. Step onto one tile in the next row: no bomb and you move on and the multiplier grows. <b>Collect</b> whenever you like. Step on a bomb and the stake is lost. Reach the last of the 12 rows to collect the top multiplier.</p>',

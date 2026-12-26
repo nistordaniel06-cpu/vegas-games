@@ -12,15 +12,15 @@ export const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(
 
 // ---------- automatic assistant (same answers the site had before, now saved on the server) ----------
 const BOT = [
-  [/euro|eur|balance|top.?up|deposit|money|credit/i, 'Open Wallet to see your Cash and Bonus. When deposits are open, choose Deposit there; the amount is added after our team has checked the transfer.'],
-  [/withdraw|cash ?out|payout/i, 'Open Wallet → Withdraw. Cash from approved deposits and what it wins can be withdrawn; sign-up gifts and Bonus can only be played.'],
-  [/wheel|spin.*day/i, 'You can spin the Champion Wheel once every 24 hours. Bonus prizes are multiplied by your VIP tier.'],
-  [/mission/i, 'Open Slot Missions, opt in, then play. When the bar is full, claim your reward under Completed.'],
-  [/free ?spin/i, 'Free spins play on any slot in Real mode and are used before your balance. You can switch that off in the stake drawer.'],
+  [/euro|\beur\b|balance|top.?up|deposit|money|credit|\bsold|depun|\bbani/i, 'Open Wallet to see your Cash and Bonus. When deposits are open, choose Deposit there; the amount is added after our team has checked the transfer.'],
+  [/withdraw|cash ?out|payout|retrag/i, 'Open Wallet → Withdraw. Cash from approved deposits and what it wins can be withdrawn; sign-up gifts and Bonus can only be played.'],
+  [/wheel|spin.*day|\broat/i, 'You can spin the Champion Wheel once every 24 hours. Bonus prizes are multiplied by your VIP tier.'],
+  [/mission|misiun/i, 'Open Slot Missions, opt in, then play. When the bar is full, claim your reward under Completed.'],
+  [/free ?spin|rotir/i, 'Free spins play on any slot in Real mode and are used before your balance. You can switch that off in the stake drawer.'],
   [/jackpot/i, 'Jackpots can drop on any paid spin in Real mode. Each stake grows the GRAND, MAJOR, MINOR and MINI meters.'],
-  [/password|pin|log ?in|sign ?in|account|forgot/i, 'Change your password or turn on the login PIN in My Account → Security. If you forgot your password, our team can reset it for you.'],
-  [/limit|break|exclu|addict|stop/i, 'Set limits, reminders, breaks or self-exclusion in My Account → Responsible play. You can also reach BeGambleAware for free help.'],
-  [/vip|tier|point/i, 'You get 1 VIP point per €1 staked in Real mode. Tiers: Amateur, Pro, Champion, Master, Invincible.'],
+  [/password|\bpin\b|log ?in|sign ?in|account|forgot|parol|\bcont/i, 'Change your password or turn on the login PIN in My Account → Security. If you forgot your password, our team can reset it for you.'],
+  [/limit|break|exclu|addict|stop|pauz|dependen/i, 'Set limits, reminders, breaks or self-exclusion in My Account → Responsible play. You can also reach BeGambleAware for free help.'],
+  [/vip|tier|point|punct|nivel/i, 'You get 1 VIP point per €1 staked in Real mode. Tiers: Amateur, Pro, Champion, Master, Invincible.'],
   [/demo/i, 'Demo mode uses a separate €5,000 play balance and doesn\'t touch your account.']
 ];
 export const GREETING = 'Hi! I\'m the Vegas Assistant. How can I help?';

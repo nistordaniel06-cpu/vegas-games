@@ -63,10 +63,10 @@ ok(await P.locator('[data-d=call]').count() === 1, "hold'em: Call / Fold offered
 await P.click('[data-d=call]'); await P.waitForFunction(() => document.querySelector('[data-timer]')?.dataset.ph === 'result', null, { timeout: 20000 }).catch(() => {});
 await P.waitForTimeout(600); ok((await P.textContent('[data-info]')).includes(' vs '), "hold'em: result names both hands", await P.textContent('[data-info]')); await P.screenshot({ path: OUT + '/ch1-result.png' });
 await xGame('bu1', 'blackjack', ['main'], ['play', 'result']);
-ok(await P.locator('.ch-row.me .pc').count() >= 2, 'unlimited: my two cards shown');
+ok(await P.locator('[data-mine] .pc').count() >= 2, 'unlimited: my two cards shown');
 if (await P.locator('[data-a=stand]').count()) { await P.click('[data-a=stand]'); }
 await P.waitForFunction(() => document.querySelector('[data-timer]')?.dataset.ph === 'result', null, { timeout: 20000 }).catch(() => {});
-await P.waitForTimeout(500); await P.screenshot({ path: OUT + '/bu1-result.png' }); ok(await P.locator('.ch-row').count() >= 2, 'unlimited: round result shown');
+await P.waitForTimeout(500); await P.screenshot({ path: OUT + '/bu1-result.png' }); ok(await P.locator('[data-mine] .lb-res').count() >= 1, 'unlimited: round result shown');
 await xGame('wh1', 'wheel', ['1', 'chest', 'race'], ['spin']);
 ok(await P.locator('.wh-svg [data-rot] path').count() === 54, 'wheel: 54 segments drawn');
 await P.waitForTimeout(5000); await P.screenshot({ path: OUT + '/wh1-after.png' });
