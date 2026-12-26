@@ -134,6 +134,17 @@ const SCALE = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24]; let hT = null, hN = 0, h
 const hStep = () => { clearTimeout(hT); if (hT === null) return; try { if (on() && !document.hidden) { const lift = Math.min(12, Math.max(0, hN - 5)), root = 110 * 2 ** (Math.floor(lift / 4) * 2 / 12), b = [0, 7, 12, 7, 3, 7, 10, 7][hI % 8]; osc(root * 2 ** (b / 12), { type: 'triangle', dur: .22, vol: .07 }); if (hI % 4 === 0) osc(root / 2, { type: 'sine', dur: .4, vol: .12, slide: .8 }); if (lift > 3 && hI % 2) noise({ dur: .03, vol: .03, f: 6000, q: 3 }); } } catch {} hI++; hT = setTimeout(hStep, 330 - Math.min(170, Math.max(0, hN - 5) * 14)); };
 export const holdMusic = { start(n) { hN = n; hI = 0; clearTimeout(hT); hT = 0; duck(1200); hStep(); }, level(n) { hN = n; }, stop() { clearTimeout(hT); hT = null; }, get on() { return hT !== null; } };
 export const sfx = {
+  // r37.14 the seven specials of the 28 older slots, one sound each (made here with Web Audio, original); i = how far it got
+  special: safe((mode, i = 0) => {
+    const up = 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(10, i)] / 12);
+    if (mode === 'rings') { osc(1500, { type: 'square', dur: .03, vol: .05, slide: .6 }); noise({ dur: .03, vol: .07, type: 'bandpass', f: 3200, q: 3 }); }
+    else if (mode === 'ladder') { osc(262 * up, { type: 'triangle', dur: .26, vol: .16 }); osc(393 * up, { type: 'sine', dur: .3, vol: .1, when: .07 }); haptic('light'); }
+    else if (mode === 'drop') bell(1100 + (i * 137) % 500, 0, .07, .25);
+    else if (mode === 'drums') { osc(110, { type: 'sine', dur: .28, vol: .32, slide: .5 }); bell(523 * up, .03, .12, .8); haptic('stop'); }
+    else if (mode === 'match') { noise({ dur: .09, vol: .1, type: 'bandpass', f: 2600, f2: 4800, q: 1 }); bell(784 * up, .06, .09, .5); }
+    else if (mode === 'race') [0, .09].forEach((w, k) => osc(170 - k * 30, { type: 'sine', dur: .07, vol: .22, slide: .6, when: w }));
+    else if (mode === 'pump') { noise({ dur: .3, vol: .12, type: 'lowpass', f: 500, f2: 1700, q: .7 }); osc(196 * up, { type: 'sine', dur: .34, vol: .16, slide: 1.35, attack: .04 }); haptic('light'); }
+  }),
   bellLock: safe(n => { const s = SCALE[Math.min(SCALE.length - 1, Math.max(0, n - 5))]; bell(523.25 * 2 ** (s / 12), 0, .16, 1.1); bell(784 * 2 ** (s / 12), .06, .07, .9); haptic('win'); }),
   // r36.91 pack 4 of the collection
   roar: safe(() => { if (themed('roar')) { haptic('medium'); return; } osc(140, { type: 'sawtooth', dur: .5, vol: .08, slide: .5 }); }),

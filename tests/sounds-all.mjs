@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { GAMES } from '../demo-app/js/data.js';
-import { SLOT_IDS, TABLE_THEMES } from '../demo-app/js/engine5/audio/slot-themes.js';
+import { SLOT_IDS, TABLE_THEMES } from '../demo-app/js/engine5/audio/slot-themes.js'; import { THEMES } from '../demo-app/js/engine5/audio/themes.js';
 const OUT = process.argv[2] || '/tmp/out/sounds-all', PORT = 8793;
 fs.mkdirSync(OUT, { recursive: true });
 let pass = 0, fail = 0; const ok = async (m, f) => { try { await f(); pass++; console.log('PASS ' + m); } catch (e) { fail++; console.log('FAIL ' + m + ' — ' + e.message.split('\n')[0]); } };
@@ -36,8 +36,9 @@ const r = await p.evaluate(async ([ids, EVENTS]) => {
   return out;
 }, [ids, EVENTS]);
 await ok('every slot of the catalog has its own theme, plus roulette, blackjack and poker', () => {
-  const slots = GAMES.filter(g => !['golden-book', 'blazing-fruits', 'regal-crown', 'crown-bell-link-40', 'sweet-tumble', 'burning-hot-vegas', 'shining-vegas-10', 'vegas-golden-bells-40'].includes(g.id) && g.art !== 'burning-hot-vegas').map(g => g.id);   // r36.24: the Burning Vegas family shares one theme
-  for (const id of slots) assert.ok(SLOT_IDS.includes(id), id + ' has no theme');
+const slots = GAMES.map(g => g.id);   // r37.14: a slot's theme is in slot-themes.js or in themes.js
+  for (const id of slots) assert.ok(SLOT_IDS.includes(id) || THEMES[id], id + ' has no theme');
+  const own = new Map(); for (const id of slots) { const t = THEMES[id] || id; own.set(t, [...(own.get(t) || []), id]); } const shared = [...own.values()].filter(x => x.length > 1).map(x => x.sort().join(' ')); assert.deepEqual(shared.map(x => x.split(' ').every(y => /^burning-/.test(y)) || x.split(' ').every(y => /^vegas-golden-bells-/.test(y))), [true, true], 'only the Burning and the Golden Bells families share a theme: ' + shared.join(' | '));
   for (const t of ['roulette', 'blackjack', 'poker']) assert.ok(TABLE_THEMES[t], t);
 });
 await ok('every event of every game renders sound (not silent) and does not clip', () => {
