@@ -145,11 +145,12 @@ function applySeason(p0) {
 // r36.86: a game (or table) opens over the page; that page stays as it is underneath, and coming back shows it again at the
 // same place instead of building it anew. `under` = the page that is waiting: { hash, y }.
 let under = null;
+const FRESH = /^#\/(rounds|wins|stats|missions|symbols|daily|tournaments|promotions)\b/;   // r37.13: these change while you play, so they are built again
 const saveRet = v => { try { v ? sessionStorage.setItem('vg-ret', JSON.stringify(v)) : sessionStorage.removeItem('vg-ret'); } catch {} };
 const toY = y => { let n = 0; const f = () => { scrollTo(0, y); if (Math.abs(scrollY - y) > 2 && ++n < 40) setTimeout(f, 50); }; f(); };
 function render() {
   const { parts, q } = parse(), [p0, p1] = parts, over = p0 === 'game' || p0 === 'table';
-  if (!over && under && under.hash === (location.hash || '#/') && view.childElementCount) {
+  if (!over && under && under.hash === (location.hash || '#/') && view.childElementCount && !FRESH.test(under.hash)) {
     const y = under.y; under = null; saveRet(null); closeGame(); closeTable(); view.classList.remove('waiting'); shell(); applySeason(p0); maybeNews();
     scrollTo(0, y); requestAnimationFrame(() => scrollTo(0, y)); return;
   }
@@ -164,7 +165,7 @@ function render() {
   if (q.get?.('chat') === '1' || /[?&]chat=1/.test(location.hash)) setTimeout(openChat, 300);
   const need = () => { if (!st.me()) { go('#/auth?next=' + encodeURIComponent(location.hash)); return true; } };
   const pages = {
-    undefined: home, rounds, wins: () => need() || import('./album.js').then(m => m.albumPage(view, { backHead, replayModal })), reset: () => resetPage(q), stats: () => need() || myStats(), slots: () => slots(q), casino, jackpots, wheel, missions, vip, tournaments: () => import('./tournaments.js').then(m => m.tournaments(view)), daily: () => import('./dailytour.js').then(m => m.dailyPage(view)), menu, notifications,
+    undefined: home, symbols: () => import('./symalbum.js').then(m => m.symbolsPage(view, { backHead })), rounds, wins: () => need() || import('./album.js').then(m => m.albumPage(view, { backHead, replayModal })), reset: () => resetPage(q), stats: () => need() || myStats(), slots: () => slots(q), casino, jackpots, wheel, missions, vip, tournaments: () => import('./tournaments.js').then(m => m.tournaments(view)), daily: () => import('./dailytour.js').then(m => m.dailyPage(view)), menu, notifications,
     auth: () => auth(q), wallet: () => need() || wallet(),
     account: () => p1 === 'language' ? languagePage() : need() || ({ details, verification, security, history: historyPage, limits }[p1] || menu)(),
     news: () => newsPage(view), page: () => p1 === 'faq' ? faqPage() : p1 === 'selftest' ? selfTest() : info(p1),
@@ -291,7 +292,7 @@ function home() {
     <div class="tg-row">${['blackjack', 'roulette', 'poker'].map(id => { const k = { blackjack: 'bj', roulette: 'rl', poker: 'pk' }[id]; return `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"></span><span class="tg-nm">${esc(ttT(k))}</span></a>`; }).join('')}</div>
     <div class="tg-row tg-rrow">${['blackjack', 'roulette', 'poker'].map(id => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div>
     ${eventCards()}</section>
-  <section class="sec igsec" data-hs="instant"><div class="sec-h"><h2>Instant <span class="goldtext">games</span></h2><a href="#/casino">View all (3)</a></div>${instantCards()}</section>
+  <section class="sec igsec" data-hs="instant"><div class="sec-h"><h2>Instant <span class="goldtext">games</span></h2><a href="#/casino">View all (9)</a></div>${instantCards(3)}</section>
   <section class="sec" data-hs="popular"><div class="sec-h"><h2>Popular <span class="goldtext">slots</span></h2><a href="#/slots">View all (${list.length})</a></div><p class="muted" data-popnote style="font-size:12px;margin:-4px 0 8px" hidden></p><div class="grid" data-popgrid>${popular.map(g => tile(g)).join('')}</div></section>
   <section class="sec" data-hs="studios"><div class="sec-h"><h2>Studios</h2></div><div class="studios">${STUDIOS.map(s => `<a href="#/slots?studio=${encodeURIComponent(s)}">${s}</a>`).join('')}</div></section>
   ${(() => { const jl = list.filter(g => g.jpOld === 'cards'); return jl.length >= 3 ? `<section class="sec" data-hs="jpslots"><div class="sec-h"><h2>Jackpot <span class="goldtext">slots</span></h2><a href="#/jackpots">Jackpots (${list.filter(g => g.jackpot).length})</a></div><div class="rail">${jl.slice(0, 10).map(g => tile(g)).join('')}</div></section>` : ''; })()}
@@ -881,6 +882,7 @@ function menu() {
       <a href="#/slots?cat=fav"><img class="mic" src="/assets/ui/m/fav.webp" alt="" width="34" height="34" draggable="false">${t('menu.favorites')}<span class="chev">${I.chev}</span></a>
       <a href="#/rounds"><img class="mic" src="/assets/ui/m/rounds.webp" alt="" width="34" height="34" draggable="false">Last 20 rounds<span class="chev">${I.chev}</span></a>
       <a href="#/wins"><img class="mic" src="/img/skin/album.webp" alt="" width="34" height="34" draggable="false">My best wins<span class="chev">${I.chev}</span></a>
+      <a href="#/symbols"><img class="mic" src="/img/skin/cat-fruits.webp" alt="" width="34" height="34" draggable="false">${lang() === 'ro' ? 'Albumul de simboluri' : 'Symbol album'}<span class="chev">${I.chev}</span></a>
       <a href="#/stats"><img class="mic" src="/assets/ui/m/stats.webp" alt="" width="34" height="34" draggable="false">My stats<span class="chev">${I.chev}</span></a>${st.conf().refer?.on ? `<a href="#/invite"><img class="mic" src="/assets/ui/m/invite.webp" alt="" width="34" height="34" draggable="false">Invite a friend<span class="chev">${I.chev}</span></a>` : ''}
       <a href="#/account/history"><img class="mic" src="/assets/ui/m/history.webp" alt="" width="34" height="34" draggable="false">${t('menu.history')}<span class="chev">${I.chev}</span></a>
       <a href="#/account/limits"><img class="mic" src="/assets/ui/m/rg.webp" alt="" width="34" height="34" draggable="false">${t('menu.rg')}<span class="chev">${I.chev}</span></a>

@@ -21,8 +21,8 @@ export function noteGame(gid, mode, r) {
 const forGame = (m, gid) => m.enabled !== false && (m.game ? m.game === gid : m.games ? m.games.includes(gid) : true);
 export const missionReady = gid => { const a = st.me(); return !!a && (st.conf().missions || []).some(m => forGame(m, gid) && st.missionState(a, m).status === 'complete'); };
 
-export function goalsPanel({ g, mode, replay, icon }) {
-  let tab = 'stats', ev = null;
+export function goalsPanel({ g, mode, replay, icon, board }) {
+  let tab = board?.live() ? 'tour' : 'stats', ev = board?.events() || null, alb = null;
   const x = v => `${v >= 100 ? Math.round(v) : v.toFixed(1)}×`;
   const stats = () => { const s = gameStats(g.id, mode);
     return `<div class="gs-grid"><div><small>ROUNDS</small><b>${s.n.toLocaleString('en-US')}</b></div><div><small>STAKED</small><b>${st.fmt(s.in)}</b></div><div><small>WON</small><b>${st.fmt(s.out)}</b></div></div>
@@ -37,13 +37,15 @@ export function goalsPanel({ g, mode, replay, icon }) {
     return list.length ? list.map(e => `<div class="gs-t"><h3 class="gs-h">${esc(e.name)}</h3><p class="muted">${e.status === 'live' ? 'Ends in ' + timeLeft(e.end - Date.now()) : 'Starts in ' + timeLeft(e.start - Date.now())} · ${e.metric === 'mult' ? 'best win against the stake' : e.metric === 'win' ? 'biggest win' : 'best result'}${e.minStake ? ` · from ${st.fmt(e.minStake)}` : ''}</p>
       ${e.top.length ? `<ol class="gs-list">${e.top.map(t => `<li class="${t.me ? 'me' : ''}"><span>${t.rank}. ${esc(t.name)}</span><b>${val(e, t.v)}</b><small>${e.prizes[t.rank - 1] ? st.fmt(e.prizes[t.rank - 1]) : ''}</small></li>`).join('')}</ol>` : '<p class="muted">Nobody is on the board yet. The first round counts!</p>'}${e.me && e.me.rank > 10 ? `<p>You: place ${e.me.rank} · ${val(e, e.me.v)}</p>` : ''}</div>`).join('')
       : '<p class="muted">No tournament on this slot right now.</p><button class="btn btn-ghost btn-block" data-tours>See all tournaments</button>'; };
-  modal(g.title, `<div class="gs-tabs" role="tablist">${[['stats', 'Stats'], ['missions', 'Missions'], ['tour', 'Tournament']].map(([k, l]) => `<button role="tab" data-gt="${k}">${l}${k === 'missions' && missionReady(g.id) ? ' <i class="gs-dot"></i>' : ''}</button>`).join('')}</div><div data-gb></div>`, (b, close) => {
-    const paint = () => { b.querySelectorAll('[data-gt]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.gt === tab))); b.querySelector('[data-gb]').innerHTML = { stats, missions, tour }[tab](); };
+  modal(g.title, `<div class="gs-tabs" role="tablist">${[['stats', 'Stats'], ['missions', 'Missions'], ['tour', 'Tournament'], ['alb', 'Album']].map(([k, l]) => `<button role="tab" data-gt="${k}">${l}${k === 'missions' && missionReady(g.id) ? ' <i class="gs-dot"></i>' : ''}</button>`).join('')}</div><div data-gb></div>`, (b, close) => {
+    const paint = () => { b.querySelectorAll('[data-gt]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.gt === tab))); b.querySelector('[data-gb]').innerHTML = { stats, missions, tour, alb: () => alb || '<p class="muted">Loading…</p>' }[tab](); };
     paint();
+    // r37.13 the board of a live tournament moves while it is open
+    const iv = setInterval(async () => { if (!b.isConnected) return clearInterval(iv); if (tab !== 'tour' || !board) return; try { ev = await board.refresh(); } catch { return; } if (b.isConnected && tab === 'tour') paint(); }, 8000);
     b.onclick = async e => {
-      const t = e.target.closest('[data-gt]'); if (t) { tab = t.dataset.gt; paint(); if (tab === 'tour') { try { ev = (await st.api('promos', {}, { timeout: 8000 })).events || []; } catch { ev = ev || []; } if (b.isConnected && tab === 'tour') paint(); } return; }
+      const t = e.target.closest('[data-gt]'); if (t) { tab = t.dataset.gt; paint(); if (tab === 'alb' && !alb) { try { alb = await (await import('./symalbum.js')).albumTab(g); } catch (x) { alb = `<p class="muted">${esc(x.message)}</p>`; } if (b.isConnected && tab === 'alb') paint(); } if (tab === 'tour') { try { ev = board ? await board.refresh() : (await st.api('promos', {}, { timeout: 8000 })).events || []; } catch { ev = ev || []; } if (b.isConnected && tab === 'tour') paint(); } return; }
       if (e.target.closest('[data-replay]')) { const r = gameStats(g.id, mode).best; close(); replay(r); return; }
-      if (e.target.closest('[data-tours]')) { close(); go('#/tournaments'); return; }
+      if (e.target.closest('[data-tours]')) { close(); go('#/promotions'); return; } if (e.target.closest('[data-albp]')) { close(); go('#/symbols'); return; }
       const m = e.target.closest('[data-opt],[data-claim]'); if (!m) return;
       if (!st.me()) { close(); go('#/auth?next=' + encodeURIComponent(location.hash)); return; }
       m.disabled = true; const claim = !!m.dataset.claim;

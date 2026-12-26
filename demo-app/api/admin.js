@@ -1,5 +1,6 @@
 // Admin API for the Vegas Games admin panel (separate site). POST /api/admin { a: action, ...args }.
 // Roles: support (view, notes, messages) < admin (balances, blocks, game and promo settings) < owner (admins, maintenance, deletes).
+import { cleanAlbum } from './_symalbum.js';
 import * as PR from './_promo.js';
 import { tlimit } from './_core.js';
 import {
@@ -492,6 +493,7 @@ function cleanSection(section, v, s) {
     }
     case 'jackpotRate': return num(v, 0, 10, 'Jackpot drop rate');
     case 'events': return PR.cleanEvents(v, GAMES.map(g => g.id), ['roulette', 'blackjack', 'baccarat', 'holdem', 'wheel']);
+    case 'symalbum': return cleanAlbum(v);
     case 'drops': return PR.cleanDrops(v, GAMES.map(g => g.id));
     case 'mechOff': return Object.fromEntries(Object.keys(RULES).filter(id => (RULES[id].fs || RULES[id].gfs || RULES[id].fsx || RULES[id].wheel) && v && v[id]).map(id => [id, true]));   // bonus features switched off, per slot
     case 'vip': return s.vip.map((t, i) => ({ ...t, name: str(v[i]?.name, 20) || t.name, at: i === 0 ? 0 : num(v[i]?.at, 1, 1e9, 'Points'), mult: num(v[i]?.mult, 1, 1000, 'Multiplier') }));
@@ -613,7 +615,7 @@ A.liveSave = async (req, b) => {
 // rounds: one row per Blackjack / roulette round and per player per poker hand
 A.tableRounds = async (req, b) => {
   await who(req);
-  const rows = await call('events', { username: b.username ? pid(b.username) : null, kind: 'table', game: ['blackjack', 'roulette', 'poker', 'crash', 'mines', 'plinko'].includes(b.game) ? b.game : null, before: b.before || null, limit: 200 });
+  const rows = await call('events', { username: b.username ? pid(b.username) : null, kind: 'table', game: ['blackjack', 'roulette', 'poker', ...(await import('./_tables.js')).INSTANT_IDS].includes(b.game) ? b.game : null, before: b.before || null, limit: 200 });
   return { rows };
 };
 // operations: Demo refills, poker buy-ins and cash-outs, plus the settings changes made in the panel

@@ -1036,6 +1036,14 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.13 — six instant games, one-slot tournament, symbol album
+
+- `api/_instant2.js` + `js/instant2.js` + `css/instant2.css` (loaded only on those pages): Vegas Jacks and Vegas Deuces (video poker), Vegas Keno, High Card, Lucky Line, Three Dice. Same rules as `_instant.js`: the server decides, whole cents, stake and round in one atomic write; the cards still to come never leave the server.
+- Returns (admin only): Jacks 96.69% and Deuces 96.54% with best play, counted over every hand; Keno 95.96–96.89% (exact, by count of numbers); High Card 97% before rounding down; Lucky Line at most 97%; Three Dice 95.5–97.2% (all 216 throws). Min, max and biggest win per round are the shared instant settings. Switches: Admin → Table games → settings.
+- Tournament on one slot: uses the event tournaments (`_promo.js`). Admin → Tournaments has a quick form (slot, duration, prizes). `evBoard` gives the board of the slot that is open; `js/livetour.js` shows the player's place on the trophy button. More than 30 tournaments are refused (before, those after the 12th were dropped without a word).
+- Symbol album: `js/albumset.js` (made by `tools/gen-albumset.mjs`; positions are saved per player, never reorder), `api/_symalbum.js`, page `#/symbols`, tab in the trophy panel. Six bits per slot in the account, written with the round. Rewards `settings.symalbum` are OFF until the owner turns them on.
+- Art: Canva pages 82–87, `tools/art/instant2.py`. Tests: `r37-13.mjs`, `r37-14.mjs`, `r37-15.mjs`.
+
 ## r37.12 — the 28 slots of before
 
 - New symbols, drawn names, backgrounds and slim frames for the 28 slots that the owner had switched off; covers kept, with the name on them. Rules, prizes and math are unchanged, so no new calibration. They stay switched off until the owner turns them on (Admin → Games).

@@ -14,7 +14,7 @@ const mask = n => { const s = String(n || ''); return s.length <= 2 ? s[0] + '*'
 //   start, end (ms), prizes: [€ for place 1, 2, …], minStake (€), on }]
 export const METRICS = { mult: 'Best single win (× stake)', win: 'Total winnings', net: 'Net result' };
 export function cleanEvents(v, gameIds, tableGames) {
-  const list = (Array.isArray(v) ? v : []).slice(0, 12).map(e => {
+  const list = (Array.isArray(v) ? v : []).map(e => {
     const kind = e.kind === 'tables' ? 'tables' : 'slots', all = kind === 'slots' ? gameIds : tableGames;
     const games = (Array.isArray(e.games) ? e.games : String(e.games || '').split(/[,\s]+/)).map(String).filter(x => all.includes(x));
     const start = Number(new Date(e.start)), end = Number(new Date(e.end));
@@ -29,6 +29,7 @@ export function cleanEvents(v, gameIds, tableGames) {
     return { id: String(e.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 12) || Math.random().toString(36).slice(2, 10), name: String(e.name).trim().slice(0, 40), desc: String(e.desc || '').slice(0, 300),
       kind, games, metric, start, end, prizes, minStake: Math.max(0.1, Math.min(100, Number(e.minStake) || 0.2)), on: e.on !== false };
   });
+  if (list.length > 30) throw new Fail('At most 30 tournaments: remove some old ones first.', 400);
   if (new Set(list.map(e => e.id)).size !== list.length) throw new Fail('Two tournaments have the same id.', 400);
   return list;
 }

@@ -10,8 +10,9 @@ import { sfx, haptic } from './sound.js';
 import { INSTANT } from './instant-cards.js';
 
 const GROW = 0.08, mAt = ms => Math.exp(GROW * Math.max(0, ms) / 1000), msFor = m => Math.log(m) / GROW * 1000;
-const x2 = m => (Math.floor(m * 100) / 100).toFixed(2) + 'x';
+export const x2 = m => (Math.floor(m * 100) / 100).toFixed(2) + 'x';
 let stopAll = [];
+export const onLeave = f => stopAll.push(f);
 const later = f => stopAll.push(f);
 const refreshMe = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => st.api('me').catch(() => {}), 500); }; })();
 const err = e => { toast(e.message, 'red'); if (e.status === 401) go('#/auth?next=' + encodeURIComponent(location.hash)); };
@@ -22,30 +23,30 @@ export const stopInstant = () => { stopAll.forEach(f => f()); stopAll = []; docu
 
 export async function instantPage(view, id) {
   stopInstant();
-  const g = INSTANT.find(x => x.id === id) || INSTANT[0];
+  const g = INSTANT.find(x => x.id === id) || INSTANT[0], own = ['crash', 'mines', 'plinko'].includes(g.id); let X = null;
   document.documentElement.classList.add('igopen');
   view.innerHTML = `<div class="igx ig-${g.id}" data-ig><div class="igx-top"><a class="igx-back" href="#/casino" aria-label="Back to the casino">‹</a><b class="igx-t">${esc(g.name)}</b><span class="igx-bal num" data-bal>…</span><button class="igx-i" data-help aria-label="How to play and your last rounds">?</button></div><div class="igx-body" data-body></div></div>`;
   const root = $('[data-ig]', view), body = $('[data-body]', root);
   const setBal = c => { const b = $('[data-bal]', root); if (b && c != null) b.textContent = eur(c); };
   let s;
-  try { s = await tapi('inState', { game: g.id }); } catch (e) { body.innerHTML = `<div class="igx-msg"><p>${esc(e.message)}</p><a class="btn btn-gold" href="#/casino">Back</a></div>`; if (e.status === 401) go('#/auth?next=' + encodeURIComponent(location.hash)); return; }
+  try { [s, X] = await Promise.all([tapi('inState', { game: g.id }), own ? null : import('./instant2.js').then(async m => (await m.load(), m))]); } catch (e) { body.innerHTML = `<div class="igx-msg"><p>${esc(e.message)}</p><a class="btn btn-gold" href="#/casino">Back</a></div>`; if (e.status === 401) go('#/auth?next=' + encodeURIComponent(location.hash)); return; }
   setBal(s.balance);
   if (!s.conf.on[g.id]) { body.innerHTML = `<div class="igx-msg"><p>${esc(g.name)} is closed right now.</p><a class="btn btn-gold" href="#/casino">Back</a></div>`; return; }
   const S = { stake: Math.max(s.conf.min, Math.min(s.conf.max, +ld('vg-ig-stake', 100) || 100)), conf: s.conf };
   $('[data-help]', root).onclick = async () => {
     let h = s.hist; try { h = (await tapi('inState', { game: g.id })).hist; } catch {}
-    const m = document.createElement('div'); m.className = 'igx-sheet'; m.innerHTML = `<div class="igx-sh"><button class="igx-x" aria-label="Close">×</button><h2>How to play</h2>${RULES[g.id]}<p class="muted">Stakes ${eur(s.conf.min)}–${eur(s.conf.max)} · biggest win of one round ${eur(s.conf.maxWin)}. Every result is decided by the server's random number generator.</p><h2>Your last rounds</h2>${histHtml(h)}</div>`;
+    const m = document.createElement('div'); m.className = 'igx-sheet'; m.innerHTML = `<div class="igx-sh"><button class="igx-x" aria-label="Close">×</button><h2>How to play</h2>${X ? X.RULES2[g.id]() : RULES[g.id]}<p class="muted">Stakes ${eur(s.conf.min)}–${eur(s.conf.max)} · biggest win of one round ${eur(s.conf.maxWin)}. Every result is decided by the server's random number generator.</p><h2>Your last rounds</h2>${histHtml(h, X)}</div>`;
     root.appendChild(m); m.onclick = e => { if (e.target === m || e.target.closest('.igx-x')) m.remove(); };
   };
-  ({ crash: rocket, mines: field, plinko: drop })[g.id](body, s, S, setBal);
+  (X ? X.SCREENS[g.id] : { crash: rocket, mines: field, plinko: drop }[g.id])(body, s, S, setBal);
 }
 const RULES = {
   crash: '<p>Everyone online flies in the same round. Place a wager while the rocket is preparing for launch (or during a flight, for the next round). The multiplier climbs from 1.00x until the rocket flies away at a random moment. Tap <b>Bail</b> before that to win your wager times the multiplier. In <b>Auto</b>, you bail automatically at the multiplier you choose. Before launch you can cancel your wager.</p>',
   mines: '<p>Choose 1, 2 or 3 bombs a row and press <b>Start</b>. Step onto one tile in the next row: no bomb and you move on and the multiplier grows. <b>Collect</b> whenever you like. Step on a bomb and the stake is lost. Reach the last of the 12 rows to collect the top multiplier.</p>',
   plinko: '<p>Pick 8 to 16 lines and a risk level, then press <b>Play</b>. The ball bounces left or right on every line and lands in one box; you win your bet times that box. High risk: bigger edges, smaller middle. <b>Auto</b> drops balls one after another until you press Stop.</p>'
 };
-const histHtml = h => (h || []).length ? `<table class="ig-ht"><tbody>${h.slice(0, 12).map(r => `<tr><td>${new Date(r.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</td><td class="num">${eur(r.stake)}</td><td>${r.game === 'crash' ? (r.detail.out ? 'bailed ' + x2(r.detail.out) : `flew at ${x2(r.detail.cp)}`) : r.game === 'mines' ? `${r.detail.steps ?? r.detail.gems ?? 0} step${(r.detail.steps ?? 0) === 1 ? '' : 's'} · ${r.detail.b ?? r.detail.m} bomb${(r.detail.b ?? r.detail.m) === 1 ? '' : 's'}` : `${x2(r.detail.mult)} · ${r.detail.rows} lines`}</td><td class="num ${r.back > r.stake ? 'ig-w' : ''}">${r.back ? '+' + eur(r.back) : '—'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No rounds yet.</p>';
-function betRow(S, onChange) {
+const histHtml = (h, X) => (h || []).length ? `<table class="ig-ht"><tbody>${h.slice(0, 12).map(r => `<tr><td>${new Date(r.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</td><td class="num">${eur(r.stake)}</td><td>${X ? X.detail(r) : r.game === 'crash' ? (r.detail.out ? 'bailed ' + x2(r.detail.out) : `flew at ${x2(r.detail.cp)}`) : r.game === 'mines' ? `${r.detail.steps ?? r.detail.gems ?? 0} step${(r.detail.steps ?? 0) === 1 ? '' : 's'} · ${r.detail.b ?? r.detail.m} bomb${(r.detail.b ?? r.detail.m) === 1 ? '' : 's'}` : `${x2(r.detail.mult)} · ${r.detail.rows} lines`}</td><td class="num ${r.back > r.stake ? 'ig-w' : ''}">${r.back ? '+' + eur(r.back) : '—'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No rounds yet.</p>';
+export function betRow(S, onChange) {
   const html = `<div class="igx-bet"><button class="igx-sb" data-bv="min">Min</button><button class="igx-sb" data-bv="-" aria-label="Lower bet">−</button><span class="igx-bv"><small>Bet</small><b class="num" data-bvv>${eur(S.stake)}</b></span><button class="igx-sb" data-bv="+" aria-label="Raise bet">+</button><button class="igx-sb" data-bv="max">Max</button></div>`;
   const STEPS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
   const wire = root => root.addEventListener('click', e => {

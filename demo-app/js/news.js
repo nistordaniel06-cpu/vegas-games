@@ -4,6 +4,12 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
+  { id: '2026-12-26b', date: '26 December 2026', title: 'Six new instant games', cta: ['See the games', '#/casino'], items: [
+    ['/assets/tables/jacks-cover.webp', 'Video poker', 'Vegas Jacks and Vegas Deuces.'],
+    ['/assets/tables/keno-cover.webp', 'Vegas Keno, High Card', 'Pick numbers, guess the next card.'],
+    ['/assets/tables/dice3-cover.webp', 'Lucky Line, Three Dice', 'Set your chance, or play the dice table.'],
+    ['/img/skin/cat-fruits.webp', 'Symbol album', 'Six symbols to collect in every slot.']
+  ] },
   { id: '2026-12-26a', date: '26 December 2026', title: 'Vegas Last Midnight', cta: ['Play now', '#/game/vegas-last-midnight'], items: [
     ['/assets/slots/vegas-last-midnight/symbols/lmmask.webp', 'The Masked Host', 'He throws Comets up to x1,000.'],
     ['/assets/slots/vegas-last-midnight/symbols/lmclock.webp', 'Midnight', 'The 4th fall breaks all cheap symbols.'],

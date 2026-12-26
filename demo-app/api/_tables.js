@@ -15,11 +15,12 @@ export const REFILL_BELOW = 10000;                        // a refill is offered
 const HIST = 30;
 
 // r36.51 Instant games (see _instant.js): on/off per game, stake limits and the biggest win of one round, in cents
-export const defaultInstant = () => ({ crash: { on: true }, mines: { on: true }, plinko: { on: true }, min: 10, max: 10000, maxWin: 1000000 });
+export const INSTANT_IDS = ['crash', 'mines', 'plinko', 'jacks', 'deuces', 'keno', 'hilo', 'dice', 'dice3'];   // r37.13
+export const defaultInstant = () => ({ ...Object.fromEntries(INSTANT_IDS.map(k => [k, { on: true }])), min: 10, max: 10000, maxWin: 1000000 });
 export function cleanInstant(v) {
   const n = (x, lo, hi, what) => { const c = Math.round(Number(x)); if (!Number.isFinite(c) || c < lo || c > hi) throw new Fail(`${what} must be between €${lo / 100} and €${hi / 100}.`); return c; };
   const min = n(v.min, 10, 100000, 'Instant games minimum stake'), max = n(v.max, min, 1000000, 'Instant games maximum stake');
-  return { crash: { on: v.crash?.on !== false }, mines: { on: v.mines?.on !== false }, plinko: { on: v.plinko?.on !== false }, min, max, maxWin: n(v.maxWin, max, 100000000, 'Maximum win per round') };
+  return { ...Object.fromEntries(INSTANT_IDS.map(k => [k, { on: v[k]?.on !== false }])), min, max, maxWin: n(v.maxWin, max, 100000000, 'Maximum win per round') };
 }
 // ---------- settings (cfg/tables). A round keeps the rules it started with. ----------
 export function defaultTables() {

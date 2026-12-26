@@ -6,6 +6,7 @@ import { t, setLang, lang, LANGS, pickLang, money, dateTime, num } from './i18n.
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
 
+const INSTANT_G = [['crash', 'Rocket Rush'], ['mines', 'Mine Field'], ['plinko', 'Gold Drop'], ['jacks', 'Vegas Jacks'], ['deuces', 'Vegas Deuces'], ['keno', 'Vegas Keno'], ['hilo', 'High Card'], ['dice', 'Lucky Line'], ['dice3', 'Three Dice']];   // r37.13
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), NEW = location.hostname === 'vegasgames-admin.vercel.app';
 // a preview of this panel (branch URL) talks to the preview of the casino on the same branch (test data only)
 const PV = /^vegas-games-admin-git-([a-z0-9-]+)-4-men\.vercel\.app$/.exec(location.hostname);
@@ -167,7 +168,7 @@ const FIND = [
   ['#/lobby', 'Seasonal theme', 'Seasonal theme (Christmas, New Year, Easter)', 'tema craciun paste revelion anul nou sarbatori'], ['#/lobby', 'Banners on the home page', 'Banners on the home page', 'bannere carusel slide poze'],
   ['#/games', '', 'Games: titles, badges, on/off', 'jocuri sloturi titlu insigna'], ['#/games', 'pay more or less', 'Slot payout (return)', 'plata rtp returnare'],
   ['#/games', 'Highest stake', 'Highest stake on every slot', 'miza maxima'], ['#/games', 'Bonus features', 'Bonus features', 'functii bonus rotiri'],
-  ['#/tables/settings', 'Instant games', 'Instant games: Rocket Rush, Mine Field, Gold Drop', 'jocuri instant crash mines plinko racheta'],
+  ['#/tables/settings', 'Instant games', 'Instant games: Rocket Rush, Mine Field, Gold Drop, video poker, keno, dice', 'jocuri instant crash mines plinko racheta video poker keno zaruri high card lucky line three dice jacks deuces'],
   ['#/tables/now', '', 'Live tables now: who is playing, what is staked', 'mese live acum cine joaca pariat monitor'], ['#/tables/now', 'Slow rounds', 'Slow rounds (why a spin takes long)', 'runde lente rotire dureaza incet viteza'],
   ['#/tables/settings', 'Blackjack', 'Blackjack table', 'masa blackjack'], ['#/tables/settings', 'Hold’em', 'Poker (Texas Hold’em)', 'poker'], ['#/tables/settings', '', 'Table games settings (roulette, limits)', 'ruleta mese limite'],
   ['#/promos', 'Welcome', 'Welcome & sign-up bonus', 'bun venit bonus inregistrare'], ['#/promos', 'Session summary', 'Session summary', 'rezumat sesiune'],
@@ -1286,8 +1287,8 @@ async function tablesPage(tab) {
           <td><input class="inp sm" style="width:60px" type="number" min="10" max="60" data-k="turnSec" value="${t.turnSec}"></td></tr>`).join('')}
         </tbody></table></div></div>
       <div class="card" style="margin-top:12px"><h2>${L('Instant games', 'Jocuri instant')}</h2>
-        <p class="muted">${L('Rocket Rush (crash), Mine Field and Gold Drop (plinko). The server decides every round. House edge 3%.', 'Rocket Rush (crash), Mine Field și Gold Drop (plinko). Serverul decide fiecare rundă. Avantajul casei 3%.')}</p>
-        <div class="row" style="gap:14px;flex-wrap:wrap">${[['crash', 'Rocket Rush'], ['mines', 'Mine Field'], ['plinko', 'Gold Drop']].map(([k, n]) => `<span class="row" style="gap:6px">${sw('in-' + k, (s.instant || {})[k]?.on !== false)}<label>${n}</label></span>`).join('')}</div>
+        <p class="muted">${L('Nine games: switch each one on or off. The server decides every round. House edge about 3% (Three Dice up to 4.5%).', 'Nouă jocuri: pornește-l sau oprește-l pe fiecare. Serverul decide fiecare rundă. Avantajul casei e în jur de 3% (la Three Dice până la 4,5%).')}</p>
+        <div class="row" style="gap:14px;flex-wrap:wrap">${INSTANT_G.map(([k, n]) => `<span class="row" style="gap:6px">${sw('in-' + k, (s.instant || {})[k]?.on !== false)}<label>${n}</label></span>`).join('')}</div>
         <div class="form"><div><label class="lbl">${L('Min stake (€)', 'Miză minimă (€)')}</label><input class="inp" data-f="inMin" type="number" min="0.1" step="0.1" value="${e((s.instant || {}).min ?? 10)}"></div>
         <div><label class="lbl">${L('Max stake (€)', 'Miză maximă (€)')}</label><input class="inp" data-f="inMax" type="number" min="0.1" step="0.1" value="${e((s.instant || {}).max ?? 10000)}"></div>
         <div><label class="lbl">${L('Max win per round (€)', 'Câștig maxim pe rundă (€)')}</label><input class="inp" data-f="inWin" type="number" min="1" step="1" value="${e((s.instant || {}).maxWin ?? 1000000)}"></div></div></div>
@@ -1296,7 +1297,7 @@ async function tablesPage(tab) {
     const on = k => $(`[data-sw="${k}"]`, box).getAttribute('aria-checked') === 'true', f = k => Math.round(+$(`[data-f="${k}"]`, box).value * 100);
     $('[data-save]', box)?.addEventListener('click', ev => busy(ev.currentTarget, async () => {
       const tables = $$('[data-pt]', box).map(r => { const g = k => $(`[data-k="${k}"]`, r).value; return { on: $('[data-sw="t"]', r).getAttribute('aria-checked') === 'true', id: g('id'), name: g('name'), sb: Math.round(+g('sb') * 100), bb: Math.round(+g('bb') * 100), minBuy: Math.round(+g('minBuy') * 100), maxBuy: Math.round(+g('maxBuy') * 100), turnSec: +g('turnSec') }; });
-      await api('tablesSave', { settings: { blackjack: { on: on('bj'), min: f('bjMin'), max: f('bjMax') }, roulette: { on: on('rl'), min: f('rlMin'), maxTotal: f('rlMax') }, poker: { on: on('pk'), tables }, instant: { crash: { on: on('in-crash') }, mines: { on: on('in-mines') }, plinko: { on: on('in-plinko') }, min: f('inMin'), max: f('inMax'), maxWin: f('inWin') } } });
+      await api('tablesSave', { settings: { blackjack: { on: on('bj'), min: f('bjMin'), max: f('bjMax') }, roulette: { on: on('rl'), min: f('rlMin'), maxTotal: f('rlMax') }, poker: { on: on('pk'), tables }, instant: { ...Object.fromEntries(INSTANT_G.map(([k]) => [k, { on: on('in-' + k) }])), min: f('inMin'), max: f('inMax'), maxWin: f('inWin') } } });
       toast(L('Saved. Rounds in progress keep the rules they started with.', 'Salvat. Rundele în curs păstrează regulile cu care au început.'));
     }));
   } else if (tab === 'mp') {
@@ -1390,6 +1391,12 @@ async function eventsPage() {
     <div style="grid-column:1/-1"><label class="lbl">Games</label><div class="chips" data-games>${(e.kind === 'tables' ? TG : catalog.map(g => [g.id, g.title])).map(([v, l]) => `<label class="chk"><input type="checkbox" value="${v}" ${(e.games || []).includes(v) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div></div>
     <div style="grid-column:1/-1"><label class="lbl">Rules text (optional)</label><textarea class="inp" data-k="desc" maxlength="300" rows="2">${esc(e.desc || '')}</textarea></div></div></div>`;
   c.innerHTML = `<div class="notice">Tournaments: players see them on the Promotions page with a live leaderboard. Prizes are claimed by the players after the end: slot tournaments pay Bonus on the account, live-table tournaments pay Bonus too (r36.14: the tables play from the account balance). Results count from the start time; paid rounds only.</div>
+    <div class="card" data-quick style="margin-top:12px"><h2>${LR('Tournament on one slot', 'Turneu pe o singură păcănea')}</h2><p class="muted">${LR('Choose the slot, how long it lasts and the prizes. It starts right away. Best win divided by the stake counts, so small and large stakes have the same chance.', 'Alege păcăneaua, cât durează și premiile. Pornește imediat. Contează cel mai bun câștig împărțit la miză, deci mizele mici și mari au aceeași șansă.')}</p>
+      <div class="form"><div><label class="lbl">${LR('Slot', 'Păcăneaua')}</label><select class="inp" data-q="game">${[...catalog].filter(g => s.games[g.id]?.enabled !== false).sort((a, b) => a.title.localeCompare(b.title)).map(g => `<option value="${g.id}">${esc(g.title)}</option>`).join('')}</select></div>
+      <div><label class="lbl">${LR('Lasts', 'Durează')}</label><select class="inp" data-q="h">${[[1, LR('1 hour', '1 oră')], [3, LR('3 hours', '3 ore')], [24, LR('1 day', '1 zi')], [72, LR('3 days', '3 zile')], [168, LR('7 days', '7 zile')]].map(([v, l]) => `<option value="${v}" ${v === 24 ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div><label class="lbl">${LR('Prizes € for places 1, 2, 3… (Bonus)', 'Premii € pentru locurile 1, 2, 3… (Bonus)')}</label><input class="inp" data-q="prizes" value="50, 25, 10"></div>
+      <div><label class="lbl">${LR('Minimum stake (€)', 'Miza minimă (€)')}</label><input class="inp" type="number" step="0.1" min="0.1" data-q="min" value="0.2"></div></div>
+      <div class="row" style="margin-top:10px"><span class="muted grow" data-qsum></span><button class="btn btn-gold" data-qgo>${LR('Start tournament', 'Pornește turneul')}</button></div></div>
     <div class="row" style="margin:12px 0"><h2 class="grow" style="font-size:20px">TOURNAMENTS</h2><button class="btn btn-dark btn-sm" data-addev>+ Add tournament</button><button class="btn btn-gold" data-saveev>Save tournaments</button></div>
     <div data-evs>${ev.map(card).join('') || '<div class="empty" data-none>No tournaments yet.</div>'}</div>
     <div class="card" style="margin-top:18px"><h2>Daily surprise drops</h2><div class="muted" style="margin-bottom:10px">Each paid spin on the chosen slots has a chance (1 in N) to drop a Bonus prize, until today's pool is used up. The pool restarts at 00:00 UTC. This is a promotion cost on top of the games' return.</div>
@@ -1399,7 +1406,17 @@ async function eventsPage() {
       <div><label class="lbl">Prize amounts € (picked at random)</label><input class="inp" data-d="prizes" value="${esc(D.prizes.join(', '))}"></div>
       <div><label class="lbl">Minimum stake (€)</label><input class="inp" type="number" step="0.1" min="0.1" data-d="minStake" value="${D.minStake}"></div>
       <div style="grid-column:1/-1"><label class="lbl">Slots</label><div class="chips" data-dgames>${catalog.map(g => `<label class="chk"><input type="checkbox" value="${g.id}" ${D.games.includes(g.id) ? 'checked' : ''}> ${esc(g.title)}</label>`).join('')}</div></div></div>
-      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-gold" data-saved>Save drops</button></div></div>`;
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-gold" data-saved>Save drops</button></div></div>
+    <div class="card" data-symalb style="margin-top:18px"><h2>${LR('Symbol album', 'Albumul de simboluri')}</h2><p class="muted">${LR('Players collect six symbols from every slot when those symbols win in a Real round. The rewards are off until you turn them on. Pages finished before that can be collected too.', 'Jucătorii strâng câte șase simboluri de la fiecare păcănea, când acestea câștigă într-o rundă pe Real. Recompensele sunt oprite până le pornești tu. Se pot încasa și paginile terminate înainte.')}</p>
+      <div class="form"><div class="row" style="grid-column:1/-1"><label class="grow">${LR('Rewards on', 'Recompense pornite')}</label><button class="switch" role="switch" data-aon aria-checked="${!!s.symalbum?.on}" aria-label="${LR('Rewards on', 'Recompense pornite')}"></button></div>
+      <div><label class="lbl">${LR('Bonus for a finished page (€)', 'Bonus pentru o pagină completă (€)')}</label><input class="inp" type="number" min="0" max="100" step="0.1" data-al="page" value="${s.symalbum?.page ?? 1}"></div>
+      <div><label class="lbl">${LR('Bonus for the whole album (€)', 'Bonus pentru tot albumul (€)')}</label><input class="inp" type="number" min="0" max="10000" step="1" data-al="all" value="${s.symalbum?.all ?? 50}"></div></div>
+      <div class="row" style="margin-top:10px"><span class="muted grow" data-asum></span><button class="btn btn-gold" data-savealb>${LR('Save album', 'Salvează albumul')}</button></div></div>`;
+  const nOn = catalog.filter(g => s.games[g.id]?.enabled !== false).length, aSum = () => { const v = k => Math.max(0, +$(`[data-al=${k}]`).value || 0); $('[data-asum]').textContent = `${LR('The most one player can collect', 'Cel mult poate încasa un jucător')}: €${(nOn * v('page') + v('all')).toFixed(2)} (${nOn} ${LR('pages', 'pagini')})`; }; aSum(); $$('[data-al]').forEach(i => i.oninput = aSum);
+  $('[data-aon]').onclick = e => e.currentTarget.setAttribute('aria-checked', String(e.currentTarget.getAttribute('aria-checked') !== 'true'));
+  $('[data-savealb]').onclick = e => save('symalbum', { on: $('[data-aon]').getAttribute('aria-checked') === 'true', page: +$('[data-al=page]').value, all: +$('[data-al=all]').value }, e.target);
+  const qv = k => $(`[data-q=${k}]`).value, qp = () => qv('prizes').split(/[,;\s]+/).map(Number).filter(x => x > 0), qSum = () => { $('[data-qsum]').textContent = `${LR('Prize fund', 'Total premii')}: €${qp().reduce((a, x) => a + x, 0).toFixed(2)}`; }; qSum(); $('[data-q=prizes]').oninput = qSum;
+  $('[data-qgo]').onclick = async e => { const g = catalog.find(x => x.id === qv('game')), t = Date.now(), h = +qv('h'); await save('events', [...ev.filter(x => x.end > t - 14 * 864e5), { kind: 'slots', metric: 'mult', on: true, name: `${g.title} Cup`.slice(0, 40), desc: '', games: [g.id], start: t, end: t + h * 36e5, prizes: qp(), minStake: +qv('min') || .2 }], e.target); eventsPage(); };
   const bind = () => {
     $$('[data-ev] [data-on]').forEach(b => b.onclick = () => b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')));
     $$('[data-ev] [data-del]').forEach(b => b.onclick = () => b.closest('[data-ev]').remove());

@@ -3,6 +3,7 @@
 import * as GU from './_guard.js';
 import * as SF from './_safety.js';
 import { buildReels, spin as engineSpin, gambleDraw, FREE_SPINS } from '../js/engine.js';
+import * as SY from './_symalbum.js';
 import { RULES, playRound, kOf, resolveRound, publicRound } from '../js/v2/index.js';
 import {
   cors, body, Fail, send, hashPw, randHex, rand, safeEq, checkPw, newSession, readSession, endSession, userHint, afterAnswer,
@@ -233,7 +234,8 @@ A.spin = async (req, b) => {
     ev.push({ kind: 'spin', username: ses.u, game: g.id, stake: kind === 'paid' ? (cost ?? stake) : 0, win, meta: buy ? { ...meta, bought: true, bet: stake, ...(def.buys ? { feature: def.buys[buy - 1].id } : {}) } : way ? { ...meta, way: def.bets[way].id, bet: stake } : ante ? { ...meta, ante: true, bet: stake } : meta });
     // r36.88: one extra row for every bonus (its pay, the stake), read only by the admin's per-game report
     if (round?.feature && round.done !== false) ev.push({ kind: 'feature', username: ses.u, game: g.id, amount: round2(round.steps.filter(x => ['collect', 'feature', 'hold', 'tour', 'meter', 'tumble', 'steal', 'lockend', 'dig'].includes(x.type)).reduce((t, x) => t + (x.total || 0), 0)), meta: { bet: stake, ...(kind === 'paid' ? {} : { free: kind }) } });
-    info = { stake: cost ?? stake, kind, win, jp, done, featureEnd, share, pools: round?.pools || null, bet: stake };   // r36.78 pools: jackpot levels won by Bells in the bonus
+    const alb = round ? SY.collect(a, g.id, round) : null;   // r37.13 symbol album
+    info = { alb, stake: cost ?? stake, kind, win, jp, done, featureEnd, share, pools: round?.pools || null, bet: stake };   // r36.78 pools: jackpot levels won by Bells in the bonus
     // r36.86: the last screen of this game (picture, stake, win), so the player finds the game as it was left, on any phone
     { const sp = [...(round?.steps || [res])].reverse().find(x => x.grid); if (sp && round?.done !== false) { a.last = { ...(a.last || {}), [g.id]: { g: sp.morph ? sp.view : sp.grid, b: kind === 'reward' ? undefined : stake, w: win, t: now(), ...(sp.bells ? { bl: sp.bells, k: kOf(def, undefined, false, ante, buy) * (g.payout ?? 100) / 100, s: stake } : {}) } };
       const ids = Object.keys(a.last); if (ids.length > 15) for (const x of ids.sort((m, n) => a.last[m].t - a.last[n].t).slice(0, ids.length - 15)) delete a.last[x]; } }
@@ -312,7 +314,7 @@ A.spin = async (req, b) => {
   // admin notice from an existing event source: a jackpot drop
   if (jackpot) await import('./_support.js').then(S => S.adminNotify('admin', { title: 'Jackpot won', body: `${ses.u} won the ${jackpot.tier.toUpperCase()} jackpot (€${jackpot.amount.toFixed(2)})`, url: `#/players/${encodeURIComponent(ses.u)}`, ref: 'jp-' + Date.now() })).catch(() => {});
   return { game: g.id, v2: !!round, round, grid: res.grid, wins: res.wins, scatter: res.scatter, expanded: res.expanded, total: res.total, freeSpins: res.freeSpins,
-    stake: info.stake, kind: info.kind, featureEnd: info.featureEnd, jackpot, ...(jackpots?.length ? { jackpots } : {}), drop, missionsDone: info.done, account: publicAccount(a), srvMs: tm.total };
+    stake: info.stake, kind: info.kind, featureEnd: info.featureEnd, jackpot, ...(jackpots?.length ? { jackpots } : {}), ...(info.alb ? { album: info.alb } : {}), drop, missionsDone: info.done, account: publicAccount(a), srvMs: tm.total };
 };
 // r36.68: slow rounds kept for the admin panel (the last 80; nothing about the result, only the timings). Written after
 // the answer when the platform allows it, so the note itself never slows a round down.
@@ -332,6 +334,10 @@ A.diag = async (req, b) => {
 async function payBonus(u, amount, why) { await update('player', u, x => { x.bonus = round2(x.bonus + amount); note(x, `${why}: +€${amount.toFixed(2)} bonus.`); }); }
 const meOpt = async req => { const ses = await readSession(req, 'player'); return ses ? ses.u : null; };
 A.promos = async req => { const u = await meOpt(req), s = await settings(); const [ev, dr, pop] = await Promise.all([PR.eventsState(s, u), PR.dropsState(s), PR.popular()]); return { events: ev, drops: dr, popular: pop, metrics: PR.METRICS }; };
+// r37.13 the live board of the tournaments on one slot (asked every few seconds while that slot is open)
+A.evBoard = async (req, b) => { const u = await meOpt(req), s = await settings(), id = String(b.game || ''), t = now(), ev = (s.events || []).filter(e => e.on !== false && e.kind === 'slots' && e.games.includes(id) && e.end > t - 6e5); return { now: t, events: ev.length ? await PR.eventsState({ ...s, events: ev }, u) : [] }; };
+A.symAlbum = async req => { const u = await meOpt(req), s = await settings(); return SY.albumState(u ? (await getDoc('player', u))?.data : null, s, id => gameFor(s, id)?.enabled !== false); };
+A.symClaim = async (req, b) => { const ses = await me(req), s = await settings(), id = String(b.id || ''); let amount = 0; const r = await update('player', ses.u, a => { amount = SY.claim(a, s, id, x => gameFor(s, x)?.enabled !== false, note); }); await SY.logClaim(ses.u, id, amount); return { amount, ...SY.albumState(r.data, s, x => gameFor(s, x)?.enabled !== false), account: publicAccount(r.data) }; };
 A.eventClaim = async (req, b) => { const ses = await me(req), s = await settings(); const r = await PR.eventClaim(s, ses.u, String(b.id || ''), payBonus); const a = (await getDoc('player', ses.u)).data; return { ...r, account: publicAccount(a) }; };
 
 const RANKS = ['A', 'K', 'Q', 'J', '10'];

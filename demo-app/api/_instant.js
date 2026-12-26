@@ -6,7 +6,8 @@
 // write (withTg). House edge 3% on every game (return 97%), never shown to players.
 import crypto from 'node:crypto';
 import { Fail, now, randHex, events, getDoc, putDoc, update } from './_core.js';
-import { withTg, tableSettings, rint, defaultInstant } from './_tables.js';
+import { withTg, tableSettings, rint, defaultInstant, INSTANT_IDS } from './_tables.js';
+import { view2 } from './_instant2.js';
 import { take, give, balC } from './_twallet.js';
 
 export const EDGE = 0.97;
@@ -56,16 +57,16 @@ async function roundAt(T) {
 const phase = (r, T) => T < r.launch ? 'bet' : T < r.end ? 'fly' : 'end';
 const mask = s => { s = String(s || 'player'); return s.length <= 2 ? s[0] + '***' : s.slice(0, 2) + '***' + s.slice(-1); };
 
-async function conf() { const s = await tableSettings(); return { ...defaultInstant(), ...(s.instant || {}), crash: { on: true, ...(s.instant?.crash || {}) }, mines: { on: true, ...(s.instant?.mines || {}) }, plinko: { on: true, ...(s.instant?.plinko || {}) } }; }
-function stakeOf(b, c) {
+export async function conf() { const s = await tableSettings(), c = { ...defaultInstant(), ...(s.instant || {}) }; for (const k of INSTANT_IDS) c[k] = { on: true, ...(s.instant?.[k] || {}) }; return c; }
+export function stakeOf(b, c) {
   const v = Math.round(Number(b.stake));
   if (!Number.isFinite(v) || v !== Number(b.stake)) throw new Fail('Stake: whole cents only.', 400, { code: 'bad_stake' });
   if (v < c.min || v > c.max) throw new Fail(`Stake between €${(c.min / 100).toFixed(2)} and €${(c.max / 100).toFixed(2)}.`, 400, { code: 'limits' });
   return v;
 }
-const pay = (stake, mult, c) => Math.min(c.maxWin, Math.floor(stake * mult + 1e-6));
-const pushHist = (g, row) => { g.hist = [row, ...(g.hist || [])].slice(0, HIST); };
-const ev = (u, game, stake, back, meta) => ({ kind: 'table', username: u, game, stake: stake / 100, win: back / 100, meta: { ...meta, wallet: 'account', cents: { stake, back } } });
+export const pay = (stake, mult, c) => Math.min(c.maxWin, Math.floor(stake * mult + 1e-6));
+export const pushHist = (g, row) => { g.hist = [row, ...(g.hist || [])].slice(0, HIST); };
+export const ev = (u, game, stake, back, meta) => ({ kind: 'table', username: u, game, stake: stake / 100, win: back / 100, meta: { ...meta, wallet: 'account', cents: { stake, back } } });
 
 // =============== Rocket Rush ===============
 // the player's bet: g.rk = { n, stake, real, auto, out, back, done, at }
@@ -212,5 +213,5 @@ export async function plinkoDrop(u, b) {
 export async function instantState(u, game) {
   const [c, d, p] = await Promise.all([conf(), getDoc('tg', u), getDoc('player', u)]);
   const g = d?.data || {};
-  return { conf: { min: c.min, max: c.max, maxWin: c.maxWin, on: { crash: c.crash.on, mines: c.mines.on, plinko: c.plinko.on } }, balance: p ? balC(p.data) : 0, mines: mfView(g.mf), ladders: { 1: mfLadder(1), 2: mfLadder(2), 3: mfLadder(3) }, tables: PLINKO, hist: (g.hist || []).filter(h => !game || h.game === game).slice(0, 15), now: now() };
+  return { ...view2(g, game), conf: { min: c.min, max: c.max, maxWin: c.maxWin, on: Object.fromEntries(INSTANT_IDS.map(k => [k, c[k].on])) }, balance: p ? balC(p.data) : 0, mines: mfView(g.mf), ladders: { 1: mfLadder(1), 2: mfLadder(2), 3: mfLadder(3) }, tables: PLINKO, hist: (g.hist || []).filter(h => !game || h.game === game).slice(0, 15), now: now() };
 }

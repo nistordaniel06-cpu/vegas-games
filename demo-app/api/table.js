@@ -6,6 +6,7 @@ import * as TB from './_tables.js';
 import * as PK from './_poker.js';
 import * as MP from './_mp.js';
 import * as TR from './_tour.js';
+import * as I2 from './_instant2.js';
 import * as IN from './_instant.js';
 
 async function who(req) {
@@ -31,7 +32,7 @@ A.state = async (req, b) => {
   return { settings: pub(s), ...TB.walletView(g, p), bj: TB.bjView(g.bj), rl: TB.rlView(g.rl), hist: (g.hist || []).filter(h => !b.game || h.game === b.game).slice(0, 20) };
 };
 // r36.51 Instant games (Rocket Rush, Gem Mines, Gold Drop), see _instant.js
-A.inState = async (req, b) => { const { u } = await who(req); return IN.instantState(u, ['crash', 'mines', 'plinko'].includes(b.game) ? b.game : ''); };
+A.inState = async (req, b) => { const { u } = await who(req); return IN.instantState(u, TB.INSTANT_IDS.includes(b.game) ? b.game : ''); };
 A.rkState = async req => { let u = null; try { u = (await who(req)).u; } catch {} return IN.rocketState(u); };   // watching needs no account
 A.rkBet = async (req, b) => { const { u } = await who(req); return IN.rocketBet(u, b); };
 A.rkCash = async req => { const { u } = await who(req); return IN.rocketCash(u); };
@@ -39,6 +40,7 @@ A.mfStart = async (req, b) => { const { u } = await who(req); return IN.mfStart(
 A.mfStep = async (req, b) => { const { u } = await who(req); return IN.mfStep(u, b); };
 A.mfCash = async req => { const { u } = await who(req); return IN.mfCash(u); };
 A.plDrop = async (req, b) => { const { u } = await who(req); return IN.plinkoDrop(u, b); };
+for (const [a, f] of Object.entries({ vpDeal: 'vpDeal', vpDraw: 'vpDraw', knPlay: 'kenoPlay', hlStart: 'hlStart', hlPick: 'hlPick', hlSkip: 'hlSkip', hlCash: 'hlCash', dcRoll: 'diceRoll', d3Roll: 'dice3Roll' })) A[a] = async (req, b) => { const { u } = await who(req); return I2[f](u, b); };   // r37.13, see _instant2.js
 A.refill = async req => { const { u } = await who(req); return TB.refill(u); };
 A.bjDeal = async (req, b) => { const { u } = await who(req); return TB.bjDeal(u, b); };
 A.bjAct = async (req, b) => { const { u } = await who(req); return TB.bjAct(u, b); };

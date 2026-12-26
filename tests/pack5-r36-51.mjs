@@ -68,7 +68,7 @@ ok(await p.$$eval('[data-flines]', x => x.length) === 6 && await p.$$eval('[data
 await p.keyboard.press('Escape');
 const s8 = await page(devices['Galaxy S8']);
 await s8.goto(BASE + '/#/casino'); await s8.waitForTimeout(1200);
-ok(await s8.$$eval('#cs-instant .ig-card', x => x.length) === 3 && await s8.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Casino page: Instant games section (Galaxy S8)');
+ok(await s8.$$eval('#cs-instant .ig-card', x => x.length) === 9 && await s8.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Casino page: Instant games section (Galaxy S8)');
 const wk = await webkit.launch(); const ip = await page(devices['iPhone 15'], true, wk);
 await ip.goto(BASE + '/#/account/security'); await ip.waitForSelector('[data-mydata]');
 ok(await ip.$$eval('.gdpr', x => x.length) === 2, 'Security: "Your data" and "Close my account" (WebKit)');
@@ -76,7 +76,7 @@ await wk.close();
 // admin
 const ab = await br.newContext(devices['Pixel 7']); await ab.addInitScript(t => { localStorage.setItem('vga-token', t); sessionStorage.setItem('vga-token', t); }, atok);
 const q = await ab.newPage(); await q.goto(ADM + '/#/tables/settings'); await q.waitForSelector('[data-f="inMin"]', { timeout: 20000 }).catch(() => {});
-ok(await q.$$eval('[data-sw^="in-"]', x => x.length).catch(() => 0) === 3, 'admin Tables: Instant games on/off, limits, max win');
+ok(await q.$$eval('[data-sw^="in-"]', x => x.length).catch(() => 0) === 9, 'admin Tables: Instant games on/off, limits, max win');
 await q.goto(ADM + '/#/lobby'); await q.waitForSelector('[data-shopcard]', { timeout: 20000 }).catch(() => {});
 ok(await q.$$eval('[data-shi]', x => x.length).catch(() => 0) === 8, 'admin Lobby: VG Coins shop card (8 items, prices)');
 // close the account (last: it signs the player out)

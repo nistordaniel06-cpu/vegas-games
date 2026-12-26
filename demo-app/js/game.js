@@ -91,7 +91,7 @@ function mount(g, opts) {
   // previous stake: one tap goes back to it ("Repeat last stake")
   let prevBet = Number(localStorage.getItem('vg-bet-prev')) || 0; if (!ladder.includes(prevBet) || prevBet === bet) prevBet = 0;
   const setBet = v => { if (v === bet) return; prevBet = bet; bet = v; localStorage.setItem('vg-bet', bet); localStorage.setItem('vg-bet-prev', prevBet); };
-  let busy = false, auto = 0, lastWin = 0, alive = true, cycleTimer = 0;
+  let busy = false, auto = 0, lastWin = 0, alive = true, cycleTimer = 0, lb = null, albNew = false;
   let autoStart = 0;   // balance when this autoplay run began (for the 'balance drops by' rule)
   startGameTally(); setBusyProbe(() => busy || !!feature());   // the reality check waits for the round; the summary counts this visit
   const onPause = () => { auto = 0; if (alive && !busy) render(); };   // the reality check stops autoplay
@@ -459,7 +459,7 @@ function mount(g, opts) {
   function render() {
     const a = acct(), ft = feature(), locked = busy || !!ft || auto > 0;
     q('[data-switchg]').disabled = locked;
-    q('[data-goals]').classList.toggle('dot', mode === 'real' && missionReady(g.id));
+    q('[data-goals]').classList.toggle('dot', mode === 'real' && (missionReady(g.id) || albNew));
     $$('[data-mode]', root).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
     q('.mode').dataset.m = mode;                 // the two-segment art follows the current mode
     if (!busy) setBal(balance());
@@ -1279,6 +1279,8 @@ function mount(g, opts) {
     if (res.total > 0) { if (isBigWin(res.total, stake) && alive) await celebrate(res.total, stake); }
     else if (!feature() && !q('[data-msg]').dataset.near) q('[data-msg]').textContent = 'PLACE YOUR STAKE';
     if (res.freeSpins) { sfx.bonus(); toast(`${res.freeSpins} free spins! Wins x${FREE_SPINS.mult}.`); }
+    if (res.album && mode === 'real') { albNew = true; if (res.album.done) toast(lang() === 'ro' ? 'Pagină completă în albumul de simboluri!' : 'Symbol album: this page is complete!'); }   // r37.13
+    if (mode === 'real' && res.total > 0) lb?.poke();
     if (res.missionsDone?.length) toast('Mission complete! Claim your reward in Missions.');
     if (res.jackpots?.length) { for (const j of res.jackpots) if (alive) await jackpotWin(j); }   // r36.78 Golden Bell jackpots from the bonus
     else if (res.jackpot) await jackpotWin(res.jackpot);
@@ -1556,7 +1558,7 @@ function mount(g, opts) {
     syncMusic();                               // music starts with the first tap (browsers need a gesture)
     const t = e.target;
     if (t.closest('[data-switchg]')) { if (busy || feature() || auto > 0 || gambling) { toast('Wait until this round is over.'); return; } sfx.click(); openSwitcher(g, { demo: mode === 'demo', bet }); return; }
-    if (t.closest('[data-goals]')) { sfx.click(); if (!busy) goalsPanel({ g, mode, replay }); else toast('Wait until this round is over.'); return; }
+    if (t.closest('[data-goals]')) { sfx.click(); if (!busy) { albNew = false; render(); goalsPanel({ g, mode, replay, board: lb }); } else toast('Wait until this round is over.'); return; }
     if (t.closest('[data-full]')) { sfx.click(); if (autoFull && t.closest('.fullx')) { autoFull = false; setFull(false); return; } if (autoFull) { autoFull = false; full = false; } full ? history.back() : openFull(); return; }
     if (t.closest('[data-home]')) { leave(); return; }
     if (t.closest('[data-spin]')) { sfx.click(); if (auto > 0) { auto = 0; render(); if (!busy) return; } doSpin(); return; }
@@ -1704,7 +1706,9 @@ function mount(g, opts) {
   }
   setTimeout(resumeOpen, 400);
   root.__jackpot = jackpotWin; root.__celebrate = celebrate;   // lets tests force a result of any size
-  return { destroy() { alive = false; endAmbient(); holdMusic.stop(); removeEventListener('popstate', onPop); document.removeEventListener('fullscreenchange', onFs); if (full && fsEl()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {}); auto = 0; window.removeEventListener('vg:pause', onPause); setBusyProbe(null); endGameTally(); useGameSound(null); clearInterval(cycleTimer); unsub(); ro.disconnect(); ctl.destroy(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
+  // r37.13 a tournament on this slot: your place on the trophy button, refreshed while you play
+  import('./livetour.js').then(m => { if (alive) lb = m.liveBoard(g, q('[data-goals]')); }).catch(() => {});
+  return { destroy() { alive = false; lb?.stop(); endAmbient(); holdMusic.stop(); removeEventListener('popstate', onPop); document.removeEventListener('fullscreenchange', onFs); if (full && fsEl()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {}); auto = 0; window.removeEventListener('vg:pause', onPause); setBusyProbe(null); endGameTally(); useGameSound(null); clearInterval(cycleTimer); unsub(); ro.disconnect(); ctl.destroy(); document.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; } };
 }
 
 // Painted frame drawn around the reels (not the reels squeezed inside the frame), so every game gets

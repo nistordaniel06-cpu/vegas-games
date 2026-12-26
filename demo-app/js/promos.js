@@ -5,6 +5,8 @@ import * as st from './store.js';
 import { pageTitle, esc, tile, toast, timeLeft, when, confetti } from './ui.js';
 import { GAMES } from './data.js';
 import { volLabel } from './collections.js';
+import { entry } from './registry.js';
+import { lang } from './i18n.js';
 
 let cache = { at: 0, v: null, p: null };
 export async function promos(force) {
@@ -25,8 +27,10 @@ export async function promotionsPage(view) {
   const ev = P.events || [], D = P.drops || {};
   const live = ev.filter(e => e.status === 'live'), next = ev.filter(e => e.status === 'upcoming'), done = ev.filter(e => e.status === 'ended');
   const gameLinks = e => e.kind === 'slots' ? e.games.map(id => byId(id)).filter(Boolean).map(g => `<a href="#/about/${g.id}">${esc(g.title)}</a>`).join(', ') : e.games.map(k => `<a href="#/table/live">${TG[k] || k}</a>`).join(', ');
+  // r37.13 a tournament on one slot shows its picture and a button to play
+  const one = e => { const g = e.kind === 'slots' && e.games.length === 1 && byId(e.games[0]), c = g && entry(g).coverImage; return g ? `<a class="pr-one" href="#/game/${g.id}">${c ? `<img src="/${c}" alt="" width="90" height="120" loading="lazy">` : ''}<span><b>${esc(g.title)}</b><small>1. ${st.fmt(e.prizes[0])} Bonus</small>${e.status === 'live' ? `<i class="btn btn-gold btn-sm">${lang() === 'ro' ? 'Joacă' : 'Play'}</i>` : ''}</span></a>` : ''; };
   const evCard = e => `<section class="sec card pr-ev" data-ev="${e.id}"><div class="pr-h"><span class="pr-st ${e.status}">${e.status === 'live' ? 'LIVE' : e.status === 'upcoming' ? 'SOON' : 'ENDED'}</span><h2>${esc(e.name)}</h2></div>
-    <p class="pr-t" data-left="${e.status === 'live' ? e.end : e.status === 'upcoming' ? e.start : ''}">${e.status === 'ended' ? 'Ended ' + when(e.end) : ''}</p>
+    ${one(e)}<p class="pr-t" data-left="${e.status === 'live' ? e.end : e.status === 'upcoming' ? e.start : ''}">${e.status === 'ended' ? 'Ended ' + when(e.end) : ''}</p>
     <ul class="pr-facts"><li><b>Ranking</b> ${esc(P.metrics?.[e.metric] || e.metric)}</li><li><b>Games</b> ${gameLinks(e)}</li><li><b>Minimum stake</b> ${st.fmt(e.minStake)} per round</li>
       <li><b>Prizes</b> ${e.prizes.map((p, i) => `${i + 1}. ${st.fmt(p)}`).join(' · ')} <span class="muted">(Bonus)</span></li><li><b>Players</b> ${e.players}</li></ul>
     ${e.desc ? `<p class="muted">${esc(e.desc)}</p>` : ''}
@@ -42,7 +46,7 @@ export async function promotionsPage(view) {
     ${next.length ? `<h2 class="pr-sec">Coming up</h2>${next.map(evCard).join('')}` : ''}
     ${done.length ? `<h2 class="pr-sec">Recently ended</h2>${done.map(evCard).join('')}` : ''}
     ${!ev.length && !D.on ? '<p class="muted" style="text-align:center">No promotions right now. Check back soon.</p>' : ''}
-    <section class="sec card"><h2>Always on</h2><div class="pr-links"><a class="btn btn-ghost" href="#/daily">Daily Tournament</a><a class="btn btn-ghost" href="#/tournaments">Weekly Tournaments</a><a class="btn btn-ghost" href="#/wheel">Champion Wheel</a><a class="btn btn-ghost" href="#/missions">Missions</a></div></section>
+    <section class="sec card"><h2>Always on</h2><div class="pr-links"><a class="btn btn-ghost" href="#/daily">Daily Tournament</a><a class="btn btn-ghost" href="#/tournaments">Weekly Tournaments</a><a class="btn btn-ghost" href="#/wheel">Champion Wheel</a><a class="btn btn-ghost" href="#/missions">Missions</a><a class="btn btn-ghost" href="#/symbols">Symbol album</a></div></section>
     <p class="muted" style="font-size:12px;text-align:center">Only paid rounds count. One account per player. Prizes are paid as Bonus.</p>`;
   const tick = () => { for (const el of view.querySelectorAll('[data-left]')) { const t = +el.dataset.left; if (!t) continue; const l = t - Date.now(); el.textContent = el.closest('.pr-ev') ? (el.closest('.pr-ev').querySelector('.pr-st.upcoming') ? 'Starts in ' : 'Ends in ') + timeLeft(l) : timeLeft(l); } };
   tick(); const iv = setInterval(() => { if (!document.contains(box)) return clearInterval(iv); tick(); }, 1000);
