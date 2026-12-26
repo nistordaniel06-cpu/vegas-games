@@ -29,7 +29,7 @@ export async function instantPage(view, id) {
   const root = $('[data-ig]', view), body = $('[data-body]', root);
   const setBal = c => { const b = $('[data-bal]', root); if (b && c != null) b.textContent = eur(c); };
   let s;
-  try { [s, X] = await Promise.all([tapi('inState', { game: g.id }), own ? null : import('./instant2.js').then(async m => (await m.load(), m))]); } catch (e) { body.innerHTML = `<div class="igx-msg"><p>${esc(e.message)}</p><a class="btn btn-gold" href="#/casino">Back</a></div>`; if (e.status === 401) go('#/auth?next=' + encodeURIComponent(location.hash)); return; }
+  try { [s, X] = await Promise.all([tapi('inState', { game: g.id }), own ? null : import(['dt', 'tcp', 'scratch', 'bingo'].includes(g.id) ? './instant3.js' : './instant2.js').then(async m => (await m.load(), m))]); } catch (e) { body.innerHTML = `<div class="igx-msg"><p>${esc(e.message)}</p><a class="btn btn-gold" href="#/casino">Back</a></div>`; if (e.status === 401) go('#/auth?next=' + encodeURIComponent(location.hash)); return; }
   setBal(s.balance);
   if (!s.conf.on[g.id]) { body.innerHTML = `<div class="igx-msg"><p>${esc(g.name)} is closed right now.</p><a class="btn btn-gold" href="#/casino">Back</a></div>`; return; }
   const S = { stake: Math.max(s.conf.min, Math.min(s.conf.max, +ld('vg-ig-stake', 100) || 100)), conf: s.conf };

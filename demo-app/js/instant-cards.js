@@ -10,9 +10,14 @@ export const INSTANT = [
   { id: 'keno', name: 'Vegas Keno', line: 'Pick up to 10 numbers of 80' },
   { id: 'hilo', name: 'High Card', line: 'Higher or lower than the last card' },
   { id: 'dice', name: 'Lucky Line', line: 'Set the line, over or under' },
-  { id: 'dice3', name: 'Three Dice', line: 'Totals, pairs and triples' }
+  { id: 'dice3', name: 'Three Dice', line: 'Totals, pairs and triples' },
+  // r37.14: these four load instant3.js
+  { id: 'dt', name: 'Dragon Tiger', line: 'One card each, the higher wins' },
+  { id: 'tcp', name: 'Vegas Three Card', line: 'Three cards against the dealer' },
+  { id: 'scratch', name: 'Scratch Cards', line: 'Six tickets to scratch' },
+  { id: 'bingo', name: 'Vegas Bingo', line: 'One hall, a draw every 5 minutes', live: 1 }
 ];
 export function instantCards(n = 99) {   // n: how many (the Home page keeps its first three)
-  return `<div class="tg-row ig-row">${INSTANT.slice(0, n).map(g => `<a class="tg-card ig-card" href="#/instant/${g.id}"><span class="tg-cv"><img src="/assets/tables/${g.id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"><span class="ig-new">ORIGINAL</span></span><span class="tg-nm">${esc(g.name)}</span></a>`).join('')}</div>`;
+  return `<div class="tg-row ig-row">${INSTANT.slice(0, n).map(g => `<a class="tg-card ig-card" href="#/instant/${g.id}"><span class="tg-cv"><img src="/assets/tables/${g.id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"><span class="ig-new">${g.live ? 'LIVE' : 'ORIGINAL'}</span></span><span class="tg-nm">${esc(g.name)}</span></a>`).join('')}</div>`;
 }
 

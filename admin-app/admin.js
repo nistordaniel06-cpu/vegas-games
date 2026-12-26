@@ -6,7 +6,7 @@ import { t, setLang, lang, LANGS, pickLang, money, dateTime, num } from './i18n.
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
 
-const INSTANT_G = [['crash', 'Rocket Rush'], ['mines', 'Mine Field'], ['plinko', 'Gold Drop'], ['jacks', 'Vegas Jacks'], ['deuces', 'Vegas Deuces'], ['keno', 'Vegas Keno'], ['hilo', 'High Card'], ['dice', 'Lucky Line'], ['dice3', 'Three Dice']];   // r37.13
+const INSTANT_G = [['crash', 'Rocket Rush'], ['mines', 'Mine Field'], ['plinko', 'Gold Drop'], ['jacks', 'Vegas Jacks'], ['deuces', 'Vegas Deuces'], ['keno', 'Vegas Keno'], ['hilo', 'High Card'], ['dice', 'Lucky Line'], ['dice3', 'Three Dice'], ['dt', 'Dragon Tiger'], ['tcp', 'Vegas Three Card'], ['scratch', 'Scratch Cards'], ['bingo', 'Vegas Bingo']];   // r37.13
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), NEW = location.hostname === 'vegasgames-admin.vercel.app';
 // a preview of this panel (branch URL) talks to the preview of the casino on the same branch (test data only)
 const PV = /^vegas-games-admin-git-([a-z0-9-]+)-4-men\.vercel\.app$/.exec(location.hostname);
@@ -1295,7 +1295,7 @@ async function tablesPage(tab) {
           <td><input class="inp sm" style="width:60px" type="number" min="10" max="60" data-k="turnSec" value="${t.turnSec}"></td></tr>`).join('')}
         </tbody></table></div></div>
       <div class="card" style="margin-top:12px"><h2>${L('Instant games', 'Jocuri instant')}</h2>
-        <p class="muted">${L('Nine games: switch each one on or off. The server decides every round. House edge about 3% (Three Dice up to 4.5%).', 'Nouă jocuri: pornește-l sau oprește-l pe fiecare. Serverul decide fiecare rundă. Avantajul casei e în jur de 3% (la Three Dice până la 4,5%).')}</p>
+        <p class="muted">${L('Thirteen games: switch each one on or off. The server decides every round. House edge about 3% (Three Dice up to 4.5%).', 'Treisprezece jocuri: pornește-l sau oprește-l pe fiecare. Serverul decide fiecare rundă. Avantajul casei e în jur de 3% (la Three Dice până la 4,5%).')}</p>
         <div class="row" style="gap:14px;flex-wrap:wrap">${INSTANT_G.map(([k, n]) => `<span class="row" style="gap:6px">${sw('in-' + k, (s.instant || {})[k]?.on !== false)}<label>${n}</label></span>`).join('')}</div>
         <div class="form"><div><label class="lbl">${L('Min stake (€)', 'Miză minimă (€)')}</label><input class="inp" data-f="inMin" type="number" min="0.1" step="0.1" value="${e((s.instant || {}).min ?? 10)}"></div>
         <div><label class="lbl">${L('Max stake (€)', 'Miză maximă (€)')}</label><input class="inp" data-f="inMax" type="number" min="0.1" step="0.1" value="${e((s.instant || {}).max ?? 10000)}"></div>

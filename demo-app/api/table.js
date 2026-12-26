@@ -7,6 +7,7 @@ import * as PK from './_poker.js';
 import * as MP from './_mp.js';
 import * as TR from './_tour.js';
 import * as I2 from './_instant2.js';
+import * as I3 from './_instant3.js';
 import * as IN from './_instant.js';
 
 async function who(req) {
@@ -40,6 +41,7 @@ A.mfStart = async (req, b) => { const { u } = await who(req); return IN.mfStart(
 A.mfStep = async (req, b) => { const { u } = await who(req); return IN.mfStep(u, b); };
 A.mfCash = async req => { const { u } = await who(req); return IN.mfCash(u); };
 A.plDrop = async (req, b) => { const { u } = await who(req); return IN.plinkoDrop(u, b); };
+for (const a of ['dtDeal', 'tcDeal', 'tcPlay', 'scBuy', 'bgBuy', 'bgState']) A[a] = async (req, b) => { const { u } = await who(req); return I3[a](u, b); };   // r37.14
 for (const [a, f] of Object.entries({ vpDeal: 'vpDeal', vpDraw: 'vpDraw', knPlay: 'kenoPlay', hlStart: 'hlStart', hlPick: 'hlPick', hlSkip: 'hlSkip', hlCash: 'hlCash', dcRoll: 'diceRoll', d3Roll: 'dice3Roll' })) A[a] = async (req, b) => { const { u } = await who(req); return I2[f](u, b); };   // r37.13, see _instant2.js
 A.refill = async req => { const { u } = await who(req); return TB.refill(u); };
 A.bjDeal = async (req, b) => { const { u } = await who(req); return TB.bjDeal(u, b); };
