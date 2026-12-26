@@ -100,6 +100,7 @@ export async function openTable(game, q) {
     if (!ctx.alive) return;
     if (pick) { q = new URLSearchParams(q || ''); q.set('live', pick); q.set('auto', '1'); ctx.q = q; history.replaceState(null, '', `#/table/blackjack?${q}`); }
   }
+  if (game === 'live' && st.hid('live')) { ctx.stage.innerHTML = `<div class="tg-gate"><p>${tt('closed')}</p><a class="btn btn-gold" href="#/casino">${tt('back')}</a></div>`; return; }   // r37.15
   // r36.70: a table's code is loaded only when the table opens. If a new version was published while the app stayed
   // open, the texts and styles in memory are the old ones and the new table drew raw keys ("lb.clearbet") and no styles.
   // So the published version is checked first, and the app reloads itself on the same table when it differs.
@@ -110,6 +111,7 @@ export async function openTable(game, q) {
     : game === 'baccarat' ? await import('./live-bac.js') : game === 'holdem' ? await import('./live-ch.js') : game === 'wheel' ? await import('./live-wh.js') : await import('./poker.js');
   if (!ctx.alive) return;
   try { await mod.mount(ctx); } catch (e) { ctx.err(e); }
+  if (live && (st.hid('lt:' + lid) || (/^pv/.test(lid) && st.hid('live:' + game))) && ctx.alive) toast(tt('closed'), 'red');   // the round in progress can be watched to its end; no new bets
   if (q?.has?.('rules')) root.querySelector('[data-rules]').click();
 }
 function askSignIn(ctx) {

@@ -1,5 +1,6 @@
 // r36.51 Instant games: the list and the lobby cards (the games themselves load from instant.js when opened)
 import { esc } from './ui.js';
+import { hid } from './store.js';
 export const INSTANT = [
   { id: 'crash', name: 'Rocket Rush', line: 'Cash out before the rocket flies away' },
   { id: 'mines', name: 'Mine Field', line: 'Step across the field, dodge the bombs' },
@@ -17,7 +18,8 @@ export const INSTANT = [
   { id: 'scratch', name: 'Scratch Cards', line: 'Six tickets to scratch' },
   { id: 'bingo', name: 'Vegas Bingo', line: 'One hall, a draw every 5 minutes', live: 1 }
 ];
+export const instantOn = () => INSTANT.filter(g => !hid('in:' + g.id));   // r37.15: without the ones hidden in the admin
 export function instantCards(n = 99) {   // n: how many (the Home page keeps its first three)
-  return `<div class="tg-row ig-row">${INSTANT.slice(0, n).map(g => `<a class="tg-card ig-card" href="#/instant/${g.id}"><span class="tg-cv"><img src="/assets/tables/${g.id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"><span class="ig-new">${g.live ? 'LIVE' : 'ORIGINAL'}</span></span><span class="tg-nm">${esc(g.name)}</span></a>`).join('')}</div>`;
+  return `<div class="tg-row ig-row">${instantOn().slice(0, n).map(g => `<a class="tg-card ig-card" href="#/instant/${g.id}"><span class="tg-cv"><img src="/assets/tables/${g.id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"><span class="ig-new">${g.live ? 'LIVE' : 'ORIGINAL'}</span></span><span class="tg-nm">${esc(g.name)}</span></a>`).join('')}</div>`;
 }
 

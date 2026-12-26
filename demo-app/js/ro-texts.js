@@ -1206,6 +1206,10 @@ Raise bet|Miză mai mare
 Play balance refilled to €5,000.|Soldul de joc e din nou 5.000 €.
 Signed in earlier|Conectat mai demult
 Our Terms have changed|Termenii noștri s-au schimbat
+Finish your round|Termină runda începută
+Live Blackjack|Blackjack live
+Best slot win of the week|Cel mai bun câștig la sloturi al săptămânii
+No casino games are open right now. The slots are.|Niciun joc de cazinou nu e deschis acum. Sloturile sunt.
 Gold marks|Semne de aur
 Sign in to enter the weekly tournaments.|Intră în cont ca să participi la turneele săptămânale.
 Sign in to take part|Intră în cont ca să participi

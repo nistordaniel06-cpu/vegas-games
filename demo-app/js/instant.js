@@ -32,7 +32,8 @@ export async function instantPage(view, id) {
   let s;
   try { [s, X] = await Promise.all([tapi('inState', { game: g.id }), own ? null : import(['dt', 'tcp', 'scratch', 'bingo'].includes(g.id) ? './instant3.js' : './instant2.js').then(async m => (await m.load(), m))]); } catch (e) { body.innerHTML = `<div class="igx-msg"><p>${esc(e.message)}</p><a class="btn btn-gold" href="#/casino">Back</a></div>`; if (e.status === 401) go('#/auth?next=' + encodeURIComponent(location.hash)); return; }
   setBal(s.balance);
-  if (!s.conf.on[g.id]) { body.innerHTML = `<div class="igx-msg"><p>${esc(g.name)} is closed right now.</p><a class="btn btn-gold" href="#/casino">Back</a></div>`; return; }
+  const mid = { mines: s.mines && !s.mines.done, jacks: s.vp && !s.vp.done, deuces: s.vp && !s.vp.done, hilo: s.hl, tcp: s.tc }[g.id];   // r37.15: an open round can be finished in a hidden game
+  if (!s.conf.on[g.id] && !mid) { body.innerHTML = `<div class="igx-msg"><p>${esc(g.name)} is closed right now.</p><a class="btn btn-gold" href="#/casino">Back</a></div>`; return; }
   const S = { stake: Math.max(s.conf.min, Math.min(s.conf.max, +ld('vg-ig-stake', 100) || 100)), conf: s.conf };
   $('[data-help]', root).onclick = async () => {
     let h = s.hist; try { h = (await tapi('inState', { game: g.id })).hist; } catch {}

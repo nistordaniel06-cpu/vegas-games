@@ -171,6 +171,7 @@ const FIND = [
   ['#/games', '', 'Games: titles, badges, on/off', 'jocuri sloturi titlu insigna'], ['#/games', 'pay more or less', 'Slot payout (return)', 'plata rtp returnare'],
   ['#/games', 'Highest stake', 'Highest stake on every slot', 'miza maxima'], ['#/games', 'Bonus features', 'Bonus features', 'functii bonus rotiri'],
   ['#/tables/settings', 'Instant games', 'Instant games: Rocket Rush, Mine Field, Gold Drop, video poker, keno, dice', 'jocuri instant crash mines plinko racheta video poker keno zaruri high card lucky line three dice jacks deuces'],
+  ['#/games/casino', '', 'Hide or show live casino, tables and instant games', 'ascunde arata opreste porneste live casino mese ruleta blackjack baccarat hold em wheel instant hide show'],
   ['#/tables/now', '', 'Live tables now: who is playing, what is staked', 'mese live acum cine joaca pariat monitor'], ['#/tables/now', 'Slow rounds', 'Slow rounds (why a spin takes long)', 'runde lente rotire dureaza incet viteza'],
   ['#/tables/settings', 'Blackjack', 'Blackjack table', 'masa blackjack'], ['#/tables/settings', 'Hold’em', 'Poker (Texas Hold’em)', 'poker'], ['#/tables/settings', '', 'Table games settings (roulette, limits)', 'ruleta mese limite'],
   ['#/promos', 'Welcome', 'Welcome & sign-up bonus', 'bun venit bonus inregistrare'], ['#/promos', 'Session summary', 'Session summary', 'rezumat sesiune'],
@@ -248,7 +249,7 @@ async function render() {
   const [p0, p1, p2] = location.hash.slice(2).split('/');
   if (p0 === 'deposits') return location.replace('#/cashier' + (p1 ? '/dep/' + p1 : ''));   // older links
   const SFP = f => async () => { const m = await import('./safety.js'); return m.pages({ $, $$, api, esc, LR, shell, navName, modal, busy, toast, when, eur, can, me })[f](); };
-  const pages = { safety: SFP('safety'), launch: SFP('launch'), health: healthPage, lobby: lobbyPage, events: eventsPage, bonuses: bonusPage, dashboard, daily: dailyPage, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), p360: () => p360Page(p1 ? decodeURIComponent(p1) : null), cashier: () => p1 && p2 ? cashierItem(p1 === 'wd' ? 'wd' : 'dep', decodeURIComponent(p2)) : cashierPage(p1), activity, reports, games, tables: () => tablesPage(p1 || 'settings'), promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
+  const pages = { safety: SFP('safety'), launch: SFP('launch'), health: healthPage, lobby: lobbyPage, events: eventsPage, bonuses: bonusPage, dashboard, daily: dailyPage, support: () => supportPage(p1 ? decodeURIComponent(p1) : null), alerts: () => alertsPage(p1 || null), notifications: notesPage, players: () => p1 ? player(decodeURIComponent(p1)) : players(), p360: () => p360Page(p1 ? decodeURIComponent(p1) : null), cashier: () => p1 && p2 ? cashierItem(p1 === 'wd' ? 'wd' : 'dep', decodeURIComponent(p2)) : cashierPage(p1), activity, reports, games: () => p1 === 'casino' ? casinoGames() : games(), tables: () => tablesPage(p1 || 'settings'), promos, wheel, missions, jackpots, vip, messages, audit, admins, settings };
   const page = pages[p0] ? p0 : 'dashboard';
   const need = NAV.find(n => n[0] === page)?.[3] || 'support';
   if (!can(need)) { location.hash = '#/dashboard'; return; }
@@ -551,13 +552,39 @@ async function dailyPage() {
 async function save(section, value, btn) {
   return busy(btn, async () => { const j = await api('saveSettings', { section, value }); cache.settings = j.settings; toast('Saved. Players see it within a minute.'); });
 }
+// r37.15 Games → Tables, live, instant: one switch per game, saved at once. Off = the players do not see it and cannot start a round.
+const gamesTabs = k => `<div class="sup-tabs cg-tabs">${[['', LR('Slots', 'Sloturi')], ['/casino', LR('Tables, live, instant', 'Mese, live, instant')]].map(([p, l]) => `<a href="#/games${p}" aria-selected="${p === k}">${l}</a>`).join('')}</div>`;
+async function casinoGames() {
+  const c = shell(navName('games'));
+  const LG = { roulette: LR('Live roulette', 'Ruletă live'), blackjack: LR('Live blackjack', 'Blackjack live'), baccarat: LR('Baccarat', 'Baccarat'), holdem: "Casino Hold'em", wheel: LR('Wheel show', 'Roata live') };
+  const IC = { roulette: 'roulette', blackjack: 'cards', baccarat: 'cards', holdem: 'chips', wheel: 'wheel' }, SOLO = [['roulette', LR('European roulette', 'Ruletă europeană')], ['blackjack', LR('Blackjack (alone with the dealer)', 'Blackjack (singur cu dealerul)')], ['poker', 'Texas Hold’em']];
+  const paint = d => {
+    const dis = can('admin') ? '' : ' disabled', sw = (key, on, name) => `<button class="switch" role="switch" data-cg="${key}" aria-checked="${on}" aria-label="${esc(name)}"${dis}></button>`;
+    const row = (key, on, name, img, sub = '', off = false) => `<div class="cg-row${on && !off ? '' : ' isoff'}">${img ? `<img src="${CASINO}${img}" alt="" loading="lazy" width="44" height="44">` : '<i></i>'}<span><b>${esc(name)}</b><small>${sub || (on && !off ? LR('Players see it', 'Jucătorii îl văd') : LR('Hidden', 'Ascuns'))}</small></span>${sw(key, on, name)}</div>`;
+    const inOn = Object.values(d.instant).filter(Boolean).length;
+    c.innerHTML = `${gamesTabs('/casino')}<div class="notice" style="margin-bottom:12px">${LR('Switch a game off and the players no longer see it on any page. A change is saved at once and shows within about 15 seconds. Rounds already started can be finished, and no money is lost.', 'Oprești un joc și jucătorii nu-l mai văd pe nicio pagină. Schimbarea se salvează imediat și apare în cam 15 secunde. Rundele începute se pot termina și nu se pierd bani.')}</div>
+    <div class="card cg"><div class="cg-row cg-h${d.live ? '' : ' isoff'}"><img src="${CASINO}assets/ui/live.webp" alt="" width="44" height="44"><span><b>${LR('Live casino', 'Cazinou live')}</b><small>${d.live ? LR('Switch off to hide all live tables at once', 'Oprește ca să ascunzi toate mesele live deodată') : LR('All live tables are hidden', 'Toate mesele live sunt ascunse')}</small></span>${sw('live', d.live, LR('Live casino', 'Cazinou live'))}</div>
+      ${d.fams.map(f => { const n = f.tables.filter(t => t.on).length, off = !d.live, vis = !off && f.on ? n : 0; return `${row('live:' + f.id, f.on, LG[f.id], `assets/ui/${IC[f.id]}.webp`, vis ? LR(`${vis} of ${f.tables.length} tables shown`, `${vis} din ${f.tables.length} ${f.tables.length === 1 ? 'masă' : 'mese'} la vedere`) : LR('Hidden', 'Ascuns'), !vis)}${f.tables.length > 1 ? `<details class="cg-sub"${open.has(f.id) ? ' open' : ''} data-fam="${f.id}"><summary>${LR('Tables one by one', 'Mese, una câte una')}</summary>${f.tables.map(t => row('lt:' + t.id, t.on, t.name, '', '', off || !f.on)).join('')}</details>` : ''}`; }).join('')}</div>
+    <div class="card cg" style="margin-top:12px"><h2>${LR('Table games', 'Jocuri de masă')}</h2>${SOLO.map(([k, n]) => row(k, d.solo[k], n, `assets/ui/${k === 'poker' ? 'chips' : IC[k]}.webp`)).join('')}</div>
+    <div class="card cg" style="margin-top:12px"><div class="cg-row cg-h${inOn ? '' : ' isoff'}"><img src="${CASINO}assets/shop/coin.webp" alt="" width="44" height="44"><span><b>${LR('Instant games', 'Jocuri instant')}</b><small>${LR(`${inOn} of ${INSTANT_G.length} shown`, `${inOn} din ${INSTANT_G.length} la vedere`)}</small></span>${sw('in:*', inOn > 0, LR('All instant games', 'Toate jocurile instant'))}</div>${INSTANT_G.map(([k, n]) => row('in:' + k, d.instant[k], n, `assets/tables/${k}-cover.webp`)).join('')}</div>
+    <p class="muted" style="margin-top:12px">${LR('Stakes, limits and poker tables are in', 'Mizele, limitele și mesele de poker sunt în')} <a href="#/tables/settings">${esc(navName('tables'))}</a>.</p>`;
+    $$('[data-fam]', c).forEach(x => x.ontoggle = () => x.open ? open.add(x.dataset.fam) : open.delete(x.dataset.fam));
+    $$('[data-cg]', c).forEach(b => b.onclick = async () => {
+      const on = b.getAttribute('aria-checked') !== 'true', key = b.dataset.cg, name = b.getAttribute('aria-label');
+      if (!on && (key === 'live' || key === 'in:*') && !await confirmBox(name, LR('Hide all of them from the players?', 'Le ascunzi pe toate jucătorilor?'), LR('Hide', 'Ascunde'))) return;
+      $$('[data-cg]', c).forEach(x => { x.disabled = true; });
+      try { const j = await api('casinoShow', { key, on }); toast(on ? LR(`${name}: shown again`, `${name}: se vede din nou`) : LR(`${name}: hidden`, `${name}: ascuns`)); paint(j); } catch (e) { toast(e.message, 'red'); paint(d); }
+    });
+  }, open = new Set();
+  paint(await api('casinoGames'));
+}
 async function games() {
   const c = shell(navName('games'));
   const s = await loadSettings(true), st = cache.stakes;
   const opt = (v, cur) => st.map(x => `<option value="${x}" ${x === cur ? 'selected' : ''}>€${x.toFixed(2)}</option>`).join('');
   const list = [...catalog].sort((a, b) => (s.games[a.id].order ?? 0) - (s.games[b.id].order ?? 0));
   const L = { o: LR('Place in the lobby', 'Locul în lobby'), t: LR('Name', 'Nume'), k: LR('Type', 'Tip'), b: LR('Badge', 'Etichetă'), mn: LR('Min stake', 'Miza minimă'), mx: LR('Max stake', 'Miza maximă') };
-  c.innerHTML = `<div class="gtools"><input class="inp" type="search" data-gq placeholder="${LR('Search a game…', 'Caută un joc…')}" aria-label="${LR('Search a game', 'Caută un joc')}">
+  c.innerHTML = `${gamesTabs('')}<div class="gtools"><input class="inp" type="search" data-gq placeholder="${LR('Search a game…', 'Caută un joc…')}" aria-label="${LR('Search a game', 'Caută un joc')}">
     <div class="sup-tabs" data-gf>${[['all', LR('All', 'Toate')], ['on', LR('On', 'Pornite')], ['off', LR('Off', 'Oprite')], ['new', 'NEW'], ['bell', 'Golden Bell'], ['pay', LR('Payout changed', 'Plată modificată')], ['over', LR('Loses money', 'Pierde bani')]].map(([k, l], i) => `<button data-k="${k}" aria-selected="${!i}">${l}</button>`).join('')}</div></div>
   <details class="card bulk" data-bulk><summary><h2>${LR('Change all games at once', 'Schimbă toate jocurile deodată')}</h2><span class="muted">${LR('Payout and highest stake', 'Plata și miza maximă')}</span></summary><div class="notice" style="margin:10px 0">${t('g.notice')}</div><h3 style="margin:0 0 6px">Make every slot pay more or less</h3><div class="muted" style="margin-bottom:8px">Sets the payout factor of all slots at once (50–120%). 100% = the calibrated maths (return about 95.5%). Above about 105% the return goes over 100%: players win more than they stake on average and the house loses money. Players never see these numbers. Check the table, then Save (you will see the effect before it applies).</div>
     <div class="row" style="flex-wrap:wrap;gap:8px"><input class="inp" data-allp type="number" min="50" max="120" step="1" value="100" style="width:90px" aria-label="Payout factor for all slots">${[90, 100, 103, 105, 110, 120].map(v => `<button class="btn btn-dark btn-sm" data-preset="${v}">${v}%</button>`).join('')}<button class="btn btn-gold btn-sm" data-applyall>Apply to all slots</button><span class="muted" data-allrx></span></div>
@@ -1314,7 +1341,7 @@ async function tablesPage(tab) {
     const { tables } = await api('liveTables'), e = v => (v / 100).toFixed(0);
     box.innerHTML = `<div class="card"><p class="muted">${L('Multiplayer roulette and blackjack. A closed table accepts no new bets or seats; players can still leave and get an open bet back. Changes apply from the next round and are written to the audit log.', 'Ruletă și blackjack multiplayer. O masă închisă nu mai primește pariuri sau locuri noi; jucătorii pot pleca și își recuperează pariul deschis. Modificările se aplică de la runda următoare și intră în jurnalul de audit.')}</p>
       <div class="tblwrap"><table><thead><tr><th>${L('Open', 'Deschis')}</th><th>${L('Table', 'Masă')}</th><th>${L('Min € (total)', 'Min € (total)')}</th><th>${L('Max €', 'Max €')}</th><th>${L('Round', 'Rundă')}</th><th>${L('Phase', 'Fază')}</th><th>${L('Players', 'Jucători')}</th></tr></thead><tbody>
-      ${tables.map(t => `<tr data-lt="${esc(t.id)}"><td><button class="switch" role="switch" data-on aria-checked="${t.on}"></button></td><td>${esc(t.name)} <span class="muted">${esc(t.game)}</span></td>
+      ${tables.map(t => `<tr data-lt="${esc(t.id)}"><td><button class="switch" role="switch" data-on aria-checked="${t.on}"></button></td><td>${esc(t.name)} <span class="muted">${esc(t.game)}</span>${t.hid ? ` <a class="badge" href="#/games/casino">${L('hidden in Games', 'ascunsă din Jocuri')}</a>` : ''}</td>
         <td><input class="inp sm" style="width:90px" type="number" min="1" step="1" data-min value="${e(t.min)}"></td><td><input class="inp sm" style="width:90px" type="number" min="1" step="1" data-max value="${e(t.max)}"></td>
         <td>${t.round}</td><td>${esc(t.phase || '—')}</td><td>${t.players.length ? t.players.map(u => `<a href="#/players/${encodeURIComponent(u)}">${esc(u)}</a>`).join(', ') : '—'}</td></tr>`).join('')}</tbody></table></div>
       ${can('admin') ? `<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn btn-gold" data-save>${L('Save', 'Salvează')}</button></div>` : ''}</div>`;
@@ -1335,7 +1362,7 @@ async function tablesPage(tab) {
       const act = tables.filter(t => t.players.length), tot = tables.reduce((n, t) => n + (t.staked || 0), 0), ppl = new Set(tables.flatMap(t => t.players)).size;
       $('[data-nowat]', box).textContent = `${ppl} ${L('players', 'jucători')} · ${cents(tot)} ${L('staked now', 'pariați acum')}`;
       $('[data-now]', box).innerHTML = `<div class="tblwrap"><table><thead><tr><th>${L('Table', 'Masă')}</th><th>${L('Phase', 'Fază')}</th><th>${L('Players', 'Jucători')}</th><th>${L('Betting', 'Pariază')}</th><th>${L('Staked this round', 'Pariat runda asta')}</th></tr></thead><tbody>
-        ${[...act, ...tables.filter(t => !t.players.length)].map(t => `<tr${t.players.length ? '' : ' class="muted"'}><td>${esc(t.name)}${t.on ? '' : ` <span class="badge">${L('closed', 'închisă')}</span>`}</td>
+        ${[...act, ...tables.filter(t => !t.players.length)].map(t => `<tr${t.players.length ? '' : ' class="muted"'}><td>${esc(t.name)}${t.on && !t.hid ? '' : ` <span class="badge">${L('closed', 'închisă')}</span>`}</td>
           <td>${esc(PH[t.phase] || t.phase || '—')}${t.left ? ` · ${Math.ceil(t.left / 1000)}s` : ''}</td>
           <td>${t.seats ? `<b>${t.players.length}/${t.seats}</b> ` : t.players.length ? `<b>${t.players.length}</b> ` : ''}${t.players.length ? t.players.map(u => `<a href="#/players/${encodeURIComponent(u)}">${esc(u)}</a>`).join(', ') : '—'}</td>
           <td>${t.bettors || '—'}</td><td>${t.staked ? cents(t.staked) : '—'}</td></tr>`).join('')}</tbody></table></div>`;

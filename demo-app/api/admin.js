@@ -593,6 +593,12 @@ A.tables = async req => {
   const TB = await import('./_tables.js'), PK = await import('./_poker.js');
   return { settings: await TB.tableSettings(true), live: await PK.adminTables() };
 };
+// r37.15: casino games shown or hidden, one switch at a time (Games → Tables, live, instant)
+A.casinoGames = async req => { await who(req); return (await import('./_casino.js')).switches(); };
+A.casinoShow = async (req, b) => {
+  const adm = await who(req); need(adm, 'admin'); const C = await import('./_casino.js'), key = str(b.key, 20);
+  await C.setSwitch(key, b.on === true); await audit(adm, b.on === true ? 'casino_show' : 'casino_hide', key); return C.switches();
+};
 A.tablesSave = async (req, b) => {
   const adm = await who(req); need(adm, 'admin');
   const TB = await import('./_tables.js');
@@ -621,7 +627,7 @@ A.slowRounds = async req => { await who(req); return { rows: ((await getDoc('dia
 A.liveSave = async (req, b) => {
   const adm = await who(req); need(adm, 'admin');
   const MP = await import('./_mp.js'), before = await MP.liveOverrides(), val = MP.cleanLive(b.tables || {});
-  await update('cfg', 'live', d => { Object.keys(d).forEach(k => delete d[k]); Object.assign(d, val); }, { create: () => ({}) });
+  await update('cfg', 'live', d => { const h = d._hide; Object.keys(d).forEach(k => delete d[k]); Object.assign(d, val); if (h?.length) d._hide = h; }, { create: () => ({}) });
   MP.dropLive();
   await audit(adm, 'live_tables_settings', 'live', { before, after: val });
   return { tables: await MP.adminLive() };

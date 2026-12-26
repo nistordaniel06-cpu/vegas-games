@@ -2,7 +2,7 @@
 // filters (game, limits, pace, favourites, my tables) and favourite tables. The list refreshes every few seconds.
 import { L as ro } from './tt.js';
 import { pageTitle } from '../ui.js';
-import { tapi, eur, esc, tt } from './shell.js';
+import { tapi, eur, esc, tt, st } from './shell.js';
 import { colorOf } from './core.js';
 
 const FKEY = 'vg-lvfilt', FAV = 'vg-lvfav';
@@ -24,7 +24,7 @@ export async function mount(ctx) {
   ctx.rules = {};
   let D = null, tick = 0, pvGame = 'roulette', pvStakes = 'low', L = null;
   const F = Object.assign({ g: 'all', lim: 'all', sp: 'all', fav: false, mine: false }, load(FKEY, {}));
-  { const qg = ctx.q?.get?.('g'); if (qg && ['roulette', 'blackjack', 'baccarat', 'holdem', 'wheel'].includes(qg)) F.g = qg; }   // r36.16: links from the Casino page
+  { const qg = ctx.q?.get?.('g'); if (qg && ['roulette', 'blackjack', 'baccarat', 'holdem', 'wheel'].includes(qg)) F.g = qg; if (F.g !== 'all' && st.hid('live:' + F.g)) F.g = 'all'; }   // r36.16: links from the Casino page
   const favs = () => new Set(load(FAV, []));
   const mineKey = 'vg-pv', mine = () => { try { return JSON.parse(localStorage.getItem(mineKey) || '[]').filter(x => Date.now() - x.at < 12 * 36e5); } catch { return []; } };
   const remember = r => { try { localStorage.setItem(mineKey, JSON.stringify([{ id: r.id, game: r.game, name: r.name, at: Date.now() }, ...mine().filter(x => x.id !== r.id)].slice(0, 5))); } catch {} };
@@ -40,6 +40,7 @@ export async function mount(ctx) {
     if (F.mine && !t.mine) return false;
     return true;
   };
+  const famOn = g => !st.hid('live:' + g);   // r37.15: hidden in the admin
   function card(t) {
     const fv = favs().has(t.id), left = t.left == null ? 0 : t.left - (Date.now() - got);
     const badges = [t.speed === 'speed' && tt('lc.speed'), t.speed === 'auto' && tt('lc.auto'), t.strike && tt('lc.strike'), t.nc && tt('lc.nc'), t.lt && '⚡ ' + tt('lc.lt'), t.game === 'bju' && tt('lc.unl')].filter(Boolean);
@@ -52,7 +53,7 @@ export async function mount(ctx) {
   const seg = (k, opts) => `<div class="lv-seg lc-seg" data-f="${k}" role="group">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${F[k] === v}">${l}</button>`).join('')}</div>`;
   function paintList() {
     const box = stage.querySelector('[data-list]'); if (!box || !L) return;
-    const rows = L.tables.filter(show), order = ['roulette', 'blackjack', 'baccarat', 'holdem', 'wheel'];
+    const rows = L.tables.filter(t => t.on !== false && show(t)), order = ['roulette', 'blackjack', 'baccarat', 'holdem', 'wheel'];
     box.innerHTML = rows.length ? order.map(g => { const r = rows.filter(t => KIND(t) === g); return r.length ? `<h2 class="lv-h">${tt('g.' + g)}</h2><ul class="lc-list">${r.map(card).join('')}</ul>` : ''; }).join('') : `<p class="tg-note lc-none">${tt('f.none')}</p>`;
     box.querySelectorAll('[data-fav]').forEach(b => b.onclick = e => { e.preventDefault(); const s = favs(); s.has(b.dataset.fav) ? s.delete(b.dataset.fav) : s.add(b.dataset.fav); save(FAV, [...s]); paintList(); });
   }
@@ -63,13 +64,13 @@ export async function mount(ctx) {
   function paintShell() {
     stage.innerHTML = `<div class="pk-lobby lv-lobby">${ro() ? `<h1>${tt('live')}</h1>` : pageTitle('live', 'Live tables')}<img class="lv-hero" src="/assets/games/banners/banner-live.webp" alt="" draggable="false"><p class="tg-note">${tt('l.sub')}</p>
       <div class="lc-filters">
-        ${seg('g', [['all', tt('g.all')], ['roulette', tt('g.roulette')], ['blackjack', tt('g.blackjack')], ['baccarat', tt('g.baccarat')], ['holdem', 'Hold’em'], ['wheel', tt('g.wheel')]])}
+        ${seg('g', [['all', tt('g.all')], ['roulette', tt('g.roulette')], ['blackjack', tt('g.blackjack')], ['baccarat', tt('g.baccarat')], ['holdem', 'Hold’em'], ['wheel', tt('g.wheel')]].filter(([g]) => g === 'all' || famOn(g)))}
         ${seg('lim', [['all', tt('f.limit') + ': ' + tt('g.all')], ['low', tt('f.low')], ['high', tt('f.high')]])}
         ${seg('sp', [['all', tt('f.speed') + ': ' + tt('g.all')], ['normal', tt('f.normal')], ['speed', tt('f.fast')], ['auto', tt('f.auto')]])}
         <div class="lv-seg lc-seg" role="group"><button type="button" data-t="fav" aria-pressed="${F.fav}">★ ${tt('f.fav')}</button><button type="button" data-t="mine" aria-pressed="${F.mine}">${tt('f.mine')}</button></div>
       </div>
       <div data-list></div>
-      <h2 class="lv-h">${tt('pv.h')}</h2><div class="lv-pv" data-pv></div>
+      ${['roulette', 'blackjack'].some(famOn) ? `<h2 class="lv-h">${tt('pv.h')}</h2><div class="lv-pv" data-pv></div>` : ''}
       <h2 class="lv-h">${tt('dl.h')}</h2><div class="lv-day" data-day></div>
       <p class="tg-note">${tt('demoNote')}</p></div>`;
     stage.querySelectorAll('[data-f] button').forEach(b => b.onclick = () => { F[b.parentElement.dataset.f] = b.dataset.v; save(FKEY, F); b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); paintList(); });
@@ -77,9 +78,9 @@ export async function mount(ctx) {
     paintPv();
   }
   function paintPv() {
-    const box = stage.querySelector('[data-pv]'); if (!box) return;
+    const box = stage.querySelector('[data-pv]'); if (!box) return; if (!famOn(pvGame)) pvGame = pvGame === 'roulette' ? 'blackjack' : 'roulette';
     box.innerHTML = `<p class="tg-note">${tt('pv.sub')}</p>
-      <div class="lv-seg" data-g>${['roulette', 'blackjack'].map(g => `<button type="button" data-v="${g}" aria-pressed="${g === pvGame}">${tt(g === 'roulette' ? 'pv.rl' : 'pv.bj')}</button>`).join('')}</div>
+      <div class="lv-seg" data-g>${['roulette', 'blackjack'].filter(famOn).map(g => `<button type="button" data-v="${g}" aria-pressed="${g === pvGame}">${tt(g === 'roulette' ? 'pv.rl' : 'pv.bj')}</button>`).join('')}</div>
       <div class="lv-seg" data-s>${['low', 'high'].map(g => `<button type="button" data-v="${g}" aria-pressed="${g === pvStakes}">${tt('pv.' + g)}</button>`).join('')}</div>
       <button class="tg-btn gold" data-pvnew>${tt('pv.open')}</button>
       <form class="lv-code" data-pvjoin><input name="c" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="${tt('pv.code')}" aria-label="${tt('pv.code')}"><button class="tg-btn sm">${tt('pv.join')}</button></form>

@@ -39,6 +39,7 @@ export const LIVE = {
 const BASE_TABLES = () => [...LIVE.roulette, ...LIVE.blackjack, ...LIVE.baccarat, ...LIVE.holdem, ...LIVE.wheel];
 // the route each table opens in the player app (#/table/<route>?live=<id>)
 export const ROUTE = { roulette: 'roulette', blackjack: 'blackjack', bju: 'blackjack', baccarat: 'baccarat', holdem: 'holdem', wheel: 'wheel' };
+export const famOf = game => game === 'bju' ? 'blackjack' : game;   // r37.15: the game a live table belongs to, for hiding it
 export const cfgOf = id => BASE_TABLES().find(t => t.id === id);
 // admin overrides (cfg/live): { <id>: { on, min, max } } — cached 5 s; a closed table refuses new bets and seats
 let lc = { at: 0, v: {} };
@@ -51,12 +52,13 @@ export const isPv = id => /^pv[a-z0-9]{5}$/.test(String(id));
 async function pvCfg(id) {
   const T = (await getDoc('mpt', id))?.data; if (!T?.cfg?.private) return null;
   if (now() - T.cfg.createdAt > PV_TTL) return null;
-  return { ...T.cfg, on: true };
+  const h = (await liveOverrides())._hide || [];   // r37.15: hidden with its game, or with the whole live casino
+  return { ...T.cfg, on: !h.includes('all') && !h.includes(famOf(T.cfg.game)) };
 }
 export async function effCfg(id) {
   if (isPv(id)) return pvCfg(id);
-  const b = cfgOf(id); if (!b) return null; const o = (await liveOverrides())[id] || {};
-  const c = { ...b, on: o.on !== false }; if (o.min >= 100) c.min = o.min; if (o.max >= 100) { if (b.game === 'roulette') c.maxTotal = o.max; else c.max = o.max; }
+  const b = cfgOf(id); if (!b) return null; const all = await liveOverrides(), o = all[id] || {}, h = all._hide || [];
+  const own = o.on !== false, c = { ...b, own, on: own && !h.includes('all') && !h.includes(famOf(b.game)) }; if (o.min >= 100) c.min = o.min; if (o.max >= 100) { if (b.game === 'roulette') c.maxTotal = o.max; else c.max = o.max; }
   return c;
 }
 export async function adminLive() {
@@ -69,7 +71,7 @@ export async function adminLive() {
       + Object.values(R.side || {}).reduce((t, v) => t + sum(v), 0) + sum(R.ins || {}) + Object.values(R.behind || {}).reduce((t, v) => t + (Number(v?.c) || 0), 0);
     return { staked, bettors: R ? Object.keys(R.hands && Object.keys(R.hands).length ? R.hands : R.bets || {}).length : 0, seats: b.game === 'blackjack' ? (T?.seats?.length || c.seats || null) : null, left: R && R.end > at ? R.end - at : 0, roundId: R?.id || null,
       chat: (T?.chat || []).slice(-20).map(m => ({ id: m.id, at: m.at, u: m.u, name: m.name, t: m.t, del: !!m.del })),
-      id: b.id, game: b.game, name: b.name, on: c.on, min: c.min, max: b.game === 'roulette' ? c.maxTotal : c.max, round: T?.lastNo || 0, phase: T?.round?.phase || null,
+      id: b.id, game: b.game, name: b.name, on: c.own, hid: c.own && !c.on, min: c.min, max: b.game === 'roulette' ? c.maxTotal : c.max, round: T?.lastNo || 0, phase: T?.round?.phase || null,
       players: !T ? [] : b.game !== 'blackjack' ? Object.entries(T.players || {}).filter(([, p]) => at - p.seen <= AWAY_MS).map(([u]) => u) : T.seats.filter(Boolean).map(x => x.u) };
   }));
 }
@@ -412,7 +414,7 @@ async function mutate(id, game, fn, opts = {}) {
     const d = await getDoc('mpt', id), at = now();
     const T = structuredClone(d ? d.data : blank(cfg)); T.cfg = cfg;
     if (Array.isArray(T.seats) && cfg.seats > T.seats.length) T.seats = [...T.seats, ...Array(cfg.seats - T.seats.length).fill(null)];   // r36.66: a stored 7-seat table grows to 9 (players keep their seats)
-    const tk = tick(T, at); if (closed && !opts.view) throw new Fail('This table is closed right now.', 403, { code: 'closed' });
+    const tk = tick(T, at); if (closed && !opts.view && (!T.round || ['bet', 'result'].includes(T.round.phase))) throw new Fail('This table is closed right now.', 403, { code: 'closed' });
     const out = (await fn(T, at)) || {};
     const pay = [...tk.pay, ...(out.pay || [])], charge = out.charge || [], hist = [...tk.hist, ...(out.hist || [])], ev = [...tk.ev, ...(out.ev || [])];
     const changed = tk.changed || out.changed || pay.length || charge.length;
@@ -461,6 +463,19 @@ export async function lobby(u) {
       mine: !!T && (c.game === 'blackjack' ? T.seats.some(s => s?.u === u) : !!T.players?.[u]) };
   }));
   return { tables: rows };
+}
+// r37.15: a table that was hidden while a round was open: nobody can watch it any more, so the round is finished here (called by
+// the Home page's list and by the scheduled job). The same step the players' screens make; it pays each result once.
+export async function settleClosed() {
+  let n = 0;
+  for (const b of BASE_TABLES()) {
+    const c = await effCfg(b.id); if (c.on) continue;
+    for (let i = 0; i < 6; i++) {
+      const R = (await getDoc('mpt', b.id))?.data?.round, at = now(); if (!R || R.phase === 'result' || at < (R.deadline || R.end || 0) || !Object.keys({ ...R.bets, ...R.hands }).length) break;
+      await mutate(b.id, b.game, () => {}, { view: true }); n++;
+    }
+  }
+  return n;
 }
 export async function state(u, prof, id) {
   const cfg = await effCfg(id); if (!cfg) throw new Fail('This table does not exist.', 404);
@@ -538,6 +553,7 @@ export { RL };
 // Private rounds use the same engine and the same server RNG, but they do not count for the public leaderboards or the weekly
 // tournament (so friends cannot pass chips to each other for a prize). The table closes 12 hours after it was opened.
 export async function pvCreate(u, prof, b) {
+  { const h = (await liveOverrides())._hide || []; if (h.includes('all') || h.includes(b.game)) throw new Fail('This game is closed right now.', 403, { code: 'closed' }); }
   const game = b.game === 'blackjack' ? 'blackjack' : b.game === 'roulette' ? 'roulette' : null; if (!game) throw new Fail('Choose roulette or blackjack.', 400);
   const [min, max] = PV_STAKES[b.stakes === 'high' ? 'high' : 'low'].slice(0, 2), maxRl = PV_STAKES[b.stakes === 'high' ? 'high' : 'low'][2];
   const mine = (await getDoc('mpown', u))?.data;
@@ -556,6 +572,6 @@ export async function pvCreate(u, prof, b) {
 }
 export async function pvJoin(code) {
   const id = 'pv' + String(code || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^pv/, '').slice(0, 5);
-  const c = isPv(id) && await pvCfg(id); if (!c) throw new Fail('No table with this code (it may have closed).', 404, { code: 'nocode' });
+  const c = isPv(id) && await pvCfg(id); if (!c?.on) throw new Fail('No table with this code (it may have closed).', 404, { code: 'nocode' });
   return { id, game: c.game, name: c.name };
 }

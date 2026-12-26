@@ -1,7 +1,7 @@
 // Live blackjack: up to 7 players at one table against the same dealer. The server owns the shoe, the dealer, every
 // turn timer and the payouts; this file draws the table it returns (about once a second) and sends my decisions.
 // A decision names the round and the turn it answers, so a double tap or a retry is applied once.
-import { chipImg, tapi, uid, cardHtml, chipHtml, eur, sfx, toast, esc, tt, reduced } from './shell.js';
+import { chipImg, tapi, uid, cardHtml, chipHtml, eur, sfx, toast, esc, tt, reduced, st } from './shell.js';
 import { BJ } from './core.js';
 import { bjHint } from './core2.js';
 import { reactions } from './live-react.js';
@@ -19,7 +19,7 @@ export async function mount(ctx) {
   // arc (tap + to sit, tap a player to Bet Behind), your hand in big cards with its total, and big Hit / Stand /
   // Double / Split buttons that say what they do, with the basic-strategy tip.
   stage.innerHTML = `<div class="lb lb2">
-    <div class="lv-bar"><b data-name></b><span data-timer role="timer"></span><span class="lv-n" data-n></span><a class="lb-solo" href="#/table/blackjack?solo">${tt('lb.solo')}</a></div>
+    <div class="lv-bar"><b data-name></b><span data-timer role="timer"></span><span class="lv-n" data-n></span><a class="lb-solo"${st.hid('blackjack') ? ' hidden' : ''} href="#/table/blackjack?solo">${tt('lb.solo')}</a></div>
     <div class="lb-area">
       <ol class="ch-steps lb-steps" data-steps hidden></ol>
       <div class="bj-shoe" aria-hidden="true"></div>

@@ -9,6 +9,7 @@ import * as TR from './_tour.js';
 import * as I2 from './_instant2.js';
 import * as I3 from './_instant3.js';
 import * as IN from './_instant.js';
+import * as CS from './_casino.js';
 
 async function who(req) {
   const ses = await readSession(req, 'player');
@@ -80,9 +81,11 @@ A.tourClaim = async req => { const { u } = await who(req); const r = await TR.cl
 
 // r36.50: what the Home page shows about the live tables — real seats and recent results, no sign-in needed
 let liveCache = { at: 0, v: null };
+A.unfinished = async req => { const { u } = await who(req); return { rows: await CS.unfinished(u) }; };   // r37.15: open rounds in hidden games
 A.liveHome = async () => {
   if (liveCache.v && now() - liveCache.at < 15000) return liveCache.v;
   const [m, p] = await Promise.all([MP.lobby(null).catch(() => ({ tables: [] })), PK.lobby(null).catch(() => ({ on: false, tables: [] }))]);
+  if ((m.tables || []).some(t => t.on === false)) await MP.settleClosed().catch(e => console.error('settle', e.message));   // r37.15
   const tables = (m.tables || []).filter(t => t.on !== false).map(t => ({ id: t.id, game: t.game, route: t.route, name: t.name, min: t.min, max: t.max, seats: t.seats, players: t.players, last: (t.last || []).slice(0, 6) }));
   const poker = p.on ? (p.tables || []).map(t => ({ id: t.id, name: t.name, sb: t.sb, bb: t.bb, seated: t.seated, seats: t.seats })) : [];
   liveCache = { at: now(), v: { tables, poker } }; return liveCache.v;

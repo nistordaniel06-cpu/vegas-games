@@ -25,7 +25,7 @@ import { applyContrast, a11yCardHtml, wireA11yCard } from './a11y.js';
 import { sfx } from './sound.js';
 import { I } from './icons.js';
 import { tt as ttT } from './tables/tt.js';
-import { instantCards } from './instant-cards.js';
+import { instantCards, instantOn, INSTANT } from './instant-cards.js';
 import { pageTitle, $, $$, esc, art, go, goReplace, rememberLobby, toast, modal, confirmBox, tile, confetti, timeLeft, when, cover } from './ui.js';
 // the slot engine (game.js and the v2 rules) loads only when a game or a round replay is opened
 let gameMod = null;
@@ -244,7 +244,7 @@ addEventListener('scroll', () => document.querySelector('.app')?.classList.toggl
 // ---------------- home ----------------
 function home() {
   onVisit();
-  const list = games(), bnr = (st.conf().banners || []).map(b => ({ title: b.title, strong: b.strong, line: b.line, extra: '', extraSub: '', cta: b.cta, action: b.link, art: 'bnr-' + b.img, first: b.first, bid: b.id }));
+  const list = games(), bnr = (st.conf().banners || []).filter(b => !(b.link === '#/table/live' && st.hid('live')) && !(b.link === '#/casino' && !casinoOn())).map(b => ({ title: b.title, strong: b.strong, line: b.line, extra: '', extraSub: '', cta: b.cta, action: b.link, art: 'bnr-' + b.img, first: b.first, bid: b.id }));
   const sea = SEASON[st.conf().season] ? [{ ...SEASON[st.conf().season], extra: '', extraSub: '', action: '#/slots', art: 'bnr-' + st.conf().season, bid: 'season-' + st.conf().season }] : [];
   const promos = [...sea, ...bnr.filter(b => b.first), ...(st.conf().promos || []), ...bnr.filter(b => !b.first)];   // r36.28: the admin's banners around the promotions
   const newest = list.filter(g => g.badge === 'NEW');
@@ -287,12 +287,12 @@ function home() {
   ${newest.length >= 3 ? `<section class="sec" data-hs="new"><div class="sec-h"><h2>New <span class="goldtext">releases</span></h2><a href="#/slots?col=new">View all (${newest.length})</a></div><div class="rail">${newest.slice(0, 10).map(g => tile(g)).join('')}</div></section>` : ''}
   ${colRows}
   <div data-hs="app">${st.me() ? appCard('home') : ''}</div>${''/* r36.63: the notifications card is for signed-in players only */}
-  <section class="sec tgsec" data-hs="tables"><div class="sec-h"><h2>${ttT('cat')}</h2><a href="#/casino">View all</a></div>
+  <section class="sec tgsec" data-hs="tables"><div class="sec-h"><h2>${tabOn().length || !st.hid('live') ? ttT('cat') : 'Tournaments'}</h2><a href="${casinoOn() ? '#/casino' : '#/tournaments'}">View all</a></div>
     <div data-livehome data-hs="live" hidden></div>
-    <div class="tg-row">${['blackjack', 'roulette', 'poker'].map(id => { const k = { blackjack: 'bj', roulette: 'rl', poker: 'pk' }[id]; return `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"></span><span class="tg-nm">${esc(ttT(k))}</span></a>`; }).join('')}</div>
-    <div class="tg-row tg-rrow">${['blackjack', 'roulette', 'poker'].map(id => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div>
+    ${tabOn().length ? `<div class="tg-row">${tabOn().map(([id, k]) => `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"></span><span class="tg-nm">${esc(ttT(k))}</span></a>`).join('')}</div>
+    <div class="tg-row tg-rrow">${tabOn().map(([id]) => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div>` : ''}
     ${eventCards()}</section>
-  <section class="sec igsec" data-hs="instant"><div class="sec-h"><h2>Instant <span class="goldtext">games</span></h2><a href="#/casino">View all (13)</a></div>${instantCards(3)}</section>
+  ${instantOn().length ? `<section class="sec igsec" data-hs="instant"><div class="sec-h"><h2>Instant <span class="goldtext">games</span></h2><a href="#/casino">View all (${instantOn().length})</a></div>${instantCards(3)}</section>` : ''}
   <section class="sec" data-hs="popular"><div class="sec-h"><h2>Popular <span class="goldtext">slots</span></h2><a href="#/slots">View all (${list.length})</a></div><p class="muted" data-popnote style="font-size:12px;margin:-4px 0 8px" hidden></p><div class="grid" data-popgrid>${popular.map(g => tile(g)).join('')}</div></section>
   <section class="sec" data-hs="studios"><div class="sec-h"><h2>Studios</h2></div><div class="studios">${STUDIOS.map(s => `<a href="#/slots?studio=${encodeURIComponent(s)}">${s}</a>`).join('')}</div></section>
   ${(() => { const jl = list.filter(g => g.jpOld === 'cards'); return jl.length >= 3 ? `<section class="sec" data-hs="jpslots"><div class="sec-h"><h2>Jackpot <span class="goldtext">slots</span></h2><a href="#/jackpots">Jackpots (${list.filter(g => g.jackpot).length})</a></div><div class="rail">${jl.slice(0, 10).map(g => tile(g)).join('')}</div></section>` : ''; })()}
@@ -374,6 +374,8 @@ function gotm() {
 const CLOCK = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const weekEndAt = () => { const d = new Date(), day = (d.getUTCDay() + 6) % 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day + 7); };
 const cdTxt = end => { const ms = Math.max(0, end - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4); return d ? `${d}d ${h}h` : `${h}h ${m}m`; };
+const TCARDS = [['blackjack', 'bj'], ['roulette', 'rl'], ['poker', 'pk']], tabOn = () => TCARDS.filter(([id]) => !st.hid(id));   // r37.15: the single tables that are not hidden in the admin
+const casinoOn = () => tabOn().length || instantOn().length || !st.hid('live');
 function eventCards() {
   const g = gameOfDay(), cv = entry(g).coverImage, dEnd = Math.floor(Date.now() / 864e5) * 864e5 + 864e5;
   return `<div class="evg">
@@ -382,13 +384,13 @@ function eventCards() {
         <span class="evc-m"><span>${CLOCK}<b data-cd="${dEnd}">${cdTxt(dEnd)}</b></span><span data-dlead><img src="/assets/ui/medal-gold.webp" alt=""><b>Be the first</b></span></span>
         <span class="evc-cta">Play now ›</span></span></a>
     <a class="evc ev-week" href="#/tournaments"><span class="evc-art"><img src="/assets/ui/trophy.webp" alt="" loading="lazy" class="evc-ic"></span>
-      <span class="evc-b"><span class="evc-k"><i class="evc-dot"></i>Weekly Tournaments</span><b class="evc-t">Two boards, one week</b><small>Best slot win · most chips won at the live tables</small>
+      <span class="evc-b"><span class="evc-k"><i class="evc-dot"></i>Weekly Tournaments</span><b class="evc-t">Two boards, one week</b><small>${st.hid('live') ? 'Best slot win of the week' : 'Best slot win · most chips won at the live tables'}</small>
         <span class="evc-m"><span>${CLOCK}<b data-cd="${weekEndAt()}">${cdTxt(weekEndAt())}</b></span><span><img src="/assets/ui/medal-gold.webp" alt=""><img src="/assets/ui/medal-silver.webp" alt=""><img src="/assets/ui/medal-bronze.webp" alt=""><b>Top 3</b></span></span>
         <span class="evc-cta">See the boards ›</span></span></a>
-    <a class="evc ev-live" href="#/table/live"><span class="evc-art"><img src="/assets/ui/roulette.webp" alt="" loading="lazy" class="evc-ic"><span class="evc-tag live">LIVE</span></span>
+    ${st.hid('live') ? '' : `<a class="evc ev-live" href="#/table/live"><span class="evc-art"><img src="/assets/ui/roulette.webp" alt="" loading="lazy" class="evc-ic"><span class="evc-tag live">LIVE</span></span>
       <span class="evc-b"><span class="evc-k"><i class="evc-dot"></i>${ttT('live')}</span><b class="evc-t" data-lvcount>Play together</b><small>${ttT('l.sub')}</small>
         <span class="evc-m evc-games">${['roulette', 'cards', 'chips', 'wheel'].map(i => `<img src="/assets/ui/${i}.webp" alt="">`).join('')}<b data-lvplay></b></span>
-        <span class="evc-cta">Join a table ›</span></span></a></div>`;
+        <span class="evc-cta">Join a table ›</span></span></a>`}</div>`;
 }
 function fillEvents() {
   const box = $('.evg'); if (!box) return;
@@ -398,6 +400,7 @@ function fillEvents() {
     el.innerHTML = `<img src="/assets/ui/medal-gold.webp" alt=""><b>${top ? `Leader ×${top.m}` : 'Be the first'}</b>${pz > 0 ? `<em>1st ${st.fmt(pz)}</em>` : ''}`; }).catch(() => {});
   fetch('/api/table', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a: 'liveHome' }) }).then(r => r.json()).then(j => {
     if (!box.isConnected || !j.tables) return; const n = j.tables.length + (j.poker || []).length, p = [...j.tables, ...(j.poker || [])].reduce((a, x) => a + (x.players || 0), 0);
+    if (!box.querySelector('[data-lvcount]')) return;
     box.querySelector('[data-lvcount]').textContent = `${n} tables open`; box.querySelector('[data-lvplay]').textContent = p ? `${p} playing now` : 'Seats free now';
   }).catch(() => {});
 }
@@ -553,23 +556,28 @@ function slots(q) {
   $(`.sl-cats [data-cat="${cat}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
 
+const unfName = k => k.startsWith('in:') ? INSTANT.find(g => 'in:' + g.id === k)?.name || '' : k.startsWith('lt:') ? 'Live Blackjack' : ttT({ blackjack: 'bj', roulette: 'rl', poker: 'pk' }[k]);
 // ---------------- casino (r36.16): table games and live tables, apart from the slots ----------------
 function casino() {
-  const g3 = [['roulette', 'rl'], ['blackjack', 'bj'], ['poker', 'pk']];
-  const live = [['roulette', 'g.roulette', 'roulette'], ['blackjack', 'g.blackjack', 'cards'], ['baccarat', 'g.baccarat', 'cards'], ['holdem', 'g.holdem', 'chips'], ['wheel', 'g.wheel', 'wheel']];
+  const g3 = [['roulette', 'rl'], ['blackjack', 'bj'], ['poker', 'pk']].filter(([id]) => !st.hid(id)), ins = instantOn().length, lv = !st.hid('live');
+  const live = [['roulette', 'g.roulette', 'roulette'], ['blackjack', 'g.blackjack', 'cards'], ['baccarat', 'g.baccarat', 'cards'], ['holdem', 'g.holdem', 'chips'], ['wheel', 'g.wheel', 'wheel']].filter(([g]) => !st.hid('live:' + g));
   view.innerHTML = `${pageTitle('casino', 'Casino')}
     <img class="hero-bn" src="/assets/games/banners/banner-casino.webp" alt="" width="800" height="450" draggable="false">
-    <div class="rail sl-cats" role="tablist" aria-label="Casino"><button class="pill" data-jump="cs-tables" aria-selected="true"><img class="uic pill-ic" src="/assets/ui/roulette.webp" alt="" width="22" height="22">${ttT('cat')}</button><button class="pill" data-jump="cs-instant"><img class="uic pill-ic" src="/assets/shop/coin.webp" alt="" width="22" height="22">Instant</button><button class="pill" data-jump="cs-live"><img class="uic pill-ic" src="/assets/ui/live.webp" alt="" width="22" height="22">${ttT('live')}</button><button class="pill" data-jump="cs-tours"><img class="uic pill-ic" src="/assets/ui/trophy.webp" alt="" width="22" height="22">Tournaments</button></div>
-    <section class="sec tgsec" id="cs-tables"><div class="sec-h"><h2>${ttT('cat')}</h2></div>
+    <div class="rail sl-cats" role="tablist" aria-label="Casino">${g3.length ? `<button class="pill" data-jump="cs-tables"><img class="uic pill-ic" src="/assets/ui/roulette.webp" alt="" width="22" height="22">${ttT('cat')}</button>` : ''}${ins ? `<button class="pill" data-jump="cs-instant"><img class="uic pill-ic" src="/assets/shop/coin.webp" alt="" width="22" height="22">Instant</button>` : ''}${lv ? `<button class="pill" data-jump="cs-live"><img class="uic pill-ic" src="/assets/ui/live.webp" alt="" width="22" height="22">${ttT('live')}</button>` : ''}<button class="pill" data-jump="cs-tours"><img class="uic pill-ic" src="/assets/ui/trophy.webp" alt="" width="22" height="22">Tournaments</button></div>
+    <div data-unfin></div>${g3.length || ins || lv ? '' : '<p class="muted" style="text-align:center">No casino games are open right now. The slots are.</p>'}
+    ${g3.length ? `<section class="sec tgsec" id="cs-tables"><div class="sec-h"><h2>${ttT('cat')}</h2></div>
       <div class="tg-row">${g3.map(([id, k]) => `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"></span><span class="tg-nm">${esc(ttT(k))}</span></a>`).join('')}</div>
-      <div class="tg-row tg-rrow">${g3.map(([id]) => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div></section>
-    <section class="sec igsec" id="cs-instant"><div class="sec-h"><h2>Instant <span class="goldtext">games</span></h2></div>${instantCards()}</section>
-    <section class="sec" id="cs-live"><div class="sec-h"><h2>${ttT('live')}</h2><a href="#/table/live">See all</a></div>
+      <div class="tg-row tg-rrow">${g3.map(([id]) => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div></section>` : ''}
+    ${ins ? `<section class="sec igsec" id="cs-instant"><div class="sec-h"><h2>Instant <span class="goldtext">games</span></h2></div>${instantCards()}</section>` : ''}
+    ${lv ? `<section class="sec" id="cs-live"><div class="sec-h"><h2>${ttT('live')}</h2><a href="#/table/live">See all</a></div>
       <a class="lv-banner lvb-live" href="#/table/live"><span class="lv-dot" aria-hidden="true"></span><span><b>${ttT('live')}</b><small>${ttT('l.sub')}</small></span><i aria-hidden="true">›</i></a>
-      <div class="cs-live">${live.map(([g, k, ic]) => `<a class="cs-lg" href="#/table/live?g=${g}"><img src="/assets/ui/${ic}.webp" alt="" width="44" height="44" draggable="false"><span>${esc(ttT(k))}</span><small>Live</small></a>`).join('')}</div></section>
+      <div class="cs-live">${live.map(([g, k, ic]) => `<a class="cs-lg" href="#/table/live?g=${g}"><img src="/assets/ui/${ic}.webp" alt="" width="44" height="44" draggable="false"><span>${esc(ttT(k))}</span><small>Live</small></a>`).join('')}</div></section>` : ''}
     <section class="sec" id="cs-tours"><div class="sec-h"><h2>Tournaments</h2></div>
-      <a class="lv-banner lvb-tour" href="#/tournaments"><span class="lv-dot" aria-hidden="true"></span><span><b>Weekly Tournaments</b><small>Most chips won at the live tables · best slot win</small></span><i aria-hidden="true">›</i></a></section>
+      <a class="lv-banner lvb-tour" href="#/tournaments"><span class="lv-dot" aria-hidden="true"></span><span><b>Weekly Tournaments</b><small>${lv ? 'Most chips won at the live tables · best slot win' : 'Best slot win of the week'}</small></span><i aria-hidden="true">›</i></a></section>
     <p class="muted" style="text-align:center;font-size:13px;margin:10px 0">Table games play from your account balance, the same as the slots.</p>${footer()}`;
+  $('[data-jump]')?.setAttribute('aria-selected', 'true');
+  // r37.15: a round left open in a game that was hidden meanwhile can still be finished from here
+  if (st.me() && (st.conf().casino?.hide || []).length) import('./tables/shell.js').then(m => m.tapi('unfinished')).then(j => { const b = $('[data-unfin]'); if (b && j.rows?.length) b.innerHTML = j.rows.map(r => `<a class="lv-banner" href="${esc(r.href)}"><span class="lv-dot" aria-hidden="true"></span><span><b>Finish your round</b><small>${esc(unfName(r.k))}</small></span><i aria-hidden="true">›</i></a>`).join(''); }).catch(() => {});
   onView('click', e => { const j = e.target.closest('[data-jump]'); if (!j) return; $$('[data-jump]').forEach(x => x.setAttribute('aria-selected', String(x === j))); const el = document.getElementById(j.dataset.jump); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 80, behavior: 'smooth' }); });
 }
 
@@ -1504,6 +1512,7 @@ view.innerHTML = '<div class="boot"><img src="img/logo-sm.webp" alt="Vegas Games
 // later changed text heights after the screen was shown.
 // The wait is counted from the start of the page load (not from this line), so a slow phone does not wait on top of the time it already spent downloading code.
 const fontsReady = Promise.race([document.fonts?.ready || Promise.resolve(), new Promise(r => setTimeout(r, Math.max(300, 1500 - performance.now())))]);
+addEventListener('vg:hide', () => { if (/^#\/(home|casino)?($|\?)/.test(location.hash || '#/')) { const y = scrollY; render(); scrollTo(0, y); } });   // r37.15: a casino game was hidden or shown in the admin
 Promise.all([st.init(), loadManifest(), fontsReady]).finally(render);
 
 // ---------- daily login bonus (signed-in players; once per UTC day, 7-day ladder) ----------

@@ -1036,6 +1036,13 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.15 — hide live casino, tables and instant games from the admin
+
+- Admin → Games → "Tables, live, instant" (`#/games/casino`): one switch per game, saved at once (`casinoShow`, audited). `api/_casino.js` keeps the switches where they already were (`cfg/tables` `.on`, `cfg/live` per table) and adds `cfg/live._hide` (`all` or a live game), so hiding everything does not forget what was off before.
+- `pub().casino.hide` lists what is hidden; the app leaves it out of Home, Casino, the live lobby and banners (`st.hid(key)`). The server refuses new rounds, seats, bets and private tables there.
+- Open rounds: decisions in a live round already dealt are still accepted; `settleClosed()` finishes rounds nobody can watch; single-player rounds and poker seats are offered on the Casino page ("Finish your round").
+- Test `r37-21.mjs`.
+
 ## r37.14 — ten updates: own specials for 28 slots, four games, guard, rewards, Romanian
 
 - Payout guard: `saveSettings` answers `confirm_over` unless `confirmOver:true` when a slot that is on would return 100% or more. Admin shows the slots that lose money or pay very little. Test `r37-16.mjs`.

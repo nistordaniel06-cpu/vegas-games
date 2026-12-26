@@ -319,3 +319,19 @@ details.bulk summary h2{margin:0;font-size:16px}details.bulk summary::after{cont
 /* r37.14 payout guard */
 .payguard{margin-bottom:14px;border-color:#e8b84f}.payguard.over{border:2px solid #e5484d;background:linear-gradient(#5a0d14cc,#2a070bcc)}.pg-l{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}.pg-l span{padding:6px 10px;border-radius:99px;background:#0007;border:1px solid #ffffff2b;font-size:14px}.pg-l .off{opacity:.65}.pg-n{border-color:#e5484d}tr.lossy [data-sum]{color:#ff7a7e;font-weight:700}tr.lossy [data-p]{border-color:#e5484d}
 .bcs .bars{justify-content:center}.bcs .col{min-width:0}
+/* r37.15 Games → Tables, live, instant: switches that hide casino games */
+.sup-tabs a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #4a3a18;background:#1c1712;color:#d9cdb3;font:600 14px system-ui;text-decoration:none}
+.sup-tabs a[aria-selected=true]{background:linear-gradient(#f5c451,#b8862a);color:#1a1206;border-color:#f5c451}
+.cg-tabs{margin-bottom:12px}
+.cg{padding:6px 14px}.cg h2{margin:10px 0 4px}
+.cg-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:64px;padding:8px 0;border-top:1px solid #ffffff14}
+.cg-row:first-child,.cg h2+.cg-row{border-top:0}
+.cg-row img{width:44px;height:44px;object-fit:cover;border-radius:10px}
+.cg-row b{display:block;font-size:15px;overflow-wrap:anywhere}.cg-row small{color:#b9ad95;font-size:12.5px}
+.cg-h b{font-size:18px}
+.cg-row.isoff img{filter:grayscale(1);opacity:.5}.cg-row.isoff b{color:#a89d88}
+.cg .switch{width:56px;height:32px;border-radius:16px;cursor:pointer}.cg .switch::after{width:26px;height:26px}.cg .switch[aria-checked=true]::after{transform:translateX(24px)}
+.cg-sub{margin:0 0 6px 20px;border-left:2px solid #4a3a18;padding-left:12px}.cg-sub summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#f3d38a;font-size:14px}
+.cg-sub summary::after{content:"";width:8px;height:8px;margin-left:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px)}.cg-sub[open] summary::after{transform:rotate(225deg)}
+.cg-sub .cg-row{grid-template-columns:minmax(0,1fr) auto;min-height:56px}.cg-sub .cg-row>i{display:none}
+@media (min-width:1000px){.cg{max-width:760px}}

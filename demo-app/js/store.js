@@ -28,6 +28,8 @@ export const motionPref = () => ['system', 'standard', 'reduced'].includes(S.set
 // Reduced = short reveal instead of rolling reels. System follows the phone's Reduce Motion setting.
 export const isReduced = () => { const m = motionPref(); return m === 'reduced' || (m === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches); };
 export const conf = () => pub;
+const setHide = h => { if (h && h.join() !== (pub.casino?.hide || []).join()) { pub.casino = { hide: h }; dispatchEvent(new Event('vg:hide')); } };
+export const hid = k => (pub.casino?.hide || []).includes(k);   // r37.15: a casino game the owner has hidden
 export const me = () => S.account;
 export const round2 = v => Math.round(v * 100) / 100;
 // amounts in the chosen language (EUR always): €1,234.50 · 1.234,50 € · 1 234,50 €
@@ -82,7 +84,7 @@ export async function init() {
   if (pub.status === 'fulfilled') applyPub(pub.value);
   if (mine.status === 'rejected' && mine.reason?.status === 401) { S.token = null; S.account = null; }
   save();
-  setInterval(async () => { try { const j = await api('pools'); P = j.pools; listeners.forEach(f => f()); } catch {} }, 5000);
+  setInterval(async () => { try { const j = await api('pools'); P = j.pools; setHide(j.hide); listeners.forEach(f => f()); } catch {} }, 5000);
   setInterval(() => { if (S.token && document.visibilityState === 'visible') api('me').catch(() => {}); }, 60000);
 }
 export const visibleGames = () => GAMES.filter(g => g.enabled !== false);
