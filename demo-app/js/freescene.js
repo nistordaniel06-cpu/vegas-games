@@ -7,7 +7,7 @@ const NOTE = { 'vegas-jungle-slice': 'A SLICE ON EVERY SPIN', 'vegas-chilli-rush
   'vegas-frost-vault': 'THE MULTIPLIER GROWS', 'vegas-magma-grove': 'WILD REELS STAY', 'vegas-velvet-orbit': 'ONE SYMBOL FILLS ITS REELS', 'vegas-rose-bazaar': 'ROSEBUDS RAISE THE MULTIPLIER', 'vegas-comet-atlas': 'COMETS WALK OVER THE REELS',
   'vegas-raven-prism': 'HIGHER MULTIPLIERS', 'vegas-clover-forge': 'GOLD NAILS FORGE SYMBOLS', 'vegas-oath-of-steel': 'RUBY SHIELDS STAY', 'vegas-dune-clock': 'EMPTY SPINS TURN BACK', 'vegas-ember-codex': 'GIANT SYMBOLS',
   'vegas-solar-roar': 'LIONS WITH x2, x3 OR x5', 'vegas-royal-gambit': 'PAWNS BECOME KINGS', 'vegas-sapphire-noon': 'TWIN REELS', 'vegas-lunar-pearl': 'THE TIDE MULTIPLIER RISES', 'vegas-horseshoe-30': 'ALL WINS x3',
-  'vegas-desert-queen-20': 'ONE SYMBOL FILLS ITS REELS', 'vegas-star-signs-20': 'ALL WINS x2', 'vegas-bonanza': 'ORBS UP TO x2,500', 'vegas-olimp-gates': 'THE TOTAL MULTIPLIER GROWS', 'vegas-hot-chilli-30': 'CHILLI REELS x2 · x4 · x8'
+  'vegas-desert-queen-20': 'ONE SYMBOL FILLS ITS REELS', 'vegas-star-signs-20': 'ALL WINS x2', 'vegas-bonanza': 'ORBS UP TO x2,500', 'vegas-olimp-gates': 'THE TOTAL MULTIPLIER GROWS', 'vegas-last-midnight': 'THE TOTAL MULTIPLIER GROWS', 'vegas-hot-chilli-30': 'CHILLI REELS x2 · x4 · x8'
 };
 const bits = n => Array.from({ length: n }, (_, i) => `<i style="--x:${(i * 61 + 7) % 100}%;--d:${(i * .37 % 3).toFixed(2)}s;--s:${3 + i * 5 % 6}px"></i>`).join('');
 /** the opening scene: { id, img, sym, cells, spins, by } */

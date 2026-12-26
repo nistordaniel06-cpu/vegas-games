@@ -4,6 +4,12 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
+  { id: '2026-12-26a', date: '26 December 2026', title: 'Vegas Last Midnight', cta: ['Play now', '#/game/vegas-last-midnight'], items: [
+    ['/assets/slots/vegas-last-midnight/symbols/lmmask.webp', 'The Masked Host', 'He throws Comets up to x1,000.'],
+    ['/assets/slots/vegas-last-midnight/symbols/lmclock.webp', 'Midnight', 'The 4th fall breaks all cheap symbols.'],
+    ['/assets/slots/vegas-last-midnight/symbols/lmorb-gold.webp', '15 free spins', 'The total multiplier keeps growing.'],
+    ['/assets/ui/bell.webp', 'Golden Bells 10 and 6', 'Bigger Bells, and a board with six reels.']
+  ] },
   { id: '2026-12-25g', date: '25 December 2026', title: 'Sixteen new slots', cta: ['Play Vegas Harbour Catch', '#/game/vegas-harbour-catch'], items: [
     ['/assets/slots/vegas-harbour-catch/symbols/hcman.webp', 'Harbour Catch, Cash Vault', 'Fish with prizes, three safes.'],
     ['/assets/slots/vegas-chilli-rush/symbols/crchilli.webp', 'Chilli Rush, Temple Fall', 'Rows burn, multipliers grow.'],

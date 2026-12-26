@@ -212,6 +212,9 @@ function mount(g, opts) {
     ctl.draw = g2 => { dress(g2, true); return d0(g2); }; ctl.land = (g2, t) => { dress(g2, false); return l0(g2, t); };
     ctl.start = (...a) => { if (def.topRow) { q('[data-reels]').classList.remove('here'); q('.railway')?.remove(); } q('.wayspill')?.remove(); return s0(...a); };
   }
+  // r37.10 Vegas Last Midnight: a clock on the frame counts the falls; on the 4th it strikes and the cheap symbols break
+  const clockPill = n => { let e = q('.clockpill'); if (!e) { e = document.createElement('div'); e.className = 'clockpill'; q('.machine').append(e); } e.innerHTML = `<img src="${symSrc('lmclock')}" alt="">` + Array.from({ length: def.midnight }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join(''); e.classList.toggle('full', n >= def.midnight); };
+  async function midnight() { q('[data-msg]').textContent = 'MIDNIGHT!'; cast(); sfx.toll(0); const c = document.createElement('div'); c.className = 'midn'; c.innerHTML = `<img src="${symSrc('lmclock')}" alt=""><b>MIDNIGHT!</b>`; q('[data-reels]').append(c); await wait(set.speed === 3 ? 600 : 1150); c.remove(); }
   const waysPill = n => { let e = q('.wayspill'); if (!e) { e = document.createElement('div'); e.className = 'wayspill'; q('.machine').append(e); } e.textContent = `${n.toLocaleString('en-US')} WAYS`; e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); };
   async function trainIn(stp) {
     const R = q('[data-reels]'), T = wagons(), t = T.firstChild, ms = [1300, 900, 480][(set.speed || 1) - 1]; q('.railway')?.remove();
@@ -940,7 +943,7 @@ function mount(g, opts) {
     for (let i = 0; i < round.steps.length && alive; i++) {
       const stp = round.steps[i];
       const roll = stp.type === 'tumble';   // r36.98: the numbers stay on the Orbs until they fall
-      if (!roll) { labels.forEach(l => l.remove()); labels = []; }
+      if (!roll) { labels.forEach(l => l.remove()); labels = []; if (def?.midnight && stp.type !== 'meter') clockPill(0); }
       if (def?.orbArt) spinWin = Math.round(((['tumble', 'meter'].includes(stp.type) ? spinWin : 0) + stp.total) * 100) / 100;
       if (stp.type === 'hold') {
         clearLines();
@@ -977,6 +980,7 @@ function mount(g, opts) {
         clearInterval(cycleTimer); q('[data-lines]').innerHTML = ''; q('.wlayer')?.remove(); $$('.sym.wq', root).forEach(e => e.classList.remove('wq'));
         $$('.sym', root).forEach(e => e.classList.remove('dim', 'win'));
         const rate = [1, 1.35, 2][(set.speed || 1) - 1], rmBy = {}, calm = reduced(); (stp.removed || []).forEach(([r, row]) => { (rmBy[r] ||= []).push(row); });
+        if (stp.midnight) { await midnight(); if (!alive) return; }   // r37.10
         if (stp.burn) { await burnRows(stp.burn); if (!alive) return; }   // r37.09
         const oldG = grid, hit = (stp.removed || []).map(([r, row]) => cellEl(r, row)).filter(Boolean);
         if (calm) { hit.forEach(e => e.classList.add('broke')); await wait(160); } else { sfx.shatter(hit.length); await shatter(q('[data-reels]'), hit, { rate, lite: isLite() }); }
@@ -996,7 +1000,7 @@ function mount(g, opts) {
         fresh.forEach(l => { l.style.opacity = ''; if (!calm) l.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.15)' }, { transform: 'none' }], 220); });
         if (stp.walk) {   // r37.06 the Caramel walks one place and leaves a wild behind
           const done = calm ? null : await slide(stp.walk, 340 / rate, 12); if (!alive) return; ctl.draw(stp.view); grid = stp.view; done?.(); sfx.land(stp.n); }
-        if (stp.ways) waysPill(stp.ways); q('[data-msg]').textContent = `TUMBLE ${stp.n}${stp.mult > 1 ? ` · x${stp.mult}` : ''}`;
+        if (stp.ways) waysPill(stp.ways); if (def?.midnight) clockPill(stp.fall); q('[data-msg]').textContent = `TUMBLE ${stp.n}${stp.mult > 1 ? ` · x${stp.mult}` : ''}`;
         if (stp.mult > 1 && !stp.values) { const f = q('[data-fsbar]'); if (f) { f.hidden = false; f.className = 'fsbar'; f.textContent = stp.bar || `FREE SPIN · MULTIPLIER x${stp.mult}`; } }   // r33: grid free spins show the multiplier that pays this screen
         if (stp.values) { if (def.orbArt) orbsIn(stp, round.steps[i - 1]); else if (stp.meter !== round.steps[i - 1]?.meter) meterPill(stp.meter); }
         shownTotal = Math.round((shownTotal + stp.total) * 100) / 100;
@@ -1454,11 +1458,11 @@ function mount(g, opts) {
   }
   function info() {
     if (def?.sheet) { const show = ro => modal(ro ? 'Cum se joacă' : 'How to play', def.sheet({ title: g.title, stake: bet, fmt: st.fmt, src: symSrc, ro })); return lang() === 'ro' ? import('./v2/rules-ro.js').then(show, () => show()) : show(); }
-    if (def) return modal('How to play', rulesSheet(def, { title: g.title, stake: bet, minBet, maxBet, fmt: st.fmt, src: symSrc, jackpotName: JACKPOTS[g.jackpot] ? (st.conf().jackpots?.[g.jackpot]?.name || JACKPOTS[g.jackpot].name) : '', payout: g.payout ?? 100, choice: def.choices ? pairOf() : undefined }), b => {
+    if (def) { const show = ro => modal(ro ? 'Cum se joacă' : 'How to play', rulesSheet(def, { ro, title: g.title, stake: bet, minBet, maxBet, fmt: st.fmt, src: symSrc, jackpotName: JACKPOTS[g.jackpot] ? (st.conf().jackpots?.[g.jackpot]?.name || JACKPOTS[g.jackpot].name) : '', payout: g.payout ?? 100, choice: def.choices ? pairOf() : undefined }), b => {
       const tabs = [...b.querySelectorAll('[data-htab]')];
       const pick = t => { tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; b.querySelector(`[data-hpanel="${x.dataset.htab}"]`).hidden = !on; }); b.scrollTop = 0; };
       tabs.forEach((t, i) => { t.tabIndex = i ? -1 : 0; t.onclick = () => pick(t); t.onkeydown = e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; pick(n); n.focus(); } }; });
-    }, null, { vgp: true, cls: 'htpbox' });
+    }, null, { vgp: true, cls: 'htpbox' }); return lang() === 'ro' ? import('./v2/rules-ro.js').then(show, () => show()) : show(); }
     return legacyInfo();
   }
   function legacyInfo() {

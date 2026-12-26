@@ -1,0 +1,398 @@
+{
+ "badge": [
+  291,
+  230,
+  32,
+  18
+ ],
+ "whole": {
+  "thunder-peak": "t-violet t-blue star",
+  "candy-cascade": "c-gem c-drop",
+  "lucky-clover-link": "cherry plum grapes",
+  "diamond-fortune": "cherry lemon plum grapes melon seven",
+  "blazing-sevens": "seven-blue",
+  "midnight-diamonds": "m-diamond m-owl m-lantern m-rose suit-spade suit-heart suit-diamond suit-club",
+  "treasure-vault": "v-chest suit-spade suit-heart suit-diamond suit-club seal-red seal-blue seal-green seal-gold",
+  "star-burst-20": "cherry plum grapes melon diamond",
+  "neon-sevens": "seven seven-blue bar3 bar2 bar1 star cherry plum",
+  "sweet-tumble": "blue green purple heart lollipop",
+  "clover-stacks": "clover"
+ },
+ "logos": [
+  [
+   61,
+   "royal-crown-40 blazing-sevens candy-cascade thunder-peak"
+  ],
+  [
+   62,
+   "40-golden-bells lucky-clover-link diamond-fortune cherry-inferno"
+  ],
+  [
+   63,
+   "desert-scroll big-catch-reels ruby-classic-15 fruit-fiesta"
+  ],
+  [
+   64,
+   "super-hot-20 golden-bell-deluxe neon-sevens clover-stacks"
+  ],
+  [
+   79,
+   "crown-of-sevens midnight-diamonds lucky-lemons vegas-nights-40"
+  ],
+  [
+   80,
+   "grape-escape treasure-vault hot-melon-5 star-burst-20"
+  ],
+  [
+   81,
+   "blazing-fruits regal-crown crown-bell-link-40 sweet-tumble"
+  ]
+ ],
+ "games": {
+  "royal-crown-40": [
+   47,
+   3,
+   3,
+   "cherry lemon orange plum grapes melon bell seven crown",
+   "ruby",
+   [
+    40,
+    6,
+    12
+   ]
+  ],
+  "blazing-sevens": [
+   48,
+   4,
+   2,
+   "cherry lemon orange plum grapes melon seven seven-blue",
+   "bulb",
+   [
+    4,
+    30,
+    14
+   ]
+  ],
+  "candy-cascade": [
+   49,
+   3,
+   3,
+   "c-heart c-gem c-star c-wrap c-swirl c-gummy c-drop c-bean star",
+   "candy",
+   [
+    60,
+    10,
+    60
+   ]
+  ],
+  "thunder-peak": [
+   50,
+   3,
+   3,
+   "t-bolt t-peak t-cloud t-violet t-blue t-green t-amber orb star",
+   "violet",
+   [
+    16,
+    8,
+    40
+   ],
+   "magenta"
+  ],
+  "40-golden-bells": [
+   51,
+   3,
+   3,
+   "cherry lemon orange plum grapes melon bell seven gbell",
+   "bulb",
+   [
+    40,
+    4,
+    6
+   ]
+  ],
+  "lucky-clover-link": [
+   52,
+   5,
+   2,
+   "cherry lemon orange plum grapes melon bell seven key clover-coin",
+   "green",
+   [
+    6,
+    26,
+    10
+   ],
+   "magenta"
+  ],
+  "diamond-fortune": [
+   53,
+   3,
+   3,
+   "cherry lemon orange plum grapes melon bell seven diamond",
+   "silver",
+   [
+    4,
+    14,
+    40
+   ],
+   "magenta"
+  ],
+  "cherry-inferno": [
+   54,
+   4,
+   2,
+   "cherry lemon orange plum grapes melon bell seven",
+   "fire",
+   [
+    36,
+    6,
+    4
+   ]
+  ],
+  "desert-scroll": [
+   55,
+   3,
+   3,
+   "d-falcon d-camel d-scarab d-fox suit-spade suit-heart suit-diamond suit-club scroll",
+   "marble",
+   [
+    40,
+    18,
+    4
+   ],
+   "magenta"
+  ],
+  "big-catch-reels": [
+   56,
+   5,
+   2,
+   "f-boat f-rod f-tackle fish suit-spade suit-heart suit-diamond suit-club buoy captain",
+   "wood",
+   [
+    4,
+    24,
+    30
+   ],
+   "magenta"
+  ],
+  "ruby-classic-15": [
+   57,
+   4,
+   2,
+   "cherry plum bar1 bar2 bar3 seven star _x",
+   "ruby",
+   [
+    16,
+    4,
+    8
+   ]
+  ],
+  "fruit-fiesta": [
+   58,
+   4,
+   2,
+   "cherry lemon orange plum grapes melon starfruit star",
+   "wood",
+   [
+    60,
+    12,
+    8
+   ]
+  ],
+  "super-hot-20": [
+   59,
+   4,
+   2,
+   "cherry lemon orange plum grapes melon seven star",
+   "fire",
+   [
+    30,
+    6,
+    4
+   ]
+  ],
+  "golden-bell-deluxe": [
+   60,
+   5,
+   2,
+   "cherry lemon orange plum grapes melon seven bell-bronze bell-silver bell",
+   "silver",
+   [
+    4,
+    10,
+    40
+   ],
+   "magenta"
+  ],
+  "neon-sevens": [
+   65,
+   4,
+   2,
+   "seven seven-blue bar3 bar2 bar1 star cherry plum",
+   "violet",
+   [
+    14,
+    4,
+    30
+   ]
+  ],
+  "clover-stacks": [
+   66,
+   4,
+   3,
+   "cherry lemon orange plum grapes melon bell seven clover-coin key clover _x",
+   "green",
+   [
+    4,
+    22,
+    10
+   ]
+  ],
+  "crown-of-sevens": [
+   67,
+   3,
+   3,
+   "seven crown bell grapes cherry lemon orange plum star",
+   "ruby",
+   [
+    30,
+    4,
+    6
+   ]
+  ],
+  "midnight-diamonds": [
+   68,
+   3,
+   3,
+   "m-diamond m-owl m-lantern m-rose suit-spade suit-heart suit-diamond suit-club moon",
+   "silver",
+   [
+    4,
+    10,
+    30
+   ],
+   "magenta"
+  ],
+  "lucky-lemons": [
+   69,
+   3,
+   3,
+   "lemon cherry orange plum grapes melon bell seven star",
+   "wood",
+   [
+    14,
+    24,
+    4
+   ]
+  ],
+  "vegas-nights-40": [
+   70,
+   5,
+   3,
+   "seven bar3 bar2 bar1 bell cherry plum melon marquee l-tower l-arch l-fountain l-wheel l-chapel _x",
+   "bulb",
+   [
+    26,
+    6,
+    34
+   ]
+  ],
+  "grape-escape": [
+   71,
+   4,
+   2,
+   "cherry lemon orange plum grapes melon seven g-wild",
+   "wood",
+   [
+    22,
+    8,
+    26
+   ]
+  ],
+  "treasure-vault": [
+   72,
+   4,
+   3,
+   "crown v-chest v-goblet suit-spade suit-heart suit-diamond suit-club key seal-red seal-blue seal-green seal-gold",
+   "chrome",
+   [
+    20,
+    14,
+    4
+   ],
+   "magenta"
+  ],
+  "hot-melon-5": [
+   73,
+   4,
+   2,
+   "cherry lemon orange plum melon bell seven star",
+   "fire",
+   [
+    30,
+    6,
+    6
+   ]
+  ],
+  "star-burst-20": [
+   74,
+   5,
+   2,
+   "cherry lemon orange plum grapes melon bell seven diamond nova",
+   "silver",
+   [
+    2,
+    24,
+    28
+   ],
+   "magenta"
+  ],
+  "blazing-fruits": [
+   75,
+   4,
+   2,
+   "cherry lemon orange plum grape watermelon seven star",
+   "fire",
+   [
+    36,
+    8,
+    4
+   ]
+  ],
+  "regal-crown": [
+   76,
+   4,
+   2,
+   "apple plum grape watermelon bell seven clover crown",
+   "ruby",
+   [
+    36,
+    6,
+    6
+   ]
+  ],
+  "crown-bell-link-40": [
+   77,
+   4,
+   2,
+   "apple plum grape watermelon clover seven crown bellcoin",
+   "violet",
+   [
+    24,
+    8,
+    36
+   ]
+  ],
+  "sweet-tumble": [
+   78,
+   4,
+   3,
+   "banana grape watermelon plum apple blue green purple heart lollipop bomb _x",
+   "candy",
+   [
+    70,
+    20,
+    60
+   ]
+  ]
+ }
+}

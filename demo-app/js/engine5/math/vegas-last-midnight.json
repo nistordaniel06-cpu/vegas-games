@@ -1,0 +1,185 @@
+{
+ "id": "vegas-last-midnight",
+ "version": 1,
+ "evaluator": "pay-anywhere",
+ "family": "grid",
+ "title": "Vegas Last Midnight",
+ "board": {
+  "reels": 6,
+  "rows": 5
+ },
+ "lines": 0,
+ "minCluster": 8,
+ "symbols": {
+  "lmblue": "low",
+  "lmamber": "low",
+  "lmgreen": "low",
+  "lmred": "low",
+  "lmstar": "low",
+  "lmhat": "high",
+  "lmfan": "high",
+  "lmglass": "high",
+  "lmmask": "high",
+  "lmclock": "scatter",
+  "lmorb": "orb"
+ },
+ "weights": {
+  "base": {
+   "lmblue": 20,
+   "lmamber": 18,
+   "lmgreen": 16,
+   "lmred": 14,
+   "lmstar": 12,
+   "lmhat": 9.5,
+   "lmfan": 8,
+   "lmglass": 6.5,
+   "lmmask": 5,
+   "lmclock": 2.5332,
+   "lmorb": 0.5
+  },
+  "free": {
+   "lmblue": 20,
+   "lmamber": 18,
+   "lmgreen": 16,
+   "lmred": 14,
+   "lmstar": 12,
+   "lmhat": 9.5,
+   "lmfan": 8,
+   "lmglass": 6.5,
+   "lmmask": 5,
+   "lmclock": 1.5,
+   "lmorb": 6.8
+  }
+ },
+ "paytable": {
+  "lmblue": {
+   "8": 0.25,
+   "10": 0.7,
+   "12": 2
+  },
+  "lmamber": {
+   "8": 0.35,
+   "10": 0.9,
+   "12": 3
+  },
+  "lmgreen": {
+   "8": 0.5,
+   "10": 1.1,
+   "12": 4
+  },
+  "lmred": {
+   "8": 0.7,
+   "10": 1.4,
+   "12": 6
+  },
+  "lmstar": {
+   "8": 1,
+   "10": 1.8,
+   "12": 8
+  },
+  "lmhat": {
+   "8": 1.5,
+   "10": 3.2,
+   "12": 12
+  },
+  "lmfan": {
+   "8": 2.2,
+   "10": 5.5,
+   "12": 16
+  },
+  "lmglass": {
+   "8": 3,
+   "10": 8.5,
+   "12": 25
+  },
+  "lmmask": {
+   "8": 8,
+   "10": 20,
+   "12": 50
+  }
+ },
+ "scatter": {
+  "sym": "lmclock",
+  "pays": {
+   "4": 3,
+   "5": 10,
+   "6": 75
+  }
+ },
+ "bomb": {
+  "sym": "lmorb",
+  "base": true,
+  "values": {
+   "all": {
+    "2": 32,
+    "3": 25,
+    "4": 16,
+    "5": 11,
+    "6": 7,
+    "7": 5,
+    "10": 4.5,
+    "12": 3,
+    "15": 2,
+    "20": 1.2,
+    "30": 0.7,
+    "50": 0.3,
+    "100": 0.1,
+    "200": 0.03,
+    "500": 0.006,
+    "1000": 0.002
+   }
+  }
+ },
+ "bets": [
+  {
+   "id": "normal",
+   "name": "NORMAL",
+   "cost": 1,
+   "set": "base"
+  }
+ ],
+ "buys": [
+  {
+   "id": "free",
+   "name": "15 FREE SPINS",
+   "cost": 98,
+   "spins": 15,
+   "set": "free",
+   "rtp": 0.9646
+  }
+ ],
+ "freeSpins": {
+  "trigger": {
+   "sym": "lmclock",
+   "count": 4
+  },
+  "spins": 15,
+  "retrigger": {
+   "count": 3,
+   "spins": 5
+  },
+  "max": 60,
+  "persist": true
+ },
+ "maxWin": 12000,
+ "tumble": {
+  "maxSteps": 60
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "measured": 0.9624,
+  "simRounds": 52336000,
+  "note": "tools/engine5/calibrate.mjs, then 52.3 million rounds of the same rules (\u00b1 0.15 points)"
+ },
+ "midnight": {
+  "fall": 4,
+  "syms": [
+   "lmblue",
+   "lmamber",
+   "lmgreen",
+   "lmred",
+   "lmstar"
+  ]
+ }
+}

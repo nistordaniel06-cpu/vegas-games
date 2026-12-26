@@ -1,0 +1,266 @@
+{
+ "id": "vegas-golden-bells-10",
+ "version": 1,
+ "evaluator": "hold-and-spin",
+ "family": "hold",
+ "title": "Vegas Golden Bells 10",
+ "board": { "reels": 5, "rows": 3 },
+ "lines": 10,
+ "lineShapes": [
+  [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  [
+   0,
+   1,
+   2,
+   1,
+   0
+  ],
+  [
+   2,
+   1,
+   0,
+   1,
+   2
+  ],
+  [
+   1,
+   0,
+   0,
+   0,
+   1
+  ],
+  [
+   1,
+   2,
+   2,
+   2,
+   1
+  ],
+  [
+   0,
+   0,
+   1,
+   2,
+   2
+  ],
+  [
+   2,
+   2,
+   1,
+   0,
+   0
+  ],
+  [
+   1,
+   0,
+   1,
+   2,
+   1
+  ]
+ ],
+ "symbols": {
+  "cherry": "low",
+  "lemon": "low",
+  "orange": "low",
+  "plum": "low",
+  "grape": "mid",
+  "watermelon": "mid",
+  "bar": "mid",
+  "seven": "high",
+  "crown": "wild",
+  "star": "scatter",
+  "dollar": "scatter",
+  "goldbell": "bonus"
+ },
+ "weights": {
+  "base": [
+   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 28, "goldbell": 96.92, "star": 30, "bar": 100 },
+   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 28, "goldbell": 96.92, "crown": 22, "bar": 100 },
+   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 28, "goldbell": 96.92, "star": 30, "crown": 22, "bar": 100 },
+   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 28, "goldbell": 96.92, "crown": 22, "bar": 100 },
+   { "cherry": 200, "lemon": 190, "orange": 190, "plum": 190, "grape": 110, "watermelon": 110, "seven": 55, "dollar": 28, "goldbell": 96.92, "star": 30, "bar": 100 }
+  ]
+ },
+ "paytable": {
+  "cherry": { "3": 8, "4": 25, "5": 100 },
+  "lemon": { "3": 8, "4": 25, "5": 100 },
+  "orange": { "3": 8, "4": 25, "5": 100 },
+  "plum": { "3": 8, "4": 25, "5": 100 },
+  "grape": { "3": 20, "4": 60, "5": 250 },
+  "watermelon": { "3": 20, "4": 60, "5": 250 },
+  "bar": { "3": 20, "4": 60, "5": 250 },
+  "seven": { "3": 50, "4": 250, "5": 2000 }
+ },
+ "wild": {
+  "sym": "crown",
+  "notFor": [
+   "star",
+   "dollar",
+   "goldbell"
+  ],
+  "expand": {
+   "reels": [
+    1,
+    2,
+    3
+   ],
+   "mode": "ifHelps"
+  }
+ },
+ "scatters": [
+  {
+   "sym": "star",
+   "pays": { "3": 20 }
+  },
+  {
+   "sym": "dollar",
+   "pays": { "3": 5, "4": 20, "5": 100 }
+  }
+ ],
+ "hold": {
+  "sym": "goldbell",
+  "trigger": 5,
+  "respins": 3,
+  "land": 0.095,
+  "maxMult": 2,
+  "grand": 0,
+  "fullMult": 2,
+  "pool": true,
+  "jpFullStake": 2,
+  "prizes": [
+   {
+    "kind": "cash",
+    "value": 2,
+    "w": 20
+   },
+   {
+    "kind": "cash",
+    "value": 3,
+    "w": 20
+   },
+   {
+    "kind": "cash",
+    "value": 5,
+    "w": 18
+   },
+   {
+    "kind": "cash",
+    "value": 8,
+    "w": 14
+   },
+   {
+    "kind": "cash",
+    "value": 10,
+    "w": 12
+   },
+   {
+    "kind": "cash",
+    "value": 15,
+    "w": 9
+   },
+   {
+    "kind": "cash",
+    "value": 20,
+    "w": 6.5
+   },
+   {
+    "kind": "cash",
+    "value": 25,
+    "w": 5
+   },
+   {
+    "kind": "cash",
+    "value": 50,
+    "w": 2.8
+   },
+   {
+    "kind": "cash",
+    "value": 100,
+    "w": 1.2
+   },
+   {
+    "kind": "cash",
+    "value": 250,
+    "w": 0.35
+   },
+   {
+    "kind": "jackpot",
+    "value": 10,
+    "label": "MINI",
+    "w": 2
+   },
+   {
+    "kind": "jackpot",
+    "value": 50,
+    "label": "MINOR",
+    "w": 0.4
+   },
+   {
+    "kind": "jackpot",
+    "value": 0,
+    "label": "MAJOR",
+    "level": "major",
+    "w": 0.002
+   },
+   {
+    "kind": "jackpot",
+    "value": 0,
+    "label": "GRAND",
+    "level": "grand",
+    "w": 0.7
+   },
+   {
+    "kind": "mult",
+    "value": 2,
+    "label": "BOOST",
+    "only": "respin",
+    "w": 1
+   },
+   {
+    "kind": "collect",
+    "value": 0,
+    "label": "COLLECT",
+    "only": "respin",
+    "w": 2.5
+   },
+   {
+    "kind": "extra",
+    "value": 0,
+    "label": "+1",
+    "only": "respin",
+    "w": 2.5
+   }
+  ],
+  "bellsOnReels": true,
+  "need": { "grand": 3 },
+  "collectCap": 300
+ },
+ "gamble": true,
+ "rtp": {
+  "target": 0.96,
+  "scale": 1,
+  "measured": 0.9609,
+  "simRounds": 100000000,
+  "note": "r36.88: Bell weight calibrated with tools/engine5/csim (exact C copy of the rules). MAJOR and GRAND pay from the jackpot meters on top of this return."
+ }
+}

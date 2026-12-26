@@ -6,8 +6,10 @@ H=os.path.dirname(os.path.abspath(__file__)); gid=sys.argv[1]; N=int(sys.argv[2]
 P=f'{H}/../../../demo-app/js/engine5/math/{gid}.json'; d=json.load(open(P)); h=d['hold']; tok=h['sym']
 pay=list(d['paytable']); wl=d['wild']['sym']; sl=[x['sym'] for x in d['scatters']]; syms=pay+[wl]+sl+[tok]; W=[[w.get(s,0) for s in syms] for w in d['weights']['base']]; assert all(set(w)<=set(syms) for w in d['weights']['base'])
 sc={x['sym']:x['pays'] for x in d['scatters']}; pk={'cash':0,'jackpot':1,'mult':2,'collect':3,'extra':4}; lv={'major':1,'grand':2}; A=lambda x:'{'+','.join(map(str,x))+'}'
-PR=h['prizes']; assert d['wild']['expand']=={'reels':[1,2,3],'mode':'ifHelps'} and h['need']=={'grand':h['need']['grand']}
-hd=f"""#define NS {len(syms)}
+PR=h['prizes']; NR=d['board']['reels']; NY=d['board']['rows']; assert d['wild']['expand']=={'reels':list(range(1,NR-1)),'mode':'ifHelps'} and h['need']=={'grand':h['need']['grand']}
+hd=f"""#define NR {NR}
+#define NY {NY}
+#define NS {len(syms)}
 #define NPAY {len(pay)}
 #define WILD {len(pay)}
 #define STAR {len(pay)+1 if len(sl)>1 else -1}
@@ -24,9 +26,9 @@ hd=f"""#define NS {len(syms)}
 #define NEEDG {h['need']['grand']}
 #define STARP {sc[sl[0]]['3'] if len(sl)>1 else 0}
 static const double DOLP[6]={A([0,0,0]+[sc[sl[-1]][k] for k in '345'])};
-static const double PAY[NPAY][6]={A(A([0,0,0]+[d['paytable'][s][k] for k in '345']) for s in pay)};
-static const double W[5][NS]={A(A(w) for w in W)};
-static const int L[NL][5]={A(A(l) for l in d['lineShapes'][:d['lines']])};
+static const double PAY[NPAY][NR+1]={A(A([0,0,0]+[d['paytable'][s][str(k)] for k in range(3,NR+1)]) for s in pay)};
+static const double W[NR][NS]={A(A(w) for w in W)};
+static const int L[NL][NR]={A(A(l) for l in d['lineShapes'][:d['lines']])};
 static const double PV[NP]={A(p['value'] for p in PR)},PW[NP]={A(p['w'] for p in PR)};
 static const int PK[NP]={A(pk[p['kind']] for p in PR)},PL[NP]={A(lv.get(p.get('level'),0) for p in PR)},PONLY[NP]={A(int(p.get('only')=='respin') for p in PR)};
 """
