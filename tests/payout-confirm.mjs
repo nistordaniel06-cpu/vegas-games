@@ -17,15 +17,15 @@ await p.waitForSelector('.modal [data-yes]', { timeout: 30000 });
 const vis = await p.evaluate(() => { const y = document.querySelector('.modal [data-yes]').getBoundingClientRect(), n = document.querySelector('.modal [data-no]').getBoundingClientRect(); return y.top >= 0 && y.bottom <= innerHeight && n.bottom <= innerHeight; });
 ok(vis, 'Confirm and Cancel are on screen without scrolling');
 const sum = await p.evaluate(() => document.querySelector('.modal .bd').textContent);
-ok(/118 slots/.test(sum) && /100% → 120%/.test(sum), 'the window says how many slots change and to what', sum.slice(0, 120));
-ok(await p.locator('.modal details').count() === 1, 'the full list is folded under "All 118 slots"');
+ok(/119 slots/.test(sum) && /100% → 120%/.test(sum), 'the window says how many slots change and to what', sum.slice(0, 120));
+ok(await p.locator('.modal details').count() === 1, 'the full list is folded under "All 119 slots"');
 await p.click('.modal [data-no]'); await p.waitForTimeout(600);
 const tx = await p.evaluate(() => document.body.textContent);
 ok(/Not saved/.test(tx), 'Cancel tells the admin nothing was saved');
 ok((await pubPct()).every(v => v === 100), 'after Cancel the slots stay at 100%');
 // 2) confirm: 120 % everywhere
 await p.click('[data-save]'); await p.waitForSelector('.modal [data-yes]', { timeout: 30000 }); await p.click('.modal [data-yes]'); await p.waitForTimeout(2500);
-const after = await pubPct(); ok(after.length === 118 && after.every(v => v === 120), 'after Confirm every slot is at 120% for players', JSON.stringify(after));
+const after = await pubPct(); ok(after.length === 119 && after.every(v => v === 120), 'after Confirm every slot is at 120% for players', JSON.stringify(after));
 // 3) one slot only, 50 %
 await p.goto(ADM + '/#/games'); await p.waitForSelector('[data-bulk]'); await p.click('tr[data-id="royal-crown-40"] [data-more]');
 await p.fill('tr[data-id="royal-crown-40"] [data-p]', '50'); await p.click('[data-save]');

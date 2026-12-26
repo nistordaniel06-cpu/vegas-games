@@ -15,11 +15,13 @@ export class PayAnywhereEvaluator extends ClusterScatterEvaluator {
     let board = this.draw(rng, set).map(col => col.map(cell)), raw = 0; const steps = [];
     const view = b => ({ grid: b.map(c => c.map(x => x.s)), bombs: b.flatMap((c, r) => c.map((x, y) => x.s === O ? { cell: [r, y], value: x.v } : null).filter(Boolean)) });
     const scatter = this.evaluateScatter(view(board).grid, bet);
+    // r37.10 Vegas Last Midnight: when the 4th fall has landed and is paid, the clock strikes and every cheap symbol leaves too (once per spin)
+    const M = this.def.midnight; let struck = false;
     for (let t = 0; t <= this.maxTumbles; t++) {
-      const v = view(board), r = this.evaluate(v.grid, bet);
-      if (!r.wins.length) { steps.push({ type: t ? 'end' : 'spin', ...v, wins: [], total: 0 }); break; }
-      raw = round2(raw + r.total); const gone = new Set(r.wins.flatMap(w => w.cells.map(c => c.join())));
-      steps.push({ type: t ? 'tumble' : 'spin', ...v, wins: r.wins, total: r.total, removed: [...gone].map(k => k.split(',').map(Number)) });
+      const v = view(board), r = this.evaluate(v.grid, bet), low = M && !struck && t === M.fall ? v.grid.flatMap((c, i) => c.flatMap((s, y) => M.syms.includes(s) ? [i + ',' + y] : [])) : [];
+      if (!r.wins.length && !low.length) { steps.push({ type: t ? 'end' : 'spin', ...v, wins: [], total: 0 }); break; }
+      raw = round2(raw + r.total); const gone = new Set([...r.wins.flatMap(w => w.cells.map(c => c.join())), ...low]); if (low.length) struck = true;
+      steps.push({ type: t ? 'tumble' : 'spin', ...v, wins: r.wins, total: r.total, removed: [...gone].map(k => k.split(',').map(Number)), ...(low.length ? { midnight: true } : {}) });
       board = board.map((col, i) => { const keep = col.filter((_, y) => !gone.has(i + ',' + y)); return [...Array.from({ length: rows - keep.length }, () => cell(rng.pick(refill))), ...keep]; });
     }
     const orbs = steps[steps.length - 1].bombs.reduce((a, b) => a + b.value, 0); let multiplier = 1, before = null;

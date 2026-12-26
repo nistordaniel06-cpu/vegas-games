@@ -470,6 +470,7 @@ const ROLLING = classic({ key: 67, voice: vReed, bpm: 126, prog: [0, 5, 7, 5], r
   TOWER = classic({ key: 64, voice: vBell, bpm: 104, prog: [0, 8, 5, 7], riff: [0, 7, 12, 8], drum: 0.09 }), MINE = classic({ key: 53, voice: vPluck, bpm: 118, prog: [0, 5, 7, 5], riff: [0, 5, 7, 12], drum: 0.14 }),
   MAGNET = classic({ key: 59, voice: vSaw, bpm: 124, prog: [0, 3, 5, 7], riff: [0, 7, 12, 10], drum: 0.12 }), ISLAND = classic({ key: 65, voice: vHarp, bpm: 110, prog: [0, 5, 9, 7], riff: [0, 2, 4, 7], drum: 0.1 });
 const PACKS = {   // r37.09
+  'vegas-last-midnight': classic({ key: 50, voice: vBell, bpm: 100, prog: [0, 8, 5, 7], riff: [0, 3, 7, 10], stop: 0.4, drum: 0.11 }),   // r37.10
   'vegas-cherry-tide': classic({ key: 65, voice: vPluck, bpm: 118, prog: [0, 5, 7, 5], riff: [0, 4, 7, 12], drum: 0.1 }),
   'vegas-jungle-slice': classic({ key: 57, voice: vPluck, bpm: 122, prog: [0, 3, 5, 7], riff: [0, 5, 7, 10], drum: 0.14 }),
   'vegas-neon-pulse': classic({ key: 60, voice: vSaw, bpm: 128, prog: [0, 8, 3, 10], riff: [0, 7, 12, 10], drum: 0.12 }),

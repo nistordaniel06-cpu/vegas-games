@@ -1868,7 +1868,33 @@
   "assets/slots/vegas-cherry-tide/background-s.webp",
   "assets/slots/vegas-wild-safari/background-s.webp",
   "assets/slots/vegas-royal-fruits-20/background-s.webp",
-  "assets/slots/vegas-cobalt-crater/background-s.webp"
+  "assets/slots/vegas-cobalt-crater/background-s.webp",
+  "assets/slots/vegas-last-midnight/background-wide.webp",
+  "assets/slots/vegas-last-midnight/background.webp",
+  "assets/slots/vegas-last-midnight/cover.webp",
+  "assets/slots/vegas-last-midnight/frame.webp",
+  "assets/slots/vegas-last-midnight/logo.webp",
+  "assets/slots/vegas-last-midnight/symbols/lmamber.webp",
+  "assets/slots/vegas-last-midnight/symbols/lmblue.webp",
+  "assets/slots/vegas-last-midnight/symbols/lmclock.webp",
+  "assets/slots/vegas-last-midnight/symbols/lmfan.webp",
+  "assets/slots/vegas-last-midnight/symbols/lmglass.webp",
+  "assets/slots/vegas-last-midnight/symbols/lmgreen.webp",
+  "assets/slots/vegas-last-midnight/symbols/lmhat.webp",
+  "assets/slots/vegas-last-midnight/symbols/lmmask.webp",
+  "assets/slots/vegas-last-midnight/symbols/lmred.webp",
+  "assets/slots/vegas-last-midnight/symbols/lmstar.webp",
+  "assets/slots/vegas-last-midnight/symbols/lmorb.webp",
+  "assets/slots/vegas-last-midnight/symbols/lmorb-teal.webp",
+  "assets/slots/vegas-last-midnight/symbols/lmorb-blue.webp",
+  "assets/slots/vegas-last-midnight/symbols/lmorb-silver.webp",
+  "assets/slots/vegas-last-midnight/symbols/lmorb-fire.webp",
+  "assets/slots/vegas-last-midnight/symbols/lmorb-gold.webp",
+  "assets/slots/vegas-last-midnight/symbols/lmorb-diamond.webp",
+  "assets/slots/vegas-last-midnight/lord.webp",
+  "assets/slots/vegas-last-midnight/free.webp",
+  "assets/slots/vegas-last-midnight/cover-s.webp",
+  "assets/slots/vegas-last-midnight/background-s.webp"
  ],
  "frames": {
   "royal-crown-40": {
@@ -2996,6 +3022,18 @@
    "pb": 0.0915,
    "it": 0.1343,
    "ib": 0.1343,
+   "il": 0.0915,
+   "ir": 0.0915
+  },
+  "vegas-last-midnight": {
+   "aspect": 1.1429,
+   "win": 1.1799,
+   "pl": 0.0915,
+   "pr": 0.0915,
+   "pt": 0.0915,
+   "pb": 0.0915,
+   "it": 0.1046,
+   "ib": 0.1046,
    "il": 0.0915,
    "ir": 0.0915
   }

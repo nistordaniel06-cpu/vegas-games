@@ -1,0 +1,10 @@
+{
+ "logos": [{"page": 41, "grid": [1, 1]}],
+ "games": {
+  "vegas-last-midnight": {
+   "page": 39, "grid": [4, 3],
+   "symbols": "lmgreen lmamber lmblue lmred lmstar _lantern lmfan lmglass lmmask lmclock lmhat _sun",
+   "cover": 42, "dark": [3, 16, 12], "board": [6, 5], "frame": "green", "sheet": "magenta"
+  }
+ }
+}

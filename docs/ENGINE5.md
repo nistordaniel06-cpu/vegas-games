@@ -1036,6 +1036,14 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.10 — Vegas Last Midnight
+
+- `evaluators/anywhere.js`: `def.midnight` = `{ fall, syms }`. When the screen of that fall has landed and is paid, the listed symbols leave with the winners, once per spin; the step carries `midnight: true`. Games without it play as before.
+- Screen: `def.midnight` draws the clock with four lights on the frame (`clockpill`) and the strike (`midn`). The host is `lord.webp`, the Comets change art at x10, x50, x100, x200, x500 and x1,000.
+- 15 free spins with a running total, +5 for 3 Clocks, at most 60. BUY and the highest win are in the math file. Calibration: `calibrate.mjs vegas-last-midnight 12 --write`.
+- Art from Canva ("Simboluri păcănele 2", pages 38–43): `tools/art/pack-p.json`, then `tools/art/last-midnight.py`. Character, name, sounds and prizes are our own.
+- Test: `r37-10.mjs`.
+
 ## r37.09 (25 Dec 2026): packs G, H, I and J, sixteen slots
 - `evaluators/packo.js`: `cherry-tide`, `jungle-slice`, `neon-pulse`, `chilli-rush`, `ruby-beat` (state: beats counted for each stake, as the vine of Grape Escape), `lemon-flare`, `swap-free` (Plume of Dawn and Wild Safari), `cobalt-crater` (5 to 8 rows), `tiara` (Amethyst Court), `belfry`, `ladder`, `harbour`, `temple-fall`, `cash-vault`. Royal Fruits 20 uses `standard-line`: the Crown fills its reel only when that adds to the win. BUY: Chilli Rush, Harbour Catch, Temple Fall, Wild Safari and Cash Vault (three safes, three prices).
 - Math: `tools/engine5/tables/pack-o.py`, then `node tools/engine5/calibrate.mjs <id> 12 --write`. It runs the evaluator itself; `tests/r37-09.mjs` counts and follows every round a second way.
