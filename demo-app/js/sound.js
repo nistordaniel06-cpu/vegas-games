@@ -127,6 +127,15 @@ export function syncMusic() {
 }
 export const activeTheme = () => gid;
 
+// r37.19 card: [filter from, to, length, thump], chip: [pitch, sharpness], win: steps of the scale in semitones, ins: the instrument
+const TBL = {
+  blackjack: { card: [3200, 1400, .07, 180], chip: [3400, 2.5], root: 523.25, win: [0, 4, 7, 12], ins: 'bell' },
+  roulette: { card: [3200, 1400, .07, 180], chip: [3400, 2.5], root: 440, win: [0, 5, 9, 14], ins: 'bell' },
+  baccarat: { card: [2300, 850, .11, 150], chip: [2700, 3.2], root: 587.33, win: [0, 2, 5, 7, 9], ins: 'pluck' },
+  holdem: { card: [3900, 1900, .06, 210], chip: [3900, 2.2], root: 440, win: [0, 4, 7, 11, 14], ins: 'vibe' },
+  poker: { card: [2800, 1100, .08, 160], chip: [3050, 4], root: 392, win: [0, 7, 12, 16], ins: 'brass' },
+  wheel: { card: [3200, 1400, .07, 180], chip: [4300, 2], root: 659.25, win: [0, 4, 7, 9], ins: 'bell' }
+};
 let loopT = null, endT = null, stopIx = 0;
 // r36.87 the Bell bonus: a soft pulse in A minor under the respins that gets faster and higher with every locked Bell, and
 // a struck bell one step up the scale each time one locks (made here with Web Audio, original)
@@ -288,6 +297,30 @@ Object.assign(sfx, {
     noise({ when: .028, dur: .018, vol: .08, type: 'bandpass', f: 2900, q: 2.5 });
     osc(1150, { type: 'sine', dur: .05, vol: .04, slide: .85 });
     haptic('light');
+  }),
+  // r37.19 the voice of each table (made here, original): its own card material, chips, scale and instrument, so roulette, blackjack,
+  // baccarat, hold'em, poker and the wheel are told apart with the eyes closed. kind: deal flip chip close win lose knock fold pot tick land
+  tb: safe((kind, o = {}) => {
+    const V = TBL[gid] || TBL.blackjack, st = i => V.root * 2 ** (V.win[i % V.win.length] / 12 + Math.floor(i / V.win.length));
+    const play = (f, w, v, d) => V.ins === 'pluck' ? (osc(f, { type: 'triangle', when: w, dur: d * .7, vol: v * 1.25, attack: .002 }), osc(f * 2.01, { when: w, dur: d * .3, vol: v * .5 }))
+      : V.ins === 'vibe' ? (osc(f, { when: w, dur: d * 1.3, vol: v * 1.3, attack: .006 }), osc(f * 4, { when: w, dur: d * .4, vol: v * .3 }))
+      : V.ins === 'brass' ? (osc(f, { type: 'sawtooth', when: w, dur: d * .8, vol: v * .32, attack: .03 }), osc(f, { type: 'triangle', when: w, dur: d, vol: v, attack: .012 })) : bell(f, w, v, d);
+    if (kind === 'deal') { noise({ dur: V.card[2], vol: .127, type: 'bandpass', f: V.card[0], f2: V.card[1], q: .9 }); osc(V.card[3], { dur: .06, vol: .07, slide: .6 }); return; }
+    if (kind === 'flip') { noise({ dur: .05, vol: .1, type: 'highpass', f: V.card[0] * 1.35 }); osc(V.card[3] * 2.7, { type: 'triangle', dur: .045, vol: .045 }); return; }
+    if (kind === 'chip') { const [f, q] = V.chip; [0, .03].forEach((w, i) => noise({ when: w, dur: .022, vol: .15 / (1 + i), type: 'bandpass', f: f - i * 420, q })); osc(f * .36, { dur: .05, vol: .045, slide: .85 }); haptic('light'); return; }
+    if (kind === 'pot') { for (let i = 0; i < 7; i++) noise({ when: i * .042, dur: .02, vol: .1 - i * .008, type: 'bandpass', f: V.chip[0] - 500 + (i % 3) * 330, q: 3 }); return; }
+    if (kind === 'knock') { [0, .13].forEach(w => { osc(150, { when: w, dur: .07, vol: .2, slide: .6 }); noise({ when: w, dur: .03, vol: .07, type: 'lowpass', f: 700 }); }); return; }
+    if (kind === 'fold') { noise({ dur: .2, vol: .08, type: 'bandpass', f: 2600, f2: 700, q: .7 }); return; }
+    if (kind === 'close') { play(st(2), 0, .06, .35); play(st(0), .13, .06, .5); return; }
+    if (kind === 'tick') { osc(1250, { type: 'square', dur: .012, vol: .022 }); noise({ dur: .012, vol: .05, type: 'bandpass', f: 3600, q: 4 }); return; }
+    if (kind === 'land') { play(st(0), 0, .09, .7); play(st(3), .1, .08, .9); haptic('stop'); return; }
+    if (kind === 'lose') { play(st(1) / 2, 0, .055, .3); play(st(0) / 2, .14, .055, .45); return; }
+    if (kind === 'win') {   // o.x = what came back as a multiple of the stake: more notes, and a chord under them from 5× up
+      const x = o.x || 2, big = x >= 5, n = x < 3 ? 4 : x < 5 ? 6 : x < 15 ? 9 : 13;
+      for (let i = 0; i < n; i++) play(st(i), i * (big ? .075 : .085), big ? .1 : .085, big ? 1 : .7);
+      if (big) { [0, 2, 3].forEach(i => osc(st(i) / 2, { type: 'triangle', when: .05, dur: 1.4, vol: .05, attack: .05 })); duck(1900); }
+      haptic(big ? 'big' : 'win');
+    }
   }),
   // all chips swept off the table
   chipSweep: safe(() => {

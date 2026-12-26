@@ -1,12 +1,8 @@
-/* Table games: Blackjack, European roulette, Texas Hold'em — phone first.
-   The screen is split into a compact header, a flexible table and the action zone, with the bottom bar and the
-   iPhone safe area counted in (100dvh follows the browser bar). The action zone keeps its size during a round;
-   the table takes what is left. Layers: decor → cards / wheel → chips → text → controls. */
+
 .tg{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:80;display:grid;grid-template-rows:auto minmax(0,1fr) auto;color:#f6ead2;
   font-family:var(--fb,Manrope,system-ui,sans-serif);background:radial-gradient(120% 60% at 50% 0%,#3a1d10 0%,#1a0d07 45%,#0b0604 100%);
   padding-top:env(safe-area-inset-top);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
 html.tg-open,html.tg-open body{overflow:hidden}
-/* the lobby behind the table is taken out while a table is open: nothing behind it can scroll (iOS scroll chaining) */
 html.tg-open body>.app,html.tg-open body>.tabs,html.tg-open body>.fab{display:none}
 .tg-top{display:flex;align-items:center;gap:6px;padding:4px 8px;min-height:44px;background:linear-gradient(#0b0705,#120a06);border-bottom:1px solid #d9a44155}
 .tg-logo{flex:none}.tg-logo img{height:30px;display:block}
@@ -28,7 +24,6 @@ html.tg-open body>.app,html.tg-open body>.tabs,html.tg-open body>.fab{display:no
 .tg-big{font:800 28px/1.2 Manrope,system-ui,sans-serif;color:#ffe9a8;text-align:center;margin:4px 0}
 .tg .up,.tg-rules .up{color:#7dff9a}.tg .down,.tg-rules .down{color:#ff8a8a}
 .tg .muted,.tg-rules .muted{color:#cbb994}
-
 /* buttons: at least 44 × 44 */
 .tg-acts{display:grid;gap:8px}
 .tg-acts.n1{grid-template-columns:1fr}.tg-acts.n2{grid-template-columns:1fr 1fr}.tg-acts.n3{grid-template-columns:repeat(3,1fr)}.tg-acts.n4{grid-template-columns:repeat(4,1fr)}
@@ -44,8 +39,6 @@ html.tg-open body>.app,html.tg-open body>.tabs,html.tg-open body>.fab{display:no
 .tg-seg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid #d9a441;border-radius:12px;overflow:hidden}
 .tg-seg button{min-height:44px;background:#0e0805;color:#e9d6ab;font:600 15px Georgia,serif;border:0}
 .tg-seg button[aria-selected=true]{background:linear-gradient(#a3171f,#6a0b10);color:#fff;box-shadow:inset 0 0 0 1px #e2b45a}
-
-/* cards (faces drawn from the game data; backs from the Vegas artwork) */
 .pc{--cw:62px;width:var(--cw);height:calc(var(--cw)*1.4);border-radius:calc(var(--cw)*.1);background:linear-gradient(#fffdf6,#f1e9d7);box-shadow:0 3px 8px #0009,inset 0 0 0 1px #0002;position:relative;flex:none;font-family:Georgia,serif;color:#111}
 .pc.red{color:#c0141e}
 .pcr{position:absolute;left:6%;top:3%;display:grid;justify-items:center;font:700 calc(var(--cw)*.32)/1 Georgia,serif}
@@ -62,7 +55,6 @@ html.tg-open body>.app,html.tg-open body>.tabs,html.tg-open body>.fab{display:no
 .pcfb{position:absolute;inset:0;transform:rotateY(180deg)}
 .pcf:not(.up) .pcff{visibility:hidden}
 .pcf .pcff:empty{width:var(--cw);height:calc(var(--cw)*1.4)}
-
 /* chips */
 .tchip{--s:44px;width:var(--s);height:var(--s);border-radius:50%;display:grid;place-items:center;position:relative;font:800 calc(var(--s)*.3)/1 Manrope,system-ui,sans-serif;color:#1c120a;
   background:conic-gradient(from 0deg,#fff 0 10%,var(--cc) 10% 22%,#fff 22% 35%,var(--cc) 35% 47%,#fff 47% 60%,var(--cc) 60% 72%,#fff 72% 85%,var(--cc) 85% 97%,#fff 97%);box-shadow:0 3px 6px #0009,inset 0 0 0 2px #0003}
@@ -77,7 +69,6 @@ html.tg-open body>.app,html.tg-open body>.tabs,html.tg-open body>.fab{display:no
 .chipbtn{background:none;border:0;padding:2px;border-radius:50%;touch-action:manipulation;min-width:44px;min-height:44px;display:grid;place-items:center}
 .chipbtn .tchip{--s:clamp(40px,11.5vw,50px)}
 .chipbtn[aria-pressed=true]{box-shadow:0 0 0 3px #ffe08a,0 0 14px #ffd36b}
-
 /* ---------- Blackjack ---------- */
 .bj{display:grid;grid-template-rows:minmax(0,1fr) auto}
 .bj-table{position:relative;container-type:size;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) minmax(0,1.25fr);
@@ -113,7 +104,6 @@ html.tg-open body>.app,html.tg-open body>.tabs,html.tg-open body>.fab{display:no
 .bj-band b{font-size:20px}.bj-band small{font-size:12px;color:#e6d4aa;text-align:left;line-height:1.2}
 .bj-main{display:grid;gap:6px;min-height:104px;align-content:end}
 .bj-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-
 /* ---------- Roulette ---------- */
 .rl{display:grid;grid-template-rows:minmax(0,1fr) auto auto;background:linear-gradient(#1a0d07,#120905 40%,#0b3a1e)}
 .rl-top{position:relative;container-type:size;display:grid;place-items:center;overflow:hidden;min-height:70px}
@@ -182,7 +172,6 @@ html.tg-open body>.app,html.tg-open body>.tabs,html.tg-open body>.fab{display:no
 .rl-total{display:grid;justify-items:center;line-height:1.1;color:#e6d4aa;font-size:12px}
 .rl-total b{font-size:18px;color:#fff1cc;font-variant-numeric:tabular-nums}
 .tg-pay{width:100%;border-collapse:collapse}.tg-pay td{padding:5px 4px;border-bottom:1px solid #ffffff1a}.tg-pay td:last-child{text-align:right;font-weight:800;color:#ffe08a}
-
 /* ---------- Poker ---------- */
 .pk-lobby{padding:10px 12px 20px;overflow:auto}
 .pk-lobby h1{margin:4px 0 0;text-align:center;font:700 22px Georgia,serif;color:#f6e3b4}
@@ -250,8 +239,6 @@ html.tg-open body>.app,html.tg-open body>.tabs,html.tg-open body>.fab{display:no
 .tg-rules ul{padding-left:18px;margin:4px 0}.tg-rules li{margin:3px 0}
 .tg-hist{width:100%;border-collapse:collapse;font-size:13px}.tg-hist th,.tg-hist td{padding:6px 4px;border-bottom:1px solid #ffffff1a;text-align:right}.tg-hist th:first-child,.tg-hist td:first-child{text-align:left}
 @media (min-width:700px){.tg-stage{justify-content:center}.tg-stage>*{width:min(100vw,560px)}}
-
-/* lobby: Table Games — three equal columns, every cover whole at 360 px; the full card opens the game */
 .tgsec .tg-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0}
 .tg-card{display:block;min-width:0;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .tg-cv{position:relative;display:block;aspect-ratio:3/4;border-radius:12px;overflow:hidden;border:1px solid #d9a44166;background:#120a06;box-shadow:0 6px 14px #0008}
@@ -260,8 +247,6 @@ html.tg-open body>.app,html.tg-open body>.tabs,html.tg-open body>.fab{display:no
 .tg-nm{display:block;margin-top:6px;text-align:center;font-weight:700;font-size:clamp(12px,3.4vw,15px);line-height:1.2;overflow-wrap:anywhere}
 .tgsec .tg-rrow{margin-top:2px}
 .tg-rlink{display:flex;align-items:center;justify-content:center;min-height:32px;font-size:12px;font-weight:700;color:var(--gold-1,#f5b82e);text-decoration:none}
-
-/* r26 Live tables (multiplayer roulette + blackjack) */
 .lv-banner{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:12px 14px;min-height:56px;border-radius:14px;border:1px solid rgba(217,164,65,.45);background:linear-gradient(135deg,rgba(138,15,20,.55),rgba(20,8,10,.85));color:#fff;text-decoration:none}
 .lv-banner b{display:block;font-size:15px}.lv-banner small{display:block;font-size:12px;opacity:.75}.lv-banner i{margin-left:auto;font-style:normal;font-size:26px;color:#d9a441}
 .lv-dot{width:10px;height:10px;border-radius:50%;background:#2fd36b;box-shadow:0 0 0 0 rgba(47,211,107,.7);animation:lvp 1.8s infinite}

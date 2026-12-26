@@ -106,7 +106,7 @@ export async function openTable(game, q) {
     e.preventDefault(); e.stopPropagation(); const to = x.getAttribute('href');
     confirmBox(tt('leaveQ'), tt(game === 'poker' ? 'leaveText' : 'leaveBj'), tt('leave')).then(y => { if (y && ctx.alive) { ctx.leaveOk = true; to ? go(to) : go(lobbyTarget()); } });
   }, true);
-  root.querySelector('[data-rules]').onclick = () => modal(tt('rules') + ' · ' + root.getAttribute('aria-label'), `<div class="tg-rules">${ctx.rulesHtml ? ctx.rulesHtml() : rulesHtml(game, ctx.rules)}</div>`, null, null, { vgp: true });
+  root.querySelector('[data-rules]').onclick = () => modal(tt('rules') + ' · ' + root.getAttribute('aria-label'), `<div class="tg-rules">${ctx.rulesHtml ? ctx.rulesHtml() : rulesHtml(game, ctx.rules)}${game === 'live' ? '' : `<button class="tg-btn ghost" data-close data-gopen style="width:100%;margin-top:12px">${tt('gd.again')}</button>`}</div>`, b => b.querySelector('[data-gopen]')?.addEventListener('click', () => import('./guide.js').then(m => m.guide(ctx, true))), null, { vgp: true });
   root.querySelector('[data-hist]').onclick = () => showHistory(ctx);
   root.querySelector('[data-walbtn]').onclick = () => walletSheet(ctx);
   const snd = root.querySelector('[data-snd]');
@@ -134,7 +134,7 @@ export async function openTable(game, q) {
   if (live && lid) visit(ctx, 'mpLeave', lid); else if (game === 'poker' && q?.get?.('t')) visit(ctx, 'pkLeave', String(q.get('t')).replace(/[^a-z0-9]/gi, ''));
   try { await mod.mount(ctx); } catch (e) { ctx.err(e); }
   if (live && (st.hid('lt:' + lid) || (/^pv/.test(lid) && st.hid('live:' + game))) && ctx.alive) toast(tt('closed'), 'red');   // the round in progress can be watched to its end; no new bets
-  if (q?.has?.('rules')) root.querySelector('[data-rules]').click();
+  if (q?.has?.('rules')) root.querySelector('[data-rules]').click(); else import('./guide.js').then(m => { if (ctx.alive) m.guide(ctx); }).catch(() => {});   // r37.19 three steps at the first visit
 }
 function askSignIn(ctx) {
   ctx.stage.innerHTML = `<div class="tg-gate"><p>${tt('signin')}</p><a class="btn btn-gold" href="#/auth?next=${encodeURIComponent(location.hash)}">${tt('signinBtn')}</a></div>`;

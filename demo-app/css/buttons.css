@@ -57,3 +57,12 @@ html[lang=ro] .igx .gd-play:not(#_) span{font-size:21px;letter-spacing:0}@media 
 .fold[open]>summary{margin-bottom:12px}.fold .card{margin:0 0 12px}.fold .card:last-child{margin-bottom:0}
 .how{margin-top:10px;text-align:left;border-top:1px solid #ffffff14;padding-top:8px}.how>summary{font:700 13px/1.2 var(--f);color:var(--muted)}.how p{margin:6px 0 0;font-size:13px;line-height:1.4;color:var(--muted)}
 .gbtn .seg.ctabs,.gbtn .seg.cfil{border:0;gap:6px}.gbtn .seg button:not(#_)::after{display:none}.gbtn .seg button:not(#_){font-size:15px;min-height:46px;padding:4px 8px}
+
+/* ---------- r37.19 search suggestions, Home ---------- */
+.sugg a img{width:40px;height:40px;border-radius:9px;object-fit:cover;flex:none}.sugg a b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sugg button{width:100%;min-height:46px;border:0;background:#ffffff12;color:#ffe0a0;font:700 15px/1 var(--f)}
+/* Home: the same page and order, in the look of the tables */
+.hm .sec-h>a:not(#_){border-radius:14px;border:1px solid transparent;border-image:url(/assets/ui/btn/dark-s.webp) 0 52 fill/0 17px;background:url(/assets/ui/btn/dark-s-m.webp) center/calc(100% - 30px) 100% no-repeat border-box;box-shadow:none;color:#ffe9b0;text-shadow:0 1px 2px #000;min-height:42px;padding:4px 18px}
+.hm .hero,.hm .wcard,.hm .evc,.hm .tg-cv,.hm .tile .cv{border-color:#ffd76a}
+.hm .searchbox{border:1.5px solid #ffd76a;background:linear-gradient(#2c0d14,#0c0407);box-shadow:inset 0 1px 0 #fff3,0 6px 16px #0008}
+.hm .studios a{border:1px solid #ffd76a88;background:linear-gradient(#3a0d16,#14060a);box-shadow:inset 0 1px 0 #fff3,0 4px 10px #0007}
+.hm :is(.pv-cta,.evc-cta):not(#_){border:1px solid transparent;border-radius:14px;border-image:url(/assets/ui/btn/gold-s.webp) 0 46 fill/0 17px;background:url(/assets/ui/btn/gold-s-m.webp) center/calc(100% - 30px) 100% no-repeat border-box;box-shadow:none;color:#3a1400;text-shadow:0 1px 0 #fff9;padding:9px 20px;min-height:38px}

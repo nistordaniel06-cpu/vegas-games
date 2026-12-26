@@ -76,3 +76,18 @@
 .lc-on{display:inline-flex;align-items:center;gap:6px;color:#8dffb0;font-weight:800}
 .lc.busy .lc-a{border-color:#2ee66b99;box-shadow:0 0 0 1px #2ee66b55,0 6px 16px #0008}
 @media (orientation:landscape) and (max-height:539px) and (max-width:700px){.lb2 .tg-chips .chipbtn .tchip,.lx .lx-row .chipbtn .tchip{--s:28px!important}.lb2 .lb-round:not(#_) i{width:28px;height:28px}}
+
+/* ================= r37.19 baccarat, casino hold'em and poker in their own rooms (own Canva scenes), the first-visit guide ================= */
+.lx-baccarat,.lx-baccarat[data-tid=ba1],.lx-baccarat[data-tid=ba2]{background:#120309 url(/assets/tables/ba-scene.webp) 50% 0/cover no-repeat}
+.lx-holdem{background:#02191a url(/assets/tables/ch-scene.webp) 50% 0/cover no-repeat}
+.pk{background:#120a05 url(/assets/tables/pk-scene.webp) 50% 0/cover no-repeat}
+.pk .pk-say{font-size:clamp(11px,min(3.4cqw,2.9cqh),14px);color:#fff}.pk [data-blinds]{color:#ffe7a0;font-size:clamp(9.5px,min(2.9cqw,2.4cqh),13px);opacity:1}
+.pk .pk-oval{background-image:url(/assets/tables/pk-table2.webp);filter:drop-shadow(0 18px 26px #000c)}
+.tgd{position:absolute;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:#0009;animation:tgdi .2s}
+.tgd-b{width:min(100%,360px);display:grid;justify-items:center;gap:8px;padding:18px 18px 16px;border-radius:22px;border:2px solid #ffd76a;background:radial-gradient(120% 80% at 50% 0,#5a0f1f,#1a0509 70%);box-shadow:0 0 0 3px #3a1d00,0 20px 50px #000;text-align:center;color:#fff}
+.tgd-b small{font:700 13px/1 var(--f);color:#ffe0a0}.tgd-b img{width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 6px 10px #000a)}
+.tgd-b b{font:800 23px/1.12 var(--fd);color:#ffe7a0}.tgd-b p{margin:0;font:600 16px/1.4 var(--f);min-height:4.2em}
+.tgd-d{display:flex;gap:7px}.tgd-d i{width:8px;height:8px;border-radius:9px;background:#fff4}.tgd-d i.on{width:24px;background:#ffd76a}
+.tgd-r{display:flex;gap:10px;width:100%;margin-top:4px}.tgd-r .tg-btn{flex:1;min-height:52px;font-size:17px}
+@keyframes tgdi{from{opacity:0}}
+@media (orientation:landscape) and (max-height:539px){.tgd-b{width:min(100%,560px);gap:5px;padding:12px 18px}.tgd-b img{width:52px;height:52px}.tgd-b p{min-height:0}}

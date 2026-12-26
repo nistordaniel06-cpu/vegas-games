@@ -14,7 +14,7 @@ S.settings = { ...blank().settings, ...S.settings };
 // System / Standard / Reduced choice: old 'standard' behaved like System, so it becomes 'system';
 // an old explicit 'reduced' is kept.
 if (raw?.settings && raw.settings.motionV !== 2) { if (S.settings.motion !== 'reduced') S.settings.motion = 'system'; S.settings.motionV = 2; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
-let pub = { promos: PROMOS, wheel: { cooldownHours: 24, segments: WHEEL }, missions: MISSIONS, vip: VIP, welcome: { signupCash: 1000, signupBonus: 250, bonus: 2500, freeSpins: 400, fsStake: 0.2 }, jackpots: JACKPOTS, maintenance: { on: false }, announcement: '', maxTopup: 5000 };
+let pub = { promos: PROMOS, wheel: { cooldownHours: 24, segments: WHEEL }, missions: MISSIONS.filter(m => !m.off), vip: VIP, welcome: { signupCash: 1000, signupBonus: 250, bonus: 2500, freeSpins: 400, fsStake: 0.2 }, jackpots: JACKPOTS, maintenance: { on: false }, announcement: '', maxTopup: 5000 };
 let P = Object.fromEntries(Object.entries(JACKPOTS).map(([k, j]) => [k, { ...j.seed }]));
 
 export function save() {

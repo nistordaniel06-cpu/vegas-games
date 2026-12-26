@@ -60,7 +60,7 @@ for (const [kind, w, h] of SIZES) {
   // ---- Home: Table Games row ----
   await p.goto(BASE + '/#/'); await p.waitForTimeout(1500);
   await p.evaluate(() => document.querySelectorAll('.modal .modal-x, [data-close]').forEach(b => b.click()));
-  await p.evaluate(() => document.querySelector('.tgsec').scrollIntoView({ block: 'center' })); await p.waitForTimeout(400);
+  await p.evaluate(() => document.querySelector('.tgsec .tg-row').scrollIntoView({ block: 'center' })); await p.waitForTimeout(400);
   const home = await p.evaluate(() => {
     const cards = [...document.querySelectorAll('.tgsec .tg-card')].map(a => { const r = a.querySelector('.tg-cv').getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; });
     const se = document.scrollingElement;

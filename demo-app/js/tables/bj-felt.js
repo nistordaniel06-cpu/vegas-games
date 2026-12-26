@@ -62,7 +62,7 @@ export function cardFlights(root, order, o = {}) {
     f.className = 'lb-fly'; f.innerHTML = cardHtml(null, { cls: 'md' }); root.append(f);
     const w = b.width || 40, sx = a.left + a.width / 2 - w / 2, sy = a.top + a.height / 2 - w * .7;
     Object.assign(f.style, { width: w + 'px', left: sx + 'px', top: sy + 'px' });
-    sfx.deal();
+    sfx.tb('deal');
     f.animate([{ transform: 'translate(0,0) rotate(-14deg) scale(.7)', opacity: .9 }, { transform: `translate(${b.left - sx}px,${b.top - sy}px) rotate(0) scale(1)`, opacity: 1 }],
       { duration: 560, easing: 'cubic-bezier(.22,.8,.3,1)' }).onfinish = () => { f.remove(); land(k); };
   }
@@ -72,7 +72,7 @@ export function cardFlights(root, order, o = {}) {
       const keys = [...new Set([...root.querySelectorAll('[data-ck]')].map(e => e.dataset.ck))];
       if (first) { first = false; keys.forEach(k => done.add(k)); return; }          // opened mid-round: no replay
       const fresh = keys.filter(k => !done.has(k) && !queued.has(k));
-      for (const k of fresh) if (/^d\d+$/.test(k) && done.has(k + 'b')) { done.add(k); land(k); sfx.flip(); }   // the hidden card turns over in place
+      for (const k of fresh) if (/^d\d+$/.test(k) && done.has(k + 'b')) { done.add(k); land(k); sfx.tb('flip'); }   // the hidden card turns over in place
       const go2 = fresh.filter(k => !done.has(k)).sort((x, y) => order(x) - order(y));
       let t = Math.max(performance.now(), lastAt);
       for (const k of go2) { queued.set(k, t); const at = t; setTimeout(() => { if (queued.get(k) === at) fly(k); }, at - performance.now()); t += 340; }

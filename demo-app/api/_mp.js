@@ -6,7 +6,7 @@
 // The table advances when someone calls the API (a bet, an action, or the ~1 s refresh of every open client):
 // closing bets, spinning, settling, dealing, dealer play, timeouts and the next round are applied then.
 import { Fail, now, randHex, rand, events, getDoc, settings, note } from './_core.js';
-import { call, Conflict, update } from './_db.js';
+import { call, Conflict, apart, update } from './_db.js';
 import { decks, shuffle, bjValue, tenValue, isNatural, betInfo, rlSettle, RL, BJ, RED } from '../js/tables/core.js';
 import { rint, tgOf } from './_tables.js';
 import { take, poolIn, poolPay, balC } from './_twallet.js';
@@ -448,7 +448,7 @@ const viewOf = (T, u, at) => GAMES2[T.cfg.game] ? GAMES2[T.cfg.game].view(T, u, 
 async function mutate(id, game, fn, opts = {}) {
   const cfg = await effCfg(id); if (!cfg || cfg.game !== game) throw new Fail('This table does not exist.', 404);
   const closed = cfg.on === false;
-  for (let attempt = 0; attempt < 8; attempt++) {
+  for (let attempt = 0; attempt < 14; attempt++) {
     const d = await getDoc('mpt', id), at = now();
     const T = structuredClone(d ? d.data : blank(cfg)); T.cfg = cfg;
     if (Array.isArray(T.seats) && cfg.seats > T.seats.length) T.seats = [...T.seats, ...Array(cfg.seats - T.seats.length).fill(null)];   // r36.66: a stored 7-seat table grows to 9 (players keep their seats)
@@ -476,7 +476,7 @@ async function mutate(id, game, fn, opts = {}) {
       docs.push(tgs[k] ? { col: 'tg', id: who, data: g, if_version: tgs[k].version } : { col: 'tg', id: who, data: g, create: true });
       if (touched) docs.push({ col: 'player', id: who, data: a, if_version: pls[k].version });
     });
-    try { await call('put_many', { docs }); } catch (e) { if (e instanceof Conflict) continue; throw e; }
+    try { await call('put_many', { docs }); } catch (e) { if (e instanceof Conflict) { await apart(attempt); continue; } throw e; }
     const rows = [...ev];
     for (const c of charge) rows.push({ kind: 'mp_in', username: c.u, amount: c.c / 100, meta: { table: id, tid: c.tid, cents: c.c, wallet: 'account' } });
     if (rows.length) await events(rows);
@@ -622,7 +622,7 @@ export async function pvCreate(u, prof, b) {
     const cfg = game === 'roulette' ? { id, game, name, min, maxTotal: maxRl, betSec: 25, private: true, owner: u, createdAt: at }
       : { id, game, name, min, max: min * 500, betSec: 15, turnSec: 15, seats: 5, private: true, owner: u, createdAt: at };
     const docs = [{ col: 'mpt', id, data: blank(cfg), create: true }, mine ? { col: 'mpown', id: u, data: { at }, if_version: (await getDoc('mpown', u)).version } : { col: 'mpown', id: u, data: { at }, create: true }];
-    try { await call('put_many', { docs }); } catch (e) { if (e instanceof Conflict) continue; throw e; }
+    try { await call('put_many', { docs }); } catch (e) { if (e instanceof Conflict) { await apart(attempt); continue; } throw e; }
     return { id, game, name, expiresAt: at + PV_TTL };
   }
   throw new Fail('Could not open a table, please try again.', 503);

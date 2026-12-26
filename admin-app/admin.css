@@ -335,3 +335,10 @@ details.bulk summary h2{margin:0;font-size:16px}details.bulk summary::after{cont
 .cg-sub summary::after{content:"";width:8px;height:8px;margin-left:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px)}.cg-sub[open] summary::after{transform:rotate(225deg)}
 .cg-sub .cg-row{grid-template-columns:minmax(0,1fr) auto;min-height:56px}.cg-sub .cg-row>i{display:none}
 @media (min-width:1000px){.cg{max-width:760px}}
+/* r37.19 the day at a glance, made for the phone */
+.today{margin-bottom:14px}.td-h{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px}.td-h h2{margin:0;font:700 24px/1 var(--fd)}.td-h span{font-size:12px;color:var(--muted)}
+.td-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.td-k{position:relative;display:grid;align-content:start;gap:4px;min-height:112px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:radial-gradient(120% 120% at 100% 0,#8a0f1440,transparent 60%),var(--card);color:#fff;text-decoration:none}
+.td-k small{font-weight:700;font-size:12.5px;line-height:1.2;color:var(--muted);padding-right:32px;min-height:30px}.td-k .ic{position:absolute;top:9px;right:9px;width:28px;height:28px}.td-k b{font:700 25px/1.1 var(--fd)}.td-k b i{font-style:normal}.td-k span:not(.ic){font-size:12.5px;line-height:1.25;color:#e8dcc4}
+.td-k.warn{border-color:#ffc83a;background:linear-gradient(#5a3a00,#241600)}.td-k.live b::after{content:"";display:inline-block;width:9px;height:9px;margin-left:8px;border-radius:9px;background:#2fd06a;vertical-align:middle}
+.td-s{margin:10px 2px 0;font-size:14px;line-height:1.5}.td-s a{color:var(--gold-2);font-weight:700}

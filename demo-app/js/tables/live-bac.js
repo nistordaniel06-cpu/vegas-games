@@ -38,7 +38,7 @@ export async function mount(ctx) {
       const seq = g ? [['P', 0], ['B', 0], ['P', 1], ['B', 1], ...(g.P[2] ? [['P', 2]] : []), ...(g.B[2] ? [['B', 2]] : [])] : [];
       const vis = { P: [], B: [] }; seq.slice(0, show).forEach(([s, i]) => vis[s].push(g[s][i]));
       const area = A.q('[data-area]'); area.classList.add('bx-area');
-      if (vis.P.length + vis.B.length > (area.dataset.nc | 0)) sfx.deal();
+      if (vis.P.length + vis.B.length > (area.dataset.nc | 0)) sfx.tb('deal');
       area.dataset.nc = vis.P.length + vis.B.length;
       const res = T.phase === 'result' && g;
       const LT = T.lt || [], ltOf = c => LT.find(x => x.c === c)?.m;

@@ -60,7 +60,8 @@ async function remote0(op, args) {
 const FILE = process.env.VGD_LOCAL_FILE || '.localdb.json';
 let L = null;
 const load = () => { if (!L) { try { L = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { L = { docs: {}, events: [], audit: [], seq: 0 }; } } return L; };
-const persist = () => { try { fs.writeFileSync(FILE, JSON.stringify(L)); } catch {} };
+let lazyT = 0; const LAZY = process.env.VGD_LOCAL_LAZY === '1';   // r37.19: the crowd test saves once a second instead of after every call
+const persist = () => { if (LAZY) { lazyT ||= setTimeout(() => { lazyT = 0; try { fs.writeFileSync(FILE, JSON.stringify(L)); } catch {} }, 1000); return; } try { fs.writeFileSync(FILE, JSON.stringify(L)); } catch {} };
 const k = (c, i) => c + '\u0000' + i;
 const iso = () => new Date().toISOString();
 
@@ -193,21 +194,24 @@ export const delDoc = (col, id) => call('del', { col, id });
 
 // Several documents read, changed and written together (all or nothing). keys: [[col, id], …];
 // fn(datas[]) mutates (null = missing; return { create: [i…] } is implied by a non-null value for a missing doc).
+// r37.19: when many players change the same table at the same moment, each one that lost the race waits a short random time before
+// the next try, so they do not all meet again (measured with 100 players: tests/load-crowd.mjs)
+export const apart = i => new Promise(r => setTimeout(r, Math.random() * 18 * (i + 1)));
 export async function updateMany(keys, fn) {
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 12; i++) {
     const ds = await Promise.all(keys.map(([c, id]) => getDoc(c, id)));
     const datas = ds.map(d => d ? d.data : null);
     const out = await fn(datas);
     if (out && out.abort) return out;
     const docs = keys.map(([col, id], j) => datas[j] == null ? null : ({ col, id, data: datas[j], ...(ds[j] ? { if_version: ds[j].version } : { create: true }) })).filter(Boolean);
-    try { await call('put_many', { docs }); return { datas, out }; } catch (e) { if (!(e instanceof Conflict)) throw e; }
+    try { await call('put_many', { docs }); return { datas, out }; } catch (e) { if (!(e instanceof Conflict)) throw e; await apart(i); }
   }
   throw new Error('Busy, please try again.');
 }
 // Read-modify-write with optimistic concurrency. fn(data) mutates and may return a value.
 // first: a read of the same document already on its way (used for the first try; the version check still guards the write)
 export async function update(col, id, fn, { create, first } = {}) {
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 10; i++) {
     const d = await ((!i && first) || getDoc(col, id));
     if (!d && !create) return { missing: true };
     const data = d ? d.data : create();
@@ -216,7 +220,7 @@ export async function update(col, id, fn, { create, first } = {}) {
     try {
       if (d) await putDoc(col, id, data, { if_version: d.version }); else await putDoc(col, id, data, { create: true });
       return { data, out };
-    } catch (e) { if (!(e instanceof Conflict)) throw e; }
+    } catch (e) { if (!(e instanceof Conflict)) throw e; await apart(i); }
   }
   throw new Error('Busy, please try again.');
 }

@@ -83,7 +83,7 @@ export async function mount(ctx) {
     FX.after();   // r36.75: new cards fly in from the shoe
     CH?.bubbles();
     stage.querySelectorAll('[data-sit]').forEach(b => b.onclick = () => act('mpBjSit', { seat: +b.dataset.sit }));
-    stage.querySelectorAll('[data-bh]').forEach(b => b.onclick = () => { const s2 = +b.dataset.bh, cur = V.myBehind?.s === s2 ? V.myBehind.c : 0; sfx.coin(); act('mpBjBehind', { seat: s2, bet: Math.min(V.max, cur + Math.max(V.min, 500)), rid: uid() }); });
+    stage.querySelectorAll('[data-bh]').forEach(b => b.onclick = () => { const s2 = +b.dataset.bh, cur = V.myBehind?.s === s2 ? V.myBehind.c : 0; sfx.tb('chip'); act('mpBjBehind', { seat: s2, bet: Math.min(V.max, cur + Math.max(V.min, 500)), rid: uid() }); });
   }
   const topChip = c => [...BJ.chips].reverse().find(x => x <= c) || BJ.chips[0];
   // ---------- r36.75 table chat: quick phrases and short messages; a new message also shows over its player's seat ----------
@@ -146,7 +146,7 @@ export async function mount(ctx) {
       f.className = 'lb-fly'; f.innerHTML = cardHtml(null, { cls: 'md' }); stage.append(f);
       const w = b.width || 40, sx = a.left + a.width / 2 - w / 2, sy = a.top + a.height / 2 - w * .7;
       Object.assign(f.style, { width: w + 'px', left: sx + 'px', top: sy + 'px' });
-      sfx.deal();
+      sfx.tb('deal');
       f.animate([{ transform: 'translate(0,0) rotate(-14deg) scale(.7)', opacity: .9 }, { transform: `translate(${b.left - sx}px,${b.top - sy}px) rotate(0) scale(1)`, opacity: 1 }],
         { duration: 560, easing: 'cubic-bezier(.22,.8,.3,1)' }).onfinish = () => { f.remove(); land(k); };
     }
@@ -158,7 +158,7 @@ export async function mount(ctx) {
         const fresh = keys.filter(k => !done.has(k) && !queued.has(k));
         for (const k of fresh) {
           const back = k.match(/^d(\d+)$/) && done.has(k + 'b');
-          if (back) { done.add(k); land(k); sfx.flip(); continue; }                   // the dealer's hidden card turns over where it lies
+          if (back) { done.add(k); land(k); sfx.tb('flip'); continue; }                   // the dealer's hidden card turns over where it lies
         }
         const go2 = fresh.filter(k => !done.has(k)).sort((x, y) => order(x) - order(y));
         let t = Math.max(performance.now(), lastAt);
@@ -222,7 +222,7 @@ export async function mount(ctx) {
     q('[data-ctrl]').innerHTML = ctl;
     stage.querySelectorAll('[data-spot]').forEach(b => b.onclick = () => { target = b.dataset.spot; sfx.click(); ctlSig = ''; paintCtl(); });
     stage.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
-      const c = +b.dataset.add; sfx.coin();
+      const c = +b.dataset.add; sfx.tb('chip');
       const x = snap();
       if (target === 'main') { x.bet = Math.min(V.max || BJ.max, x.bet + c); if (x.bet === snap().bet) return; return setBet(x); }
       const v = Math.min(x.bet, x[target] + c);
@@ -231,7 +231,7 @@ export async function mount(ctx) {
     });
     stage.querySelector('[data-clear]')?.addEventListener('click', () => { const x = snap(); if (target === 'main') { x.bet = 0; x.pair = 0; x.p3 = 0; } else x[target] = 0; setBet(x); });
     stage.querySelector('[data-undo]')?.addEventListener('click', () => { if (undoRound !== V.roundId || !undo.length) return; sfx.click(); setBet(undo.pop(), false); });
-    stage.querySelector('[data-x2]')?.addEventListener('click', () => { const x = snap(); if (!x.bet) return; const m = Math.min(V.max || BJ.max, x.bet * 2); sfx.coin(); setBet({ bet: m, pair: Math.min(m, x.pair * 2), p3: Math.min(m, x.p3 * 2) }); });
+    stage.querySelector('[data-x2]')?.addEventListener('click', () => { const x = snap(); if (!x.bet) return; const m = Math.min(V.max || BJ.max, x.bet * 2); sfx.tb('chip'); setBet({ bet: m, pair: Math.min(m, x.pair * 2), p3: Math.min(m, x.p3 * 2) }); });
     stage.querySelector('[data-repeat]')?.addEventListener('click', () => { if (V.phase === 'bet') return repeatBet(); rpQueued = !rpQueued; sfx.click(); ctlSig = ''; paintCtl(); });
     stage.querySelectorAll('[data-ins]').forEach(b => b.onclick = () => { sfx.click(); act('mpBjIns', { take: b.dataset.ins === '1', round: V.roundId, rid: uid() }); });
     stage.querySelector('[data-bhclear]')?.addEventListener('click', () => act('mpBjBehind', { seat: V.myBehind.s, bet: 0, rid: uid() }));
@@ -258,7 +258,7 @@ export async function mount(ctx) {
   let undo = [], undoRound = '';
   const snap = () => ({ bet: V.myBet || 0, pair: V.mySide?.pair || 0, p3: V.mySide?.p3 || 0 });
   const setBet = (x, push = true) => { if (sending) return; if (push) { if (undoRound !== V.roundId) { undo = []; undoRound = V.roundId; } undo.push(snap()); } return act('mpBjBet', { bet: x.bet, side: { pair: x.bet ? x.pair : 0, p3: x.bet ? x.p3 : 0 }, rid: uid() }); };
-  function repeatBet() { if (!last || !V || V.phase !== 'bet' || V.me < 0) return; sfx.coin(); setBet(last); }
+  function repeatBet() { if (!last || !V || V.phase !== 'bet' || V.me < 0) return; sfx.tb('chip'); setBet(last); }
   function apply(T) {
     RX.feed(T); CH.feed(T);
     const n = T.dealer.length + T.seats.reduce((t, x) => t + (x ? x.hands.reduce((a, h) => a + h.cards.length, 0) : 0), 0);
@@ -277,7 +277,7 @@ export async function mount(ctx) {
     q('[data-name]').textContent = T.name; stage.querySelector('.lb2').dataset.tid = id;
     q('[data-n]').textContent = tt('l.seats', { n: T.seats.filter(Boolean).length, m: T.seats.length });
     q('[data-timer]').textContent = ({ bet: tt('l.bets', { s: Math.ceil(T.left / 1000) }), ins: tt('ins.timer', { s: Math.ceil(T.left / 1000) }), play: tt('l.round', { s: Math.ceil(T.left / 1000) }), result: tt('l.nextround', { s: Math.ceil(T.left / 1000) }) })[T.phase];
-    if (T.phase !== lastPhase) { if (T.phase === 'result' && T.me >= 0) { const r = T.seats[T.me].result; if (r && r.back > r.staked) { T.seats[T.me].hands.some(h => h.res === 'blackjack') ? sfx.blackjack() : sfx.win(false); } else if (r && r.staked) sfx.lose(); } lastPhase = T.phase; }
+    if (T.phase !== lastPhase) { if (T.phase === 'result' && T.me >= 0) { const r = T.seats[T.me].result; if (r && r.back > r.staked) { T.seats[T.me].hands.some(h => h.res === 'blackjack') ? sfx.blackjack() : sfx.tb('win', { x: r.back / r.staked }); } else if (r && r.staked) sfx.tb('lose'); } lastPhase = T.phase; }
     paintSeats(); paintCtl(); feltWatch();
     // r36.68: back from the background or from a lost connection and the seat was freed meanwhile (the server frees a
     // seat after a minute away): sit back on the same seat when it is still free, else say what happened

@@ -60,7 +60,7 @@ async function table(ctx, id) {
     catch (e) { if (e.status === 401 || e.status === 404) { stopped = true; return ctx.err(e); } }
     if (!stopped) pollT = setTimeout(poll, document.visibilityState === 'visible' ? 1000 : 4000);
   }
-  let turnKey = '';
+  let turnKey = '', logKey = '';
   function apply(r) {
     ctx.setBal(r.demo); fetchedAt = performance.now();
     const v = r.table, prev = V; V = v;
@@ -73,6 +73,9 @@ async function table(ctx, id) {
     }
     // r36.68: a short chime when it becomes your turn (the same one as at live Blackjack)
     { const H0 = v.hand, k = H0 && !H0.ended && v.me >= 0 && H0.toAct === v.me ? H0.id + ':' + H0.turn : ''; if (k && k !== turnKey && prev) sfx.turn(); turnKey = k; }
+    // r37.19: what a player just did is heard: a knock for a check, cards sliding away for a fold, chips for a bet; two cards at a new hand
+    { const e = v.log[v.log.length - 1], k = e ? JSON.stringify(e) + v.log.length : '', H0 = v.hand; if (prev && H0 && H0.id !== prev.hand?.id) for (let i = 0; i < 4; i++) ctx.later(() => sfx.tb('deal'), i * 90);
+      else if (k !== logKey && prev) sfx.tb({ check: 'knock', fold: 'fold', timeout: 'fold', call: 'chip', bet: 'chip', raise: 'chip', allin: 'pot' }[e?.k] || 'none'); logKey = k; }
     base = v.me >= 0 ? v.me : 0;
     q('[data-blinds]').textContent = `${v.name} · ${eur(v.sb)} / ${eur(v.bb)}`;
     if (prev) betsToPot(v, prev);
@@ -118,7 +121,7 @@ async function table(ctx, id) {
     for (let i = box.children.length; i < cards.length; i++) {
       box.insertAdjacentHTML('beforeend', cardHtml(cards[i]));
       const el = box.lastElementChild;
-      if (!reduced() && prev?.hand?.id === H.id) { el.animate([{ transform: 'translateY(-30px) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: (i - (prev.hand.board?.length || 0)) * 110, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }); sfx.deal(); }
+      if (!reduced() && prev?.hand?.id === H.id) { el.animate([{ transform: 'translateY(-30px) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: (i - (prev.hand.board?.length || 0)) * 110, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }); sfx.tb('deal'); }
     }
     const say = q('[data-say]');
     if (!H) say.textContent = v.seats.filter(Boolean).length < 2 ? tt('waiting') : tt('nextHand');
@@ -176,7 +179,7 @@ async function table(ctx, id) {
         const who = p.winners.map(w => `${esc(nameOf(v, w.seat))} ${eur(w.amount)}`).join(' · ');
         felt.insertAdjacentHTML('beforeend', `<div class="pk-award"><small>${list.length > 1 ? potName(i) : tt('pot')} · ${eur(p.amount)}</small><b>${who}</b>${p.hand ? `<span>${esc(handName(p.hand))}</span>` : ''}</div>`);
         for (const w of p.winners) fly(q(`[data-pot="${i}"]`) || q('[data-pots]'), q(`[data-pos="${posOf(w.seat)}"] .pk-av`), 120);
-        if (p.winners.some(w => w.seat === v.me)) sfx.win(false); else sfx.coin();
+        sfx.tb('pot'); if (p.winners.some(w => w.seat === v.me)) ctx.later(() => sfx.tb('win', { x: 3 }), 260);
       }, t);
       t += reduced() ? 900 : 1700;
     });
@@ -232,7 +235,7 @@ async function table(ctx, id) {
     if (a === 'cancel') { panel = null; return controls(v); }
     if (a === 'join') {
       const p = panel; q('[data-ctrl]').querySelectorAll('button').forEach(b => b.disabled = true);
-      try { const r = await tapi('pkJoin', { table: id, seat: p.seat, amount: p.amt, k: p.k }); panel = null; apply(r); sfx.coin(); }
+      try { const r = await tapi('pkJoin', { table: id, seat: p.seat, amount: p.amt, k: p.k }); panel = null; apply(r); sfx.tb('chip'); }
       catch (err) { panel = null; if (err.code === 'taken') toast(tt('seatTaken'), 'red'); else ctx.err(err); controls(V); }
       return;
     }
@@ -244,7 +247,7 @@ async function table(ctx, id) {
     const amount = a === 'raise' ? panel.amt : 0;
     panel = null;
     q('[data-ctrl]').querySelectorAll('button').forEach(b => b.disabled = true);
-    try { sfx.click(); apply(await tapi('pkAct', { table: id, hand: H.id, turn: H.turn, act: a, amount })); }
+    try { apply(await tapi('pkAct', { table: id, hand: H.id, turn: H.turn, act: a, amount })); }
     catch (e) { sentTurn = null; ctx.err(e); }
   }
   onVisible(ctx, () => { clearTimeout(pollT); poll(); });

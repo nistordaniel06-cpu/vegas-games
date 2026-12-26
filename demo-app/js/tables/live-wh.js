@@ -33,7 +33,8 @@ export async function mount(ctx) {
     const end = Math.ceil(rot / 360) * 360 + 360 * 4 + pos * SEG, start = rot, t0 = performance.now();
     if (reduced() || dur < 800) return setRot(pos * SEG);
     const ease = t => 1 - Math.pow(1 - t, 3);
-    const f = ts => { const t = Math.min(1, (ts - t0) / dur); setRot(start + (end - start) * ease(t)); if (t < 1) raf = requestAnimationFrame(f); else sfx.stop?.(); };
+    let pin = Math.floor(start / SEG), at = 0;   // r37.19: a click for every pin that passes the pointer, slower and slower
+    const f = ts => { const t = Math.min(1, (ts - t0) / dur), d = start + (end - start) * ease(t), n = Math.floor(d / SEG); setRot(d); if (n !== pin) { pin = n; if (ts - at > 48) { at = ts; sfx.tb('tick'); } } if (t < 1) raf = requestAnimationFrame(f); else sfx.tb('land'); };
     raf = requestAnimationFrame(f);
   }
   // the Lucky Slot: idle, spinning, or showing what the server drew
@@ -50,7 +51,7 @@ export async function mount(ctx) {
     clearInterval(slotT);
     if (reduced() || ms <= 0) { slotShow(T.top, T.top?.k ? 'hit' : 'miss'); return; }
     slotShow(null, 'spin'); slotT = setInterval(() => slotShow(null, 'spin'), 90);
-    ctx.later(() => { clearInterval(slotT); slotShow(T.top, T.top?.k ? 'hit' : 'miss'); if (T.top?.k) sfx.win?.(false); }, ms);
+    ctx.later(() => { clearInterval(slotT); slotShow(T.top, T.top?.k ? 'hit' : 'miss'); if (T.top?.k) sfx.tb('win', { x: 3 }); }, ms);
   }
   function size() {
     const big = ctx.stage.querySelector('.wh-big'); if (!big) return;
@@ -67,7 +68,7 @@ export async function mount(ctx) {
         return A.spot(k, (IMG[k] ? `<img class="wh-si" src="${IMG[k]}" alt="" draggable="false">` : `<span class="wh-sn n${k}">${k}</span>`) + x, IMG[k] ? (k === 'chest' ? 'Chest' : 'Star') : k + ':1', 'w' + k + (T.phase !== 'bet' && T.seg === k && T.phase === 'result' ? ' won' : ''));
       }).join('')}</div>`;
     },
-    onPhase: (T, prev) => { if (T.phase === 'bonus') sfx.win?.(true); },
+    onPhase: (T, prev) => { if (T.phase === 'bonus') sfx.tb('win', { x: 6 }); },
     info(T, A, s) {
       if (T.phase === 'bonus') return T.inBonus ? (T.bonus.pick == null ? tt('wh.pick', { s }) : tt('wh.picked')) : tt('wh.notin');
       if (T.phase === 'spin' && T.spinElapsed >= SLOT_MS - 200) return T.top?.k ? tt('wh.slothit', { k: NAME(T.top.k), m: T.top.m }) : tt('wh.slotmiss');
@@ -88,7 +89,7 @@ export async function mount(ctx) {
       area.querySelector('[data-wh]').innerHTML = (T.hist || []).slice(0, 12).map(h => `<i class="lr w-${h.s}">${h.s === 'chest' ? '◆' : h.s === 'race' ? '★' : h.s}${h.x ? `<sup>×${h.x}</sup>` : ''}</i>`).join('');
       // the slot spins for the first 1.8 s of the spin phase, then the wheel turns to the segment the server drew
       if (T.phase === 'spin' && spun !== T.roundId) {
-        spun = T.roundId; slotFor = T.roundId; sfx.spin?.();
+        spun = T.roundId; slotFor = T.roundId;
         const el = T.spinElapsed || 0;
         runSlot(T, SLOT_MS - el);
         clearTimeout(wheelT);

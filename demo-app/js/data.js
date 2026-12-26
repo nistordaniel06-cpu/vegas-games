@@ -248,7 +248,15 @@ export const MISSIONS = [
   { id: 'wk-variety', title: 'Weekly Explorer', text: 'Play 8 different slots this week', icon: 'clover', type: 'variety', goal: 8, reward: { kind: 'bonus', value: 25 }, hours: 24 * 7 },
   { id: 'bells3', title: 'Ring the Bells', text: 'Start 3 Bell or Clover bonuses in the Golden Bells family', icon: 'bell', type: 'bonus', games: ['vegas-golden-bells-20', 'vegas-golden-bells-40', 'vegas-golden-bells-100', 'vegas-golden-bells-10', 'vegas-golden-bells-6', 'vegas-golden-clover-20', 'vegas-golden-clover-40', 'vegas-golden-clover-100'], goal: 3, reward: { kind: 'fs', value: 30 }, hours: 72 },
   { id: 'bells-spin', title: 'Bell Ringer', text: 'Spin 50 times in the Golden Bells family', icon: 'bell', type: 'spins', games: ['vegas-golden-bells-20', 'vegas-golden-bells-40', 'vegas-golden-bells-100', 'vegas-golden-bells-10', 'vegas-golden-bells-6', 'vegas-golden-clover-20', 'vegas-golden-clover-40', 'vegas-golden-clover-100'], goal: 50, reward: { kind: 'fs', value: 15 }, hours: 24 },
-  { id: 'spin100', title: 'Century Spinner', text: 'Spin 100 times on any slot', icon: 'cherry', type: 'spins', goal: 100, reward: { kind: 'bonus', value: 50 }, hours: 24 * 7 }
+  { id: 'spin100', title: 'Century Spinner', text: 'Spin 100 times on any slot', icon: 'cherry', type: 'spins', goal: 100, reward: { kind: 'bonus', value: 50 }, hours: 24 * 7 },
+  // r37.19 missions for the tables and the instant games (`on` = games whose rounds count, counted from the round log). They give
+  // free spins, so they start switched off: the owner turns them on in Admin → Missions.
+  { id: 'tb-roulette', title: 'Roulette Evening', text: 'Play 20 roulette rounds of €1 or more', icon: 'crown', type: 'trounds', on: ['roulette'], min: 1, goal: 20, reward: { kind: 'fs', value: 15 }, hours: 72, link: '#/table/roulette', off: true },
+  { id: 'tb-21', title: 'Twenty-One', text: 'Win 5 blackjack rounds', icon: 'diamond', type: 'twins', on: ['blackjack', 'bju'], min: 1, goal: 5, reward: { kind: 'fs', value: 15 }, hours: 72, link: '#/table/blackjack', off: true },
+  { id: 'tb-tour', title: 'Table Tour', text: 'Play 4 different table games', icon: 'star', type: 'tvariety', on: ['roulette', 'blackjack', 'bju', 'baccarat', 'holdem', 'wheel', 'poker'], min: 1, goal: 4, reward: { kind: 'fs', value: 20 }, hours: 24 * 7, link: '#/table/live', off: true },
+  { id: 'tb-poker', title: 'Poker Night', text: 'Play 15 poker hands', icon: 'crown', type: 'trounds', on: ['poker'], min: 0, goal: 15, reward: { kind: 'fs', value: 15 }, hours: 24 * 7, link: '#/table/poker', off: true },
+  { id: 'in-quick', title: 'Quick Games', text: 'Play 40 rounds of instant games', icon: 'dollar', type: 'trounds', on: 'instant', min: 0.5, goal: 40, reward: { kind: 'fs', value: 15 }, hours: 72, link: '#/casino', off: true },
+  { id: 'in-all', title: 'Try Them All', text: 'Play 6 different instant games', icon: 'clover', type: 'tvariety', on: 'instant', min: 0.5, goal: 6, reward: { kind: 'fs', value: 20 }, hours: 24 * 7, link: '#/casino', off: true }
 ];
 
 export const PROMOS = [

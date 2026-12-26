@@ -36,7 +36,7 @@ export function xTable(ctx, o) {
   }
   const api = {
     id, chip: () => chip, mine, q,
-    add(k) { if (!V || V.phase !== 'bet') return; const nb = mine(); nb[k] = (nb[k] || 0) + chip; sfx.coin(); setBets(nb); },
+    add(k) { if (!V || V.phase !== 'bet') return; const nb = mine(); nb[k] = (nb[k] || 0) + chip; sfx.tb('chip'); setBets(nb); },
     async send(act2, args) { if (sending) return; sending = true; try { const r = await tapi('mpAct', { table: id, act2, ...args, rid: uid() }); ctx.setBal(r.demo); apply(r.table); } catch (e) { toast(e.message, 'red'); } finally { sending = false; } },
     spot: (k, label, sub = '', cls = '') => { const c = mine()[k] || 0; return `<button type="button" class="lx-spot ${cls}${c ? ' on' : ''}" data-spot="${k}" ${V?.phase !== 'bet' ? 'disabled' : ''}><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}${c ? `<em>${eur(c)}</em>` : ''}</button>`; },
     total: () => Object.values(mine()).reduce((t, c) => t + c, 0)
@@ -62,13 +62,13 @@ export function xTable(ctx, o) {
     if (T.phase === 'result') {
       const r = T.result;
       info = info || (r ? (r.back > 0 ? tt('x.won', { x: eur(r.back) }) : tt('x.lost')) : tt('x.nobet'));
-      if (resShown !== T.roundId && r) { resShown = T.roundId; r.back > r.staked ? sfx.win(r.back >= r.staked * 10) : sfx.lose(); }
+      if (resShown !== T.roundId && r) { resShown = T.roundId; r.back > r.staked ? sfx.tb('win', { x: r.back / Math.max(1, r.staked) }) : sfx.tb('lose'); }
     } else if (bet && !info) info = api.total() ? tt('l.betset', { a: eur(api.total()) }) : tt('place');
     q('[data-info]').textContent = info;
   }
   function apply(T) {
     RX.feed(T);
-    if (lastPhase !== T.phase) { o.onPhase?.(T, lastPhase); lastPhase = T.phase; if (T.phase === 'bet') pend = null; }
+    if (lastPhase !== T.phase) { if (lastPhase === 'bet') sfx.tb('close'); o.onPhase?.(T, lastPhase); lastPhase = T.phase; if (T.phase === 'bet') pend = null; }
     V = T; ctx.rules = { min: T.min, max: T.max };
     paint();
   }

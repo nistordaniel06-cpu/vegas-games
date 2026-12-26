@@ -551,13 +551,25 @@ A.daily = async (req, b) => {
   return { ...out, rewards: table, account: publicAccount(r.data) };
 };
 
+// r37.19 missions of the tables and instant games: counted from the log of finished rounds, so no game has to know about them.
+// Called when the Missions page opens and before a claim; it only ever counts rounds after the mission was joined.
+async function missionSync(u, s) {
+  const p = (await getDoc('player', u))?.data, open = s.missions.filter(m => { const x = p?.missions?.[m.id]; return m.enabled && m.on && x && !x.claimed && (x.progress || 0) < m.goal; });
+  if (!open.length) return null;
+  const { INSTANT_IDS } = await import('./_tables.js'), db = await import('./_db.js'), rows = (await db.call('events', { username: u, kind: 'table', limit: 1000 })).map(e => ({ g: e.game, at: Date.parse(e.at), stake: Number(e.stake) || 0, win: Number(e.win) || 0 }));
+  const count = (m, x) => { const on = m.on === 'instant' ? INSTANT_IDS : m.on, end = x.started + m.hours * 36e5, r = rows.filter(e => on.includes(e.g) && e.at >= x.started && e.at <= end && e.stake >= (m.min || 0)); return Math.min(m.goal, m.type === 'twins' ? r.filter(e => e.win > e.stake).length : m.type === 'tvariety' ? new Set(r.map(e => e.g === 'bju' ? 'blackjack' : e.g)).size : r.length); };
+  const next = open.map(m => [m, count(m, p.missions[m.id])]).filter(([m, n]) => n > (p.missions[m.id].progress || 0)); if (!next.length) return null;
+  return update('player', u, a => { for (const [m, n] of next) { const x = a.missions?.[m.id]; if (!x || x.claimed || n <= (x.progress || 0)) continue; x.progress = n; if (n >= m.goal) note(a, `Mission complete: ${m.title}. Claim your reward in Missions.`); } });
+}
+A.missionSync = async req => { const ses = await me(req), r = await missionSync(ses.u, await settings()); return r ? { account: publicAccount(r.data) } : { ok: true }; };
 A.mission = async (req, b) => {
   const ses = await me(req), s = await settings(), m = s.missions.find(x => x.id === b.id && x.enabled);
   if (!m) throw new Fail('Mission not found.');
+  if (b.step !== 'opt' && m.on) await missionSync(ses.u, s);
   let ev = [];
   const r = await update('player', ses.u, a => {
     ev = [];
-    if (b.step === 'opt') { if (a.missions[m.id] && !a.missions[m.id].claimed) throw new Fail('You already joined this mission.'); a.missions[m.id] = { started: now(), progress: 0, seen: [], days: [] }; }
+    if (b.step === 'opt') { if (a.missions[m.id]) throw new Fail(a.missions[m.id].claimed ? 'You already finished this mission.' : 'You already joined this mission.', 409); a.missions[m.id] = { started: now(), progress: 0, seen: [], days: [] }; }
     else {
       const st = a.missions[m.id];
       if (!st || st.claimed || st.progress < m.goal) throw new Fail('This mission is not complete yet.');
@@ -647,7 +659,16 @@ A.myStats = async req => {
     if (i) { const gap = (Date.parse(e.at) - Date.parse(asc[i - 1].at)) / 1000; secs += gap > 0 && gap < 120 ? gap : 6; } else secs += 6;
   });
   const fav = Object.entries(per).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, n]) => ({ game: id, title: title(id), rounds: n }));
-  return { rounds: ev.length, capped: ev.length >= 1000, from: asc[0]?.at || null, staked: round2(staked), won: round2(won), biggest: big, favorites: fav, minutes: Math.round(secs / 60) };
+  // r37.19 tables and instant games too, one row per day (Romanian days) and per game
+  const tb = await db.call('events', { username: ses.u, kind: 'table', limit: 1000 }), all = [...ev, ...tb], day = t => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' });
+  const lim = [ev, tb].filter(x => x.length >= 1000).map(x => Date.parse(x[x.length - 1].at)), since = Math.max(0, ...lim), D = {}, G = {}, S = { slots: { rounds: 0, staked: 0, won: 0 }, tables: { rounds: 0, staked: 0, won: 0 } };
+  for (const e of all) { const a = Number(e.stake) || 0, w = Number(e.win) || 0, d = day(e.at), t = e.kind === 'spin' ? 'slots' : 'tables'; S[t].rounds++; S[t].staked += a; S[t].won += w; if (Date.parse(e.at) < since) continue;
+    (D[d] ||= { day: d, rounds: 0, staked: 0, won: 0, secs: 0 }).rounds++; D[d].staked += a; D[d].won += w; (G[e.game] ||= { game: e.game, title: t === 'slots' ? title(e.game) : null, rounds: 0, staked: 0, won: 0 }).rounds++; G[e.game].staked += a; G[e.game].won += w; }
+  for (const e of tb) { const a = Number(e.stake) || 0, w = Number(e.win) || 0; if (w > 0 && (!big || w > big.win)) big = { win: round2(w), game: e.game, title: null, at: e.at, x: a > 0 ? round2(w / a) : null }; }
+  let prevT = 0; secs = 0; for (const [t, d] of all.map(e => [Date.parse(e.at), day(e.at)]).sort((a, b) => a[0] - b[0])) { const g = (t - prevT) / 1000, x = g > 0 && g < 120 ? g : g === 0 ? 0 : 6; prevT = t; secs += x; if (D[d] && t >= since) D[d].secs += x; }
+  const days = Array.from({ length: 14 }, (_, i) => { const d = day(now() - (13 - i) * DAY), x = D[d]; return { day: d, rounds: x?.rounds || 0, staked: round2(x?.staked || 0), won: round2(x?.won || 0), minutes: Math.round((x?.secs || 0) / 60) }; });
+  const games = Object.values(G).sort((a, b) => b.rounds - a.rounds).slice(0, 6).map(g => ({ ...g, staked: round2(g.staked), won: round2(g.won) })), sp = Object.fromEntries(Object.entries(S).map(([k, v]) => [k, { rounds: v.rounds, staked: round2(v.staked), won: round2(v.won) }]));
+  return { rounds: ev.length, capped: ev.length >= 1000, from: asc[0]?.at || null, staked: round2(staked), won: round2(won), biggest: big, favorites: fav, minutes: Math.round(secs / 60), days, games, split: sp };
 };
 // ---------- r36.33: 7-day gift calendar (Bonus; amounts set by the owner, off by default) ----------
 const roDay = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' });

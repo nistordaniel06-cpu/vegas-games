@@ -131,6 +131,16 @@ A.dashboard = async req => {
   const odd = GAMES.map(g => { const c = gameFor({ ...s, payouts: pay }, g.id); return { game: g.id, pct: c.payout, ret: D.targetRtp(g.id, c.payout), on: c.enabled }; }).filter(x => x.ret >= 1 || x.pct < 90);
   return { odd, report: rep, today: today.totals, pools: p, online, players: rep.player_count };
 };
+// r37.19 the day at a glance, for the phone: refreshed every 30 s by the panel. Romanian day.
+A.today = async req => {
+  await who(req);
+  const d = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' }), off = new Date(new Date(d + 'T12:00:00Z').toLocaleString('en-US', { timeZone: 'Europe/Bucharest' })).getTime() - new Date(new Date(d + 'T12:00:00Z').toLocaleString('en-US', { timeZone: 'UTC' })).getTime(), from = Date.parse(d + 'T00:00:00Z') - off;
+  const [rep, tb, recent, MP, PK, CX] = await Promise.all([call('report', { from: new Date(from).toISOString() }), call('events', { kind: 'table', limit: 1000 }), call('list', { col: 'player', sort: 'updated', limit: 500 }), import('./_mp.js'), import('./_poker.js'), import('./_cashier.js')]);
+  const [live, poker, cx] = await Promise.all([MP.adminLive(), PK.adminTables(), CX.adminCounts()]), t = rep.totals, tt = tb.filter(e => Date.parse(e.at) >= from && e.game !== 'poker'), sum = (l, k) => round2(l.reduce((x, e) => x + (Number(e[k]) || 0), 0));
+  const seen = recent.rows.map(r => r.data.lastSeen || 0), at = [...new Set([...live.flatMap(x => x.players), ...poker.flatMap(x => x.seats.filter(Boolean).map(s => s.u))])];
+  return { day: d, at: now(), online: seen.filter(x => now() - x < 10 * 60e3).length, active: seen.filter(x => x >= from).length, activeMore: seen.length >= 500 && seen.every(x => x >= from), fresh: t.registrations || 0, atTables: at.length,
+    slots: { rounds: t.spins || 0, stake: t.stake || 0, win: t.win || 0 }, tables: { rounds: tt.length, stake: sum(tt, 'stake'), win: sum(tt, 'win'), more: tb.length >= 1000 && Date.parse(tb[tb.length - 1].at) >= from }, deposits: t.deposits || 0, withdrawals: t.withdrawals || 0, bonus: t.bonus || 0, queue: { dep: cx.deposits, wd: cx.withdrawals, pay: cx.toPay } };
+};
 // ---------- daily report: active players, rounds, stake and measured return per game, with deviation alerts ----------
 const DR = () => import('./_dayreport.js');
 async function dailyData(b) {

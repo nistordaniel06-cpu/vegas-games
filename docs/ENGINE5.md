@@ -1036,6 +1036,14 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.19 — ten updates
+
+1. Crowd test `tests/load-crowd.mjs [players] [s] [ms]` (local, storage delay per call). Found: with ~20 players betting on one table in the same second a few got "The table is busy". Fixed: a random wait between tries (`apart` in `_db.js`), 14 tries at tables. 2. Scenes `ba/ch/pk-scene.webp`, `pk-table2.webp` (`tools/art/scenes7.py`).
+3. `sfx.tb(kind)` in `sound.js`: one voice per table (`TBL`: card, chip, scale, instrument); wheel ticks follow the pins; poker actions are heard. 4. `tables/guide.js`: three steps at the first visit (`vg-tguide-<game>`), again from Rules.
+5. Missions with `on` (tables / instant), counted from the round log by `missionSync`; free spins, OFF until the owner turns them on; a mission is taken once. 6. `gap()` in `_tour.js`, `meBar` in `tournaments.js` (also Daily). 7. `stats.js` + `pages.css`; `myStats` adds days, games, split.
+8. Admin `A.today` (Romanian day) on top of the Dashboard, every 30 s. 9. `search.js` for Home and Slots. 10. Home has `gbtn hm`; same order. Lobby CSS 373 KB.
+- Test: `r37-25.mjs`.
+
 ## r37.18 — ten updates
 
 1. Champion Wheel text: JACKPOT = the Vegas Jackpot MINI (the payment was already right). 2. Welcome banner follows `settings.welcome` and leaves once claimed; the sign-up page names both gifts. 3. Chat button 48 px, half in the edge at rest (`fab-dock`). 4. `NEWEST` + `badgeOf` in `data.js`: New = the last 16 releases; edit the list with every release. An admin's NEW lasts 30 days (`newAt`).

@@ -42,7 +42,7 @@ export async function mount(ctx) {
     return new Promise(ok => ctx.later(() => {
       el.style.opacity = '';
       const a = el.animate([{ transform: `translate(${dx}px,${dy}px) rotate(-14deg) scale(.7)` }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.22,.8,.3,1)' });
-      sfx.deal(); let o2 = false; const fin = () => { if (!o2) { o2 = true; ok(); } }; a.onfinish = a.oncancel = fin; ctx.later(fin, 340);   // r36.77: the next card leaves the shoe 340 ms later, as at the live table
+      sfx.tb('deal'); let o2 = false; const fin = () => { if (!o2) { o2 = true; ok(); } }; a.onfinish = a.oncancel = fin; ctx.later(fin, 340);   // r36.77: the next card leaves the shoe 340 ms later, as at the live table
     }, delay));
   }
   // one card slot (stable key: its position in the hand); it turns over when its face becomes known
@@ -53,7 +53,7 @@ export async function mount(ctx) {
       const el = have[i];
       if (!el.dataset.c && cards[i]) {
         el.dataset.c = cards[i]; el.querySelector('.pcff').innerHTML = cardHtml(cards[i]);
-        if (animate && !reduced()) { await new Promise(ok => ctx.later(ok, 60)); el.classList.add('up'); sfx.flip(); await new Promise(ok => ctx.later(ok, 420)); } else el.classList.add('up');
+        if (animate && !reduced()) { await new Promise(ok => ctx.later(ok, 60)); el.classList.add('up'); sfx.tb('flip'); await new Promise(ok => ctx.later(ok, 420)); } else el.classList.add('up');
       }
     }
     for (let i = have.length; i < cards.length; i++) {
@@ -101,7 +101,7 @@ export async function mount(ctx) {
     await placeCards(dealerBox, r.dealer, animate);
     const dt = q('[data-dtot]'); dt.hidden = false; dt.textContent = r.dealerTotal;
     r.hands.forEach((h, i) => setHandInfo(q(`[data-h="${i}"]`), h, r));
-    if (r.status === 'done' && animate) { const net = r.back - r.staked; if (net > 0) { r.hands.some(h => h.result === 'blackjack') ? sfx.blackjack() : sfx.win(false); } else if (net < 0) { r.hands.every(h => h.result === 'bust') ? sfx.bust() : sfx.lose(); } }   // r36.68: the same Blackjack and bust sounds as the live table
+    if (r.status === 'done' && animate) { const net = r.back - r.staked; if (net > 0) { r.hands.some(h => h.result === 'blackjack') ? sfx.blackjack() : sfx.tb('win', { x: r.back / r.staked }); } else if (net < 0) { r.hands.every(h => h.result === 'bust') ? sfx.bust() : sfx.tb('lose'); } }   // r36.68: the same Blackjack and bust sounds as the live table
     controls();
   }
   function setHandInfo(el, h, r) {
@@ -149,7 +149,7 @@ export async function mount(ctx) {
     box.dataset.sig = sig;
     box.innerHTML = `<div class="tg-chips" role="group" aria-label="${tt('bet')}">${BJ.chips.filter(c => c <= L.max).map(c => `<button class="chipbtn" data-chip="${c}" aria-label="+${eur(c)}">${chipHtml(c)}</button>`).join('')}</div>
       <div class="tg-acts n2"><button class="tg-btn lb-clear" data-clear ${bet ? '' : 'disabled'}>${tt('lb.clearbet')}</button><button class="tg-btn gold two" data-deal ${bet < L.min || busy ? 'disabled' : ''}><span>${round?.status === 'done' && bet ? tt('rebet') : tt('deal')}</span><small>${eur(bet || 0)}</small></button></div>`;
-    box.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => { const c = +b.dataset.chip; clearTable(); bet = Math.min(L.max, (bet || 0) + c); sfx.coin(); controls(); });
+    box.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => { const c = +b.dataset.chip; clearTable(); bet = Math.min(L.max, (bet || 0) + c); sfx.tb('chip'); controls(); });
     box.querySelector('[data-clear]').onclick = () => { bet = 0; clearTable(); controls(); };
     box.querySelector('[data-deal]').onclick = deal;
   }

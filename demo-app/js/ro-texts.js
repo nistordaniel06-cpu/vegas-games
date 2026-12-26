@@ -1257,12 +1257,59 @@ Sign in to enter the weekly tournaments.|Intră în cont ca să participi la tur
 Sign in to take part|Intră în cont ca să participi
 Sign in and play this slot to enter.|Intră în cont și joacă la slotul acesta ca să participi.
 Browser on Device|Browser pe telefon
+You are not on the board yet|Nu ești încă în clasament
+Your first result puts you on it.|Primul tău rezultat te trece pe listă.
+Your place|Locul tău
+You are in first place. Hold on to it!|Ești pe primul loc. Ține-te de el!
+Search all games|Caută în toate jocurile
+Tables and instant games|Mese și jocuri instant
+Table game|Joc de masă
+Live table|Masă live
+Instant game|Joc instant
+All your rounds in Real mode, slots and tables.|Toate rundele tale pe Real, sloturi și mese.
+Your last rounds in Real mode, slots and tables.|Ultimele tale runde pe Real, sloturi și mese.
+your most played game|cel mai jucat joc
+Staked and won|Mizat și câștigat
+last 14 days|ultimele 14 zile
+Tap a day to see it.|Atinge o zi ca să o vezi.
+Minutes a day|Minute pe zi
+Favourite games|Jocuri preferate
+Rounds played|Runde jucate
+Show as a table|Arată ca tabel
+Minutes|Minute
+You already finished this mission.|Ai terminat deja misiunea asta.
+Roulette Evening|Seară de ruletă
+Play 20 roulette rounds of €1 or more|Joacă 20 de runde de ruletă cu miza de cel puțin 1 €
+Twenty-One|Douăzeci și unu
+Win 5 blackjack rounds|Câștigă 5 runde de blackjack
+Table Tour|Turul meselor
+Play 4 different table games|Joacă 4 jocuri de masă diferite
+Poker Night|Seară de poker
+Play 15 poker hands|Joacă 15 mâini de poker
+Quick Games|Jocuri rapide
+Play 40 rounds of instant games|Joacă 40 de runde la jocurile instant
+Try Them All|Încearcă-le pe toate
+Play 6 different instant games|Joacă 6 jocuri instant diferite
+rounds played|runde jucate
+time playing (about)|timp de joc (aproximativ)
+staked|mizați
+New rooms, sounds and charts|Săli, sunete și grafice noi
+New rooms and sounds|Săli și sunete noi
+Baccarat, Hold’em and poker remade.|Baccarat, Hold’em și poker refăcute.
+My stats in charts|Statistici cu grafice
+Your days, time and favourite games.|Zilele, timpul și jocurile tale preferate.
+Your place in view|Locul tău la vedere
+See what you need for the next place.|Vezi cât îți trebuie până la locul următor.
+One search for all|O singură căutare
+Finds tables and instant games too.|Găsește și mesele, și jocurile instant.
 Most chips won at the live tables · best slot win|Cele mai multe jetoane la mesele live · cel mai bun câștig la sloturi
 `;
 const N = '([\\d.,\\s\\u00a0€]+?)', MO = { January: 'ianuarie', February: 'februarie', March: 'martie', April: 'aprilie', May: 'mai', June: 'iunie', July: 'iulie', August: 'august', September: 'septembrie', October: 'octombrie', November: 'noiembrie', December: 'decembrie', Jan: 'ian.', Feb: 'feb.', Mar: 'mar.', Apr: 'apr.', Jun: 'iun.', Jul: 'iul.', Aug: 'aug.', Sep: 'sept.', Oct: 'oct.', Nov: 'nov.', Dec: 'dec.' }, n = s => s.replace(/,(?=\d{3}\b)/g, '.');
 const de = v => { const x = +String(v).replace(/[.,]/g, ''); return x === 0 || x % 100 > 0 && x % 100 < 20 ? '' : 'de '; };
 const SCORE = {"Your answers show no signs of a problem. Keep playing for fun and keep your limits.": "Răspunsurile nu arată semnele unei probleme. Joacă în continuare pentru distracție și păstrează-ți limitele.", "A few answers suggest your play could start to cause problems. Setting loss and wager limits now is a good idea.": "Câteva răspunsuri arată că jocul ar putea începe să-ți facă probleme. E o idee bună să pui acum limite de pierdere și de miză.", "Your answers suggest gambling is causing some problems. Set limits now and consider a break. Talking to someone you trust or a free helpline can help.": "Răspunsurile arată că jocul îți face unele probleme. Pune limite acum și gândește-te la o pauză. Ajută să vorbești cu cineva de încredere sau cu o linie gratuită de ajutor.", "Your answers suggest gambling is causing you serious problems. Please take a break or self-exclude now and reach out for free, confidential help.": "Răspunsurile arată că jocul îți face probleme serioase. Te rugăm să iei acum o pauză sau să te autoexcluzi și să ceri ajutor gratuit și confidențial."};
 export const RX = [
+  [/^biggest win · (.+?)(?: · ([\d.]+)× stake)?$/, m => `cel mai mare câștig · ${m[1]}${m[2] ? ` · de ${m[2]} ori miza` : ''}`],
+  [/^Beat ×(\S+) to take place (\d+)( and win a prize)?$/, m => `Treci de ×${m[1]} ca să iei locul ${m[2]}${m[3] ? ' și un premiu' : ''}`], [/^(.+) more to place (\d+)( and win a prize)?$/, m => `Încă ${m[1]} până la locul ${m[2]}${m[3] ? ' și un premiu' : ''}`], [/^of (\d+)$/, m => `din ${m[1]}`],
   [/^Monthly limit: (.+)\.$/, m => `Limită pe lună: ${m[1]}.`], [/^(.*\d.*) \+ (\d+) FREE SPINS$/, m => `${m[1]} + ${m[2]} ROTIRI GRATUITE`], [/^Code (\S+): (.+)\.$/, m => `Cod ${m[1]}: ${m[2].replace('free spins', 'rotiri gratuite').replace(' and ', ' și ')}.`], [/^(\d+) free spins! Wins x(.+)\.$/, m => `${m[1]} rotiri gratuite! Câștiguri x${m[2]}.`],
   [/^Score (\d+) of (\d+)\. (.+)$/, m => `Scor ${m[1]} din ${m[2]}. ${SCORE[m[3]] || m[3]}`], [/^DAY (\d+)$/, m => `ZIUA ${m[1]}`], [/^Day (\d+)$/, m => `Ziua ${m[1]}`], [/^Collect day (\d+)$/, m => `Încasează ziua ${m[1]}`], [/^(.+) · added to your balance$/, m => `${m[1]} · adăugat în sold`], [/^Stake (.+)\. You confirm the price on the next screen\.$/, m => `Miza ${m[1]}. Confirmi prețul pe ecranul următor.`], [/^Every spin costs the price shown until you change it back\. Prizes count from your stake of (.+)\.$/, m => `Fiecare rotire costă prețul arătat până schimbi înapoi. Premiile se calculează din miza ta de ${m[1]}.`], [/^(.+) \/ spin$/, m => `${m[1]} / rotire`], [/^CHEST (\d)$/, m => `CUFĂRUL ${m[1]}`], [/^CITY TOUR · STOP (\d+) OF (\d+)$/, m => `TURUL ORAȘULUI · OPRIREA ${m[1]} DIN ${m[2]}`], [/^SUBTOTAL (.+)$/, m => `SUBTOTAL ${m[1]}`], [/^LOADING (\d+%)$/, m => `SE ÎNCARCĂ ${m[1]}`], [/^(\d+) left at (.+)$/, m => `au rămas ${m[1]}, la ${m[2]}`], [/^Claim (.*\d.*)$/, m => `Încasează ${m[1]}`], [/^(.*\d.*) left$/, m => `au rămas ${m[1]}`], [/^(.*\d.*) per round$/, m => `${m[1]} pe rundă`], [/^(.*\d.*)× the stake per round$/, m => `${m[1]}× miza pe rundă`], [/^(\d+) min of (.+)$/, m => `${m[1]} min din ${m[2]}`],
   [/^(.+) · stake (.*\d.*) · win (.*\d[^·]*)(.*)$/, m => `${m[1]} · miza ${m[2]} · câștig ${m[3]}${m[4].replace('rules version', 'reguli versiunea')}`], [/^(.+) · stake (.*\d.*)$/, m => `${m[1]} · miza ${m[2]}`], [/^(.+)x? your stake of (.*\d.*?) · (.+)$/, m => `${m[1]} miza de ${m[2]} · ${m[3]}`], [/^You: place (\d+) · (.+)$/, m => `Tu: locul ${m[1]} · ${m[2]}`], [/^(High|Medium|Low) volatility$/, m => `Volatilitate ${{ High: 'mare', Medium: 'medie', Low: 'mică' }[m[1]]}`], [/^You've been playing for (\d+) minutes\. Take a break if you need one\.$/, m => `Joci de ${m[1]} minute. Ia o pauză dacă ai nevoie.`], [/^You set a limit of (\d+) minutes a day\. Time to rest\. You can play again tomorrow\.$/, m => `Ți-ai pus o limită de ${m[1]} minute pe zi. E timpul să te odihnești. Poți juca din nou mâine.`], [/^Welcome back! It has been (\d+) days\.$/, m => `Bine ai revenit! Au trecut ${m[1]} zile.`], [/^Collect \+(.+) play credits$/, m => `Ia +${m[1]} credite de joc`],

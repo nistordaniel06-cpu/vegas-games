@@ -25,6 +25,7 @@ import { applyContrast, a11yCardHtml, wireA11yCard } from './a11y.js';
 import { sfx } from './sound.js';
 import { I } from './icons.js';
 import { tt as ttT } from './tables/tt.js';
+import { findOthers, findSlots } from './search.js';
 import { instantCards, instantOn, INSTANT } from './instant-cards.js';
 import { btnCss, pageTitle, $, $$, esc, art, go, goReplace, rememberLobby, toast, modal, confirmBox, tile, confetti, timeLeft, when, cover } from './ui.js';
 // the slot engine (game.js and the v2 rules) loads only when a game or a round replay is opened
@@ -161,7 +162,7 @@ function render() {
   shell();
   document.querySelector('.app > .main')?.classList.toggle('lobbybg', !p0);   // patterned background on the lobby only
   document.querySelector('.app')?.classList.add('hall');   // casino-hall backdrop on every page (slots, jackpots, wheel, menu, sign-in, the rest)
-  const gb = !!p0 && p0 !== 'home' && p0 !== 'slots'; view.classList.toggle('gbtn', gb); if (gb) btnCss();   // r37.18: the gold buttons on every page but Home and Slots
+  const hm = !p0 || p0 === 'home', gb = p0 !== 'slots'; view.classList.toggle('gbtn', gb); view.classList.toggle('hm', hm); if (gb) btnCss();   // r37.18: the gold buttons; r37.19: on Home too (the order of the page stays)
   applySeason(p0);
   if (q.get?.('chat') === '1' || /[?&]chat=1/.test(location.hash)) setTimeout(openChat, 300);
   const need = () => { if (!st.me()) { go('#/auth?next=' + encodeURIComponent(location.hash)); return true; } };
@@ -245,6 +246,7 @@ addEventListener('scroll', () => document.querySelector('.app')?.classList.toggl
   // r37.18: at rest it slides half into the edge, so it does not lie on games and buttons; an unread message keeps it out
   const dock = () => { const f = document.querySelector('.fab'); if (f && !f.querySelector('.fab-n:not([hidden])')) f.classList.add('fab-dock'); }; setTimeout(dock, 4000); addEventListener('hashchange', () => { clearTimeout(tmr); tmr = setTimeout(dock, 2500); }); }
 // ---------------- home ----------------
+const goSlots = q => go('#/slots' + (q ? '?q=' + encodeURIComponent(q) : ''));
 function home() {
   onVisit();
   const list = games(), bnr = (st.conf().banners || []).filter(b => !(b.link === '#/table/live' && st.hid('live')) && !(b.link === '#/casino' && !casinoOn())).map(b => ({ title: b.title, strong: b.strong, line: b.line, extra: '', extraSub: '', cta: b.cta, action: b.link, art: 'bnr-' + b.img, first: b.first, bid: b.id }));
@@ -280,7 +282,7 @@ function home() {
   </section>
   <div class="jtick jt2" data-hs="jackpots" aria-label="Live jackpots"><div class="jtick-v"><div class="jtick-in">${jpTotal()}${jpTotal()}</div></div></div>
   <div class="wtick" data-wtick data-hs="wins" aria-label="Recent wins" hidden></div>
-  <form class="searchbox lobby-search" data-lsearch data-hs="search" role="search">${I.search}<label class="sr" for="lsq">Search slots</label><input id="lsq" type="search" placeholder="Search slots or studios" autocomplete="off"></form>
+  <form class="searchbox lobby-search" data-lsearch data-hs="search" role="search">${I.search}<label class="sr" for="lsq">Search all games</label><input id="lsq" type="search" placeholder="Search all games" autocomplete="off"></form>
   ${recentSec}${favSec}${recSec}
   ${st.conf().calendar?.on ? `<section class="sec" data-gcal data-hs="gift"><div class="sec-h"><h2>Daily <span class="goldtext">gift</span></h2></div><div class="gcal" data-gdays>${(st.conf().calendar.days || []).map((v, i) => `<div class="gd" data-gd="${i + 1}"><span>Day ${i + 1}</span><img src="/assets/ui/gift/closed.webp" alt="" draggable="false"><b>${v > 0 ? st.fmt(v) : '—'}</b></div>`).join('')}</div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn btn-gold" data-gclaim>Open today's gift</button></div><p class="muted" data-gnote style="font-size:12px;text-align:center;margin:6px 0 0">Open a gift every day in a row; the streak starts again if you skip a day. Gifts are Bonus.</p></section>` : ''}
   <section class="sec" data-hs="top10"><div class="sec-h"><h2>Top 10 <span class="goldtext">Slots</span></h2><a href="#/slots">View all (${list.length})</a></div>
@@ -306,8 +308,8 @@ function home() {
   ${appInfo()}
   ${footer()}`;
   placeLobbyBg();
-  import('./promos.js').then(m => { m.fillLobby(view); m.suggest($('[data-lsearch]'), games); }).catch(() => {});
-  $('[data-lsearch]')?.addEventListener('submit', e => { e.preventDefault(); const q = $('#lsq').value.trim(); go('#/slots' + (q ? '?q=' + encodeURIComponent(q) : '')); });
+  import('./promos.js').then(m => { m.fillLobby(view); m.suggest($('[data-lsearch]'), games, goSlots); }).catch(() => {});
+  $('[data-lsearch]')?.addEventListener('submit', e => { e.preventDefault(); goSlots($('#lsq').value.trim()); });
   let i = 0, x0 = null;
   const track = $('[data-track]'), dots = $$('[data-dot]');
   // the first slide's picture is fetched with the page; the others a moment later (or at the first touch), so they do not compete with it
@@ -497,7 +499,7 @@ function slots(q) {
   const icon = c => c.id === 'fav' ? I.heart.replace('<svg', '<svg width="18" height="18"') : `<img class="uic pill-ic" src="/assets/ui/${c.ic}.webp" alt="" width="22" height="22" draggable="false">`;
   view.innerHTML = `${pageTitle('slots', 'Slots')}
     <div data-slpromo>${''/* r36.64: a promotions strip (filled from promos.js) instead of the big picture */}</div>
-    <div class="sl-top"><div class="searchbox">${I.search}<label class="sr" for="sq">Search slots</label><input id="sq" type="search" placeholder="Search slots or studios" value="${esc(text)}" autocomplete="off"></div>
+    <div class="sl-top"><div class="searchbox">${I.search}<label class="sr" for="sq">Search all games</label><input id="sq" type="search" placeholder="Search all games" value="${esc(text)}" autocomplete="off"></div>
       <button class="sl-fbtn" data-filters aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filters</span><b data-fn hidden></b></button></div>
     <div class="rail sl-cats"><div class="sl-tabs" role="tablist" aria-label="Categories">${cats.map(c => `<button class="pill" role="tab" data-cat="${c.id}">${icon(c)}${esc(c.name)}</button>`).join('')}</div><span class="sl-sep" aria-hidden="true"></span>${SLQUICK.map(([k, l, ic]) => `<button class="pill qf" data-qf="${k}"><img class="uic pill-ic" src="${ic}" alt="" width="22" height="22" draggable="false">${esc(l)}</button>`).join('')}</div>
     <div class="sl-active" data-active></div>
@@ -516,14 +518,16 @@ function slots(q) {
     $$('[data-qf]').forEach(b => { const [k, v] = b.dataset.qf.split(':'); b.setAttribute('aria-pressed', String(k === 'feat' ? F.feat.includes(v) : F[k] === v)); });
     const chips = [extra && [`Symbol: ${extra[0].toUpperCase() + extra.slice(1)}`, 'extra'], F.vol && [`${VOLS.find(v => v[0] === F.vol)[1]} volatility`, 'vol'], F.lines && [LINES.find(x => x[0] === F.lines)?.[1], 'lines'], ...F.feat.map(f => [FEATS.find(x => x[0] === f)?.[1], 'feat:' + f]), studio && [studio, 'studio'], F.sort !== 'popular' && [`Sort: ${SORTS.find(x => x[0] === F.sort)?.[1]}`, 'sort']].filter(Boolean);
     $('[data-active]').innerHTML = chips.map(([l, k]) => `<button class="chip on" data-off="${esc(k)}" aria-label="Remove ${esc(l)}">${esc(l)} <span aria-hidden="true">✕</span></button>`).join('');
-    const list = applyFilters(base(), { q: text, vol: F.vol, feat: F.feat, sort: F.sort, lines: F.lines }, topOrder(st.conf().lobby, TOP10));
+    let list = applyFilters(base(), { q: text, vol: F.vol, feat: F.feat, sort: F.sort, lines: F.lines }, topOrder(st.conf().lobby, TOP10));
+    if (text && !list.length) list = applyFilters(findSlots(base(), text), { vol: F.vol, feat: F.feat, lines: F.lines, sort: '' });   // r37.19: one wrong letter or a missing accent still finds it
     const body = $('[data-body]');
     if (cat === 'all' && !text && !n) {
       body.innerHTML = cats.filter(c => c.id !== 'all' && c.id !== 'fav').map(c => { const l = inCat(list, c); return l.length ? `<section class="sec sl-sec" data-sec="${c.id}"><div class="sec-h"><h2>${icon(c)}<span>${esc(c.name)}</span></h2><button class="sl-see" data-cat="${c.id}">See all${c.top ? '' : ` (${l.length})`}</button></div><div class="rail">${l.slice(0, 12).map(g => tile(g)).join('')}</div></section>` : ''; }).join('')
         + `<section class="sec" data-sec="all"><div class="sec-h"><h2>All <span class="goldtext">slots</span></h2><span class="muted" style="font-size:14px">${list.length}</span></div>${grid(list, '')}</section>`;
     } else {
       const c = catOf(cat), l = cat === 'all' ? list : inCat(list, c);
-      body.innerHTML = `<p class="muted" data-count style="margin:12px 2px 8px;font-size:14px">${l.length} slot${l.length === 1 ? '' : 's'}${cat !== 'all' ? ` · ${esc(c.name)}` : ''}</p>`
+      const more = text.length > 1 ? findOthers(text).slice(0, 8) : [];   // r37.19: tables and instant games with this name
+      body.innerHTML = (more.length ? `<section class="sec igsec" data-others><div class="sec-h"><h2>Tables and instant games</h2></div><div class="tg-row ig-row">${more.map(x => `<a class="tg-card ig-card" href="${x.href}"><span class="tg-cv"><img src="${x.img}" alt="" width="420" height="560" loading="lazy" decoding="async">${x.kind === 'live' ? '<span class="ig-new">LIVE</span>' : ''}</span><span class="tg-nm">${esc(x.name)}</span></a>`).join('')}</div></section>` : '') + `<p class="muted" data-count style="margin:12px 2px 8px;font-size:14px">${l.length} slot${l.length === 1 ? '' : 's'}${cat !== 'all' ? ` · ${esc(c.name)}` : ''}</p>`
         + grid(l, cat === 'fav' ? 'No favorites yet. Tap the heart on any slot to save it here.' : 'No slots match your search or filters. Try removing one.');
     }
   };
@@ -687,7 +691,7 @@ function wheel() {
 // ---------------- missions ----------------
 function missions() {
   let tab = sessionStorage.getItem('vg-mtab') || 'available';
-  const list = st.conf().missions;
+  const list = st.conf().missions, joined = list.some(m => m.on && st.me() && st.missionState(st.me(), m).status === 'active');
   view.innerHTML = `${pageTitle('missions', 'Missions')}
     <div class="tabsbar" role="tablist">${['available', 'active', 'complete', 'expired', 'history'].map(t => `<button role="tab" data-tab="${t}">${t === 'complete' ? 'Completed' : t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
     ${badgesHtml()}<div data-list></div>${footer()}`;
@@ -698,7 +702,7 @@ function missions() {
     $('[data-list]').innerHTML = rows.length ? rows.map(({ m, s }) => {
       const pct = Math.min(100, s.progress / m.goal * 100), end = s.started ? s.started + m.hours * 36e5 : 0;
       const btn = s.status === 'available' ? `<button class="btn btn-gold" data-opt="${m.id}">Opt in</button>`
-        : s.status === 'active' ? `<a class="btn btn-red" href="${m.game || m.games ? '#/game/' + (m.game || m.games[0]) : '#/slots'}">Play</a>`
+        : s.status === 'active' ? `<a class="btn btn-red" href="${m.link || (m.game || m.games ? '#/game/' + (m.game || m.games[0]) : '#/slots')}">Play</a>`
         : s.status === 'complete' ? `<button class="btn btn-gold" data-claim="${m.id}">Claim</button>` : '';
       return `<article class="mcard"><div class="mtop"><img src="${art(m.icon)}" alt=""><div><h3>${esc(m.title)}</h3><p>${esc(m.text)}</p></div>
         <div class="reward"><b class="goldtext">${m.reward.kind === 'fs' ? m.reward.value : '€' + m.reward.value}</b><small>${m.reward.kind === 'fs' ? 'FREE SPINS' : 'BONUS'}</small></div></div>
@@ -718,6 +722,7 @@ function missions() {
   });
   const t = setInterval(() => $$('[data-end]').forEach(el => { el.textContent = 'ENDS IN ' + timeLeft(+el.dataset.end - Date.now()); }), 1000); later(() => clearInterval(t));
   paint();
+  if (joined) st.api('missionSync').then(r => { if (r.account && view.querySelector('[data-list]')) paint(); }).catch(() => {});   // r37.19: rounds at the tables and in the instant games since the last look
 }
 
 // ---------------- VIP ----------------
@@ -809,21 +814,8 @@ function cashbackCard(a, tier) {
     ${open ? `<button class="btn btn-gold btn-block" data-cbk>Claim ${st.fmt(due)}</button>` : `<div class="muted" style="font-size:14px">${p?.claimed ? 'Last week\'s cashback is claimed.' : 'Nothing to claim right now. A new week starts on Monday.'}</div>`}</div>
   <div class="card" style="display:flex;align-items:center;gap:10px"><div class="grow" style="flex:1"><b>Tournament alerts</b><div class="muted" style="font-size:13px">A message when a prize is waiting and on the last day of the week. Needs notifications turned on.</div></div><button class="chip" data-tpush aria-pressed="${a.tourPush !== false}">${a.tourPush !== false ? 'On' : 'Off'}</button></div>`;
 }
-// r36.32: my stats — read-only, from the player's last 1,000 rounds in Real mode
-async function myStats() {
-  view.innerHTML = `${pageTitle('stats', 'My stats')}<p class="muted" data-mst-l>Loading…</p>`;
-  try {
-    const j = await st.api('myStats'), k = (v, l) => `<div class="k"><b>${v}</b><small>${l}</small></div>`;
-    if (!j.rounds) { view.innerHTML = `${pageTitle('stats', 'My stats')}<div class="empty">No rounds in Real mode yet. Your numbers will show here after you play.</div>${footer()}`; return; }
-    const h = Math.floor(j.minutes / 60), mins = j.minutes % 60;
-    view.innerHTML = `${pageTitle('stats', 'My stats')}
-      <p class="muted" style="font-size:13px">${j.capped ? 'Your last 1,000 rounds' : 'All your rounds'} in Real mode${j.from ? ` since ${new Date(j.from).toLocaleDateString('en-GB')}` : ''}.</p>
-      <div class="mst">${k(j.rounds.toLocaleString('en-GB'), 'rounds played')}${k(h ? `${h} h ${mins} min` : `${mins} min`, 'time playing (about)')}${k(st.fmt(j.staked), 'staked')}${k(st.fmt(j.won), 'won')}
-      ${j.biggest ? k(st.fmt(j.biggest.win), `biggest win · ${esc(j.biggest.title)}${j.biggest.x ? ` · ${j.biggest.x}× stake` : ''}`) : ''}${k(j.favorites[0] ? esc(j.favorites[0].title) : '—', 'your most played slot')}</div>
-      ${j.favorites.length ? `<section class="sec"><div class="sec-h"><h2>Most <span class="goldtext">played</span></h2></div><div class="rail">${j.favorites.map(f => byId(f.game)).filter(Boolean).map(g => tile(g)).join('')}</div></section>` : ''}
-      <p class="muted" style="font-size:12px">Want to take a break or set limits? <a href="#/account/limits">Responsible gaming</a>.</p>${footer()}`;
-  } catch (e) { view.innerHTML = `${pageTitle('stats', 'My stats')}<div class="empty">${esc(e.message)}</div>`; }
-}
+// r37.19: my stats live in stats.js (charts), loaded when the page opens
+const myStats = () => import('./stats.js').then(m => m.statsPage(view, { byId, footer }));
 // r36.51 Today's rewards: what the player can collect right now (wheel, daily bonus, finished missions, level bonus,
 // gift calendar). Shown as a count on the Menu tab and as a card at the top of the Menu page.
 function todayRewards(a) {

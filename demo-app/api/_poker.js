@@ -6,7 +6,7 @@
 // Privacy: a player's view holds only their own hole cards; other hole cards appear only when shown at
 // showdown or when their owner chooses "Show cards" after the hand.
 import { Fail, now, randHex, events, getDoc } from './_core.js';
-import { call, Conflict } from './_db.js';
+import { call, Conflict, apart } from './_db.js';
 import { decks, shuffle, best7, cmpScore, buildPots, splitPot } from '../js/tables/core.js';
 import { rint, tableSettings, tgOf } from './_tables.js';
 import { take, poolIn, poolPay } from './_twallet.js';
@@ -186,7 +186,7 @@ export function view(T, u, at = now()) {
 async function mutate(id, fn, { create } = {}) {
   const s = await tableSettings();
   const cfg = s.poker.tables.find(t => t.id === id);
-  for (let attempt = 0; attempt < 8; attempt++) {
+  for (let attempt = 0; attempt < 14; attempt++) {
     const d = await getDoc('pkt', id);
     let T = d ? d.data : create ? blankTable(cfg) : null;
     if (!T) throw new Fail('This table does not exist.', 404);
@@ -223,7 +223,7 @@ async function mutate(id, fn, { create } = {}) {
       docs.push(tgs[k] ? { col: 'tg', id: who, data: g, if_version: tgs[k].version } : { col: 'tg', id: who, data: g, create: true });
       if (touched) docs.push({ col: 'player', id: who, data: a, if_version: pls[k].version });
     });
-    try { await call('put_many', { docs }); } catch (e) { if (e instanceof Conflict) continue; throw e; }
+    try { await call('put_many', { docs }); } catch (e) { if (e instanceof Conflict) { await apart(attempt); continue; } throw e; }
     // events once the write is in
     const ev = [];
     for (const c of out.charge || []) ev.push({ kind: 'pk_in', username: c.u, amount: c.c / 100, meta: { table: id, tid: c.tid, cents: c.c, wallet: 'account' } });

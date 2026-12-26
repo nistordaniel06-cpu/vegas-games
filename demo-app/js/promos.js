@@ -125,15 +125,19 @@ export async function fillSlotsPromo(view) {
 }
 
 // ---------------- search suggestions ----------------
-export function suggest(form, list) {
+// r37.19: slots, tables, live tables and instant games, each with its picture; one wrong letter is forgiven
+export function suggest(form, list, all) {
   const inp = form?.querySelector('input'); if (!inp) return;
   const box = document.createElement('div'); box.className = 'sugg'; box.setAttribute('role', 'listbox'); box.hidden = true; form.append(box);
-  const paint = () => {
-    const q = inp.value.trim().toLowerCase(); if (q.length < 2) { box.hidden = true; return; }
-    const hits = list().filter(g => (g.title + ' ' + (g.studio || '')).toLowerCase().includes(q)).slice(0, 6);
-    box.innerHTML = hits.length ? hits.map(g => `<a role="option" href="#/about/${g.id}"><b>${esc(g.title)}</b><small>${esc(g.studio || '')}</small></a>`).join('') : '<p class="muted">No game found</p>';
+  const paint = async () => {
+    const q = inp.value.trim(); if (q.length < 2) { box.hidden = true; return; }
+    const S = await import('./search.js'); if (inp.value.trim() !== q) return;
+    const o = S.findOthers(q).slice(0, 4), g = S.findSlots(list(), q), n = g.length;
+    const row = (h, img, t, k) => `<a role="option" href="${h}"><img src="${img}" alt="" width="40" height="40" loading="lazy" decoding="async"><b>${esc(t)}</b><small>${k}</small></a>`;
+    box.innerHTML = o.length || n ? o.map(x => row(x.href, x.img, x.name, S.KIND[x.kind])).join('') + g.slice(0, 7 - o.length).map(x => row('#/about/' + x.id, entry(x).coverImage || '/assets/ui/seven.webp', x.title, S.KIND.slot)).join('') + (n > 7 - o.length ? `<button type="button" data-sall>See all (${n})</button>` : '') : '<p class="muted">No game found</p>';
     box.hidden = false;
   };
+  box.addEventListener('pointerdown', e => { if (e.target.closest('[data-sall]')) { e.preventDefault(); all?.(inp.value.trim()); } });
   inp.addEventListener('input', paint); inp.addEventListener('focus', paint);
   inp.addEventListener('blur', () => setTimeout(() => { box.hidden = true; }, 200));
 }

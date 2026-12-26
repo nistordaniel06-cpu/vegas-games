@@ -11,6 +11,7 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 const PAINTED = new Set(['seven', 'bell', 'melon', 'grapes', 'cherry', 'lemon', 'orange', 'plum', 'star', 'crown', 'clover', 'dollar', 'diamond', 'key', 'suit-heart', 'suit-diamond', 'suit-spade', 'suit-club']);
 export const art = s => PAINTED.has(s) ? `img/sym/${s}.webp` : `img/art/${s}.svg`;
 // r37.17: the look of the buttons in all games (css/buttons.css), loaded when the first game opens
+export const pageCss = () => { if (!document.getElementById('pgcss')) document.head.append(Object.assign(document.createElement('link'), { id: 'pgcss', rel: 'stylesheet', href: '/css/pages.css' })); };   // r37.19
 export const btnCss = () => { if (!document.getElementById('btncss')) document.head.append(Object.assign(document.createElement('link'), { id: 'btncss', rel: 'stylesheet', href: '/css/buttons.css' })); };
 export const go = hash => { if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash; };
 // Same, but replaces the current history entry (used where going back to this entry would bounce

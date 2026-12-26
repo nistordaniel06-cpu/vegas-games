@@ -198,7 +198,7 @@ export async function mount(ctx) {
     // a tap on the card (outside its button) puts it away; the winning number stays lit on the table
     q('[data-resc]').onclick = e => { if (!e.target.closest('button')) root.classList.remove('res'); };
     hitN = r.n; root.classList.toggle('resb', r.n <= 18); setPhase('res'); paintLast(); paintBoard();   // the card never hides the winning number
-    if (fresh) { if (r.back > 0) { sfx.win(r.back >= r.staked * 5, r.back / Math.max(1, r.staked)); if (r.back > r.staked) winShow(r.back, r.back / Math.max(1, r.staked)); } else sfx.lose(); }
+    if (fresh) { if (r.back > 0) { r.back > r.staked && sfx.tb('win', { x: r.back / Math.max(1, r.staked) }); if (r.back > r.staked) winShow(r.back, r.back / Math.max(1, r.staked)); } else sfx.tb('lose'); }
   }
   function betLabel(k) {
     const i = betInfo(k); if (!i) return k;
