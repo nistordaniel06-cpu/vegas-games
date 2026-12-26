@@ -10,6 +10,8 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 // painted versions of the classic symbols (used everywhere a game has no art of its own)
 const PAINTED = new Set(['seven', 'bell', 'melon', 'grapes', 'cherry', 'lemon', 'orange', 'plum', 'star', 'crown', 'clover', 'dollar', 'diamond', 'key', 'suit-heart', 'suit-diamond', 'suit-spade', 'suit-club']);
 export const art = s => PAINTED.has(s) ? `img/sym/${s}.webp` : `img/art/${s}.svg`;
+// r37.17: the look of the buttons in all games (css/buttons.css), loaded when the first game opens
+export const btnCss = () => { if (!document.getElementById('btncss')) document.head.append(Object.assign(document.createElement('link'), { id: 'btncss', rel: 'stylesheet', href: '/css/buttons.css' })); };
 export const go = hash => { if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash; };
 // Same, but replaces the current history entry (used where going back to this entry would bounce
 // forward again, e.g. the sign-in page that forwards to `next`).
@@ -30,7 +32,7 @@ export function toast(text, kind = '') {
 let openModals = 0;
 export function modal(title, html, onMount, onClose, opts = {}) {
   const wrap = document.createElement('div');
-  wrap.className = 'modal' + (opts.center ? ' center' : '') + (opts.vgp ? ' vgp' : '') + (opts.cls ? ' ' + opts.cls : '');
+  wrap.className = 'modal' + (opts.center ? ' center' : '') + (opts.vgp ? ' vgp' : '') + (opts.cls ? ' ' + opts.cls : '') + (document.querySelector('.tg,.igx,.game') ? ' gmodal' : '');
   // opts.vgp: the game-panel look (onyx, gold rules, optional round emblem and subtitle); the body scrolls, the head stays
   wrap.innerHTML = opts.vgp
     ? `<div class="sheet vgp-sheet${opts.emblem ? ' has-emb' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">${opts.emblem ? `<div class="vgp-emb" aria-hidden="true">${opts.emblem}</div>` : ''}<div class="sheet-h"><h2><span>${esc(title)}</span></h2><button class="x" data-close aria-label="Close">${I.close.replace('<svg', '<svg width="24" height="24"')}</button></div>${opts.sub ? `<p class="vgp-sub">${opts.sub}</p>` : ''}<div class="sheet-b">${html}</div></div>`

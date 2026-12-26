@@ -31,7 +31,7 @@ import { isLite, watchFrames, setLite, liteSeg, applyLite } from './lite.js';
 import { openSwitcher, keptBet } from './switcher.js';
 import { shatter, falls, drop } from './breakfx.js';
 import { noteGame, goalsPanel, missionReady } from './ingame.js';
-import { $$, esc, art, toast, modal, confirmBox, confetti, go, goReplace, lobbyTarget } from './ui.js';
+import { btnCss, $$, esc, art, toast, modal, confirmBox, confetti, go, goReplace, lobbyTarget } from './ui.js';
 
 const SPEED = { 1: 1, 2: .55, 3: .28 };
 const SUIT_OF = { grand: 'spade', major: 'diamond', minor: 'heart', mini: 'club' };
@@ -113,7 +113,7 @@ function mount(g, opts) {
   const saveLast = (res, stake) => { try { const sp = [...(res.round?.steps || [res])].reverse().find(x => x.grid); if (!sp || res.round?.done === false) return; localStorage.setItem(lastKey(), JSON.stringify({ g: sp.morph || sp.walk ? sp.view : sp.grid, b: bet, w: lastWin, t: Date.now(), ...(sp.bells ? { bl: sp.bells, k: res.round.k ?? kOf(def) * (g.payout ?? 100) / 100, s: stake } : {}) })); } catch {} };
 
   const root = document.createElement('section');
-  root.className = 'game theme-' + reg.themeId + (g.fx ? ' fx-' + g.fx : '');
+  btnCss(); root.className = 'game theme-' + reg.themeId + (g.fx ? ' fx-' + g.fx : '');
   root.setAttribute('aria-label', g.title);
   if (def?.holdOnReels) root.classList.add('gbells', ...(def.token === 'goldclover' ? ['gclover'] : []));   // r36.87: the Golden Bells family shares its look
   if (!document.querySelector('link[data-bonus]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/bonus.css'; l.dataset.bonus = ''; document.head.append(l); }   // r37.07

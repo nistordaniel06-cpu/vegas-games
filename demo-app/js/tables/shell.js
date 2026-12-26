@@ -1,13 +1,13 @@
 // Table games: the full-screen table (Vegas header, the game, bottom bar Back / Rules / History / Sound),
 // cards drawn in code, the API and the Demo wallet chip. Layers: decor (CSS) → cards/wheel → chips → text → controls.
 import * as st from '../store.js';
-import { esc, toast, modal, go, lobbyTarget } from '../ui.js';
+import { esc, toast, modal, go, lobbyTarget, confirmBox, btnCss } from '../ui.js';
 import { sfx, useGameSound, syncMusic } from '../sound.js';
 import { money } from '../i18n.js';
 import { tt, rulesHtml } from './tt.js';
 import { BUILD } from '../build.js';
 import { mixerHtml, mixerWire } from '../mixer.js';
-if (!document.getElementById('tblook')) document.head.append(Object.assign(document.createElement('link'), { id: 'tblook', rel: 'stylesheet', href: '/css/tables-look.css' }));   // r37.16 the paint, only where a table opens
+btnCss(); if (!document.getElementById('tblook')) document.head.append(Object.assign(document.createElement('link'), { id: 'tblook', rel: 'stylesheet', href: '/css/tables-look.css' }));   // r37.16 the paint, only where a table opens
 
 export const eur = c => money((Number(c) || 0) / 100);
 export class TErr extends Error { constructor(m, status, code) { super(m); this.status = status; this.code = code; } }
@@ -32,14 +32,28 @@ async function busiestBj() {
     return pool[0]?.id || null;
   } catch { return null; }
 }
-export async function tapi(a, args = {}) {
+let SID = '';   // r37.17 one visit to one table; the server ignores requests of a visit that has ended
+export async function tapi(a, args = {}, keep = false) {
   const S = st.state();
   let r;
-  try { r = await fetch('/api/table', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(S.token ? { Authorization: 'Bearer ' + S.token } : {}) }, body: JSON.stringify({ a, ...args }) }); }
+  try { r = await fetch('/api/table', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(S.token ? { Authorization: 'Bearer ' + S.token } : {}) }, body: JSON.stringify({ a, ...(SID ? { sid: SID } : {}), ...args }), ...(keep ? { keepalive: true } : {}) }); }
   catch { throw new TErr(tt('offline'), 0, 'offline'); }
   let j = {}; try { j = await r.json(); } catch {}
   if (!r.ok) throw new TErr(j.error || tt('offline'), r.status, j.code);
   return j;
+}
+// r37.17: leaving a table tells the server at once, so the seat is free and the name is gone for the others. Closing or reloading
+// the page says "maybe back" (8 seconds). A bet that is already on the table is played; its round is asked for when it is due.
+function visit(ctx, a, table) {
+  const sid = SID = uid(); let live = true;
+  const bye = soft => { if (live && st.me()) return tapi(a, { table, sid, ...(soft ? { soft: true } : {}) }, true); return Promise.resolve(null); };
+  const onHide = () => { bye(true).catch(() => {}); };
+  addEventListener('pagehide', onHide);
+  ctx.onDestroy.push(() => {
+    removeEventListener('pagehide', onHide); if (SID === sid) SID = '';
+    bye(false).then(async r => { let n = 0; while (r?.due != null && n++ < 6) { await new Promise(k => setTimeout(k, Math.min(30000, r.due + 700))); r = await tapi('mpPoke', { table }); } if (r && st.me()) st.api('me').catch(() => {}); }).catch(() => {});
+    live = false;
+  });
 }
 export const uid = () => (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/-/g, '').slice(0, 20);
 const SUIT = { s: '♠', h: '♥', d: '♦', c: '♣' };
@@ -86,6 +100,12 @@ export async function openTable(game, q) {
   ctx.setBal = c => { root.querySelector('[data-bal]').textContent = eur(c); ctx.demo = c; };
   ctx.err = e => { if (e.status === 401) { askSignIn(ctx); return; } toast(e.message || tt('offline'), 'red'); };
   root.querySelector('[data-back]').onclick = () => { sfx.click(); go(lobbyTarget()); };
+  // r37.17: with cards in the hand, leaving is asked first (the hand is stood or folded)
+  root.addEventListener('click', e => {
+    const x = e.target.closest('.tg-top a,[data-back]'); if (!x || !ctx.inHand?.() || ctx.leaveOk) return;
+    e.preventDefault(); e.stopPropagation(); const to = x.getAttribute('href');
+    confirmBox(tt('leaveQ'), tt(game === 'poker' ? 'leaveText' : 'leaveBj'), tt('leave')).then(y => { if (y && ctx.alive) { ctx.leaveOk = true; to ? go(to) : go(lobbyTarget()); } });
+  }, true);
   root.querySelector('[data-rules]').onclick = () => modal(tt('rules') + ' · ' + root.getAttribute('aria-label'), `<div class="tg-rules">${ctx.rulesHtml ? ctx.rulesHtml() : rulesHtml(game, ctx.rules)}</div>`, null, null, { vgp: true });
   root.querySelector('[data-hist]').onclick = () => showHistory(ctx);
   root.querySelector('[data-walbtn]').onclick = () => walletSheet(ctx);
@@ -111,6 +131,7 @@ export async function openTable(game, q) {
   const mod = game === 'live' ? await import('./live.js') : game === 'blackjack' ? await import(!live ? './blackjack.js' : /^bu/.test(lid) ? './live-bju.js' : './live-bj.js') : game === 'roulette' ? await import('./roulette.js')
     : game === 'baccarat' ? await import('./live-bac.js') : game === 'holdem' ? await import('./live-ch.js') : game === 'wheel' ? await import('./live-wh.js') : await import('./poker.js');
   if (!ctx.alive) return;
+  if (live && lid) visit(ctx, 'mpLeave', lid); else if (game === 'poker' && q?.get?.('t')) visit(ctx, 'pkLeave', String(q.get('t')).replace(/[^a-z0-9]/gi, ''));
   try { await mod.mount(ctx); } catch (e) { ctx.err(e); }
   if (live && (st.hid('lt:' + lid) || (/^pv/.test(lid) && st.hid('live:' + game))) && ctx.alive) toast(tt('closed'), 'red');   // the round in progress can be watched to its end; no new bets
   if (q?.has?.('rules')) root.querySelector('[data-rules]').click();

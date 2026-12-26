@@ -64,9 +64,9 @@
 .lv-banner.lvb-live{background:linear-gradient(90deg,#150a0cf2 0%,#150a0ccc 45%,#150a0c33 100%),url(/assets/games/banners/banner-live.webp) right center/cover no-repeat;min-height:78px}
 .lv-banner b{text-shadow:0 1px 3px #000}.lv-banner small{opacity:.9;max-width:62%}
 .lv-ic{background-size:contain;background-repeat:no-repeat;background-position:center}
-.lv-ic.roulette{background-image:url(/assets/ui/roulette.webp)}.lv-ic.blackjack{background-image:url(/assets/ui/cards.webp)}
+.lv-ic.ic-roulette{background-image:url(/assets/ui/roulette.webp)}.lv-ic.ic-blackjack{background-image:url(/assets/ui/cards.webp)}
 .lv-ic{width:44px;height:44px;border:0;background-color:transparent}
-.lv-ic.roulette::after,.lv-ic.blackjack::after{display:none}
+.lv-ic.ic-roulette::after,.lv-ic.ic-blackjack::after{display:none}
 .tg-name{font-size:clamp(12.5px,3.7vw,17px)}
 .tg-gic{width:26px;height:26px}
 .tg-wal{padding-right:6px}
@@ -116,7 +116,7 @@
 .lc-fav{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:1px solid #e2b45a66;background:#0008;color:#f2cf7a;font-size:20px}
 .lc-fav[aria-pressed=true]{background:#3a2a06}
 .lc-none{padding:12px}
-.lv-ic.baccarat,.lv-ic.holdem{background-image:url(/assets/ui/cards.webp)}.lv-ic.wheel{background-image:url(/assets/ui/wheel.webp)}
+.lv-ic.ic-baccarat,.lv-ic.ic-holdem{background-image:url(/assets/ui/cards.webp)}.lv-ic.ic-wheel{background-image:url(/assets/ui/wheel.webp)}
 /* r36: strike numbers, stats */
 .lv-stb{margin-left:6px;min-height:32px;padding:0 10px;border-radius:99px;border:1px solid #e2b45a88;background:#0008;color:#f2cf7a;font:700 12px/1 inherit}
 .rl-sk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 8px}.rl-sk>b{font-size:12px;color:#f2cf7a;margin-right:2px}

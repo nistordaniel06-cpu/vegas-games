@@ -45,7 +45,7 @@ export async function mount(ctx) {
     const fv = favs().has(t.id), left = t.left == null ? 0 : t.left - (Date.now() - got);
     const badges = [t.speed === 'speed' && tt('lc.speed'), t.speed === 'auto' && tt('lc.auto'), t.strike && tt('lc.strike'), t.nc && tt('lc.nc'), t.lt && '⚡ ' + tt('lc.lt'), t.game === 'bju' && tt('lc.unl')].filter(Boolean);
     return `<li class="lc" data-id="${t.id}" data-g="${KIND(t)}"><a href="#/table/${t.route}?live=${t.id}" class="lc-a" aria-label="${esc(t.name)} · ${tt('l.open')}">
-      <span class="lc-h"><span class="lv-ic ${KIND(t)}" aria-hidden="true"></span><span class="lc-n"><b>${esc(t.name)}</b><small>${tt('g.' + KIND(t))}${badges.map(b => ` · <em>${esc(b)}</em>`).join('')}</small></span></span>
+      <span class="lc-h"><span class="lv-ic ic-${KIND(t)}" aria-hidden="true"></span><span class="lc-n"><b>${esc(t.name)}</b><small>${tt('g.' + KIND(t))}${badges.map(b => ` · <em>${esc(b)}</em>`).join('')}</small></span></span>
       <span class="lc-r" aria-label="${tt('lc.last')}">${(t.last || []).slice(0, 10).map(x => token(t, x)).join('') || `<small class="tg-note">—</small>`}</span>
       <span class="lc-f"><span>${eur(t.min)}–${eur(t.max)}</span><span>${t.seats ? tt('l.seats', { n: t.players, m: t.seats }) : tt('l.pl', { n: t.players })}</span>${t.mine ? `<em>${tt('l.you')}</em>` : ''}<b class="lc-t" data-ph="${t.phase}" data-left="${t.id}">${phaseTxt(t, left)}</b></span></a>
       <button type="button" class="lc-fav" data-fav="${t.id}" aria-pressed="${fv}" aria-label="${fv ? tt('lc.unfav') : tt('lc.fav')}">${fv ? '★' : '☆'}</button></li>`;
@@ -84,7 +84,7 @@ export async function mount(ctx) {
       <div class="lv-seg" data-s>${['low', 'high'].map(g => `<button type="button" data-v="${g}" aria-pressed="${g === pvStakes}">${tt('pv.' + g)}</button>`).join('')}</div>
       <button class="tg-btn gold" data-pvnew>${tt('pv.open')}</button>
       <form class="lv-code" data-pvjoin><input name="c" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="${tt('pv.code')}" aria-label="${tt('pv.code')}"><button class="tg-btn sm">${tt('pv.join')}</button></form>
-      ${mine().length ? `<h3 class="lv-h3">${tt('pv.mine')}</h3><ul class="pk-tables">${mine().map(x => `<li><a class="pk-trow lv-row" href="#/table/${x.game}?live=${x.id}"><span class="lv-ic ${x.game}" aria-hidden="true"></span><span class="pk-tn"><b>${esc(x.name)}</b><small>${x.id.slice(2).toUpperCase()}</small></span><span class="tg-btn sm gold">${tt('l.open')}</span></a></li>`).join('')}</ul>` : ''}
+      ${mine().length ? `<h3 class="lv-h3">${tt('pv.mine')}</h3><ul class="pk-tables">${mine().map(x => `<li><a class="pk-trow lv-row" href="#/table/${x.game}?live=${x.id}"><span class="lv-ic ic-${x.game}" aria-hidden="true"></span><span class="pk-tn"><b>${esc(x.name)}</b><small>${x.id.slice(2).toUpperCase()}</small></span><span class="tg-btn sm gold">${tt('l.open')}</span></a></li>`).join('')}</ul>` : ''}
       <p class="tg-note">${tt('pv.exp')}</p>`;
     box.querySelectorAll('[data-g] button').forEach(b => b.onclick = () => { pvGame = b.dataset.v; paintPv(); });
     box.querySelectorAll('[data-s] button').forEach(b => b.onclick = () => { pvStakes = b.dataset.v; paintPv(); });

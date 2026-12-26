@@ -1036,6 +1036,16 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.17 — leaving a table, new buttons
+
+- Leaving (`leaveTable` in `_mp.js`, `leave` / `sweep` in `_poker.js`, `visit` in `js/tables/shell.js`): the app says goodbye when a table closes. Seat and name go at once. Blackjack before the cards: the bet goes back; with cards: the hand stands. Poker: the hand is folded and the chips are paid out. Roulette, baccarat, hold'em, wheel: a bet on the table is played and paid.
+- Closing or reloading the page (`soft`) leaves 8 s to come back. No sign at all: 20 s for names, 30 s for blackjack seats, 60 s for poker seats. `sid` is one visit; late requests of a finished visit are ignored.
+- Rounds and hands nobody watches are finished by `settleClosed` and `sweep` (lobby, Home, scheduled job; private tables in the job).
+- Money fixes: a second refund in the same blackjack round was ignored (same payment id); at poker the uncalled part of a big blind vanished when that player had left the hand.
+- `css/buttons.css` + `assets/ui/btn/` (Canva, `tools/art/buttons5.py`): frames for the buttons of all games, loaded by `btnCss()` with the first game.
+- Icons of the live cards are now `ic-<game>`; the class `wheel` belonged to the Champion Wheel and moved the icon over the name.
+- Test: `r37-23.mjs`.
+
 ## r37.16 — new graphics for the instant games, tables and live casino
 
 - All art is our own, made in Canva and cut by `tools/art/instant4.py`: covers `assets/tables/<game>-cover.webp`, scenes `assets/instant/<game>-scene.webp`, tiles `t-*`, props `p-*`, court cards `court-J/Q/K`.

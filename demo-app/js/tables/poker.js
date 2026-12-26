@@ -50,6 +50,7 @@ async function table(ctx, id) {
   let V = null, base = 0, sentTurn = null, pollT = 0, stopped = false, fetchedAt = 0, seatSig = Array(6).fill(''), panel = null, firstLoad = true;
   const played = new Set();                       // keys of chip animations already shown (never replayed)
   ctx.onDestroy.push(() => { stopped = true; clearTimeout(pollT); });
+  ctx.inHand = () => { const m = V?.me >= 0 ? V.seats[V.me] : null; return !!(m && V.hand && !V.hand.ended && m.inHand && !m.folded); };   // r37.17
   const posOf = seat => (seat - base + 6) % 6;
   const nameOf = (v, s) => v.seats[s]?.me ? tt('you') : v.seats[s]?.name || tt('seat', { n: s + 1 });
 

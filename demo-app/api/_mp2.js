@@ -7,15 +7,16 @@ import { rint } from './_tables.js';
 import { decks, shuffle, bjValue, tenValue, isNatural } from '../js/tables/core.js';
 import { BAC, bacPlay, bacBack, BAC_KEYS, LB, drawLightning, lbCost, lbBack, chSettle, WH_WHEEL, WH_KEYS, WH_CHEST, drawBonusMult, drawTop, whBack, pairSide, p3Side, bjuHand, bjuTotal } from '../js/tables/core2.js';
 
-export const AWAY_MS = 30000;
+// r37.17: who is at a table. An open table asks for news every second; without news for 20 s, or after leaving, the player is gone
+export const AWAY_MS = 20000, here = (p, at) => !!p && !p.gone && at - p.seen <= AWAY_MS;
 const hid = () => Math.random().toString(36).slice(2, 6).toUpperCase() + rint(1e4).toString(36).toUpperCase();
 const pushH = (T, row, n = 100) => { T.hist = [row, ...(T.hist || [])].slice(0, n); };
 function shoeDraw(T, nDecks, at = 0.75) {
   if (!T.shoe || T.shoe.cards.length < nDecks * 52 * (1 - at)) T.shoe = { cards: shuffle(decks(nDecks), rint) };
   return () => T.shoe.cards.pop();
 }
-const seen = (T, u, prof, at) => { T.players[u] = { ...(T.players[u] || {}), name: prof.name, av: prof.av, pic: prof.pic, seen: at }; };
-const playersOf = (T, u, at, stakeOf) => Object.entries(T.players || {}).filter(([x, p]) => at - p.seen <= AWAY_MS || stakeOf(x)).slice(0, 40)
+const seen = (T, u, prof, at) => { T.players[u] = { ...(T.players[u] || {}), name: prof.name, av: prof.av, pic: prof.pic, seen: at, gone: 0 }; };
+const playersOf = (T, u, at, stakeOf) => Object.entries(T.players || {}).filter(([x, p]) => here(p, at) || (!p.gone && stakeOf(x))).slice(0, 40)
   .map(([x, p]) => ({ name: p.name, av: p.av, bet: stakeOf(x), me: x === u }));
 const sum = o => Object.values(o || {}).reduce((t, c) => t + (Number(c) || 0), 0);
 // bets of one player: { key: cents } → validated copy; total in [min, max]; the difference is charged or paid back

@@ -1,0 +1,47 @@
+/* r37.17 the buttons of all games: gold frames with a glossy face (own Canva art, cut by tools/art/buttons5.py), in three parts: the
+   caps keep their shape, the middle stretches. Loaded by btnCss() in ui.js when a game opens. :not(#_) only raises the priority. */
+:where(.tg,.igx,.game,.gmodal) :where(.tg-btn,.btn,.vbtn,.pb,.chip,.igx-sb,.rr-tabs button,.gd-side button,.lv-seg button,.tg-seg button,.pk-sit,.lb-spot,.seg3 button,.seg button,.tg-plus):not(#_){border:1px solid transparent;border-radius:14px;background:none;box-shadow:none;outline-offset:1px;transition:transform .08s,filter .12s}
+/* (:where keeps this first rule weaker than all the ones below) */
+:is(.tg,.igx,.game,.gmodal) :is(.tg-btn,.btn,.vbtn,.pb,.chip,.igx-sb,.rr-tabs button,.gd-side button,.lv-seg button,.tg-seg button,.pk-sit,.seg3 button,.seg button):not(#_):not(:disabled):active{transform:translateY(2px) scale(.985);filter:brightness(1.18)}
+/* big ones, with the diamonds */
+:is(.tg,.igx,.game,.gmodal) :is(.tg-btn,.btn-red,.vbtn,.buyf):not(#_){border-image:url(/assets/ui/btn/red.webp) 0 64 fill/0 25px;color:#fff;text-shadow:0 2px 2px #4a0006,0 0 8px #0006}
+:is(.tg,.igx,.game,.gmodal) :is(.tg-btn.ghost,.btn-ghost,.btn-dark,.histb):not(#_){border-image:url(/assets/ui/btn/dark.webp) 0 66 fill/0 25px;color:#ffe9b0;text-shadow:0 2px 2px #000}
+:is(.tg,.igx,.game,.gmodal) :is(.tg-btn.gold,.tg-btn.primary,.btn-gold,.wayb):not(#_){border-image:url(/assets/ui/btn/gold.webp) 0 64 fill/0 25px;color:#3a1400;text-shadow:0 1px 0 #fff9}
+.igx .btn.igx-go:is(.bail,.collect,.take):not(#_){border-image:url(/assets/ui/btn/green.webp) 0 64 fill/0 28px;color:#fff;text-shadow:0 2px 2px #002a08}
+.igx .btn.igx-go.cancel:not(#_){border-image:url(/assets/ui/btn/red.webp) 0 64 fill/0 28px;color:#fff;text-shadow:0 2px 2px #4a0006}
+.igx .btn.igx-go:not(#_){border-image-width:0 28px}
+.igx .btn.igx-go:not(#_)::after{inset:14% 5% 18%;border-radius:12px}
+/* small ones and choices, without diamonds */
+:is(.tg,.igx,.game,.gmodal) :is(.tg-btn.sm,.btn-sm.btn-red,.pk-sit,.tg-plus):not(#_){border-image:url(/assets/ui/btn/red-s.webp) 0 46 fill/0 17px}
+:is(.tg,.igx,.game,.gmodal) :is(.tg-btn.sm.ghost,.btn-sm.btn-ghost,.btn-sm.btn-dark,.chip,.igx-sb,.rr-tabs button,.gd-side button,.lv-seg button,.tg-seg button,.seg3 button,.seg button,.lb-spot):not(#_){border-image:url(/assets/ui/btn/dark-s.webp) 0 52 fill/0 17px;color:#ffe9b0;text-shadow:0 1px 2px #000}
+:is(.tg,.igx,.game,.gmodal) :is(.tg-btn.sm.gold,.btn-sm.btn-gold,.chip:is(.on,[aria-pressed=true],[aria-checked=true]),:is(.rr-tabs,.gd-side,.lv-seg,.tg-seg,.seg3,.seg) button:is(.on,[aria-pressed=true],[aria-checked=true],[aria-selected=true])):not(#_){border-image:url(/assets/ui/btn/gold-s.webp) 0 46 fill/0 17px;color:#3a1400!important;text-shadow:0 1px 0 #fff9}
+:is(.tg,.igx,.game,.gmodal) :is(.tg-btn,.btn,.pb,.chip,.igx-sb,.vbtn):not(#_):disabled{filter:grayscale(.55) brightness(.6);opacity:1}
+.tg .lb-spot.on:not(#_){border-image:url(/assets/ui/btn/gold-s.webp) 0 46 fill/0 17px;color:#3a1400;text-shadow:0 1px 0 #fff9}.tg .lb-spot.on:not(#_) *{color:inherit}
+/* round ones */
+:is(.tg,.igx) :is(.lb-round b,.lb-chatb,.lv-rx-btn,.lc-fav,.igx-i,.rl-round):not(#_){border:0;background:url(/assets/ui/btn/round.webp) center/100% 100% no-repeat;box-shadow:none;color:#ffe9b0}
+:is(.game,.gmodal) .wayb.on:not(#_){border-image-source:url(/assets/ui/btn/green.webp);color:#fff;text-shadow:0 2px 2px #002a08}
+/* two lines of text: a thinner rim above and below, a little larger than the button's box */
+:is(.tg,.igx,.game,.gmodal) :is(.tg-btn.two,.lb-a,.pb,.btn.igx-go,.lb-spot):not(#_){border-image-slice:20 60 27 60 fill;border-image-width:5px 22px 7px;border-image-outset:2px 1px 3px;line-height:1.05}
+.tg .lb-spot:not(#_){border-image-slice:21 46 27 46 fill}
+.igx .btn.igx-go:not(#_){border-image-width:6px 28px 8px}
+.tg .lb-spot:not(#_){border-image-width:3px 14px 4px;border-image-outset:2px;padding-block:3px;align-content:center;gap:2px}.lb2 .lb-spot:not(#_) b{font-size:16px;line-height:1}
+.tg .lb-round:not(#_) i{border:0;background:url(/assets/ui/btn/round.webp) center/100% 100% no-repeat;color:#ffe9b0}
+.tg .tg-plus:not(#_){padding-inline:0;min-width:46px;text-align:center;border-image-width:0 15px}
+/* volume bars: gold, over the full width of their row */
+.gmodal input[type=range]{accent-color:#f5b82e;width:100%;min-width:0}.gmodal .srow.col>:is(input[type=range],.slbl:first-child){grid-column:1/-1}
+/* the middle of the same picture lies behind the frame, so no hairline shows where its three parts meet */
+:is(.tg,.igx,.game,.gmodal) :is(.tg-btn,.btn,.vbtn,.pb,.chip,.lv-seg button,.tg-seg button,.seg3 button,.seg button,.gd-side button,.rr-tabs button,.lb-spot):not(#_){background:var(--bm) center/calc(100% - 30px) 100% no-repeat border-box!important}
+:is(.tg,.igx,.game,.gmodal) :is(.chip,.lv-seg button,.tg-seg button,.seg3 button,.seg button,.gd-side button,.rr-tabs button,.lb-spot,.btn-sm):not(#_){--bm:url(/assets/ui/btn/dark-s-m.webp)}
+:is(.tg,.igx,.game,.gmodal) :is(.tg-btn,.btn-red,.buyf,.vbtn):not(#_){--bm:url(/assets/ui/btn/red-m.webp)}
+:is(.tg,.igx,.game,.gmodal) :is(.tg-btn.sm,.btn-red.btn-sm):not(#_){--bm:url(/assets/ui/btn/red-s-m.webp)}
+:is(.tg,.igx,.game,.gmodal) :is(.tg-btn.ghost,.btn.btn-ghost,.btn.btn-dark,.pb.histb):not(#_){--bm:url(/assets/ui/btn/dark-m.webp)}
+:is(.tg,.igx,.game,.gmodal) :is(.tg-btn.gold,.tg-btn.primary,.btn.btn-gold,.pb.wayb):not(#_){--bm:url(/assets/ui/btn/gold-m.webp)}
+:is(.tg,.igx,.game,.gmodal) :is(.tg-btn.ghost.sm,.btn-ghost.btn-sm,.btn-dark.btn-sm):not(#_){--bm:url(/assets/ui/btn/dark-s-m.webp)}
+:is(.tg,.igx,.game,.gmodal) :is(.tg-btn.gold.sm,.btn-gold.btn-sm,.lb-spot.on,.chip:is(.on,[aria-pressed=true],[aria-checked=true]),:is(.rr-tabs,.gd-side,.lv-seg,.tg-seg,.seg3,.seg) button:is(.on,[aria-pressed=true],[aria-checked=true],[aria-selected=true])):not(#_){--bm:url(/assets/ui/btn/gold-s-m.webp)}
+.igx .btn.igx-go:is(.bail,.collect,.take):not(#_),.game .pb.wayb.on:not(#_){--bm:url(/assets/ui/btn/green-m.webp)}.igx .btn.igx-go.cancel:not(#_){--bm:url(/assets/ui/btn/red-m.webp)}
+/* long words on small phones */
+.igx .mf-diff .chip:not(#_){justify-content:center;text-align:center}
+.lx-row .tg-btn.sm:not(#_){white-space:normal;line-height:1.02;padding-inline:9px;min-width:0}@media (max-width:380px){.lx-row .tg-btn.sm:not(#_){font-size:12px}}
+html[lang=ro] .igx .gd-play:not(#_) span{font-size:21px;letter-spacing:0}@media (max-height:640px){html[lang=ro] .igx .gd-play:not(#_) span{font-size:17px}}
+@media (max-height:700px){.lb2 .lb-spot:not(#_) small{font-size:10px;line-height:1}.lb2 .lb-spot:not(#_) b{font-size:14px}.lb2 .lb-spot:not(#_){gap:1px}}
+@media (max-width:380px){.lx-row .tg-btn.sm:not(#_){font-size:11px;line-height:.98}}

@@ -412,10 +412,10 @@ function liveHome() {
     if (!box.isConnected || !j.tables) return;
     const nm = { roulette: 'Roulette', blackjack: 'Blackjack', bju: 'Blackjack', baccarat: 'Baccarat', holdem: 'Casino Hold’em', wheel: 'Wheel show' };
     const tok = (t, x) => t.game === 'roulette' && Number.isInteger(+x) ? `<i class="lh-n ${+x === 0 ? 'g' : RED.has(+x) ? 'r' : 'b'}">${+x}</i>` : typeof x === 'string' && x.length <= 2 ? `<i class="lh-n ${x === 'B' ? 'r' : x === 'P' ? 'bl' : 'g'}">${esc(x)}</i>` : '';
-    const cards = [...j.tables.slice(0, 8).map(t => `<a class="lh" href="#/table/${esc(t.route || 'live')}?live=${esc(t.id)}"><span class="lh-h"><span class="lv-ic ${esc(t.game === 'bju' ? 'blackjack' : t.game)}" aria-hidden="true"></span><b>${esc(t.name)}</b></span>
+    const cards = [...j.tables.slice(0, 8).map(t => `<a class="lh" href="#/table/${esc(t.route || 'live')}?live=${esc(t.id)}"><span class="lh-h"><span class="lv-ic ic-${esc(t.game === 'bju' ? 'blackjack' : t.game)}" aria-hidden="true"></span><b>${esc(t.name)}</b></span>
         <span class="lh-r">${(t.last || []).map(x => tok(t, x)).join('') || `<small>${nm[t.game] || 'Live'}</small>`}</span>
         <span class="lh-f"><span class="lh-dot${t.players ? ' on' : ''}"></span>${t.seats ? `${t.players}/${t.seats} seats` : `${t.players} playing`}<span>€${t.min}–€${t.max}</span></span></a>`),
-      ...j.poker.slice(0, 3).map(t => `<a class="lh" href="#/table/poker"><span class="lh-h"><span class="lv-ic holdem" aria-hidden="true"></span><b>${esc(t.name)}</b></span><span class="lh-r"><small>Texas Hold'em · blinds €${t.sb}/€${t.bb}</small></span><span class="lh-f"><span class="lh-dot${t.seated ? ' on' : ''}"></span>${t.seated}/${t.seats} seats</span></a>`)];
+      ...j.poker.slice(0, 3).map(t => `<a class="lh" href="#/table/poker"><span class="lh-h"><span class="lv-ic ic-holdem" aria-hidden="true"></span><b>${esc(t.name)}</b></span><span class="lh-r"><small>Texas Hold'em · blinds €${t.sb}/€${t.bb}</small></span><span class="lh-f"><span class="lh-dot${t.seated ? ' on' : ''}"></span>${t.seated}/${t.seats} seats</span></a>`)];
     if (!cards.length) return;
     box.innerHTML = `<div class="lh-head"><b><span class="lh-live">LIVE</span> Tables now</b><a href="#/table/live">All live tables</a></div><div class="rail lh-rail">${cards.join('')}</div>`;
     box.hidden = false; homeHide();

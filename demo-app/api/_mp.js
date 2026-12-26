@@ -11,7 +11,7 @@ import { decks, shuffle, bjValue, tenValue, isNatural, betInfo, rlSettle, RL, BJ
 import { rint, tgOf } from './_tables.js';
 import { take, poolIn, poolPay, balC } from './_twallet.js';
 import { recordTable } from './_tour.js';
-import { GAMES2 } from './_mp2.js';
+import { GAMES2, AWAY_MS, here } from './_mp2.js';
 import { drawStrikes, rlSettleStrike, pairSide, p3Side, behindBack } from '../js/tables/core2.js';
 
 // ---------- tables (admin control comes with the Admin update) ----------
@@ -72,7 +72,7 @@ export async function adminLive() {
     return { staked, bettors: R ? Object.keys(R.hands && Object.keys(R.hands).length ? R.hands : R.bets || {}).length : 0, seats: b.game === 'blackjack' ? (T?.seats?.length || c.seats || null) : null, left: R && R.end > at ? R.end - at : 0, roundId: R?.id || null,
       chat: (T?.chat || []).slice(-20).map(m => ({ id: m.id, at: m.at, u: m.u, name: m.name, t: m.t, del: !!m.del })),
       id: b.id, game: b.game, name: b.name, on: c.own, hid: c.own && !c.on, min: c.min, max: b.game === 'roulette' ? c.maxTotal : c.max, round: T?.lastNo || 0, phase: T?.round?.phase || null,
-      players: !T ? [] : b.game !== 'blackjack' ? Object.entries(T.players || {}).filter(([, p]) => at - p.seen <= AWAY_MS).map(([u]) => u) : T.seats.filter(Boolean).map(x => x.u) };
+      players: !T ? [] : b.game !== 'blackjack' ? Object.entries(T.players || {}).filter(([, p]) => here(p, at)).map(([u]) => u) : T.seats.filter((x, i) => x && !(seatOff(x, at) && !T.round?.hands?.[i])).map(x => x.u) };
   }));
 }
 export function cleanLive(v) {
@@ -85,7 +85,7 @@ export function cleanLive(v) {
   }
   return out;
 }
-export const SPIN_MS = 7000, RL_RESULT_MS = 6000, BJ_RESULT_MS = 8000, CLOSE_GRACE = 400, FIRST_BET_MIN_MS = 8000, AWAY_MS = 30000, LOG = 12, HIST = 30;
+export const SPIN_MS = 7000, RL_RESULT_MS = 6000, BJ_RESULT_MS = 8000, CLOSE_GRACE = 400, FIRST_BET_MIN_MS = 8000, SEAT_MS = 30000, BACK_MS = 8000, LOG = 12, HIST = 30;
 const REACTIONS = ['👍', '👏', '🔥', '😮', '😂', '🍀'];
 const pushHist = (g, row) => { g.hist = [row, ...(g.hist || [])].slice(0, HIST); };
 
@@ -116,7 +116,7 @@ function rlTick(T, at, o) {
       T.hist = [R.n, ...(T.hist || [])].slice(0, 100); R.phase = 'result'; R.end = at + (T.cfg.resMs || RL_RESULT_MS); o.changed = true; break;
     } else if (R.phase === 'result' && at >= R.end) {
       T.round = newRlRound(T, at); o.changed = true;
-      for (const u of Object.keys(T.players)) if (at - T.players[u].seen > AWAY_MS) delete T.players[u];
+      for (const u of Object.keys(T.players)) if (!here(T.players[u], at)) delete T.players[u];
     } else break;
   }
 }
@@ -124,7 +124,7 @@ function rlView(T, u, at) {
   const R = T.round, mine = R.bets[u] || [], pub = R.phase !== 'bet';
   const totals = Object.entries(R.bets).map(([x, bets]) => ({ x, t: bets.reduce((a, b) => a + b.c, 0) }));
   const names = Object.fromEntries(Object.entries(T.players).map(([x, p]) => [x, p]));
-  const players = Object.entries(T.players).filter(([x, p]) => at - p.seen <= AWAY_MS || R.bets[x]).slice(0, 40)
+  const players = Object.entries(T.players).filter(([x, p]) => here(p, at) || (!p.gone && R.bets[x])).slice(0, 40)
     .map(([x, p]) => ({ x, name: p.name, av: p.av, pic: p.pic, bet: totals.find(t => t.x === x)?.t || 0, me: x === u, back: R.phase === 'result' ? (R.results[x]?.back ?? null) : null }));
   // r36.12: the other players' chips on the table, as [bet key, player index, cents] (the index points into players)
   const others = [];
@@ -159,7 +159,7 @@ export async function rlBet(u, prof, id, b) {
     if (total > T.cfg.maxTotal) throw new Fail(`Maximum total bet €${T.cfg.maxTotal / 100} per spin.`, 400, { code: 'limits' });
     if (total === old && JSON.stringify(bets) === JSON.stringify(R.bets[u] || [])) return;
     if (total) { R.bets[u] = bets; R.end = Math.max(R.end, Object.keys(R.bets).length === 1 && !old ? at + FIRST_BET_MIN_MS : R.end); } else delete R.bets[u];
-    T.players[u] = { ...(T.players[u] || {}), name: prof.name, av: prof.av, pic: prof.pic, seen: at };
+    T.players[u] = { ...(T.players[u] || {}), name: prof.name, av: prof.av, pic: prof.pic, seen: at, gone: 0 };
     const d = total - old, out = { changed: true };
     if (d > 0) out.charge = [{ u, c: d, tid: 'RB-' + rid }]; else if (d < 0) out.pay = [{ u, c: -d, tid: 'RR-' + rid, why: 'unbet' }];
     return out;
@@ -256,26 +256,33 @@ function bjSettle(T, at, o) {
   T.res = [d > 21 ? 'B' : String(d), ...(T.res || [])].slice(0, 20);
   R.phase = 'result'; R.end = at + BJ_RESULT_MS; o.changed = true;
 }
+// r37.17 seats of players who left. `gone` = the moment the app said goodbye (closing or reloading the page leaves 8 s to come
+// back; leaving through the app counts at once). A seat that takes part in the round stays until the round is over.
+const isGone = (x, at) => !!x.gone && at - x.gone > BACK_MS;
+const seatOff = (x, at) => !!x.leaving || isGone(x, at) || at - (x.seen || 0) > SEAT_MS;
+// bets placed behind a seat that becomes free go back to their owners (once: the number of this write is part of the payment's id)
+function behindBackAll(T, s, pay) { const R = T.round; for (const [u, x] of Object.entries(R.behind || {})) if (x.s === s && x.back === undefined) { pay.push({ u, c: x.c, tid: `BHL-${R.id}-${u}-${T.rev || 0}`, why: 'unbet' }); delete R.behind[u]; } }
+function bjFree(T, at, o) {
+  const R = T.round;
+  T.seats.forEach((x, i) => { if (x && seatOff(x, at) && !R.bets[i] && !R.hands[i]) { if (R.phase === 'bet') behindBackAll(T, i, o.pay); T.seats[i] = null; o.changed = true; } });
+}
 function bjTick(T, at, o) {
   if (!T.round) { startShoe(T); T.round = newBjRound(T, at); o.changed = true; }
-  for (let guard = 0; guard < 4; guard++) {
+  bjFree(T, at, o);
+  for (let guard = 0; guard < 12; guard++) {
     const R = T.round;
     if (R.phase === 'bet' && at >= R.end) {
       if (!Object.keys(R.bets).length) {
-        // r36.68: nobody bet, so no round ends and the seats were never cleaned: a player who closed the app kept the
-        // seat for ever and the table looked full. Seats not seen for a minute (no bet, nobody betting behind them) are freed here too.
-        const held = new Set(Object.values(R.behind || {}).map(x => x.s));
-        T.seats.forEach((x, i) => { if (x && !held.has(i) && (x.leaving || at - x.seen > AWAY_MS * 2)) T.seats[i] = null; });
         R.end = at + T.cfg.betSec * 1000; o.changed = true; break;
       }
       bjDeal(T, at, o); o.changed = true; break;
     } else if (R.phase === 'ins' && at >= R.end) { bjInsEnd(T, at, o); o.changed = true;
-    } else if (R.phase === 'play' && at >= R.deadline) {
+    } else if (R.phase === 'play' && (at >= R.deadline || (T.seats[R.turn] && isGone(T.seats[R.turn], at)))) {   // a player who left stands at once: the table does not wait
       const s = R.turn, seat = T.seats[s], hs = R.hands[s];
       if (hs) { hs[R.hi].done = true; if (seat) { seat.timeouts = (seat.timeouts || 0) + 1; say(T, { k: 'timeout', s }); } }
       bjAdvance(T, at, o); o.changed = true;
     } else if (R.phase === 'result' && at >= R.end) {
-      T.seats.forEach((s, i) => { if (s && (s.leaving || (s.timeouts || 0) >= 3 || at - s.seen > AWAY_MS * 2)) T.seats[i] = null; });
+      T.seats.forEach((s, i) => { if (s && (s.leaving || (s.timeouts || 0) >= 3 || seatOff(s, at))) T.seats[i] = null; });
       startShoe(T); T.round = newBjRound(T, at); o.changed = true;
     } else break;
   }
@@ -291,7 +298,7 @@ function bjOptions(T, s) {
 }
 function bjView(T, u, at) {
   const R = T.round, me = T.seats.findIndex(s => s && s.u === u), hidden = R.phase === 'play' || R.phase === 'ins';
-  const seats = T.seats.map((s, i) => s && { name: s.name, av: s.av, pic: s.pic, me: i === me, away: at - s.seen > AWAY_MS, bet: R.phase === 'bet' ? (R.bets[i] || 0) : (R.hands[i] ? R.hands[i].reduce((t, h) => t + h.bet, 0) : 0),
+  const seats = T.seats.map((s, i) => s && { name: s.name, av: s.av, pic: s.pic, me: i === me, away: !!s.gone || at - s.seen > AWAY_MS, bet: R.phase === 'bet' ? (R.bets[i] || 0) : (R.hands[i] ? R.hands[i].reduce((t, h) => t + h.bet, 0) : 0),
     hands: (R.hands[i] || []).map(h => ({ cards: h.cards, bet: h.bet, total: total(h), soft: bjValue(h.cards).soft, done: h.done, doubled: h.doubled, res: R.phase === 'result' ? h.res : null, back: R.phase === 'result' ? h.back : null })),
     turn: R.phase === 'play' && R.turn === i, hi: R.turn === i ? R.hi : 0, ins: R.ins?.[i] ? R.ins[i] : 0, result: R.phase === 'result' ? R.results[i] || null : null });
   return { game: 'blackjack', on: T.cfg.on !== false, id: T.id, name: T.cfg.name, min: T.cfg.min, max: T.cfg.max, rev: T.rev, round: R.no, roundId: R.id, phase: R.phase, left: Math.max(0, (R.phase === 'play' ? R.deadline : R.end) - at),
@@ -307,6 +314,7 @@ const seatOf = (T, u) => T.seats.findIndex(s => s && s.u === u);
 export async function bjSit(u, prof, id, b) {
   return mutate(id, 'blackjack', (T, at) => {
     if (seatOf(T, u) >= 0) return;
+    if (leftAs(T, u, b.sid)) return;                                 // the player already left the table: a late "sit" must not take a seat
     const s = Number(b.seat); if (!(s >= 0 && s < T.seats.length) || T.seats[s]) throw new Fail('This seat is taken.', 409, { code: 'taken' });
     T.seats[s] = { u, name: prof.name, av: prof.av, pic: prof.pic, seen: at, timeouts: 0, leaving: false }; say(T, { k: 'join', s, name: prof.name });
     return { changed: true };
@@ -385,11 +393,38 @@ export async function bjBehind(u, prof, id, b) {
     return out;
   });
 }
+// r37.17 the app tells the table that the player goes away. soft = the page is closed or reloaded (8 s to come back).
+// Blackjack: before the cards the bet goes back and the seat is free; with cards on the table the hand stands on its turn.
+// Other games: the name disappears at once; bets already on the table are played and paid as usual.
+// sid = one visit: requests of a visit that has ended cannot put the player back at the table.
+const leftAs = (T, u, sid) => !!sid && (T.left || []).some(x => x.u === u && x.s === sid);
+const cleanSid = v => String(v || '').replace(/[^a-z0-9]/gi, '').slice(0, 20);
+const dueOf = (T, u, at) => { const R = T.round; if (!R || R.phase === 'result') return null; const s = T.cfg.game === 'blackjack' ? T.seats.findIndex(x => x && x.u === u) : -1;
+  return R.bets?.[u] || R.behind?.[u] || (s >= 0 && (R.hands[s] || R.bets[s])) ? Math.max(0, (R.phase === 'play' ? R.deadline : R.end) - at) : null; };
+export async function leaveTable(u, id, b) {
+  const cfg = await effCfg(id); if (!cfg) throw new Fail('This table does not exist.', 404);
+  const sid = cleanSid(b.sid), r = await mutate(id, cfg.game, (T, at) => {
+    const R = T.round, out = { changed: true, pay: [], hist: [], ev: [] };
+    if (sid && !b.soft) T.left = [...(T.left || []).filter(x => at - x.at < 60000), { u, s: sid, at }].slice(-60);
+    if (T.players?.[u]) { if (b.soft) T.players[u].seen = Math.min(T.players[u].seen, at - AWAY_MS + BACK_MS); else if (R?.bets?.[u] || R?.behind?.[u]) T.players[u].gone = at; else delete T.players[u]; }
+    const s = cfg.game === 'blackjack' ? seatOf(T, u) : -1; if (s < 0) return out;
+    if (b.soft) { T.seats[s].gone = at; return out; }
+    if (R.phase === 'bet') { const c = (R.bets[s] || 0) + (R.side?.[s]?.pair || 0) + (R.side?.[s]?.p3 || 0); if (c) out.pay.push({ u, c, tid: `BL-${R.id}-${s}-${T.rev || 0}`, why: 'unbet' }); delete R.bets[s]; delete R.side?.[s]; behindBackAll(T, s, out.pay); T.seats[s] = null; }
+    else { T.seats[s].gone = at - BACK_MS - 1; T.seats[s].leaving = true; const o = { pay: [], hist: [], ev: [], changed: false }; bjTick(T, at, o); out.pay.push(...o.pay); out.hist = o.hist; out.ev = o.ev; }
+    return out;
+  }, { view: true });
+  return { ok: true, due: dueOf(r.T, u, r.at), ...(await wallet(u)) };
+}
+// the round of a player who left with a bet on the table goes on; his app asks for it when it is due
+export async function pokeTable(u, id) {
+  const cfg = await effCfg(id); if (!cfg) throw new Fail('This table does not exist.', 404);
+  const r = await mutate(id, cfg.game, () => {}, { view: true }); return { ok: true, due: dueOf(r.T, u, r.at), ...(await wallet(u)) };
+}
 export async function bjLeave(u, id) {
   return mutate(id, 'blackjack', (T, at) => {
     const s = seatOf(T, u); if (s < 0) return;
     const R = T.round, out = { changed: true, pay: [], hist: [], ev: [] };
-    if (R.phase === 'bet') { const back = (R.bets[s] || 0) + (R.side?.[s]?.pair || 0) + (R.side?.[s]?.p3 || 0); if (back) out.pay.push({ u, c: back, tid: `BL-${R.id}-${s}`, why: 'unbet' }); delete R.bets[s]; delete R.side?.[s]; T.seats[s] = null; }
+    if (R.phase === 'bet') { const back = (R.bets[s] || 0) + (R.side?.[s]?.pair || 0) + (R.side?.[s]?.p3 || 0); if (back) out.pay.push({ u, c: back, tid: `BL-${R.id}-${s}-${T.rev || 0}`, why: 'unbet' }); delete R.bets[s]; delete R.side?.[s]; behindBackAll(T, s, out.pay); T.seats[s] = null; }
     else {
       T.seats[s].leaving = true;                                    // a hand in play is finished by standing; the seat is freed after the round
       if (R.phase === 'ins' && R.hands[s] && R.ins[s] === undefined) { R.ins[s] = 0; if (Object.keys(R.hands).every(k => R.ins[k] !== undefined)) { const o = { pay: [], hist: [], ev: [], changed: false }; bjInsEnd(T, at, o); out.pay.push(...o.pay); out.hist = o.hist; out.ev = o.ev; } }   // leaving while insurance is offered = no insurance
@@ -403,6 +438,7 @@ export async function bjLeave(u, id) {
 function tick(T, at) {
   const o = { changed: false, pay: [], hist: [], ev: [] };
   if (GAMES2[T.cfg.game]) GAMES2[T.cfg.game].tick(T, at, o); else if (T.cfg.game === 'roulette') rlTick(T, at, o); else bjTick(T, at, o);
+  if (T.players) for (const u of Object.keys(T.players)) if (!here(T.players[u], at) && !T.round?.bets?.[u] && !T.round?.results?.[u] && !T.round?.behind?.[u]) delete T.players[u];
   return o;
 }
 const viewOf = (T, u, at) => GAMES2[T.cfg.game] ? GAMES2[T.cfg.game].view(T, u, at) : T.cfg.game === 'roulette' ? rlView(T, u, at) : bjView(T, u, at);
@@ -454,34 +490,44 @@ const pack = async (u, r) => ({ table: viewOf(r.T, u, r.at), ...(await wallet(u)
 export async function lobby(u) {
   const rows = await Promise.all(BASE_TABLES().map(async b => {
     const c = await effCfg(b.id), T = (await getDoc('mpt', c.id))?.data, at = now();
-    const players = !T ? 0 : c.game !== 'blackjack' ? Object.values(T.players || {}).filter(p => at - p.seen <= AWAY_MS).length : T.seats.filter(Boolean).length;
+    const players = !T ? 0 : c.game !== 'blackjack' ? Object.values(T.players || {}).filter(p => here(p, at)).length : T.seats.filter((x, i) => x && !(seatOff(x, at) && !T.round?.hands?.[i])).length;
     // r36: what the lobby card shows — recent results, the phase and the time left (a table that nobody polled opens a new round at once)
     const R = T?.round, open = !R || at >= R.end, phase = !R ? 'bet' : open ? (R.phase === 'result' ? 'bet' : R.phase) : R.phase;
     const last = !T ? [] : GAMES2[c.game] ? GAMES2[c.game].lobby(T, at).last : c.game === 'roulette' ? (T.hist || []).slice(0, 12) : (T.res || []).slice(0, 12);
     return { id: c.id, on: c.on, game: c.game, route: ROUTE[c.game], name: c.name, min: c.min, max: c.game === 'roulette' ? c.maxTotal : c.max, seats: c.seats || null, players,
       speed: c.speed || 'normal', strike: !!c.strike, nc: !!c.nc, lt: !!c.lightning, last, phase, left: R && !open ? R.end - at : null,
-      mine: !!T && (c.game === 'blackjack' ? T.seats.some(s => s?.u === u) : !!T.players?.[u]) };
+      mine: !!T && (c.game === 'blackjack' ? T.seats.some(s => s?.u === u && !seatOff(s, at)) : here(T.players?.[u], at)) };
   }));
   return { tables: rows };
 }
 // r37.15: a table that was hidden while a round was open: nobody can watch it any more, so the round is finished here (called by
 // the Home page's list and by the scheduled job). The same step the players' screens make; it pays each result once.
-export async function settleClosed() {
+// r37.17: every table, not only hidden ones — a player may leave with a bet on the table and nobody else watching.
+export async function settleClosed(priv = false) {
   let n = 0;
   for (const b of BASE_TABLES()) {
-    const c = await effCfg(b.id); if (c.on) continue;
-    for (let i = 0; i < 6; i++) {
-      const R = (await getDoc('mpt', b.id))?.data?.round, at = now(); if (!R || R.phase === 'result' || at < (R.deadline || R.end || 0) || !Object.keys({ ...R.bets, ...R.hands }).length) break;
-      await mutate(b.id, b.game, () => {}, { view: true }); n++;
-    }
+    n += await settleOne(b.id, b.game).catch(e => { console.error('settle', b.id, e.message); return 0; });
+  }
+  if (priv) for (const d of (await call('list', { col: 'mpt', q: 'pv', limit: 40 }))?.rows || []) if (now() - (d.data?.cfg?.createdAt || 0) < PV_TTL) n += await settleOne(d.id, d.data.cfg.game).catch(() => 0);
+  return n;
+}
+async function settleOne(id, game) {
+  let n = 0;
+  for (let i = 0; i < 6; i++) {
+    const T = (await getDoc('mpt', id))?.data, R = T?.round, at = now(); if (!R) break;
+    const due = R.phase !== 'result' && at >= (R.phase === 'play' ? R.deadline : R.end || 0) + 1500 && Object.keys({ ...R.bets, ...R.hands, ...R.behind }).length;
+    const empty = game === 'blackjack' && T.seats.some((x, k) => x && seatOff(x, at) && !R.bets[k] && (!R.hands[k] || (R.phase === 'result' && at >= R.end)));
+    if (!due && !empty) break;
+    await mutate(id, game, () => {}, { view: true }); n++;
   }
   return n;
 }
-export async function state(u, prof, id) {
+export async function state(u, prof, id, sid) {
   const cfg = await effCfg(id); if (!cfg) throw new Fail('This table does not exist.', 404);
   const r = await mutate(id, cfg.game, (T, at) => {
-    if (cfg.game !== 'blackjack') { T.players = T.players || {}; const p = T.players[u]; if (!p || at - p.seen > 5000) { T.players[u] = { ...(p || {}), name: prof.name, av: prof.av, pic: prof.pic, seen: at }; return { changed: true }; } }
-    else { const s = seatOf(T, u); if (s >= 0 && at - T.seats[s].seen > 5000) { T.seats[s].seen = at; return { changed: true }; } }
+    if (leftAs(T, u, cleanSid(sid))) return;                          // a refresh that was still on its way when the player left
+    if (cfg.game !== 'blackjack') { T.players = T.players || {}; const p = T.players[u]; if (!p || p.gone || at - p.seen > 5000) { T.players[u] = { ...(p || {}), name: prof.name, av: prof.av, pic: prof.pic, seen: at, gone: 0 }; return { changed: true }; } }
+    else { const s = seatOf(T, u); if (s >= 0 && (T.seats[s].gone || at - T.seats[s].seen > 5000) && !T.seats[s].leaving) { T.seats[s].seen = at; T.seats[s].gone = 0; return { changed: true }; } }
   }, { view: true });
   return pack(u, r);
 }

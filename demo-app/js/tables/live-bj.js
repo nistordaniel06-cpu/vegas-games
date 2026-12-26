@@ -35,6 +35,7 @@ export async function mount(ctx) {
   const q = s => stage.querySelector(s);
   let V = null, stopped = false, pollT = 0, sending = false, bet = Number(localStorage.getItem('vg-lbj-bet')) || 1000, sig = '', ctlSig = '';
   ctx.onDestroy.push(() => { stopped = true; clearTimeout(pollT); });
+  ctx.inHand = () => !!V && V.me >= 0 && ['play', 'ins'].includes(V.phase) && (V.seats[V.me]?.hands || []).some(h => h.cards.length && !h.done);   // r37.17
   ctx.rules = { min: BJ.min, max: BJ.max };
   ctx.rulesHtml = () => rulesHtml('blackjack', ctx.rules) + rulesLive('blackjack');
   const nextSide = (cur, main) => { const i = SIDE_STEPS.indexOf(cur); const n = SIDE_STEPS[(i + 1) % SIDE_STEPS.length]; return n > main ? 0 : n; };

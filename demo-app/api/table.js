@@ -24,6 +24,10 @@ async function who(req) {
   if (timeUp(p)) throw new Fail('You reached your daily time limit. You can play again tomorrow.', 403, { code: 'timelimit' });
   return { u: ses.u, p, prof: { name: String(p.display || ses.u).slice(0, 16), av: p.avatar || 0, pic: !!p.portrait } };
 }
+// leaving a table is always possible, also on a break, at the time limit or with a blocked account
+async function sess(req) { const s = await readSession(req, 'player'); if (!s) throw new Fail('Please sign in to play table games.', 401, { code: 'auth' }); return s; }
+let sweptAt = 0;
+async function sweepTables() { if (now() - sweptAt < 8000) return; sweptAt = now(); await Promise.all([MP.settleClosed().catch(e => console.error('settle', e.message)), PK.sweep().catch(e => console.error('poker', e.message))]); }   // r37.17
 const pub = s => ({ wallet: s.wallet, blackjack: s.blackjack, roulette: s.roulette, poker: { on: s.poker.on, rake: 0 } });
 
 const A = {};
@@ -48,20 +52,22 @@ A.refill = async req => { const { u } = await who(req); return TB.refill(u); };
 A.bjDeal = async (req, b) => { const { u } = await who(req); return TB.bjDeal(u, b); };
 A.bjAct = async (req, b) => { const { u } = await who(req); return TB.bjAct(u, b); };
 A.rlSpin = async (req, b) => { const { u } = await who(req); return TB.rlSpin(u, b); };
-A.pkLobby = async req => { const { u } = await who(req); return PK.lobby(u); };
+A.pkLobby = async req => { const { u } = await who(req); await sweepTables(); return PK.lobby(u); };
 const tid = b => String(b.table || '').replace(/[^a-z0-9]/gi, '').slice(0, 8);
 const withWallet = async (u, v) => ({ table: v, ...(await TB.walletOf(u)) });
-A.pkState = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.state(u, tid(b))); };
+A.pkState = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.state(u, tid(b), b.sid)); };
 A.pkJoin = async (req, b) => { const { u, prof } = await who(req); return withWallet(u, await PK.join(u, prof, tid(b), b)); };
 A.pkAct = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.action(u, tid(b), b)); };
-A.pkLeave = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.leave(u, tid(b))); };
+A.pkLeave = async (req, b) => { const { u } = await sess(req); return withWallet(u, await PK.leave(u, tid(b), b)); };
 A.pkSitIn = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.sitIn(u, tid(b))); };
 A.pkShow = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.show(u, tid(b))); };
 
 // ---- live multiplayer tables (roulette + blackjack), see _mp.js ----
 const mid = b => String(b.table || '').replace(/[^a-z0-9]/gi, '').slice(0, 8);
-A.mpLobby = async req => { const { u } = await who(req); return MP.lobby(u); };
-A.mpState = async (req, b) => { const { u, prof } = await who(req); return MP.state(u, prof, mid(b)); };
+A.mpLobby = async req => { const { u } = await who(req); await sweepTables(); return MP.lobby(u); };
+A.mpState = async (req, b) => { const { u, prof } = await who(req); return MP.state(u, prof, mid(b), b.sid); };
+A.mpLeave = async (req, b) => { const { u } = await sess(req); return MP.leaveTable(u, mid(b), b); };
+A.mpPoke = async (req, b) => { const { u } = await sess(req); return MP.pokeTable(u, mid(b)); };
 A.mpPvCreate = async (req, b) => { const { u, prof } = await who(req); return MP.pvCreate(u, prof, b); };
 A.mpPvJoin = async (req, b) => { await who(req); return MP.pvJoin(b.code); };
 A.mpChat = async (req, b) => { const { u, prof } = await who(req); return MP.chat(u, prof, mid(b), b); };
@@ -71,7 +77,7 @@ A.mpBjSit = async (req, b) => { const { u, prof } = await who(req); return MP.bj
 A.mpBjBet = async (req, b) => { const { u } = await who(req); return MP.bjBetPack(u, mid(b), b); };
 A.mpBjIns = async (req, b) => { const { u } = await who(req); return MP.bjInsPack(u, mid(b), b); };
 A.mpBjAct = async (req, b) => { const { u } = await who(req); return MP.bjActPack(u, mid(b), b); };
-A.mpBjLeave = async (req, b) => { const { u } = await who(req); return MP.bjLeavePack(u, mid(b)); };
+A.mpBjLeave = async (req, b) => { const { u } = await sess(req); return MP.bjLeavePack(u, mid(b)); };
 A.mpBjBehind = async (req, b) => { const { u, prof } = await who(req); return MP.bjBehindPack(u, prof, mid(b), b); };
 // r36: baccarat, Casino Hold'em, wheel show, unlimited blackjack — b.act = bet | decide | pick | act
 A.mpAct = async (req, b) => { const { u, prof } = await who(req); return MP.mpAct(u, prof, mid(b), String(b.act2 || ''), b); };
@@ -84,8 +90,8 @@ let liveCache = { at: 0, v: null };
 A.unfinished = async req => { const { u } = await who(req); return { rows: await CS.unfinished(u) }; };   // r37.15: open rounds in hidden games
 A.liveHome = async () => {
   if (liveCache.v && now() - liveCache.at < 15000) return liveCache.v;
+  await sweepTables();
   const [m, p] = await Promise.all([MP.lobby(null).catch(() => ({ tables: [] })), PK.lobby(null).catch(() => ({ on: false, tables: [] }))]);
-  if ((m.tables || []).some(t => t.on === false)) await MP.settleClosed().catch(e => console.error('settle', e.message));   // r37.15
   const tables = (m.tables || []).filter(t => t.on !== false).map(t => ({ id: t.id, game: t.game, route: t.route, name: t.name, min: t.min, max: t.max, seats: t.seats, players: t.players, last: (t.last || []).slice(0, 6) }));
   const poker = p.on ? (p.tables || []).map(t => ({ id: t.id, name: t.name, sb: t.sb, bb: t.bb, seated: t.seated, seats: t.seats })) : [];
   liveCache = { at: now(), v: { tables, poker } }; return liveCache.v;

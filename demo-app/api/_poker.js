@@ -12,7 +12,9 @@ import { rint, tableSettings, tgOf } from './_tables.js';
 import { take, poolIn, poolPay } from './_twallet.js';
 
 export const SEATS = 6;
-const SHOW_MS = 7000, FOLD_END_MS = 3500, AWAY_MS = 15000, LOG = 40;
+const SHOW_MS = 7000, FOLD_END_MS = 3500, AWAY_MS = 15000, LOG = 40, BACK_MS = 8000, IDLE_MS = 60000;
+// r37.17 a player who left (the app said goodbye; after a reload there are 8 s to come back) or gave no sign for a minute
+const off = (s, at) => (!!s.gone && at - s.gone > BACK_MS) || at - (s.seen || 0) > IDLE_MS;
 const blankTable = c => ({ id: c.id, cfg: { ...c }, seats: Array(SEATS).fill(null), button: -1, handNo: 0, hand: null, rev: 1, log: [] });
 const occupied = T => T.seats.map((s, i) => s ? i : -1).filter(i => i >= 0);
 const nextFrom = (from, ok) => { for (let k = 1; k <= SEATS; k++) { const i = (from + k + SEATS) % SEATS; if (ok(i)) return i; } return -1; };
@@ -99,7 +101,8 @@ function advance(T) {
 function returnUncalled(T) {
   const H = T.hand, order = H.bets.map((b, i) => [b, i]).sort((a, b) => b[0] - a[0]);
   const [top, second] = [order[0], order[1]];
-  if (top[0] > second[0]) { const back = top[0] - second[0], s = T.seats[top[1]]; H.bets[top[1]] -= back; H.contrib[top[1]] -= back; if (s) s.stack += back; if (back && s) H.allin[top[1]] = false; say(T, 'return', { s: top[1], a: back }); }
+  if (top[0] > second[0] && !H.folded[top[1]]) {   // r37.17: a folded player's bet stays in the pot; it used to vanish when the big blind left the table
+ const back = top[0] - second[0], s = T.seats[top[1]]; H.bets[top[1]] -= back; H.contrib[top[1]] -= back; if (s) s.stack += back; if (back && s) H.allin[top[1]] = false; say(T, 'return', { s: top[1], a: back }); }
 }
 function roundDone(T) {
   const H = T.hand;
@@ -145,6 +148,13 @@ function finish(T, showdown) {
 // ---------- time: called on every request ----------
 export function tick(T, at = now()) {
   let changed = false;
+  // r37.17 players who left: their turn is played at once (check when it is free, else fold), an all-in stays in the hand, and
+  // the seat is cashed out as soon as it has no part in a running hand. Before this, seat and chips stayed at the table for ever.
+  for (let g = 0; g < 24; g++) {
+    const H = T.hand, i = H && !H.ended ? H.toAct : -1, s = i >= 0 ? T.seats[i] : null; if (!s || !(off(s, at) || s.leaving)) break;
+    act(T, i, options(T, i).check ? 'check' : 'fold', 0, true); changed = true;
+  }
+  T.seats.forEach((s, i) => { const H = T.hand; if (s && !s.leaving && off(s, at) && !(H && !H.ended && H.dealt[i] && !H.folded[i])) { s.leaving = true; changed = true; } });
   const H = T.hand;
   if (H && !H.ended && H.toAct >= 0 && at > H.deadline) {
     const i = H.toAct, s = T.seats[i], o = options(T, i);
@@ -160,13 +170,13 @@ export function tick(T, at = now()) {
 // ---------- views (per viewer; never another player's cards) ----------
 export function view(T, u, at = now()) {
   const H = T.hand, me = T.seats.findIndex(s => s && s.u === u);
-  const seats = T.seats.map((s, i) => s && { name: s.name, av: s.av, pic: s.pic, stack: s.stack, sitOut: !!s.sitOut, leaving: !!s.leaving, away: at - (s.seen || 0) > AWAY_MS,
-    inHand: !!H?.dealt[i], folded: !!H?.folded[i], allin: !!H?.allin[i], bet: H ? H.bets[i] : 0, cards: H?.dealt[i] ? (H.shown[i] || null) : null, me: i === me });
+  const seats = T.seats.map((s, i) => s && { name: s.name, av: s.av, pic: s.pic, stack: s.stack, sitOut: !!s.sitOut, leaving: !!s.leaving, away: !!s.gone || at - (s.seen || 0) > AWAY_MS,
+    inHand: !!H?.dealt[i] && H.who[i] === s.u, folded: !!H?.folded[i], allin: !!H?.allin[i], bet: H ? H.bets[i] : 0, cards: H?.dealt[i] ? (H.shown[i] || null) : null, me: i === me });
   const hv = H && { no: H.no, id: H.id, street: H.street, board: H.board, btn: H.btn, sb: H.sbSeat, bb: H.bbSeat, curBet: H.curBet, toAct: H.toAct,
     turn: H.turn, left: H.deadline ? Math.max(0, H.deadline - at) : 0, turnMs: H.cfg.turnSec * 1000, pot: H.contrib.reduce((a, b) => a + b, 0), ended: H.ended,
     result: H.ended ? H.result : null,
     // pots already in the middle (earlier streets): public, from what each seat put in; this street's bets stay at the seats
-    pots: H.ended ? H.result.pots.map(p => ({ amount: p.amount, eligible: p.eligible })) : buildPots(H.contrib.map((c, i) => c - H.bets[i]), live(H)).map(p => ({ amount: p.amount, eligible: p.eligible })), mine: me >= 0 && H.dealt[me] ? H.holes[me] : null, canShow: H.ended && me >= 0 && H.dealt[me] && !H.shown[me] };
+    pots: H.ended ? H.result.pots.map(p => ({ amount: p.amount, eligible: p.eligible })) : buildPots(H.contrib.map((c, i) => c - H.bets[i]), live(H)).map(p => ({ amount: p.amount, eligible: p.eligible })), mine: me >= 0 && H.dealt[me] && H.who[me] === u ? H.holes[me] : null, canShow: H.ended && me >= 0 && H.dealt[me] && H.who[me] === u && !H.shown[me] };
   return { id: T.id, name: T.cfg.name, sb: T.cfg.sb, bb: T.cfg.bb, minBuy: T.cfg.minBuy, maxBuy: T.cfg.maxBuy, turnSec: T.cfg.turnSec, rake: 0, rev: T.rev,
     seats, me, hand: hv, options: me >= 0 ? options(T, me) : null, log: T.log.slice(-15) };
 }
@@ -230,14 +240,24 @@ export async function lobby(u) {
   const s = await tableSettings();
   const rows = await Promise.all(s.poker.tables.filter(t => t.on).map(async c => {
     const d = await getDoc('pkt', c.id); const T = d?.data;
-    return { id: c.id, name: c.name, sb: c.sb, bb: c.bb, minBuy: c.minBuy, maxBuy: c.maxBuy, turnSec: c.turnSec, seated: T ? T.seats.filter(Boolean).length : 0, seats: SEATS, mine: !!T?.seats.some(x => x?.u === u) };
+    return { id: c.id, name: c.name, sb: c.sb, bb: c.bb, minBuy: c.minBuy, maxBuy: c.maxBuy, turnSec: c.turnSec, seated: T ? T.seats.filter(x => x && !(off(x, now()) && !(T.hand && !T.hand.ended))).length : 0, seats: SEATS, mine: !!T?.seats.some(x => x?.u === u && !x.leaving) };
   }));
   return { on: s.poker.on, tables: rows, rake: 0 };
 }
-export async function state(u, id) {
+const leftAs = (T, u, sid) => !!sid && (T.left || []).some(x => x.u === u && x.s === sid), cleanSid = v => String(v || '').replace(/[^a-z0-9]/gi, '').slice(0, 20);
+// tables where somebody left or a turn ran out while nobody watched: the hand goes on and the chips go back to their owners
+export async function sweep() {
+  let n = 0;
+  for (const c of (await tableSettings()).poker.tables) for (let i = 0; i < 6; i++) {
+    const T = (await getDoc('pkt', c.id))?.data, at = now(); if (!T || !T.seats.some(s => s && off(s, at)) && !T.seats.some(s => s?.leaving && T.hand && !T.hand.ended && at > T.hand.deadline)) break;
+    const rev = T.rev; await mutate(c.id, () => {}).catch(e => console.error('poker', e.message)); n++; if ((await getDoc('pkt', c.id))?.data?.rev === rev) break;
+  }
+  return n;
+}
+export async function state(u, id, sid) {
   const r = await mutate(id, T => {
     const s = T.seats.find(x => x?.u === u);
-    if (s && now() - (s.seen || 0) > 5000) { s.seen = now(); return { changed: true }; }
+    if (s && !s.leaving && !leftAs(T, u, cleanSid(sid)) && (s.gone || now() - (s.seen || 0) > 5000)) { s.seen = now(); s.gone = 0; return { changed: true }; }
   }, { create: true });
   return view(r.T, u);
 }
@@ -267,10 +287,11 @@ export async function action(u, id, b) {
   });
   return view(r.T, u);
 }
-export async function leave(u, id) {
-  const r = await mutate(id, T => {
+export async function leave(u, id, b = {}) {
+  const sid = cleanSid(b.sid), r = await mutate(id, T => {
     const i = T.seats.findIndex(x => x?.u === u); if (i < 0) return;
-    const s = T.seats[i], H = T.hand;
+    const s = T.seats[i], H = T.hand; if (b.soft) { s.gone = now(); return { changed: true }; }
+    if (sid) T.left = [...(T.left || []).filter(x => now() - x.at < 60000), { u, s: sid, at: now() }].slice(-30);
     // rule: leaving during a hand folds the hand (an all-in player stays in it); the chips left are paid
     // to the Demo wallet once the stack is final
     if (H && !H.ended && H.dealt[i] && !H.folded[i] && !H.allin[i]) {
@@ -288,7 +309,7 @@ export async function sitIn(u, id) {
 export async function show(u, id) {
   const r = await mutate(id, T => {
     const i = T.seats.findIndex(x => x?.u === u), H = T.hand;
-    if (i < 0 || !H || !H.ended || !H.dealt[i] || H.shown[i]) return;          // only after the hand is over
+    if (i < 0 || !H || !H.ended || !H.dealt[i] || H.who[i] !== u || H.shown[i]) return;          // only after the hand is over
     H.shown[i] = H.holes[i]; say(T, 'show', { s: i, cards: H.holes[i] });
     return { changed: true };
   });
