@@ -126,7 +126,9 @@ A.dashboard = async req => {
   const [rep, p, recent] = await Promise.all([call('report', { from: new Date(now() - 14 * 864e5).toISOString() }), pools(), call('list', { col: 'player', sort: 'updated', limit: 200 })]);
   const online = recent.rows.filter(r => now() - (r.data.lastSeen || 0) < 10 * 60e3).length;
   const today = await call('report', { from: new Date(new Date().setUTCHours(0, 0, 0, 0)).toISOString() });
-  return { report: rep, today: today.totals, pools: p, online, players: rep.player_count };
+  const D = await DR(), s = await settings(true), pay = await payouts();   // r37.14 slots that lose money (100% or more back) or pay far too little
+  const odd = GAMES.map(g => { const c = gameFor({ ...s, payouts: pay }, g.id); return { game: g.id, pct: c.payout, ret: D.targetRtp(g.id, c.payout), on: c.enabled }; }).filter(x => x.ret >= 1 || x.pct < 90);
+  return { odd, report: rep, today: today.totals, pools: p, online, players: rep.player_count };
 };
 // ---------- daily report: active players, rounds, stake and measured return per game, with deviation alerts ----------
 const DR = () => import('./_dayreport.js');
@@ -512,6 +514,10 @@ A.saveSettings = async (req, b) => {
     const pv = await payouts(), live = { ...cur, payouts: pv };
     changes = GAMES.map(g => ({ game: g.id, from: gameFor(live, g.id).payout, to: val[g.id]?.payout })).filter(c => c.to != null && c.to !== c.from);
     if (changes.length && !b.confirmPayout) throw new Fail('Confirm the payout factor change first.', 409, { code: 'confirm_payout', changes });
+    // r37.14 guard: a slot that pays back 100% or more on average loses money. Setting it, or switching such a slot on, needs its own yes.
+    const D = await DR(), over = GAMES.filter(g => val[g.id]).map(g => { const v = val[g.id], c = gameFor(live, g.id), pct = v.payout ?? c.payout; return { game: g.id, to: pct, ret: D.targetRtp(g.id, pct), why: pct !== c.payout ? 'payout' : v.enabled && !c.enabled ? 'on' : '' }; }).filter(x => x.why && x.ret >= 1);
+    if (over.length && b.confirmOver !== true) throw new Fail('These slots would lose money: they pay back 100% or more. Confirm this separately.', 409, { code: 'confirm_over', changes: over });
+    if (over.length) await audit(adm, 'payout_over_100', over.map(x => x.game).join(',').slice(0, 200), { list: over });
     if (changes.length) await update('cfg', 'payout', p => {
       p.games ||= {};
       for (const c of changes) { const rev = (p.games[c.game]?.rev || 0) + 1; p.games[c.game] = { pct: c.to, rev, at: now(), by: adm.username }; c.rev = rev; }
