@@ -1501,6 +1501,7 @@ Withdrawals to your new account are open.|Retragerile în contul nou sunt deschi
 We are closing for a short time. No new rounds now.|Închidem pentru scurt timp. Acum nu mai pornesc runde noi.
 Check the days: the first one must be before the last one.|Verifică zilele: prima trebuie să fie înaintea ultimei.
 Game|Joc
+Nothing new right now.|Nimic nou deocamdată.
 Most chips won at the live tables · best slot win|Cele mai multe jetoane la mesele live · cel mai bun câștig la sloturi
 `;
 const N = '([\\d.,\\s\\u00a0€]+?)', MO = { January: 'ianuarie', February: 'februarie', March: 'martie', April: 'aprilie', May: 'mai', June: 'iunie', July: 'iulie', August: 'august', September: 'septembrie', October: 'octombrie', November: 'noiembrie', December: 'decembrie', Jan: 'ian.', Feb: 'feb.', Mar: 'mar.', Apr: 'apr.', Jun: 'iun.', Jul: 'iul.', Aug: 'aug.', Sep: 'sept.', Oct: 'oct.', Nov: 'nov.', Dec: 'dec.' }, n = s => s.replace(/,(?=\d{3}\b)/g, '.');

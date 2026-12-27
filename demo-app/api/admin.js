@@ -698,6 +698,11 @@ A.handover = async (req, b) => { const adm = await who(req), r = await (await im
 A.space = async (req, b) => { const adm = await who(req); need(adm, 'admin'); if (b.gb != null) { need(adm, 'owner'); await audit(adm, 'space_limit', 'space', { gb: Number(b.gb) }); } return (await import('./_extras3.js')).space(b.gb); };
 A.campResult = async (req, b) => { const adm = await who(req); need(adm, 'admin'); return (await import('./_extras3.js')).campResult(str(b.id, 40)); };
 A.ibanFree = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const why = str(b.why, 200); if (why.length < 3) throw new Fail('Write how you checked that it is really the player.'); const r = await (await CASH()).ibanFree(pid(b.id)); await audit(adm, 'iban_free', pid(b.id), { why }); return r; };
+A.news = async (req, b) => {   // r37.27 what the owner writes in What's new
+  const adm = await who(req); need(adm, 'admin'); const N = await import('./_news.js'); if (!b.step) return N.admin();
+  const r = b.step === 'save' ? await N.save(b, adm.username) : b.step === 'delete' ? await N.remove(str(b.id, 20)) : b.step === 'auto' ? await N.setAuto(b.on) : null; if (!r) throw new Fail('Unknown action.'); await audit(adm, 'news_' + b.step, r.id || str(b.id, 20) || 'auto', { live: !!b.live, on: !!b.on }); return r;
+};
+A.newsPic = async (req, b) => { const adm = await who(req); need(adm, 'admin'); return (await import('./_news.js')).picture(b.data, adm.username); };
 A.likes = async req => { await who(req); return { rows: await (await import('./_extras.js')).likeCounts() }; };
 A.ledger = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const r = await (await import('./_extras.js')).ledger(b.month, canBank(adm)); await audit(adm, 'accountant_file', r.month, { deposits: r.dep.length, withdrawals: r.wd.length }); return r; };
 A.backupDrill = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const r = await (await SF()).drill(b.id); await audit(adm, 'backup_test', r.id, { ok: r.ok, problems: r.problems.length }); return r; };

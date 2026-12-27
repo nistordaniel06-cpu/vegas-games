@@ -1,17 +1,20 @@
 // r36.86: What's new. A framed card (Canva art) appears once after every update; the same list is in Menu → What's new.
 // To announce an update, add an entry at the top. id only has to be new and sort after the previous one.
 import { esc } from './ui.js';
+import * as st from './store.js';
+import { lang } from './i18n.js';
+import { newsPic } from './newspics.js';
 import { termsPending } from './legal.js';
-const K = 'vg-news';
+const K = 'vg-news', K2 = 'vg-news2';
 export const NEWS = [
   { id: '2026-12-27f', date: '27 December 2026', title: 'More safety for your account', cta: ['Open Security', '#/account/security'], items: [
-    ['/assets/ui/shield.webp', 'Lock the app', 'Fingerprint, face, PIN or password after a pause.'],
-    ['/assets/ui/trophy.webp', 'Search your history', 'By game, by day or by win.'],
-    ['/assets/ui/gift.webp', 'My bonuses', 'Every bonus you got and where it came from.']
+    ['/assets/news/lock.webp', 'Lock the app', 'Fingerprint, face, PIN or password after a pause.'],
+    ['/assets/news/search.webp', 'Search your history', 'By game, by day or by win.'],
+    ['/assets/news/gift.webp', 'My bonuses', 'Every bonus you got and where it came from.']
   ] },
   { id: '2026-12-27e', date: '27 December 2026', title: 'Pictures for support', cta: ['Open my profile', '#/account/details'], items: [
-    ['/assets/ui/shield.webp', 'Hidden name', 'Other players see a number, not your name.'],
-    ['/assets/ui/gift.webp', 'Send a picture', 'Show support what you see on your phone.']
+    ['/assets/news/mask.webp', 'Hidden name', 'Other players see a number, not your name.'],
+    ['/assets/news/camera.webp', 'Send a picture', 'Show support what you see on your phone.']
   ] },
   { id: '2026-12-27d', date: '27 December 2026', title: 'A live draw and more', cta: ['Play Keno Live', '#/instant/kenolive'], items: [
     ['/assets/tables/kenolive-cover.webp', 'Keno Live', 'Twenty numbers, one draw a minute.'],
@@ -165,29 +168,35 @@ export const NEWS = [
     ['/img/news/trophy.webp', 'Trophy and full screen', 'Stats, missions and replay. Turn the phone for wide reels.']
   ] }
 ];
-const seen = () => { try { return localStorage.getItem(K) || ''; } catch { return ''; } }, mark = () => { try { localStorage.setItem(K, NEWS[0].id); } catch {} };
-export const newsUnread = () => NEWS[0].id > seen() ? 1 : 0;
-const rows = n => n.items.map(([img, h, p]) => `<li><img src="${img}" alt="" width="44" height="44" draggable="false"><span><b>${esc(h)}</b><small>${esc(p)}</small></span></li>`).join('');
+const get = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+// r37.27: two sources: the entries above (one with every update) and the ones the owner writes in the admin, in Romanian and English
+const conf = () => st.conf().news || {}, auto = () => conf().auto !== false, say = v => v ? (lang() === 'ro' ? v.ro || v.en : v.en || v.ro) : '', day = t => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' });
+const own = () => (conf().list || []).map(e => ({ own: true, at: e.at, day: day(e.at), date: new Date(e.at).toLocaleDateString(lang() === 'ro' ? 'ro-RO' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), title: say(e.title), items: e.items.map(x => [newsPic(x.pic), say(x.h), say(x.p)]), cta: e.cta ? [say(e.cta), e.cta.link] : null }));
+const built = () => auto() ? NEWS.map(n => ({ ...n, day: n.id.slice(0, 10) })) : [], all = () => [...own(), ...built()].sort((a, b) => a.day < b.day ? 1 : a.day > b.day ? -1 : 0);
+const newOwn = () => { const o = own()[0]; return o && o.at > (+get(K2) || 0) ? o : null; }, newBuilt = () => { const b = built()[0]; return b && b.id > get(K) ? b : null; };
+const markOwn = () => { const o = own()[0]; if (o) put(K2, String(o.at)); }, markBuilt = () => put(K, NEWS[0].id), mark = () => { markOwn(); markBuilt(); };
+export const newsUnread = () => newOwn() || newBuilt() ? 1 : 0;
+const tr = n => n.own ? ' data-noro' : '', rows = n => n.items.map(([img, h, p]) => `<li><span class="nw-ic"><img src="${esc(img)}" alt="" width="52" height="52" draggable="false"></span><span><b>${esc(h)}</b>${p ? `<small>${esc(p)}</small>` : ''}</span></li>`).join('');
+const card = (n, end) => `<div class="nw-in${n.items.length > 3 ? ' many' : n.items.length > 2 ? ' mid' : ''}"><small${tr(n)}>${esc(n.date)}</small><h2${tr(n)}>${esc(n.title)}</h2><ul${tr(n)}>${rows(n)}</ul><div class="nw-b">${n.cta ? `<a class="nw-btn red" href="${esc(n.cta[1])}" data-go><span${tr(n)}>${esc(n.cta[0])}</span></a>` : ''}${end}</div></div>`;
 export const newsCard = () => `<a href="#/news"><img class="mic" src="/img/news/bell.webp" alt="" width="34" height="34" draggable="false">What's new${newsUnread() ? '<span class="nw-new">NEW</span>' : ''}<span class="chev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a>`;
 // a brand-new visitor has just read the Terms and gets the welcome gift: the news waits in the menu for them
 addEventListener('vg:terms', e => { if (e.detail.first) mark(); dispatchEvent(new HashChangeEvent('hashchange')); });
 
 let open = false;
-/** shows the card when there is an unread update; true = it is (or is about to be) on screen */
+/** shows the card when there is something unread, the owner's own entry first; true = it is (or is about to be) on screen */
 export function maybeNews(done) {
   if (open) return true;
-  if (!newsUnread() || termsPending() || document.querySelector('.modal,.game,.rg-ov') || /^#\/(news|auth|page)/.test(location.hash)) return false;
-  open = true; const n = NEWS[0], o = document.createElement('div');
+  if (!newsUnread() || termsPending() || document.querySelector('.modal,.game,.rg-ov,.applock') || /^#\/(news|auth|page)/.test(location.hash)) return false;
+  open = true; const n = newOwn() || newBuilt(), o = document.createElement('div');
   o.className = 'newsov'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', "What's new");
-  o.innerHTML = `<div class="newsc"><button class="nw-x" data-x aria-label="Close">×</button><div class="nw-in"><small>${esc(n.date)}</small><h2>What's new</h2><ul>${rows(n)}</ul>
-    <div class="nw-b">${n.cta ? `<a class="btn btn-red btn-block" href="${n.cta[1]}" data-go>${esc(n.cta[0])}</a>` : ''}<button class="btn btn-ghost btn-block" data-x>Got it</button></div></div></div>`;
-  const close = go => { mark(); open = false; o.remove(); removeEventListener('keydown', key); if (!go) done?.(); document.querySelectorAll('.nw-new').forEach(x => x.remove()); }, key = e => { if (e.key === 'Escape') close(); };
+  o.innerHTML = `<div class="newsc"><button class="nw-x" data-x aria-label="Close">×</button>${card(n, '<button class="nw-btn dark" data-x><span>Got it</span></button>')}</div>`;
+  const close = go => { n.own ? markOwn() : markBuilt(); open = false; o.remove(); removeEventListener('keydown', key); if (!go) done?.(); if (!newsUnread()) document.querySelectorAll('.nw-new').forEach(x => x.remove()); }, key = e => { if (e.key === 'Escape') close(); };
   o.onclick = e => { if (e.target === o || e.target.closest('[data-x]')) close(); else if (e.target.closest('[data-go]')) close(true); };
   addEventListener('keydown', key);
   const im = new Image(); im.onload = im.onerror = () => { if (document.querySelector('.game')) { open = false; return; } document.body.append(o); o.querySelector('[data-x]').focus({ preventScroll: true }); }; im.src = '/img/news/card.webp';
   return true;
 }
 export function newsPage(view) {
-  mark();
-  view.innerHTML = `<div class="narrow"><div class="backhead"><a href="#/menu" aria-label="Back" class="bkimg"><img src="/img/header/inapoi.webp" alt="" draggable="false"></a><h1>What's new</h1></div>${NEWS.map(n => `<div class="newsc page"><div class="nw-in"><small>${esc(n.date)}</small><h2>${esc(n.title)}</h2><ul>${rows(n)}</ul>${n.cta ? `<div class="nw-b"><a class="btn btn-red btn-block" href="${n.cta[1]}">${esc(n.cta[0])}</a></div>` : ''}</div></div>`).join('')}</div>`;
+  mark(); const L = all();
+  view.innerHTML = `<div class="narrow"><div class="backhead"><a href="#/menu" aria-label="Back" class="bkimg"><img src="/img/header/inapoi.webp" alt="" draggable="false"></a><h1>What's new</h1></div>${L.length ? L.map(n => `<div class="newsc page">${card(n, '')}</div>`).join('') : '<div class="card empty">Nothing new right now.</div>'}</div>`;
 }

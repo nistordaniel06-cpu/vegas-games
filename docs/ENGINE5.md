@@ -1036,6 +1036,14 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.27 — What's new: new art, and written from the admin
+
+- Canva art (design DAHe1wP1Ikw, pages 44-45) in `assets/news/`: 16 icons and the two buttons `btn-red`, `btn-dark`. Gallery in `js/newspics.js`.
+- `_news.js`, document `cfg/news = { auto, list }`, own pictures `cover/n:<id>` (240 px square). `A.news`, `A.newsPic` (admin, area promos). Players get the newest 10 in `pub.news`; texts in Romanian and English, one falls back to the other.
+- Two "seen" marks on the phone: `vg-news` (built-in entries of `js/news.js`) and `vg-news2` (time of the newest hand-written one). The hand-written one is shown first. `auto: false` hides the built-in ones.
+
+Test: `r37-32.mjs`.
+
 ## r37.26 — ten updates: IBAN pause, app lock, repeat deposit, history filters, my bonuses; planned closing, handover, rights, space, campaign result
 
 - **IBAN pause** (`_cashier.js` `IBAN_WAIT`): another IBAN than the saved one → `payout.hold` for 24 h, inbox note and push; `A.ibanFree` (admin, with a reason, in the log) opens at once. The first IBAN and a change of the holder's name do not wait.

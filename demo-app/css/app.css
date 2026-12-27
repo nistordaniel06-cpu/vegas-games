@@ -1921,15 +1921,19 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 .newsov .newsc{animation:pop .45s cubic-bezier(.2,1.3,.4,1)}
 .nw-in{position:absolute;left:11%;right:11%;top:30%;bottom:6.5%;display:flex;flex-direction:column;text-align:center;min-height:0}
 .nw-in>small{color:#e9c987;font-weight:700;font-size:12px}
-.nw-in h2{margin:0 0 6px;font:900 clamp(22px,7vw,30px)/1.1 var(--fd);text-transform:uppercase;color:#ffe08a;text-shadow:0 2px 0 #6b3400,0 0 18px #ffcf5c88}
-.nw-in ul{list-style:none;margin:0;padding:0;flex:1;min-height:0;overflow:auto;display:grid;gap:8px;align-content:start;text-align:left}
-.nw-in li{display:flex;gap:10px;align-items:flex-start}.nw-in li img{width:38px;height:38px;object-fit:contain;flex:none}
-.nw-in li b{display:block;font-size:14.5px;line-height:1.2;color:#fff6df}.nw-in li small{display:block;color:#d9c9a8;font-size:12.5px;line-height:1.35;margin-top:1px}
-.nw-b{display:grid;gap:7px;padding-top:8px}.nw-b .btn{min-height:42px;font-size:14px}
-.nw-x{position:absolute;right:-2px;top:-2px;z-index:2;width:42px;height:42px;border-radius:50%;background:#1a0709;border:1.5px solid #e2b45a;color:#ffe08a;font-size:24px;line-height:1}
+.nw-in h2{margin:0 0 6px;font:900 clamp(19px,5.9vw,26px)/1.08 var(--fd);text-transform:uppercase;color:#ffe08a;text-shadow:0 2px 0 #6b3400,0 0 18px #ffcf5c88;text-wrap:balance;overflow-wrap:anywhere}
+.nw-in ul{list-style:none;margin:0;padding:0;flex:1;min-height:0;overflow:auto;display:grid;gap:7px;align-content:start;text-align:left}
+.nw-in li{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:12px;background:linear-gradient(100deg,#5a0f16b8,#1c0508b8);border:1px solid #e2b45a4d;box-shadow:inset 0 1px 0 #ffe6a02e}
+.nw-ic{flex:none;width:50px;height:50px;display:grid;place-items:center;border-radius:11px;background:radial-gradient(circle at 50% 35%,#ffcf5c40,#0000 70%)}.nw-ic img{width:48px;height:48px;object-fit:contain;border-radius:9px;filter:drop-shadow(0 3px 5px #000a)}
+.nw-in li b{display:block;font-size:14.5px;line-height:1.2;color:#fff6df}.nw-in li small{display:block;color:#e2d3b4;font-size:12.5px;line-height:1.3;margin-top:1px}.nw-in li span{min-width:0;overflow-wrap:anywhere}
+.nw-in.mid ul{gap:4px}.nw-in.mid li{padding:3px 8px}.nw-in.mid .nw-ic,.nw-in.mid .nw-ic img{width:40px;height:40px}.nw-in.mid .nw-btn{width:76%;margin:0 auto}.nw-in.many .nw-b:has(.red+.dark){grid-template-columns:1fr 1fr}.nw-in.many .nw-btn{height:46px;aspect-ratio:auto;font-size:12.5px}.nw-in.many ul{gap:5px}.nw-in.many li{padding:3px 7px}.nw-in.many .nw-ic{width:40px;height:40px}.nw-in.many .nw-ic img{width:38px;height:38px}
+.nw-b{display:grid;gap:4px;padding-top:7px}
+.nw-btn{display:grid;place-items:center;width:100%;aspect-ratio:4.34;max-height:62px;padding:0 13%;border:0;background:url(/assets/news/btn-red.webp) center/100% 100% no-repeat;color:#fff;font:800 15px/1.1 var(--f);text-align:center;text-decoration:none;text-shadow:0 1px 3px #000c;cursor:pointer;transition:transform .12s,filter .12s}
+.nw-btn.dark{background-image:url(/assets/news/btn-dark.webp);color:#ffe08a}.nw-btn:active{transform:scale(.97);filter:brightness(1.15)}.nw-btn:focus-visible{outline:2px solid #ffe08a;outline-offset:1px;border-radius:99px}
+.nw-x{position:absolute;right:-4px;top:-4px;z-index:2;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 38% 28%,#e8323f,#7d0a14 58%,#3a0308) padding-box,conic-gradient(#fff0b0,#b8791f,#ffe08a,#8a5410,#fff0b0) border-box;border:3px solid #0000;box-shadow:0 3px 10px #000b,inset 0 2px 3px #ffffff66;color:#fff3cf;font-size:25px;font-weight:700;line-height:1;text-shadow:0 1px 2px #000}
 .nw-new{margin-left:8px;padding:2px 7px;border-radius:999px;background:#d6102c;color:#fff;font:800 11px/1.4 var(--f)}
 .newsc.page{width:100%;max-width:440px;margin:0 auto 18px}
-@media (max-width:360px){.nw-in li small{font-size:11.5px}.nw-in li b{font-size:13.5px}}
+@media (max-width:374px){.nw-in li small{font-size:11.5px}.nw-in li b{font-size:13.5px}.nw-ic{width:40px;height:40px}.nw-ic img{width:38px;height:38px}.nw-btn{font-size:13.5px}}
 @media (orientation:portrait){.fullx{top:auto;bottom:calc(14px + env(safe-area-inset-bottom));right:12px}}
 @media (orientation:landscape) and (max-height:600px){.game.full .status b{font-size:15px}.game.full .status small{font-size:10px}.game.full .status>div{min-width:0}}
 @media (orientation:portrait){.game.full .spdrow:has(.buybtn){padding-right:58px;box-sizing:border-box}}
