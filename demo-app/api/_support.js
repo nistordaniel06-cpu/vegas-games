@@ -1,3 +1,4 @@
+import { mayPage } from './_rights.js';
 // Live support, admin notifications and suspicion alerts — shared by the player API and the admin API.
 // Storage (same backend as everything else, schema vgd):
 //   chat/<id>    one conversation: player "p:<username>" or visitor "g:<hash of the visitor's secret>"
@@ -143,10 +144,11 @@ export async function adminNotify(kind, { title, body, url, ref, test = false })
   try {
     const P = await import('./_push.js');
     const work = (async () => {
+      const R = Object.fromEntries((await call('list', { col: 'admin', sort: 'id', limit: 200 })).rows.map(x => [x.data.username, x.data]));   // r37.26: only what the person may open
       for (let off = 0; ; off += 200) {
         const r = await call('list', { col: 'apush', sort: 'id', limit: 200, offset: off });
         for (const d of r.rows) {
-          if (d.data.prefs?.[kind] === false) continue;
+          if (d.data.prefs?.[kind] === false || (R[d.data.admin] && !mayPage(R[d.data.admin], n.url))) continue;
           const preview = !!d.data.prefs?.preview;
           const ok = await P.sendSub({ id: d.id, data: d.data }, { title: test ? 'TEST · Vegas Admin' : 'Vegas Admin', body: preview ? n.body : DISCREET[kind], url: '/' + n.url.replace(/^\//, ''), tag: kind + '-' + (ref || id), app: 'admin' }, 'apush');
           if (ok) sent++;

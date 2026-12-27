@@ -7,6 +7,7 @@ export const pickLang = l => IDS.includes(l) ? l : 'en';
 export const localeOf = l => (LANGS.find(x => x[0] === l) || LANGS[0])[2];
 const T = {
   'nav.safety': ['Safety', 'Siguranță', 'Sicherheit', 'Sécurité', 'Sicurezza', 'Seguridad'],
+  'nav.handover': ['Shift handover', 'Predarea turei', 'Schichtübergabe', 'Passage de relais', 'Passaggio di turno', 'Relevo de turno'],
   'nav.launch': ['General test', 'Proba generală', 'Generalprobe', 'Répétition générale', 'Prova generale', 'Ensayo general'],
   'nav.health': ['App health', 'Sănătatea aplicației', 'App-Zustand', 'Santé de l’app', 'Stato dell’app', 'Estado de la app'],
   'nav.dashboard': ['Dashboard', 'Panou', 'Übersicht', 'Tableau de bord', 'Dashboard', 'Panel'],

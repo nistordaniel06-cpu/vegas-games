@@ -9,7 +9,7 @@
 // Cash is credited only by the data op dep_decide (approve), in one transaction with the state change,
 // the payment-record reservation, the event and the audit row (see supabase/templates/vgd_call.sql.tpl).
 import crypto from 'node:crypto';
-import { Fail, getDoc, putDoc, update, call, now, DAY, round2, topupUsed, applyPendingLimits, publicAccount, eligible } from './_core.js';
+import { Fail, getDoc, putDoc, update, call, now, DAY, round2, topupUsed, applyPendingLimits, publicAccount, eligible, note as say } from './_core.js';
 import { PREVIEW, Refused } from './_db.js';
 import { t, moneyCents, pickLang } from '../js/i18n.js';
 
@@ -168,11 +168,20 @@ export function wdView(w) {
   return { ...rest, kind: 'wd', history: (w.history || []).map(h => ({ at: h.at, from: h.from, to: h.to, who: h.by === w.username ? 'you' : 'team', note: h.to === 'rejected' ? h.note : '' })) };
 }
 // the account that receives withdrawals; a change applies to new requests only (open ones keep theirs)
+export const IBAN_WAIT = 24 * 36e5;
+/** the staff checked with the player: the new account can be used now */
+export async function ibanFree(u) { const r = await update('player', u, a => { if (!(a.payout?.hold > now())) return { abort: true }; delete a.payout.hold; say(a, 'Withdrawals to your new account are open.'); }); if (r.missing) throw new Fail('Player not found.', 404); return { ok: true }; }
 export async function playerPayout(u, b) {
   const holder = String(b.holder || '').trim().replace(/\s+/g, ' ').slice(0, 70), iban = String(b.iban || '').replace(/\s/g, '').toUpperCase();
   if (holder.length < 3) throw fail('payout_holder');
   if (!ibanOk(iban)) throw fail('payout_iban');
-  await update('player', u, a => { a.payout = { holder, iban, updated: now() }; });
+  let held = false;
+  await update('player', u, a => {   // r37.26: another account than the last one waits a day, so stolen access cannot send the money away at once
+    const was = a.payout?.iban, hold = was && was !== iban ? now() + IBAN_WAIT : a.payout?.hold > now() ? a.payout.hold : 0; held = !!was && was !== iban;
+    a.payout = { holder, iban, updated: now(), ...(hold ? { hold } : {}) };
+    if (held) say(a, `Your account for withdrawals was changed to ${maskIban(iban)}. New withdrawals open in 24 hours. If it was not you, change your password and write to support.`);
+  });
+  if (held) import('./_push.js').then(P => P.notifyUser(u, { title: 'Withdrawal account changed', body: 'If it was not you, change your password and write to support.', url: '/#/wallet', tag: 'iban' })).catch(() => {});
   return { ok: true };
 }
 const wdId = (u, idem) => 'VW-' + Array.from(crypto.createHash('sha256').update(u + '|' + (idem || crypto.randomBytes(8).toString('hex'))).digest().subarray(0, 7), x => ALPH[x % 32]).join('');
@@ -183,6 +192,7 @@ export async function playerWithdraw(u, b) {
   const a = d.data;
   if (a.status === 'blocked') throw fail('blocked', {}, 403);
   if (!a.payout?.iban) throw fail('payout_missing');
+  if (a.payout.hold > now()) throw fail('payout_wait', { at: a.payout.hold }, 409, 'Your account for withdrawals was changed a short time ago. Withdrawals open again 24 hours after the change.');
   const cents = Number.isInteger(b.cents) ? b.cents : null;
   if (cents == null || cents <= 0) throw fail('bad_amount');
   if (cents < cfg.minWithdrawCents) throw fail('wd_min', { min: moneyCents(cfg.minWithdrawCents, 'en'), minCents: cfg.minWithdrawCents });

@@ -4,6 +4,11 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
+  { id: '2026-12-27f', date: '27 December 2026', title: 'More safety for your account', cta: ['Open Security', '#/account/security'], items: [
+    ['/assets/ui/shield.webp', 'Lock the app', 'Fingerprint, face, PIN or password after a pause.'],
+    ['/assets/ui/trophy.webp', 'Search your history', 'By game, by day or by win.'],
+    ['/assets/ui/gift.webp', 'My bonuses', 'Every bonus you got and where it came from.']
+  ] },
   { id: '2026-12-27e', date: '27 December 2026', title: 'Pictures for support', cta: ['Open my profile', '#/account/details'], items: [
     ['/assets/ui/shield.webp', 'Hidden name', 'Other players see a number, not your name.'],
     ['/assets/ui/gift.webp', 'Send a picture', 'Show support what you see on your phone.']

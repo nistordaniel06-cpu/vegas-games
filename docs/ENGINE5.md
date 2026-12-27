@@ -1036,6 +1036,16 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.26 — ten updates: IBAN pause, app lock, repeat deposit, history filters, my bonuses; planned closing, handover, rights, space, campaign result
+
+- **IBAN pause** (`_cashier.js` `IBAN_WAIT`): another IBAN than the saved one → `payout.hold` for 24 h, inbox note and push; `A.ibanFree` (admin, with a reason, in the log) opens at once. The first IBAN and a change of the holder's name do not wait.
+- **App lock** (`js/applock.js`, `vg-lock` on the phone): passkey, login PIN or password (`A.unlock`, same guard as the password). It protects a phone left open, it is not encryption.
+- **Repeat deposit**: only an approved deposit whose amount and method can still be chosen. **History** (`findRounds`, 40 rows a call, 5,000 read), **My bonuses** (`myBonuses`, newest 1,000) in `js/history2.js`.
+- **Planned closing**: `settings.maintenance.at/until`; `maintOn`, `maintPlan` in `_core.js`; `closed()` in `table.js`: no new rounds from 90 s before, 5 more minutes for the started ones, no new poker hand (`holdDeals`). Clock: `js/maint.js`.
+- **Handover** (documents `hand/<id>`, 60 days), **rights** (`_rights.js`, `admin.allow`; every new admin action must be added to its map, otherwise restricted staff are refused), **space** (`space`, `spaceTick`: an estimate from record counts, 810 bytes a round; default limit 8 GB = Supabase Pro), **campaign result** (`campResult`: 7 days after next to 7 days before, kept when final).
+
+Test: `r37-31.mjs`.
+
 ## r37.25 — pictures for support, hidden name, path of new players, empty searches, richer error list
 
 - **Pictures** (`js/chatpic.js`, `_extras2.js` `savePic/getPic/prunePics`, documents `cpic/<id>`): signed-in players only; redrawn on the phone as JPEG (no EXIF), under 420 KB, checked again on the server; 10 a day, 20 per conversation, 90 days (`sweepPics` in the cron); readable only by that conversation and the staff. Not part of the safety copy.

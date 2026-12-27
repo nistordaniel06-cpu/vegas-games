@@ -88,6 +88,7 @@ function applyPub(j) {
   GAMES.sort((x, y) => (x.order ?? 0) - (y.order ?? 0));
 }
 const viewBar = kind => { const b = document.createElement('div'); b.className = 'viewbar'; b.setAttribute('role', 'status'); b.innerHTML = `<span><b>Preview</b> <i></i></span><button type="button">Close</button>`; b.querySelector('i').textContent = { guest: 'A visitor without an account', new: 'A new player', regular: 'A regular player', vip: 'A VIP player' }[kind] || 'This preview link has expired. Open a new one from the admin.'; b.querySelector('button').onclick = viewEnd; document.body.append(b); };
+let mtNow = null; export const onClock = f => { mtNow = f; };   // r37.26
 export async function init() {
   // the public settings and the account are asked for at the same time (two round trips in a row slowed the first screen)
   const early = window.__pre?.pub; if (window.__pre) window.__pre.pub = null;   // used once
@@ -97,7 +98,7 @@ export async function init() {
   if (pub.status === 'fulfilled') applyPub(pub.value);
   if (mine.status === 'rejected' && mine.reason?.status === 401) { S.token = null; S.account = null; }
   save();
-  setInterval(async () => { try { const j = await api('pools'); P = j.pools; setHide(j.hide); listeners.forEach(f => f()); } catch {} }, 5000);
+  setInterval(async () => { try { const j = await api('pools'); P = j.pools; setHide(j.hide); if (j.mt) { const o = JSON.stringify([pub.maintenance?.on, pub.maintenance?.message, pub.maintenance?.plan]); pub.maintenance = j.mt; mtNow?.(j.mt.now); if (o !== JSON.stringify([j.mt.on, j.mt.message, j.mt.plan])) dispatchEvent(new Event('vg:mt')); } listeners.forEach(f => f()); } catch {} }, 5000);
   setInterval(() => { if (S.token && document.visibilityState === 'visible') api('me').catch(() => {}); }, 60000);
 }
 export const visibleGames = () => GAMES.filter(g => g.enabled !== false);

@@ -1472,12 +1472,42 @@ Thanks for the picture! A member of our team will look at it.|Mulțumim pentru p
 If the app breaks on your phone it sends us a short technical note: the error, the page or game, the app version, the last pages opened and the kind of phone. It never contains passwords, codes, messages or amounts.|Dacă aplicația se strică pe telefonul tău, ne trimite o notă tehnică scurtă: eroarea, pagina sau jocul, versiunea aplicației, ultimele pagini deschise și felul telefonului. Nu conține niciodată parole, coduri, mesaje sau sume.
 A picture you send to support is made smaller on your phone, without its place and camera data. We keep at most 20 for each conversation, for 90 days.|Poza trimisă la suport e micșorată pe telefonul tău, fără loc și fără datele camerei. Păstrăm cel mult 20 pentru fiecare conversație, timp de 90 de zile.
 When a search finds no game, we count the words you searched for, without your name.|Când o căutare nu găsește niciun joc, numărăm cuvintele căutate, fără numele tău.
+My bonuses|Bonusurile mele
+More safety for your account|Contul tău, mai sigur
+Lock the app|Blochează aplicația
+Fingerprint, face, PIN or password after a pause.|Amprentă, față, PIN sau parolă după o pauză.
+Search your history|Caută în istoric
+By game, by day or by win.|După joc, zi sau câștig.
+Every bonus you got and where it came from.|Fiecare bonus primit și de unde a venit.
+The app is locked|Aplicația e blocată
+Use fingerprint or face|Folosește amprenta sau fața
+Your 6-digit PIN|PIN-ul tău de 6 cifre
+Unlock|Deblochează
+This key belongs to another account.|Cheia asta e a altui cont.
+When you leave the app, it asks for your fingerprint, face, PIN or password before it opens again. For this phone only.|Când ieși din aplicație, îți cere amprenta, fața, PIN-ul sau parola înainte să se deschidă din nou. Doar pentru telefonul ăsta.
+Lock|Blocare
+At once|Imediat
+After 1 minute|După 1 minut
+After 5 minutes|După 5 minute
+After 15 minutes|După 15 minute
+Lock now|Blochează acum
+You can always use your password by logging out.|Poți intra oricând cu parola, dacă te deconectezi.
+Turn on the PIN or the fingerprint on this page, so you do not have to type your password every time.|Pornește PIN-ul sau amprenta din pagina asta, ca să nu scrii parola de fiecare dată.
+Same as last time|Ca data trecută
+Your account for withdrawals was changed a short time ago. To protect your money, withdrawals open again on|Contul tău pentru retrageri a fost schimbat de curând. Ca să-ți protejăm banii, retragerile se deschid din nou pe
+If it was not you, change your password and write to support.|Dacă nu ai fost tu, schimbă-ți parola și scrie la suport.
+After you change the IBAN, withdrawals wait 24 hours. This protects you if somebody else gets into your account.|După ce schimbi IBAN-ul, retragerile așteaptă 24 de ore. Te protejează dacă intră altcineva în contul tău.
+Withdrawals to your new account are open.|Retragerile în contul nou sunt deschise.
+We are closing for a short time. No new rounds now.|Închidem pentru scurt timp. Acum nu mai pornesc runde noi.
+Check the days: the first one must be before the last one.|Verifică zilele: prima trebuie să fie înaintea ultimei.
+Game|Joc
 Most chips won at the live tables · best slot win|Cele mai multe jetoane la mesele live · cel mai bun câștig la sloturi
 `;
 const N = '([\\d.,\\s\\u00a0€]+?)', MO = { January: 'ianuarie', February: 'februarie', March: 'martie', April: 'aprilie', May: 'mai', June: 'iunie', July: 'iulie', August: 'august', September: 'septembrie', October: 'octombrie', November: 'noiembrie', December: 'decembrie', Jan: 'ian.', Feb: 'feb.', Mar: 'mar.', Apr: 'apr.', Jun: 'iun.', Jul: 'iul.', Aug: 'aug.', Sep: 'sept.', Oct: 'oct.', Nov: 'nov.', Dec: 'dec.' }, n = s => s.replace(/,(?=\d{3}\b)/g, '.');
 const de = v => { const x = +String(v).replace(/[.,]/g, ''); return x === 0 || x % 100 > 0 && x % 100 < 20 ? '' : 'de '; };
 const SCORE = {"Your answers show no signs of a problem. Keep playing for fun and keep your limits.": "Răspunsurile nu arată semnele unei probleme. Joacă în continuare pentru distracție și păstrează-ți limitele.", "A few answers suggest your play could start to cause problems. Setting loss and wager limits now is a good idea.": "Câteva răspunsuri arată că jocul ar putea începe să-ți facă probleme. E o idee bună să pui acum limite de pierdere și de miză.", "Your answers suggest gambling is causing some problems. Set limits now and consider a break. Talking to someone you trust or a free helpline can help.": "Răspunsurile arată că jocul îți face unele probleme. Pune limite acum și gândește-te la o pauză. Ajută să vorbești cu cineva de încredere sau cu o linie gratuită de ajutor.", "Your answers suggest gambling is causing you serious problems. Please take a break or self-exclude now and reach out for free, confidential help.": "Răspunsurile arată că jocul îți face probleme serioase. Te rugăm să iei acum o pauză sau să te autoexcluzi și să ceri ajutor gratuit și confidențial."};
 export const RX = [
+  [/^Your account for withdrawals was changed to (.+)\. New withdrawals open in 24 hours\. If it was not you, change your password and write to support\.$/, m => `Contul tău pentru retrageri a fost schimbat în ${m[1]}. Retragerile noi se deschid în 24 de ore. Dacă nu ai fost tu, schimbă-ți parola și scrie la suport.`],
   [/^Player (\d{4})$/, m => `Jucător ${m[1]}`], [/^Other players see you as Player (\d{4})\. At a table where you already sit, from the next time you sit down\.$/, m => `Ceilalți te văd ca Jucător ${m[1]}. La masa la care stai deja, de când te așezi din nou.`],
   [/^At most (\d+) tickets for one draw\.$/, m => `Cel mult ${m[1]} bilete la o extragere.`], [/^At most (€[\d.]+) for one draw\.$/, m => `Cel mult ${m[1]} la o extragere.`],
   [/^A seat is free at (.+)\. First come, first served\.$/, m => `S-a eliberat un loc la ${m[1]}. Primul venit îl ia.`], [/^Sign-in with fingerprint or face was turned on \((.+)\)\. If this was not you, change your password and remove it in Security\.$/, m => `Intrarea cu amprenta sau fața a fost pornită (${m[1]}). Dacă nu ai fost tu, schimbă parola și scoate-o din Securitate.`], [/^Sign-in with fingerprint or face was removed \((.+)\)\.$/, m => `Intrarea cu amprenta sau fața a fost scoasă (${m[1]}).`],

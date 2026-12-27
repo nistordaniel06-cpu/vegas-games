@@ -90,7 +90,7 @@ A.pub = async () => {
   const cash = !!cc?.enabled && !cc.test, F = /^Vegas Games is play-money entertainment\./.test(s.footer?.note || '') ? { ...s.footer, note: defaultFooter().note } : s.footer;
   return { games, casino: { hide }, covers: cov, cash, mailReset, lobby: s.lobby, footer: F, season: ['christmas', 'easter', 'newyear'].includes(s.season) ? s.season : 'none', home: { hidden: s.home?.hidden || [] }, gotm: s.gotm?.id && gameFor(s, s.gotm.id)?.enabled !== false ? { id: s.gotm.id, note: s.gotm.note || '' } : null, shop: s.shop?.on ? { on: true, perEuro: s.shop.perEuro, perMission: s.shop.perMission, items: (s.shop.items || []).filter(x => x.on) } : { on: false }, refer: { on: !!s.refer?.on && (s.refer.inviter > 0 || s.refer.friend > 0) }, ticker: { on: s.ticker?.on !== false }, calendar: { on: !!s.calendar?.on && s.calendar.days.some(v => v > 0), days: s.calendar?.days || [] }, banners: liveBanners(s).map(({ id, first, img, title, strong, line, cta, link }) => ({ id, first, img, title, strong, line, cta, link })), promos: s.promos.filter(p => p.enabled), wheel: s.wheel, missions: s.missions.filter(m => m.enabled), welcome: s.welcome, sessionSummary: s.sessionSummary, vip: s.vip, jackpots: s.jackpots, maintenance: s.maintenance, announcement: s.announcement, maxTopup: s.maxTopup, pools: await pools() };
 };
-A.pools = async () => { const [p, hide] = await Promise.all([pools(), import('./_casino.js').then(C => C.hidden()).catch(() => null)]); return { pools: p, ...(hide ? { hide } : {}) }; };   // r37.15: open apps learn what was hidden or shown
+A.pools = async () => { const [p, hide] = await Promise.all([pools(), import('./_casino.js').then(C => C.hidden()).catch(() => null)]); const m = (await settings()).maintenance; return { pools: p, ...(hide ? { hide } : {}), mt: { on: m.on, message: m.message, plan: m.plan, now: now() } }; };   // r37.15: open apps learn what was hidden or shown
 
 A.register = async (req, b) => {
   const s = await settings();
@@ -631,6 +631,14 @@ A.profile = async (req, b) => {
   return { account: publicAccount(r.data) };
 };
 
+const X3 = () => import('./_extras3.js');
+A.findRounds = async (req, b) => { const ses = await me(req), r = await (await X3()).findRounds(ses.u, b); return { ...r, rows: r.rows.map(({ username, ...e }) => e) }; };   // r37.26
+A.myBonuses = async req => (await X3()).myBonuses((await me(req)).u);
+A.unlock = async (req, b) => {   // the app lock on this phone: the login PIN or the password
+  const ses = await me(req), d = await getDoc('player', ses.u), pin = b.pin != null;
+  const ok = await GU.guarded(req, 'playerpw', ses.u, async () => pin ? /^\d{6}$/.test(String(b.pin)) && !!d.data.pin && safeEq(await hashPw(String(b.pin), d.data.salt + 'pin'), d.data.pin) : GU.checkPass(d.data, b.password));
+  if (!ok) throw new Fail(pin ? 'Wrong PIN.' : 'Wrong password.', 400, { code: 'pw' }); return { ok: true };
+};
 A.password = async (req, b) => {
   const ses = await me(req), d = await getDoc('player', ses.u);
   if (!(await GU.guarded(req, 'playerpw', ses.u, () => GU.checkPass(d.data, b.current)))) throw new Fail('Your current password is not correct.');
@@ -912,7 +920,7 @@ export default async function handler(req, res) {
   try {
     const b = req.method === 'GET' ? Object.fromEntries(new URL(req.url, 'http://x').searchParams) : await body(req);
     const fn = Object.hasOwn(A, b.a) ? A[b.a] : null;
-    GU.throttle(req); if (['login', 'register', 'password', 'closeAccount', 'dep', 'chat', 'promo', 'promoCode', 'err', 'srch', 'forgot', 'resetPw', 'code2', 'kyc', 'pkStart', 'pkIn', 'passkey', 'statement'].includes(b.a)) GU.throttle(req, 'slow', 1, 15);
+    GU.throttle(req); if (['login', 'register', 'password', 'closeAccount', 'dep', 'chat', 'promo', 'promoCode', 'err', 'srch', 'forgot', 'resetPw', 'code2', 'kyc', 'pkStart', 'pkIn', 'passkey', 'statement', 'findRounds', 'myBonuses', 'unlock'].includes(b.a)) GU.throttle(req, 'slow', 1, 15);
     if (!fn) throw new Fail('Unknown action.', 404);
     send(res, 200, await fn(req, b));
   } catch (e) {

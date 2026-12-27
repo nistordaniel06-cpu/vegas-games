@@ -167,6 +167,7 @@ function finish(T, showdown) {
 }
 
 // ---------- time: called on every request ----------
+let hold = false; export const holdDeals = v => { hold = !!v; };   // r37.26 no new hand while the casino is closing
 export function tick(T, at = now()) {
   let changed = false;
   // r37.17 players who left: their turn is played at once (check when it is free, else fold), an all-in stays in the hand, and
@@ -185,7 +186,7 @@ export function tick(T, at = now()) {
     changed = true;
   }
   if (T.hand?.ended && at >= T.hand.endAt + (T.hand.result.showdown ? SHOW_MS : FOLD_END_MS)) { T.hand = null; changed = true; }
-  if (!T.hand && at >= (T.waitUntil || 0) && occupied(T).filter(i => canDeal(T, i)).length >= 2) { startHand(T); changed = true; }
+  if (!hold && !T.hand && at >= (T.waitUntil || 0) && occupied(T).filter(i => canDeal(T, i)).length >= 2) { startHand(T); changed = true; }
   return changed;
 }
 

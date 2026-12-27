@@ -144,8 +144,12 @@ export const bannerLink = l => { l = String(l || ''); if (BANNER_LINKS.includes(
 /** banners players see now: switched on and inside their dates (YYYY-MM-DD, Europe/Bucharest day is close enough to UTC here) */
 export const liveBanners = (s, day = new Date().toISOString().slice(0, 10)) => (s.banners || []).filter(b => b.on && BANNER_ART[b.img] && bannerLink(b.link) && (!b.from || b.from <= day) && (!b.to || b.to >= day));
 let cache = { at: 0, s: null };
+/** r37.26 maintenance at a set time: on by itself between `at` and `until` (without `until`: until the owner opens again) */
+export const maintOn = (m, t = now()) => !!m?.on || (m?.at > 0 && t >= m.at && !(m.until > 0 && t >= m.until));
+export const maintPlan = (m, t = now()) => m?.at > 0 && !m.on && !(m.until > 0 && t >= m.until) ? { at: m.at, until: m.until || null } : null;
+const closing = s => { const m = s.maint0 || {}; s.maintenance = { ...m, on: maintOn(m), plan: maintPlan(m) }; return s; };
 export async function settings(fresh) {
-  if (!fresh && cache.s && now() - cache.at < 15000) return cache.s;
+  if (!fresh && cache.s && now() - cache.at < 15000) return closing(cache.s);
   const d = await getDoc('cfg', 'settings');
   const def = defaultSettings();
   const s = d ? { ...def, ...d.data, games: { ...def.games, ...d.data.games } } : def;
@@ -159,8 +163,8 @@ export async function settings(fresh) {
   s.shop = { ...def.shop, ...(s.shop || {}) };
   s.footer = { ...def.footer, ...(s.footer || {}) };
   coinRate = s.shop.on ? Math.max(0, Number(s.shop.perEuro) || 0) : 0;
-  cache = { at: now(), s };
-  return s;
+  s.maint0 = s.maintenance || {}; cache = { at: now(), s };
+  return closing(s);
 }
 export async function saveSettings(mut) {
   const r = await update('cfg', 'settings', s => { mut(s); }, { create: defaultSettings });
@@ -261,7 +265,7 @@ export function publicAccount(a) {
   const open = Object.fromEntries(Object.entries(pending || {}).map(([gid, p]) => { const { hidden, ...round } = p.round; return [gid, { round, stake: p.stake, nonce: p.nonce }]; }));
   // wallet parts: eligible (withdrawable Cash), play (Cash that can't be withdrawn), reserved (held for withdrawals)
   const el = eligible(a);
-  return { ...rest, pending: open, pin: !!pin, code2: !!totp?.on, passkeys: (pk || []).map(k => ({ id: k.id.slice(0, 24), label: k.label, at: k.at, last: k.last || 0 })), kyc: kyc ? { st: kyc.st, at: kyc.at, why: kyc.st === 'no' ? kyc.why || '' : '' } : null, total: total(a), eligible: el, playCash: round2((a.cash || 0) - el), reserved: round2(a.reserved || 0), payout: a.payout ? { holder: a.payout.holder, iban: a.payout.iban } : null };
+  return { ...rest, pending: open, pin: !!pin, code2: !!totp?.on, passkeys: (pk || []).map(k => ({ id: k.id.slice(0, 24), label: k.label, at: k.at, last: k.last || 0 })), kyc: kyc ? { st: kyc.st, at: kyc.at, why: kyc.st === 'no' ? kyc.why || '' : '' } : null, total: total(a), eligible: el, playCash: round2((a.cash || 0) - el), reserved: round2(a.reserved || 0), payout: a.payout ? { holder: a.payout.holder, iban: a.payout.iban, ...(a.payout.hold > now() ? { hold: a.payout.hold } : {}) } : null };
 }
 export function topupUsed(a, period) {
   const span = { daily: DAY, weekly: 7 * DAY, monthly: 30 * DAY }[period];

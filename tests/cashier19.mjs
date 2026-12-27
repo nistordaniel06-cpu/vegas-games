@@ -98,6 +98,8 @@ r = await play('dep', {}, tok); const w1v = r.j.withdrawals.find(x => x.id === w
 ok('player sees "rejected" with the reason', w1v?.status === 'rejected' && w1v.reason === 'Test: name does not match');
 
 // 5b. paid → 20 available, 0 reserved
+r = await play('dep', { step: 'withdraw', cents: 1500, idem: 'wd15x-' + tag }, tok); ok('r37.26: after the IBAN change a withdrawal waits 24 hours, no money is reserved', r.s === 409 && r.j.code === 'payout_wait' && (await acct(tok)).reserved === 0, JSON.stringify(r.j).slice(0, 120));
+r = await adm('ibanFree', { id: (await acct(tok)).username, why: 'test: checked by phone' }, admin1); ok('r37.26: the staff opens it with a reason', r.s === 200, JSON.stringify(r.j).slice(0, 120));
 r = await play('dep', { step: 'withdraw', cents: 1500, idem: 'wd15b-' + tag }, tok); const w2 = r.j.wd;
 a = await acct(tok); ok('second withdrawal of 15 €: 20.00 available, 15.00 reserved', a.eligible === 20 && a.reserved === 15);
 r = await adm('wdDecide', { id: w2.id, action: 'paid', payRef: 'OUT-' + tag }, admin1); ok('can\'t mark paid before approval', r.s === 409);

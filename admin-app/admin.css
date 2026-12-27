@@ -371,3 +371,10 @@ details.bulk summary h2{margin:0;font-size:16px}details.bulk summary::after{cont
 .pt-l{display:grid;gap:12px;margin:14px 0}.pt-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}.pt-r i{grid-column:1/-1;grid-row:2;height:12px;background:#ffffff14;border-radius:6px;overflow:hidden}.pt-r u{display:block;height:100%;background:#d9a93a;border-radius:0 4px 4px 0;min-width:2px}.pt-r small{grid-column:1/-1}.pt-r small:empty{display:none}.pt-d{border-top:1px solid #ffffff1c}.pt-d summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.pt-d a{display:flex;flex-wrap:wrap;gap:4px 10px;padding:10px 0;min-height:44px;align-items:center;overflow-wrap:anywhere}
 .sr-r{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #ffffff1c}.sr-r>div>b{overflow-wrap:anywhere}.sr-r>.num{text-align:right}.sr-r .btn{min-width:44px;min-height:44px}.sr-off{color:#f5c451}
 .er-t .sup-tabs{flex-wrap:wrap;overflow:visible}.pt-r u[style='width:0%']{min-width:0}
+
+/* r37.26 */
+.hd{padding:12px;border:1px solid #ffffff1c;border-radius:12px;margin:10px 0;overflow-wrap:anywhere}.hd.new{border-color:#f5c451aa;background:#ffd2570f}.hd p{margin:8px 0}.hd-t{display:flex;gap:10px;align-items:center;min-height:44px}.hd-t input,.rg-r input{width:24px;height:24px;flex:none}.hd .off{opacity:.6;text-decoration:line-through}.hd .off small{display:inline-block;text-decoration:none;padding-left:4px}
+.mt-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:10px}.mt-f label{display:grid;gap:4px;font-size:14px;min-width:0}.mt-f .inp{width:100%;min-width:0}
+.rg-p{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.rg-p .btn{min-height:44px}.rg-r{display:flex;gap:12px;align-items:center;min-height:48px;border-top:1px solid #ffffff14}.rg-r small{display:block}
+.sp-mid i{background:#f0a030!important}.sp-bad i{background:#e2574c!important}.sp-l{margin:10px 0}.sp-l>div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #ffffff14}
+.hd-t span{min-width:0;overflow-wrap:anywhere}

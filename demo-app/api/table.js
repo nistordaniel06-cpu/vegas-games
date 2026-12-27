@@ -13,13 +13,22 @@ import * as I5 from './_instant5.js';
 import * as IN from './_instant.js';
 import * as CS from './_casino.js';
 
+// r37.26 closing at a set time: from 90 seconds before it no new round can be started at the tables; the ones already started have
+// five more minutes to finish, then the usual rules for players who are away apply.
+const START = new Set(['rkBet', 'mfStart', 'plDrop', 'dtDeal', 'tcDeal', 'scBuy', 'bgBuy', 'dyBet', 'rbPlay', 'rdDeal', 'sdDeal', 'vpDeal', 'knPlay', 'hlStart', 'dcRoll', 'd3Roll', 'klBet', 'bjDeal', 'rlSpin', 'pkJoin', 'pkSitIn', 'mpPvCreate', 'mpRlBet', 'mpBjSit', 'mpBjBet', 'mpBjBehind']), GRACE = 5 * 6e4;
+export const isStart = b => START.has(b.a) || (b.a === 'mpAct' && b.act2 === 'bet');
+function closed(req, s) {
+  const m = s.maintenance || {}, b = req._b || {}, p = m.plan, t = now(), soon = !!p && t >= p.at - 9e4; PK.holdDeals(soon || !!m.on);
+  if (!m.on && !soon) return; if (isStart(b)) throw new Fail(m.on ? m.message || 'Maintenance in progress.' : 'We are closing for a short time. No new rounds now.', 503, { code: 'closing' });
+  if (m.on && !(p && t < p.at + GRACE)) throw new Fail(m.message || 'Maintenance in progress.', 503);
+}
 async function who(req) {
   const ses = await readSession(req, 'player');
   if (!ses) throw new Fail('Please sign in to play table games.', 401, { code: 'auth' });
   const p = (await getDoc('player', ses.u))?.data;
   if (!p) throw new Fail('Please sign in again.', 401, { code: 'auth' });
   const s = await settings();
-  if (s.maintenance?.on) throw new Fail(s.maintenance.message || 'Maintenance in progress.', 503);
+  closed(req, s);
   if (p.status === 'blocked' || p.status === 'closed') throw new Fail('Your account is blocked. Contact support.', 403);   // r36.68: closed accounts too, like the slots
   if (p.excludedUntil > now()) throw new Fail('Your account is self-excluded.', 403);
   if (p.breakUntil > now()) throw new Fail('You are on a break.', 403);
@@ -111,6 +120,7 @@ export default async function handler(req, res) {
     const b = req.method === 'GET' ? Object.fromEntries(new URL(req.url, 'http://x').searchParams) : await body(req);
     const fn = Object.hasOwn(A, b.a) ? A[b.a] : null;
     throttle(req, 'table', 25, 80);
+    req._b = b;
     if (!fn) throw new Fail('Unknown action.', 404);
     send(res, 200, await fn(req, b));
   } catch (e) {

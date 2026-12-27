@@ -12,6 +12,8 @@ import {
 import { PREVIEW } from './_db.js';
 import * as GU from './_guard.js';
 import { RULES, kOf, replayRound } from '../js/v2/index.js';
+import { may, mayPage, cleanAllow } from './_rights.js';
+import { roMinute } from './_extras3.js';
 import { ADMIN_CATS, autoCats, topOrder } from '../js/collections.js';
 import { badgeOf, TOP10, BANNER_ART, BANNER_LINKS, HOME_SECTIONS } from '../js/data.js';
 
@@ -31,7 +33,7 @@ async function who(req) {
   if (!d || d.data.disabled) throw new Fail('Please log in again.', 401);
   return { ...d.data, sessionId: ses.id };
 }
-const pubAdmin = a => ({ username: a.username, role: a.role, created: a.created, lastLogin: a.lastLogin, disabled: !!a.disabled, mustChange: !!a.mustChange, lang: a.lang || null, code2: !!a.totp?.on });
+const pubAdmin = a => ({ username: a.username, role: a.role, created: a.created, lastLogin: a.lastLogin, allow: a.allow || null, disabled: !!a.disabled, mustChange: !!a.mustChange, lang: a.lang || null, code2: !!a.totp?.on });
 const LANGS = ['en', 'ro', 'de', 'fr', 'it', 'es'];
 
 const A = {};
@@ -555,7 +557,11 @@ function cleanSection(section, v, s) {
     case 'mechOff': return Object.fromEntries(Object.keys(RULES).filter(id => (RULES[id].fs || RULES[id].gfs || RULES[id].fsx || RULES[id].wheel) && v && v[id]).map(id => [id, true]));   // bonus features switched off, per slot
     case 'vip': return s.vip.map((t, i) => ({ ...t, name: str(v[i]?.name, 20) || t.name, at: i === 0 ? 0 : num(v[i]?.at, 1, 1e9, 'Points'), mult: num(v[i]?.mult, 1, 1000, 'Multiplier') }));
     case 'maxTopup': return num(v, 1, 1e6, 'Max top-up');
-    case 'maintenance': return { on: !!v.on, message: str(v.message, 200) || 'Maintenance in progress.' };
+    case 'maintenance': {   // r37.26: now, or at a set time (Romanian time), with or without an end
+      const out = { on: !!v.on, message: str(v.message, 200) || 'Maintenance in progress.' }; if (!v.at || v.on) return out;
+      const at = roMinute(v.at), len = Math.round(Number(v.minutes) || 0); if (!at) throw new Fail('Choose the day and the hour.'); if (at < now() + 60e3) throw new Fail('This time has passed. Choose a later one.'); if (at > now() + 30 * 864e5) throw new Fail('At most 30 days ahead.'); if (len < 0 || len > 2880) throw new Fail('At most 48 hours.');
+      return { ...out, at, until: len ? at + len * 60e3 : null };
+    }
     case 'announcement': return str(v, 200);
   }
   throw new Fail('Unknown section.');
@@ -688,6 +694,10 @@ A.liveSched = async (req, b) => {   // r37.24 the hours of one live table
 A.goal = async (req, b) => { const adm = await who(req); if (b.set) { need(adm, 'admin'); await audit(adm, 'month_goal', String(b.set.off ? 'off' : b.set.kind), { value: b.set.value }); } return (await import('./_extras.js')).goal(b.set, b.fresh); };
 A.path = async (req, b) => { const adm = await who(req); need(adm, 'admin'); return (await import('./_extras2.js')).path(b.days); };   // r37.25 new players, step by step
 A.searches = async (req, b) => { const adm = await who(req); if (b.del) need(adm, 'admin'); return { rows: await (await import('./_extras2.js')).searchList(b.del ? str(b.del, 40) : null) }; };
+A.handover = async (req, b) => { const adm = await who(req), r = await (await import('./_extras3.js')).handover(adm, b); if (b.step === 'add') await audit(adm, 'handover', adm.username); return r; };   // r37.26
+A.space = async (req, b) => { const adm = await who(req); need(adm, 'admin'); if (b.gb != null) { need(adm, 'owner'); await audit(adm, 'space_limit', 'space', { gb: Number(b.gb) }); } return (await import('./_extras3.js')).space(b.gb); };
+A.campResult = async (req, b) => { const adm = await who(req); need(adm, 'admin'); return (await import('./_extras3.js')).campResult(str(b.id, 40)); };
+A.ibanFree = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const why = str(b.why, 200); if (why.length < 3) throw new Fail('Write how you checked that it is really the player.'); const r = await (await CASH()).ibanFree(pid(b.id)); await audit(adm, 'iban_free', pid(b.id), { why }); return r; };
 A.likes = async req => { await who(req); return { rows: await (await import('./_extras.js')).likeCounts() }; };
 A.ledger = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const r = await (await import('./_extras.js')).ledger(b.month, canBank(adm)); await audit(adm, 'accountant_file', r.month, { deposits: r.dep.length, withdrawals: r.wd.length }); return r; };
 A.backupDrill = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const r = await (await SF()).drill(b.id); await audit(adm, 'backup_test', r.id, { ok: r.ok, problems: r.problems.length }); return r; };
@@ -741,15 +751,15 @@ A.saveAdmin = async (req, b) => {
   if (!d) {
     checkPw(b.password);
     const salt = randHex(16);
-    await putDoc('admin', id, { username: id, role, salt, pass: await hashPw(b.password, salt), created: now(), disabled: false, mustChange: true }, { create: true });
-    await audit(adm, 'admin_create', id, { role });
+    await putDoc('admin', id, { username: id, role, salt, pass: await hashPw(b.password, salt), created: now(), disabled: false, mustChange: true, allow: role === 'owner' ? null : cleanAllow(b.allow) }, { create: true });
+    await audit(adm, 'admin_create', id, { role, allow: role === 'owner' ? null : cleanAllow(b.allow) });
   } else {
     if (id === pid(adm.username) && (role !== 'owner' || b.disabled)) throw new Fail('You can\'t lower or disable your own account.');
-    await update('admin', id, a => { a.role = role; a.disabled = !!b.disabled; if (b.code2Off && id !== pid(adm.username)) a.totp = null; });
+    await update('admin', id, a => { a.role = role; a.disabled = !!b.disabled; if (role === 'owner') a.allow = null; else if (b.allow !== undefined) a.allow = cleanAllow(b.allow); if (b.code2Off && id !== pid(adm.username)) a.totp = null; });
     if (b.code2Off && id !== pid(adm.username)) { await endAllSessions('admin', id); await audit(adm, 'code2_reset', id); }
     if (b.password) { checkPw(b.password); const salt = randHex(16), pass = await hashPw(b.password, salt); await update('admin', id, a => { a.salt = salt; a.pass = pass; a.mustChange = true; }); }
     if (b.disabled) await endAllSessions('admin', id);
-    await audit(adm, 'admin_update', id, { role, disabled: !!b.disabled, password: !!b.password });
+    await audit(adm, 'admin_update', id, { role, disabled: !!b.disabled, password: !!b.password, ...(b.allow !== undefined ? { allow: cleanAllow(b.allow) } : {}) });
   }
   return A.admins(req);
 };
@@ -763,7 +773,7 @@ A.chatPic = async (req, b) => { await who(req); return (await import('./_extras2
 A.chatTake = async (req, b) => { const adm = await who(req); const S = await SUP(); const c = await S.adminTake(str(b.id, 80), adm); await audit(adm, 'support_take', c.id); return { chat: fullChat(c) }; };
 A.chatReply = async (req, b) => { const adm = await who(req); const S = await SUP(); const c = await S.adminReply(str(b.id, 80), adm, b.text, b.cid); return { chat: fullChat(c) }; };
 A.chatStatus = async (req, b) => { const adm = await who(req); const S = await SUP(); const c = await S.adminStatus(str(b.id, 80), adm, b.status); await audit(adm, 'support_' + c.status, c.id); return { chat: fullChat(c) }; };
-A.notes = async (req, b) => { await who(req); const S = await SUP(); return { rows: await S.notes({}) }; };
+A.notes = async (req, b) => { const adm = await who(req); const S = await SUP(); return { rows: (await S.notes({})).filter(n => mayPage(adm, n.url)) }; };
 A.devKey = async req => { await who(req); const P = await import('./_push.js'); return { key: await P.publicKey() }; };
 A.devGet = async (req, b) => { const adm = await who(req); const S = await SUP(); return S.deviceGet(adm, b.endpoint); };
 A.devSave = async (req, b) => { const adm = await who(req); const S = await SUP(); const r = await S.deviceSave(adm, b.sub, b.prefs); await audit(adm, 'device_link', r.id); return r; };
@@ -790,6 +800,7 @@ export default async function handler(req, res) {
     GU.throttle(req, 'admin', 20, 80);
     const adm = b.a === 'login' || b.a === 'logout' || b.a === 'me' || b.a === 'password' ? null : await who(req);
     if (adm?.mustChange) throw new Fail('Change your password first.', 428);
+    if (adm && !may(adm, b.a, b)) throw new Fail('You do not have the right for this. Ask the owner.', 403, { code: 'right' });   // r37.26
     send(res, 200, await fn(req, b));
   } catch (e) {
     if (!(e instanceof Fail)) console.error(e);

@@ -9,6 +9,8 @@ import { BUILD } from './build.js';
 import './diag.js';
 import './fxdiag.js';
 import './errors.js';
+import * as MT from './maint.js';
+import * as LK from './applock.js';
 import { CATEGORIES, QUICK, STUDIOS, TOP10, JACKPOTS, TIERS, GAMES, CASHBACK, CASHBACK_CAP, BANNER_ART } from './data.js';
 import * as st from './store.js';
 import { roundsBox } from './rounds.js';
@@ -27,7 +29,7 @@ import { I } from './icons.js';
 import { tt as ttT } from './tables/tt.js';
 import { findOthers, findSlots } from './search.js';
 import { instantCards, instantOn, INSTANT } from './instant-cards.js';
-import { btnCss, pageTitle, $, $$, esc, art, go, goReplace, rememberLobby, toast, modal, confirmBox, tile, confetti, timeLeft, when, cover } from './ui.js';
+import { btnCss, pageCss, pageTitle, $, $$, esc, art, go, goReplace, rememberLobby, toast, modal, confirmBox, tile, confetti, timeLeft, when, cover } from './ui.js';
 // the slot engine (game.js and the v2 rules) loads only when a game or a round replay is opened
 let gameMod = null;
 let duelOff = null;   // r37.20 the duel's strip over the slot
@@ -100,8 +102,8 @@ function shell() {
   paintFab();
   const ann = st.conf().announcement, mt = st.conf().maintenance;
   let bar = $('.annbar');
-  const text = mt?.on ? mt.message : ann;
-  if (text) { if (!bar) { bar = document.createElement('div'); bar.className = 'annbar'; $('.main').insertBefore(bar, $('#view')); } bar.textContent = text; bar.classList.toggle('red', !!mt?.on); }
+  const text = mt?.on ? mt.message : MT.barText(mt) || ann;
+  if (text) { if (!bar) { bar = document.createElement('div'); bar.className = 'annbar'; $('.main').insertBefore(bar, $('#view')); } bar.textContent = text; bar.classList.toggle('red', !!mt?.on || !!MT.barText(mt)); }
   else bar?.remove();
 }
 document.addEventListener('submit', e => {
@@ -171,7 +173,7 @@ function render() {
   const pages = {
     undefined: home, symbols: () => import('./symalbum.js').then(m => m.symbolsPage(view, { backHead })), rounds, wins: () => need() || import('./album.js').then(m => m.albumPage(view, { backHead, replayModal })), reset: () => resetPage(q), stats: () => need() || myStats(), slots: () => slots(q), casino, jackpots, wheel, missions, vip, tournaments: () => import('./tournaments.js').then(m => m.tournaments(view)), daily: () => import('./dailytour.js').then(m => m.dailyPage(view)), menu, notifications,
     auth: () => auth(q), wallet: () => need() || wallet(),
-    account: () => p1 === 'language' ? languagePage() : need() || ({ details, verification, security, history: historyPage, limits }[p1] || menu)(),
+    account: () => p1 === 'language' ? languagePage() : need() || ({ details, verification, security, history: historyPage, limits, bonuses: () => { pageCss(); import('./history2.js').then(m => { if (view.isConnected) m.bonusPage(view, { backHead }); }); } }[p1] || menu)(),
     news: () => newsPage(view), page: () => p1 === 'faq' ? faqPage() : p1 === 'selftest' ? selfTest() : info(p1),
     invite: () => need() || invitePage(),
     compare: () => import('./pick.js').then(m => { if (view.isConnected) m.comparePage(view, { q, backHead }); }),   // r37.21
@@ -906,6 +908,7 @@ function menu() {
       <a href="#/symbols"><img class="mic" src="/img/skin/cat-fruits.webp" alt="" width="34" height="34" draggable="false">${lang() === 'ro' ? 'Albumul de simboluri' : 'Symbol album'}<span class="chev">${I.chev}</span></a>
       <a href="#/stats"><img class="mic" src="/assets/ui/m/stats.webp" alt="" width="34" height="34" draggable="false">My stats<span class="chev">${I.chev}</span></a>${st.conf().refer?.on ? `<a href="#/invite"><img class="mic" src="/assets/ui/m/invite.webp" alt="" width="34" height="34" draggable="false">Invite a friend<span class="chev">${I.chev}</span></a>` : ''}
       <a href="#/account/history"><img class="mic" src="/assets/ui/m/history.webp" alt="" width="34" height="34" draggable="false">${t('menu.history')}<span class="chev">${I.chev}</span></a>
+      <a href="#/account/bonuses"><img class="mic" src="/assets/ui/gift.webp" alt="" width="34" height="34" draggable="false">My bonuses<span class="chev">${I.chev}</span></a>
       <a href="#/account/limits"><img class="mic" src="/assets/ui/m/rg.webp" alt="" width="34" height="34" draggable="false">${t('menu.rg')}<span class="chev">${I.chev}</span></a>
       <a href="#/account/details"><img class="mic" src="/assets/ui/m/profile.webp" alt="" width="34" height="34" draggable="false">${t('menu.profile')}<span class="chev">${I.chev}</span></a>
       <a href="#/account/verification"><img class="mic" src="/assets/ui/m/verify.webp" alt="" width="34" height="34" draggable="false">${t('menu.verification')}<span class="chev">${I.chev}</span></a>
@@ -950,6 +953,7 @@ const ibanMask = v => { const x = String(v || '').replace(/\s/g, '').toUpperCase
 const idem = k => { let v = sessionStorage.getItem(k); if (!v) { v = 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); sessionStorage.setItem(k, v); } return v; };
 
 function wallet() {
+  pageCss();
   const a = st.me();
   let tab = sessionStorage.getItem(DEP_TAB) || 'deposit';
   view.innerHTML = `<div class="narrow">${backHead(t('w.title'))}
@@ -1007,8 +1011,9 @@ function paintDeposit(el, c) {
   const methods = c.methods.length ? c.methods : [];
   if (!methods.length) { el.innerHTML = `${test}<p class="err">${t('e.no_method', { missing: Object.values(c.missing).flat().map(k => t('miss.' + k)).join(', ') || '—' })}</p>`; return; }
   let pick = c.presets[Math.min(1, c.presets.length - 1)] || c.presets[0], method = methods.includes('revolut') ? 'revolut' : methods[0];
+  const last = [...(depState.recent || [])].filter(x => x.status === 'approved').sort((x, y) => y.created - x.created)[0], again = last && methods.includes(last.method) && c.presets.includes(last.cents) ? last : null;   // r37.26: only what can still be chosen
   const paint = () => {
-    el.innerHTML = `${test}<h3 class="clab">${t('c.package')}</h3>
+    el.innerHTML = `${test}${again ? `<button class="btn btn-gold btn-block dagain" data-dagain><span>Same as last time</span><b class="num">${st.fmt(again.cents / 100)} · ${again.method === 'bank' ? t('c.mBank') : esc(c.revolut?.label || 'Revolut')}</b></button>` : ''}<h3 class="clab">${t('c.package')}</h3>
       <div class="pkgs" role="radiogroup" aria-label="${t('c.package')}">${c.presets.map(v => `<button role="radio" aria-checked="${v === pick}" data-pkg="${v}"><i class="coin" aria-hidden="true"></i><b class="num">${st.fmt0(v / 100)}</b></button>`).join('')}</div>
       <h3 class="clab">${t('c.howPay')}</h3>
       <div class="meths" role="radiogroup" aria-label="${t('c.howPay')}">${methods.map(m => `<button role="radio" aria-checked="${m === method}" data-meth="${m}"><span class="mic" aria-hidden="true">${m === 'bank' ? '🏛' : '↗'}</span><span><b>${m === 'bank' ? t('c.mBank') : t('c.mLink')}</b><small>${m === 'bank' ? t('c.mBankSub') : esc(c.revolut?.label || 'Revolut')}</small></span></button>`).join('')}</div>
@@ -1017,9 +1022,11 @@ function paintDeposit(el, c) {
       <p class="muted" style="font-size:13px;margin-bottom:0">${t('c.balanceAfter')}</p>`;
     $$('[data-pkg]', el).forEach(b => b.onclick = () => { pick = +b.dataset.pkg; paint(); });
     $$('[data-meth]', el).forEach(b => b.onclick = () => { method = b.dataset.meth; paint(); });
-    $('[data-dcreate]', el).onclick = async e => {
+    $('[data-dagain]', el)?.addEventListener('click', e => { pick = again.cents; method = again.method; send(e.currentTarget); });
+    $('[data-dcreate]', el).onclick = e => send(e.currentTarget);
+    const send = async btn => {
       const err = $('[data-derr]', el); err.textContent = '';
-      const btn = e.currentTarget; if (st.me() && !st.me().dob && !(await (await SFY()).askDob())) return;
+      if (st.me() && !st.me().dob && !(await (await SFY()).askDob())) return;
       try { depState = await busyBtn(btn, () => st.api('dep', { step: 'create', cents: pick, method, idem: idem('vg-dep-idem') })); sessionStorage.removeItem('vg-dep-idem'); paintCashier(); }
       catch (x) { err.textContent = errText(x); }
     };
@@ -1074,13 +1081,14 @@ function paintWithdraw(el, a, c) {
   const accForm = (h = '', i = '') => `<form data-payf class="payf"><label class="lbl" for="ph">${t('c.holder')}</label><input class="inp" id="ph" autocomplete="name" maxlength="70" value="${esc(h)}">
       <label class="lbl" for="pi">IBAN</label><input class="inp num" id="pi" autocomplete="off" inputmode="text" maxlength="42" value="${esc(ibanFmt(i))}">
       <p class="muted" style="font-size:12px">${t('c.payoutNote')}</p><div class="err" role="alert" data-perr></div><button class="btn btn-gold btn-block">${t('c.savePayout')}</button></form>`;
+  const hold = pay?.hold > Date.now() ? `<p class="notice" data-hold style="margin:10px 0">Your account for withdrawals was changed a short time ago. To protect your money, withdrawals open again on <b data-noro>${new Date(pay.hold).toLocaleString(lang() === 'ro' ? 'ro-RO' : 'en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</b>. <span>If it was not you, change your password and write to support.</span></p>` : '';
   const accCard = pay ? `<div class="payacc"><div><small class="muted">${t('c.payoutAcc')}</small><b>${esc(pay.holder)}</b><b class="num">${esc(ibanFmt(pay.iban))}</b></div><button class="btn btn-dark btn-sm" data-pchange>${t('c.change')}</button></div>` : `<h3 class="clab">${t('c.setPayout')}</h3>${accForm()}`;
   const body = elig < Math.max(1, min) ? `<div class="wempty"><span aria-hidden="true">↑</span><h3>${t('c.nothing')}</h3><p class="muted">${t('c.nothingSub')}</p><p class="muted">${t('c.eligible')}: <b class="num">${st.fmt(elig / 100)}</b> · ${t('c.minWd', { min: st.fmt(min / 100) })}</p></div>`
-    : pay ? `<div class="csum"><div><span>${t('c.eligible')}</span><b class="num">${st.fmt(elig / 100)}</b></div></div>
+    : hold ? '' : pay ? `<div class="csum"><div><span>${t('c.eligible')}</span><b class="num">${st.fmt(elig / 100)}</b></div></div>
       <label class="lbl" for="wamt">${t('c.wdAmount')}</label><input class="inp num" id="wamt" inputmode="decimal" autocomplete="off" value="${(Math.min(elig, Math.max(min, 1500)) / 100).toFixed(2).replace(/\.00$/, '')}">
       <p class="muted" style="font-size:12px;margin:4px 0">${t('c.minWd', { min: st.fmt(min / 100) })}</p>
       <div class="csum" data-wsum></div><div class="err" role="alert" data-werr></div><button class="btn btn-gold btn-block" data-wgo>${t('c.requestWd')}</button>` : '';
-  el.innerHTML = accCard + body;
+  el.innerHTML = accCard + hold + body;
   const sum = () => { const cents = toCents($('#wamt', el)?.value); const box = $('[data-wsum]', el); if (!box) return; const fee = cents ? Math.round(cents * bp / 10000) : 0; box.innerHTML = `<div><span>${t('c.fee')} (${(bp / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })}%)</span><b class="num">${st.fmt(fee / 100)}</b></div><div><span>${t('c.net')}</span><b class="num">${cents ? st.fmt((cents - fee) / 100) : '—'}</b></div>`; };
   $('#wamt', el)?.addEventListener('input', sum); sum();
   const wireForm = f => f && (f.onsubmit = async e => {
@@ -1089,7 +1097,7 @@ function paintWithdraw(el, a, c) {
     catch (x) { err.textContent = errText(x); }
   });
   wireForm($('[data-payf]', el));
-  $('[data-pchange]', el)?.addEventListener('click', () => { $('.payacc', el).outerHTML = accForm(pay.holder, pay.iban); wireForm($('[data-payf]', el)); });
+  $('[data-pchange]', el)?.addEventListener('click', () => { $('.payacc', el).outerHTML = accForm(pay.holder, pay.iban); wireForm($('[data-payf]', el)); $('[data-payf]', el).insertAdjacentHTML('afterbegin', '<p class="notice" style="margin:0 0 8px">After you change the IBAN, withdrawals wait 24 hours. This protects you if somebody else gets into your account.</p>'); });
   $('[data-wgo]', el)?.addEventListener('click', async e => {
     const err = $('[data-werr]', el); err.textContent = '';
     const cents = toCents($('#wamt', el).value);
@@ -1200,11 +1208,13 @@ function security() {
     <div class="card"><div class="row" style="border:0"><div><h2 style="font-size:20px">2-step login PIN</h2><p class="muted" style="margin:4px 0 0;font-size:14px">Ask for a 6-digit PIN after your password when you sign in.</p></div>
       <button class="switch" role="switch" data-pin aria-checked="${!!a.pin}" aria-label="2-step login PIN"></button></div><div data-pinbox></div></div>
     <div class="card" data-pkc></div>
+    <div class="card" data-lockc></div>
     <div class="card" data-code2></div>
     <div class="card"><h2 style="font-size:20px">This device</h2><div class="row" style="border:0"><span>Signed in on this browser</span><button class="btn btn-dark btn-sm" data-logout>Log out</button></div></div>
     <div class="card" data-devs><h2 style="font-size:20px">Signed-in devices</h2><p class="muted" style="font-size:14px;margin-top:4px">Every browser where your account is signed in. If you don't recognise one, sign it out and change your password.</p><div data-devl><p class="muted">Loading…</p></div></div></div>`;
   devices();   // r36.45
   PKC().then(m => { const b = $('[data-pkc]'); if (b) m.card(b); });
+  LK.card($('[data-lockc]'));
   SFY().then(m => { const b = $('[data-code2]'); if (b) m.code2Card(b); });
   // r36.51 your data (GDPR): download a copy, or close the account yourself
   $('.narrow', view)?.insertAdjacentHTML('beforeend', `<div class="card gdpr"><h2 style="font-size:20px">Your data</h2><p class="muted" style="font-size:14px;margin-top:4px">Download a copy of everything we keep about your account: profile, balances, limits, devices and your last 1,000 activity records.</p><button class="btn btn-dark btn-block" data-mydata>Download my data (.json)</button></div>
@@ -1261,6 +1271,7 @@ function rounds() {
   const paint = () => { $$('[data-rm]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.rm === m))); roundsBox($('[data-rbox]'), m); };
   $$('[data-rm]').forEach(b => b.onclick = () => { m = b.dataset.rm; paint(); }); paint();
 }
+const roundRow = (s, i) => `<tr><td>${when(s.at)}</td><td>${esc(s.table || byId(s.game)?.title || s.game)}${s.meta?.free ? `<br><span class="muted" style="font-size:12px">Free spin</span>` : ''}${s.meta?.settles ? `<br><span class="muted" style="font-size:12px">Bonus settled</span>` : s.meta?.pending ? `<br><span class="muted" style="font-size:12px">Bonus opened (paid when finished)</span>` : ''}<br>${s.meta?.steps?.length ? `<button class="linkbtn" data-replay="${i}">View round</button> · ` : ''}${s.kind === 'table' ? '' : `<button class="linkbtn" data-verify="${i}">Verify</button>`}</td><td class="r num">${st.fmt(s.stake)}</td><td class="r num" style="color:${s.win > 0 ? 'var(--ok)' : 'inherit'}">${st.fmt(s.win)}</td></tr>`;
 function historyPage() {
   let tab = 'spins';
   view.innerHTML = `<div class="narrow" style="max-width:760px">${backHead('Game history')}<div class="tabsbar" role="tablist"><button role="tab" data-t="spins">Game rounds</button><button role="tab" data-t="tx">Transactions</button></div><div class="card" data-stmc style="margin-bottom:12px"></div><div class="card" data-box></div><button class="btn btn-ghost" data-csv style="margin-top:10px">Download my activity (CSV)</button></div>`;
@@ -1278,10 +1289,11 @@ function historyPage() {
   const paint = async () => {
     $$('[data-t]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === tab)));
     const box = $('[data-box]'); box.innerHTML = '<div class="empty">Loading…</div>';
+    if (tab === 'spins') { pageCss(); return import('./history2.js').then(m => { if (box.isConnected && tab === 'spins') m.rounds(box, { row: roundRow, wire: (rows, el) => { el.querySelectorAll('[data-replay]').forEach(b => b.onclick = () => replayModal(rows[+b.dataset.replay])); el.querySelectorAll('[data-verify]').forEach(b => b.onclick = () => verifyModal(rows[+b.dataset.verify])); } }); }).catch(() => { box.innerHTML = '<div class="empty">No connection. Check your internet and try again.</div>'; }); }   // r37.26 with filters
     try {
       const { rows } = await st.api('history', { kind: tab });
       if (!box.isConnected) return;
-      box.innerHTML = tab === 'tx' ? txTable(rows) : rows.length ? `<table class="tbl"><thead><tr><th>When</th><th>Slot</th><th class="r">Stake</th><th class="r">Win</th></tr></thead><tbody>${rows.map((s, i) => `<tr><td>${when(s.at)}</td><td>${esc(byId(s.game)?.title || s.game)}${s.meta?.free ? `<br><span class="muted" style="font-size:12px">Free spin</span>` : ''}${s.meta?.settles ? `<br><span class="muted" style="font-size:12px">Bonus settled</span>` : s.meta?.pending ? `<br><span class="muted" style="font-size:12px">Bonus opened (paid when finished)</span>` : ''}<br>${s.meta?.steps?.length ? `<button class="linkbtn" data-replay="${i}">View round</button> · ` : ''}<button class="linkbtn" data-verify="${i}">Verify</button></td><td class="r num">${st.fmt(s.stake)}</td><td class="r num" style="color:${s.win > 0 ? 'var(--ok)' : 'inherit'}">${st.fmt(s.win)}</td></tr>`).join('')}</tbody></table>
+      box.innerHTML = tab === 'tx' ? txTable(rows) : rows.length ? `<table class="tbl"><thead><tr><th>When</th><th>Slot</th><th class="r">Stake</th><th class="r">Win</th></tr></thead><tbody>${rows.map(roundRow).join('')}</tbody></table>
         <p class="muted" style="font-size:13px">Your last ${rows.length} rounds in Real mode.</p>` : '<div class="empty">No Real-mode rounds yet.</div>';
       box.querySelectorAll('[data-replay]').forEach(b => b.onclick = () => replayModal(rows[+b.dataset.replay]));
       box.querySelectorAll('[data-verify]').forEach(b => b.onclick = () => verifyModal(rows[+b.dataset.verify]));
@@ -1538,8 +1550,9 @@ view.innerHTML = '<div class="boot"><img src="img/logo-sm.webp" alt="Vegas Games
 // later changed text heights after the screen was shown.
 // The wait is counted from the start of the page load (not from this line), so a slow phone does not wait on top of the time it already spent downloading code.
 const fontsReady = Promise.race([document.fonts?.ready || Promise.resolve(), new Promise(r => setTimeout(r, Math.max(300, 1500 - performance.now())))]);
+addEventListener('vg:mt', () => { if (!document.querySelector('.game')) shell(); });   // r37.26
 addEventListener('vg:hide', () => { if (/^#\/(home|casino)?($|\?)/.test(location.hash || '#/')) { const y = scrollY; render(); scrollTo(0, y); } });   // r37.15: a casino game was hidden or shown in the admin
-Promise.all([st.init(), loadManifest(), fontsReady]).finally(render);
+Promise.all([st.init(), loadManifest(), fontsReady]).finally(() => { LK.check(true); render(); });
 
 // ---------- daily login bonus (signed-in players; once per UTC day, 7-day ladder) ----------
 const DAILY_DEF = [{ kind: 'bonus', value: 0.5 }, { kind: 'bonus', value: 1 }, { kind: 'fs', value: 5 }, { kind: 'bonus', value: 2 }, { kind: 'bonus', value: 3 }, { kind: 'fs', value: 15 }, { kind: 'bonus', value: 10 }];

@@ -1,6 +1,6 @@
 // Vegas Admin service worker: shows pushes sent by the backend and opens the exact conversation or alert.
-const SHELL = 'va-shell-v17';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(['/', '/index.html', '/admin.css', '/admin.js', '/safety.js', '/extras.js', '/pdf.js', '/pdf-font.js', '/img/logo-sm.webp', '/img/icon-192.png']).catch(() => {}))); });
+const SHELL = 'va-shell-v18';
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(['/', '/index.html', '/admin.css', '/admin.js', '/safety.js', '/extras.js', '/extras2.js', '/pdf.js', '/pdf-font.js', '/img/logo-sm.webp', '/img/icon-192.png']).catch(() => {}))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== SHELL).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 // network first for the app files (always the newest panel), cache as fallback when offline
 self.addEventListener('fetch', e => {
