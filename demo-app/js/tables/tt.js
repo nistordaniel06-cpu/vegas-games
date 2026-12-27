@@ -63,6 +63,7 @@ const T = {
   'seatTaken': ['Someone just took that seat.', 'Cineva tocmai a ocupat acel loc.'], 'reconnected': ['Reconnected: same seat, same cards.', 'Reconectat: același loc, aceleași cărți.'],
   // r36: live lobby and the new live tables
   'g.all': ['All', 'Toate'], 'g.roulette': ['Roulette', 'Ruletă'], 'g.blackjack': ['Blackjack', 'Blackjack'], 'g.baccarat': ['Baccarat', 'Baccarat'], 'g.holdem': ['Casino Hold’em', 'Casino Hold’em'], 'g.wheel': ['Game show', 'Game show'],
+  'f.t': ['Filters', 'Filtre'], 'f.game': ['Game', 'Jocul'], 'f.pace': ['Pace (roulette)', 'Ritm (la ruletă)'], 'f.only': ['Show only', 'Arată doar'], 'f.clear': ['Clear filters', 'Șterge filtrele'], 'f.show': ['Show', 'Arată'], 'f.show1': ['Shows', 'Show-uri'], 'f.n': ['{n} tables', '{n} mese'], 'f.n1': ['1 table', '1 masă'], 'f.off': ['Remove filter', 'Scoate filtrul'],
   'f.limit': ['Limits', 'Limite'], 'f.low': ['From €1', 'De la 1 €'], 'f.high': ['High stakes', 'Mize mari'], 'f.speed': ['Pace', 'Ritm'], 'f.normal': ['Normal', 'Normal'], 'f.fast': ['Speed', 'Rapid'], 'f.auto': ['Auto', 'Auto'],
   'f.fav': ['Favourites', 'Favorite'], 'f.mine': ['My tables', 'Mesele mele'], 'f.none': ['No table matches these filters.', 'Nicio masă nu se potrivește filtrelor.'],
   'lc.open': ['Bets open', 'Pariuri deschise'], 'lc.bets': ['Bets · {s}s', 'Pariuri · {s}s'], 'lc.play': ['In play', 'În joc'], 'lc.res': ['Result', 'Rezultat'], 'lc.fav': ['Add to favourites', 'Adaugă la favorite'], 'lc.unfav': ['Remove from favourites', 'Scoate din favorite'],

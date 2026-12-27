@@ -1036,6 +1036,10 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.22 — live lobby filters
+
+Asked by the owner: too many labels. The four rows of buttons are one row of six games (picture and name, `.lf-tabs[data-f=g]`) and one **Filters** button with a sheet (limits, pace, only favourites, only my tables). The number of tables is shown; filters that are on appear as chips under it and a tap removes them. Pace counts only for roulette, so another game never ends up empty because of it. Test: `live-r36-ui.mjs`.
+
 ## r37.21 — nine updates
 
 1. Vegas Derby (`derby`), Reel Bingo (`rbingo`), Red Dog (`reddog`), Vegas Stud (`stud`): `api/_instant4.js`, `js/instant4.js`, `css/instant4.css`, art `tools/art/instant5.py` (own Canva drawings). 17 instant games. Returns (admin only): derby 95% on every place; rbingo 96.0% (30 M games: 10 turns, Joker 7%, pay 0.5/1/2.5/6/15/30/50/75 for 1…8+ lines); reddog ante −2.75% with the best raise; stud about −5.2% of the ante, −2.6% of everything staked.

@@ -17,13 +17,13 @@ const P = await phone(devices['Pixel 7'], tA, 'pixel'), Q = await phone(devices[
 await P.goto(BASE + '/#/table/live'); await P.waitForSelector('.lc'); await P.waitForTimeout(600);
 ok(await P.locator('.lc').count() >= 12, 'lobby: one card per live table', String(await P.locator('.lc').count()));
 await P.screenshot({ path: OUT + '/lobby.png' });
-await P.click('.lc-seg[data-f=g] button[data-v=baccarat]'); await P.waitForTimeout(200);
+await P.click('.lf-tabs[data-f=g] button[data-v=baccarat]'); await P.waitForTimeout(200);
 ok(await P.locator('.lc').count() === 3, 'filter by game: baccarat shows its three tables (r36.57: + Lightning)');
-await P.click('.lc-seg[data-f=g] button[data-v=all]'); await P.click('.lc-seg[data-f=sp] button[data-v=speed]'); await P.waitForTimeout(200);
+await P.click('.lf-tabs[data-f=g] button[data-v=all]'); await P.click('[data-filt]'); await P.click('[data-f=sp] [data-v=speed]'); await P.click('.lf-s [data-ok]'); await P.waitForTimeout(200);
 ok(await P.locator('.lc').count() === 1, 'filter by pace: one Speed table');
-await P.click('.lc-seg[data-f=sp] button[data-v=all]'); await P.click('[data-fav=wh1]'); await P.click('[data-t=fav]'); await P.waitForTimeout(200);
+ok(await P.locator('.lf-x').count() === 1 && /1/.test(await P.textContent('[data-filt] b')), 'the filter that is on shows as a chip'); await P.click('.lf-tabs [data-v=baccarat]'); await P.waitForTimeout(150); ok(await P.locator('.lc').count() > 0, 'the pace of roulette does not empty another game'); await P.click('.lf-tabs [data-v=all]'); await P.click('.lf-x[data-off=sp]'); await P.click('[data-fav=wh1]'); await P.click('[data-filt]'); await P.click('.lf-s [data-t=fav]'); await P.click('.lf-s [data-ok]'); await P.waitForTimeout(200);
 ok(await P.locator('.lc').count() === 1 && await P.locator('.lc[data-id=wh1]').count() === 1, 'favourites: starred table kept, filter shows only it');
-await P.click('[data-t=fav]');
+await P.click('.lf-x[data-off=fav]'); await P.waitForTimeout(150); ok(await P.locator('.lf-x').count() === 0 && await P.locator('.lc').count() > 8, 'a tap on the chip takes the filter off');
 // ---- roulette: speed + strike (bet, wait for the spin)
 for (const id of ['rl3', 'rl5']) {
   await P.goto(BASE + `/#/table/roulette?live=${id}`); await P.waitForSelector('.lv-bar'); await P.waitForTimeout(800);
