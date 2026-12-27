@@ -254,9 +254,9 @@ A.report = async (req, b) => { await who(req); return call('report', { from: b.f
 
 // ---------- players ----------
 A.players = async (req, b) => {
-  await who(req);
-  const r = await call('list', { col: 'player', q: str(b.q, 60), sort: b.sort || 'updated', limit: Math.min(+b.limit || 50, 200), offset: +b.offset || 0 });
-  return { total: r.total, rows: r.rows.map(x => { const a = x.data; return { id: x.id, username: a.username, email: a.email, display: a.display, cash: a.cash, bonus: a.bonus, total: total(a), freeSpins: a.freeSpins, vip: a.vip, status: a.status || 'active', created: a.created, lastSeen: a.lastSeen, excludedUntil: a.excludedUntil, breakUntil: a.breakUntil }; }) };
+  await who(req); let q = str(b.q, 60); const hn = /^(?:player|juc[aă]tor(?:ul)?)\s*(\d{4})$/i.exec(q.trim()); if (hn) q = Object.entries((await getDoc('cfg', 'anon'))?.data || {}).find(x => x[1] === 'Player ' + hn[1])?.[0] || q;   // r37.25 the number other players see
+  const r = await call('list', { col: 'player', q, sort: b.sort || 'updated', limit: Math.min(+b.limit || 50, 200), offset: +b.offset || 0 });
+  return { total: r.total, rows: r.rows.map(x => { const a = x.data; return { id: x.id, username: a.username, email: a.email, display: a.display, anon: a.anon || null, cash: a.cash, bonus: a.bonus, total: total(a), freeSpins: a.freeSpins, vip: a.vip, status: a.status || 'active', created: a.created, lastSeen: a.lastSeen, excludedUntil: a.excludedUntil, breakUntil: a.breakUntil }; }) };
 };
 A.player = async (req, b) => {
   const adm = await who(req);
@@ -369,6 +369,7 @@ A.deletePlayer = async (req, b) => {
   if (str(b.confirm) !== pid(b.id)) throw new Fail('Type the username to confirm.');
   await endAllSessions('player', pid(b.id));
   for (const id of (await getDoc('player', pid(b.id)))?.data.kyc?.ids || []) await delDoc('kyc', id).catch(() => {});
+  await (await SUP()).wipePics('p:' + pid(b.id)).catch(() => {}); await update('cfg', 'anon', d => { delete d[pid(b.id)]; }).catch(() => {});
   await delDoc('player', pid(b.id));
   await audit(adm, 'delete_player', pid(b.id));
   return { ok: true };
@@ -399,7 +400,7 @@ A.p360 = async (req, b) => {
   const today = new Date().toISOString().slice(0, 10), tl = a.tlim ? tlimit(structuredClone(a)).cur : 0, tp = a.tplay?.day === today ? Math.floor(a.tplay.ms / 6e4) : 0;
   const missions = s.missions.filter(m => a.missions?.[m.id]).map(m => { const st = a.missions[m.id]; return { id: m.id, title: m.title, goal: m.goal, progress: st.progress || 0, claimed: !!st.claimed, started: st.started || 0, expired: !st.claimed && st.progress < m.goal && now() > (st.started || 0) + m.hours * 36e5 }; });
   const out = {
-    profile: { id, username: a.username, display: a.display, email: a.email, created: a.created, lastSeen: a.lastSeen, status: a.status || 'active', blockReason: a.blockReason || '', pin: !!a.pin, code2: !!a.totp?.on, dob: a.dob || '', kyc: a.kyc?.st || '', welcome: !!a.welcome },
+    profile: { id, username: a.username, display: a.display, anon: a.anon || null, email: a.email, created: a.created, lastSeen: a.lastSeen, status: a.status || 'active', blockReason: a.blockReason || '', pin: !!a.pin, code2: !!a.totp?.on, dob: a.dob || '', kyc: a.kyc?.st || '', welcome: !!a.welcome },
     wallet: { cash: a.cash, bonus: a.bonus, freeSpins: a.freeSpins, reserved: round2(a.reserved || 0) },
     payout: a.payout ? { holder: a.payout.holder || '', iban: (await import('./_cashier.js')).maskIban(a.payout.iban) } : null,
     limits: {
@@ -685,6 +686,8 @@ A.liveSched = async (req, b) => {   // r37.24 the hours of one live table
   await update('cfg', 'live', d => { d._sched ||= {}; if (L.length) d._sched[id] = L; else delete d._sched[id]; }, { create: () => ({}) }); MP.dropLive(); await audit(adm, 'live_table_hours', id, { list: L }); return { tables: await MP.adminLive() };
 };
 A.goal = async (req, b) => { const adm = await who(req); if (b.set) { need(adm, 'admin'); await audit(adm, 'month_goal', String(b.set.off ? 'off' : b.set.kind), { value: b.set.value }); } return (await import('./_extras.js')).goal(b.set, b.fresh); };
+A.path = async (req, b) => { const adm = await who(req); need(adm, 'admin'); return (await import('./_extras2.js')).path(b.days); };   // r37.25 new players, step by step
+A.searches = async (req, b) => { const adm = await who(req); if (b.del) need(adm, 'admin'); return { rows: await (await import('./_extras2.js')).searchList(b.del ? str(b.del, 40) : null) }; };
 A.likes = async req => { await who(req); return { rows: await (await import('./_extras.js')).likeCounts() }; };
 A.ledger = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const r = await (await import('./_extras.js')).ledger(b.month, canBank(adm)); await audit(adm, 'accountant_file', r.month, { deposits: r.dep.length, withdrawals: r.wd.length }); return r; };
 A.backupDrill = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const r = await (await SF()).drill(b.id); await audit(adm, 'backup_test', r.id, { ok: r.ok, problems: r.problems.length }); return r; };
@@ -756,6 +759,7 @@ const SUP = () => import('./_support.js');
 const fullChat = c => ({ ...c, msgs: c.msgs, history: c.history });
 A.inbox = async (req, b) => { await who(req); const S = await SUP(); return S.inbox({ filter: ['all', 'new', 'unread', 'open', 'resolved'].includes(b.filter) ? b.filter : 'all', q: str(b.q, 40) }); };
 A.chatGet = async (req, b) => { await who(req); const S = await SUP(); return { chat: fullChat(await S.adminOpen(str(b.id, 80))) }; };
+A.chatPic = async (req, b) => { await who(req); return (await import('./_extras2.js')).getPic(str(b.pic, 40), str(b.id, 80)); };   // r37.25
 A.chatTake = async (req, b) => { const adm = await who(req); const S = await SUP(); const c = await S.adminTake(str(b.id, 80), adm); await audit(adm, 'support_take', c.id); return { chat: fullChat(c) }; };
 A.chatReply = async (req, b) => { const adm = await who(req); const S = await SUP(); const c = await S.adminReply(str(b.id, 80), adm, b.text, b.cid); return { chat: fullChat(c) }; };
 A.chatStatus = async (req, b) => { const adm = await who(req); const S = await SUP(); const c = await S.adminStatus(str(b.id, 80), adm, b.status); await audit(adm, 'support_' + c.status, c.id); return { chat: fullChat(c) }; };

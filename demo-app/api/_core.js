@@ -44,6 +44,8 @@ export async function newSession(kind, user, hours, meta = null) {
 // account while the session is being checked; nothing is used or written before the check has passed.
 const lastUser = new Map();
 // r37.24 who a player is for the others at a table: a fixed key that does not give the user name away
+/** r37.25 the name other players see */
+export const shown = a => a.anon || a.display || a.username;
 export const seatKey = u => crypto.createHmac('sha256', process.env.VGD_SECRET || 'local').update('seat:' + u).digest('hex').slice(0, 12);
 export const pubLog = L => (L || []).map(({ u, ...x }) => u ? { ...x, p: seatKey(u) } : x);
 export const userHint = req => { const m = /^Bearer\s+([a-f0-9]{64})$/i.exec(req.headers.authorization || ''); return m ? lastUser.get(sha(m[1])) || null : null; };

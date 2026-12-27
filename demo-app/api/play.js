@@ -305,7 +305,7 @@ A.spin = async (req, b) => {
     if (!info.jp && !must) later.push(meters);
     await Promise.all([
       info.jp || must ? meters : null,
-      PR.tryDrop(s, ses.u, a.display, g.id, info.stake, payBonus).catch(() => null).then(d => { drop = d; })
+      PR.tryDrop(s, ses.u, a.anon || a.display, g.id, info.stake, payBonus).catch(() => null).then(d => { drop = d; })
     ]);
     if (jackpot || drop) Object.assign(a, (await getDoc('player', ses.u)).data);   // the account with the jackpot / drop paid in
   }
@@ -627,6 +627,7 @@ A.profile = async (req, b) => {
     if (b.notesRead) a.notes.forEach(n => n.read = true);
     if (b.lang != null) a.lang = LANG_IDS.includes(b.lang) ? b.lang : 'en';   // menus, wallet and messages; amounts stay EUR
   });
+  if (b.anon != null) { bigCache.at = 0; recentCache.at = 0; return { account: publicAccount(await (await X2()).setHidden(ses.u, !!b.anon)) }; }   // r37.25
   return { account: publicAccount(r.data) };
 };
 
@@ -648,15 +649,16 @@ A.pin = async (req, b) => {
 };
 
 // ---------- r36.31: recent wins on the home page (real rounds, names masked, cached 60 s) ----------
+const X2 = () => import('./_extras2.js');
 const mask = u => { u = String(u || 'player'); return u.length <= 2 ? u[0] + '***' : u.slice(0, 2) + '***' + u.slice(-1); };
 let recentCache = { at: 0, rows: [] };
 A.recentWins = async () => {
   const s = await settings(); if (s.ticker?.on === false) return { rows: [] };
   const min = Math.max(1, Number(s.ticker?.min) || 10);
   if (now() - recentCache.at < 60000 && recentCache.min === min) return { rows: recentCache.rows };
-  const ev = await (await import('./_db.js')).call('events', { kind: 'spin', limit: 400 });
+  const H = await (await X2()).hiddenNames(), ev = await (await import('./_db.js')).call('events', { kind: 'spin', limit: 400 });
   const title = id => (gameFor(s, id) || {}).title || id;
-  const rows = ev.filter(e => Number(e.win) >= min && e.game && gameFor(s, e.game)?.enabled !== false).slice(0, 15).map(e => ({ name: mask(e.username), game: e.game, title: title(e.game), win: round2(Number(e.win)), at: e.at }));
+  const rows = ev.filter(e => Number(e.win) >= min && e.game && gameFor(s, e.game)?.enabled !== false).slice(0, 15).map(e => ({ name: H[e.username] || mask(e.username), game: e.game, title: title(e.game), win: round2(Number(e.win)), at: e.at }));
   recentCache = { at: now(), min, rows }; return { rows };
 };
 // ---------- r36.32: my stats (read-only, from the player's last 1,000 rounds) ----------
@@ -753,18 +755,18 @@ let bigCache = { at: 0, rows: [] };
 A.bigWins = async () => {
   if (now() - bigCache.at < 60000) return { rows: bigCache.rows };
   const s = await settings(), db = await import('./_db.js'), title = id => (gameFor(s, id) || {}).title || id;
-  const [sp, jp] = await Promise.all([db.call('events', { kind: 'spin', limit: 1000 }), db.call('events', { kind: 'jackpot', limit: 20 })]);
+  const H = await (await X2()).hiddenNames(), [sp, jp] = await Promise.all([db.call('events', { kind: 'spin', limit: 1000 }), db.call('events', { kind: 'jackpot', limit: 20 })]);
   const big = e => { const w = Number(e.win) || 0, st = Number(e.stake) || 0; return w > 0 && (w >= 100 || (st > 0 && w / st >= 20)); };
-  const rows = [...sp.filter(e => e.game && big(e)).map(e => ({ name: mask(e.username), game: e.game, title: title(e.game), win: round2(+e.win), x: +e.stake > 0 ? Math.round(e.win / e.stake) : null, at: e.at })),
-    ...jp.map(e => ({ name: mask(e.username), game: e.game, title: title(e.game), win: round2(+e.amount), jackpot: e.meta?.tier || 'jackpot', at: e.at }))]
+  const rows = [...sp.filter(e => e.game && big(e)).map(e => ({ name: H[e.username] || mask(e.username), game: e.game, title: title(e.game), win: round2(+e.win), x: +e.stake > 0 ? Math.round(e.win / e.stake) : null, at: e.at })),
+    ...jp.map(e => ({ name: H[e.username] || mask(e.username), game: e.game, title: title(e.game), win: round2(+e.amount), jackpot: e.meta?.tier || 'jackpot', at: e.at }))]
     .filter(r => gameFor(s, r.game)?.enabled !== false).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 12);
   bigCache = { at: now(), rows }; return { rows };
 };
 // ---------- r36.39: the last jackpot winners (real drops, names masked) ----------
 A.jpWinners = async () => {
   const s = await settings(), title = id => (gameFor(s, id) || {}).title || id;
-  const ev = await (await import('./_db.js')).call('events', { kind: 'jackpot', limit: 10 });
-  return { rows: ev.map(e => ({ name: mask(e.username), game: e.game, title: title(e.game), tier: e.meta?.tier || '', amount: round2(+e.amount), at: e.at })) };
+  const H = await (await X2()).hiddenNames(), ev = await (await import('./_db.js')).call('events', { kind: 'jackpot', limit: 10 });
+  return { rows: ev.map(e => ({ name: H[e.username] || mask(e.username), game: e.game, title: title(e.game), tier: e.meta?.tier || '', amount: round2(+e.amount), at: e.at })) };
 };
 // ---------- r36.38: Daily Tournament (server, real players) ----------
 A.dtour = async req => { const u = await meOpt(req), s = await settings(); return (await import('./_tour.js')).dailyState(u, s.dtour?.prizes || [0, 0, 0]); };
@@ -832,6 +834,7 @@ A.closeAccount = async (req, b) => {
     a.status = 'closed'; a.closedAt = now(); a.closeReason = String(b.reason || '').slice(0, 80);
     a.bonus = 0; a.freeSpins = 0; a.email = ''; a.dob = ''; a.nets = []; a.totp = null; a.pk = []; a.display = a.username; a.portrait = false; a.payout = null;
   });
+  await (await import('./_support.js')).wipePics('p:' + ses.u).catch(() => {});
   for (const x of await listSessions('player', ses.u)) await endSession(x.id);
   await events([{ kind: 'rg', username: ses.u, meta: { closed: true, reason: String(b.reason || '').slice(0, 80) } }]);
   return { closed: true };
@@ -882,7 +885,8 @@ A.chat = async (req, b) => {
   const ses = await readSession(req, 'player').catch(() => null);
   const id = S.chatIdFor(ses?.u, ses ? null : b.gs);
   const name = ses ? (await getDoc('player', ses.u))?.data.display || ses.u : 'Visitor ' + id.slice(2, 6).toUpperCase();
-  if (b.step === 'send') return { chat: S.playerView(await S.playerSend(id, { user: ses?.u || null, name, text: b.text, cid: b.cid })) };
+  if (b.step === 'send') return { chat: S.playerView(await S.playerSend(id, { user: ses?.u || null, name, text: b.text, cid: b.cid, pic: ses ? b.pic : null })) };
+  if (b.step === 'pic') return (await X2()).getPic(b.pic, id);   // r37.25: only a picture of this conversation
   if (b.step === 'read') return { chat: S.playerView(await S.playerRead(id)) };
   return { chat: S.playerView(await S.playerGet(id)) };
 };
@@ -890,11 +894,12 @@ A.chat = async (req, b) => {
 // ---------- r36.99 errors on the phone, password by email, best rounds (see _health.js) ----------
 const HL = () => import('./_health.js');
 A.err = async (req, b) => { const ses = await readSession(req, 'player').catch(() => null); return (await HL()).errReport(req, b, ses?.u || null); };
+A.srch = async (req, b) => { const ses = await readSession(req, 'player').catch(() => null); await (await X2()).searchMiss(ses?.u || GU.deviceOf(b) || GU.ipOf(req), b.q); return { ok: true }; };   // r37.25
 A.forgot = async (req, b) => (await HL()).forgot(req, b);
 A.resetPw = async (req, b) => (await HL()).resetPw(b);
 A.album = async req => { const ses = await me(req), s = await settings(); return (await HL()).album(ses.u, id => (gameFor(s, id) || {}).title || id); };
 // r37.20 slot duels (_duel.js): no stake and no prize, the players' own spins are compared
-const DU = () => import('./_duel.js'), duName = async u => { const p = (await getDoc('player', u))?.data; return String(p?.display || u).slice(0, 16); };
+const DU = () => import('./_duel.js'), duName = async u => { const p = (await getDoc('player', u))?.data; return String(p?.anon || p?.display || u).slice(0, 16); };
 A.duel = async req => (await DU()).state((await me(req)).u);
 A.duelNew = async (req, b) => { const { u } = await me(req); return (await DU()).create(u, await duName(u), b); };
 A.duelJoin = async (req, b) => { const { u } = await me(req); return (await DU()).join(u, await duName(u), b); };
@@ -907,7 +912,7 @@ export default async function handler(req, res) {
   try {
     const b = req.method === 'GET' ? Object.fromEntries(new URL(req.url, 'http://x').searchParams) : await body(req);
     const fn = Object.hasOwn(A, b.a) ? A[b.a] : null;
-    GU.throttle(req); if (['login', 'register', 'password', 'closeAccount', 'dep', 'chat', 'promo', 'promoCode', 'err', 'forgot', 'resetPw', 'code2', 'kyc', 'pkStart', 'pkIn', 'passkey', 'statement'].includes(b.a)) GU.throttle(req, 'slow', 1, 15);
+    GU.throttle(req); if (['login', 'register', 'password', 'closeAccount', 'dep', 'chat', 'promo', 'promoCode', 'err', 'srch', 'forgot', 'resetPw', 'code2', 'kyc', 'pkStart', 'pkIn', 'passkey', 'statement'].includes(b.a)) GU.throttle(req, 'slow', 1, 15);
     if (!fn) throw new Fail('Unknown action.', 404);
     send(res, 200, await fn(req, b));
   } catch (e) {

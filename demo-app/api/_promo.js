@@ -1,13 +1,14 @@
 // r36 promotions: event tournaments set up by the admin, daily surprise drops on chosen slots, the most played games,
 // and the activity-linked extra wheel spin. Everything is decided and paid by the server; prizes are play money
 // (Bonus on the account for slots, play credits for the tables), never shown as a return figure to players.
+import { hiddenNames } from './_extras2.js';
 import { Fail, now, rand, getDoc, events, round2 } from './_core.js';
 import { call, update } from './_db.js';
 
 const DAY = 864e5;
 export const dayKey = (t = now()) => new Date(t).toISOString().slice(0, 10);
 const nm = (n, u) => String(n || u).slice(0, 16);
-const mask = n => { const s = String(n || ''); return s.length <= 2 ? s[0] + '*' : s.slice(0, 2) + '***' + s.slice(-1); };
+const mask = n => { const s = String(n || ''); if (/^Player \d{4}$/.test(s)) return s; return s.length <= 2 ? s[0] + '*' : s.slice(0, 2) + '***' + s.slice(-1); };
 
 // ---------------- event tournaments ----------------
 // settings.events: [{ id, name, desc, kind: 'slots'|'tables', games: [slot ids | table games], metric: 'mult'|'net'|'win',
@@ -65,12 +66,12 @@ export async function recordEventTables(s, rows, names) {
 const board = d => Object.entries(d?.s || {}).map(([u, x]) => ({ u, ...x })).filter(x => x.v > 0 || x.n > 0).sort((a, b) => b.v - a.v || a.at - b.at);
 export async function eventsState(s, u) {
   const t = now(), list = (s.events || []).filter(e => e.on !== false && e.end > t - 14 * DAY).sort((a, b) => a.start - b.start);
-  return Promise.all(list.map(async e => {
+  const H = await hiddenNames(); return Promise.all(list.map(async e => {
     const d = (await getDoc('evs', e.id))?.data, b = board(d).filter(x => e.metric !== 'net' || x.v > 0), i = b.findIndex(x => x.u === u);
     const status = t < e.start ? 'upcoming' : t < e.end ? 'live' : 'ended';
     const due = status === 'ended' && i >= 0 && i < e.prizes.length && !d?.paid?.[u] ? e.prizes[i] : 0;
     return { id: e.id, name: e.name, desc: e.desc, kind: e.kind, games: e.games, metric: e.metric, start: e.start, end: e.end, prizes: e.prizes, minStake: e.minStake, status, players: b.length,
-      top: b.slice(0, 10).map((x, k) => ({ rank: k + 1, name: x.name, v: x.v, me: x.u === u })), me: i >= 0 ? { rank: i + 1, v: b[i].v } : null, due, claimed: !!d?.paid?.[u] };
+      top: b.slice(0, 10).map((x, k) => ({ rank: k + 1, name: H[x.u] || x.name, v: x.v, me: x.u === u })), me: i >= 0 ? { rank: i + 1, v: b[i].v } : null, due, claimed: !!d?.paid?.[u] };
   }));
 }
 export async function eventClaim(s, u, id, payBonus) {

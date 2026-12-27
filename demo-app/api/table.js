@@ -24,7 +24,7 @@ async function who(req) {
   if (p.excludedUntil > now()) throw new Fail('Your account is self-excluded.', 403);
   if (p.breakUntil > now()) throw new Fail('You are on a break.', 403);
   if (timeUp(p)) throw new Fail('You reached your daily time limit. You can play again tomorrow.', 403, { code: 'timelimit' });
-  return { u: ses.u, p, prof: { name: String(p.display || ses.u).slice(0, 16), av: p.avatar || 0, pic: !!p.portrait } };
+  return { u: ses.u, p, prof: { name: String(p.anon || p.display || ses.u).slice(0, 16), av: p.avatar || 0, pic: !!p.portrait } };
 }
 // leaving a table is always possible, also on a break, at the time limit or with a blocked account
 async function sess(req) { const s = await readSession(req, 'player'); if (!s) throw new Fail('Please sign in to play table games.', 401, { code: 'auth' }); return s; }

@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { Fail, call, getDoc, putDoc, update, delDoc, now, hashPw, randHex, checkPw, note, endAllSessions, devLabel, settings, payouts, gameFor, afterAnswer, round2 } from './_core.js';
 import { ipOf, deviceOf, take, gid } from './_guard.js';
 import { targetRtp } from './_dayreport.js';
+import { roDay } from './_period.js';
 import { SPREAD } from './_spread.js';
 const sha = s => crypto.createHash('sha256').update(String(s)).digest('hex'), H = 36e5;
 
@@ -14,10 +15,12 @@ export async function errReport(req, b, user) {
   const msg = clean(b.msg), at = clean(b.at, 120); if (msg.trim().length < 3) return { ok: true };
   const sig = sha(msg.replace(/<?\d+>?/g, '#') + '|' + at.replace(/:\d+(:\d+)?/g, '')).slice(0, 16), t = now(), who = sha('who:' + (user || deviceOf(b) || ipOf(req))).slice(0, 10); let ring = null;
   await update('diag', 'errs', d => {
-    const x = d.rows[sig] ||= { id: sig, msg, at, first: t, n: 0, who: [], hour: [], games: {}, phones: {}, status: 'new' };
+    const x = d.rows[sig] ||= { id: sig, msg, at, first: t, n: 0, who: [], hour: [], games: {}, phones: {}, days: {}, kind: 'error', status: 'new' };
     x.n++; x.last = t; x.build = clean(b.build, 30); x.page = clean(b.page, 40); x.who = [who, ...x.who.filter(w => w !== who)].slice(0, 200);
     const add = (o, k) => { if (k && (o[k] || Object.keys(o).length < 12)) o[k] = (o[k] || 0) + 1; };
-    add(x.games, String(b.game || '').replace(/[^\w-]/g, '').slice(0, 40)); add(x.phones, devLabel(req));
+    add(x.games, String(b.game || '').replace(/[^\w-]/g, '').slice(0, 40)); add(x.phones, [clean(b.phone, 40).trim(), devLabel(req)].filter(Boolean).join(' · ').slice(0, 80));
+    x.kind = ['error', 'file', 'freeze'].includes(b.kind) ? b.kind : 'error'; const st = clean(b.steps, 160).trim(); if (st) x.steps = st;   // r37.25: what kind, and the last pages before it
+    const dk = roDay(t); (x.days ||= {})[dk] = (x.days[dk] || 0) + 1; for (const k of Object.keys(x.days).sort().slice(0, -14)) delete x.days[k];
     if (x.status === 'done') { x.status = 'back'; }                                    // it was marked solved and came again
     x.hour = [...x.hour.filter(h => t - h.t < H && h.w !== who), { w: who, t }].slice(-30);
     ring = x.hour.length >= 3 && !(t - (x.rang || 0) < 24 * H) ? { msg: x.msg, n: x.hour.length } : null; if (ring) x.rang = t;

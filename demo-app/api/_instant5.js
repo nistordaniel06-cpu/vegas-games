@@ -18,7 +18,7 @@ export function klDraw(n) {
   for (let i = 0; i < 20; i++) { const j = i + upTo(80 - i); [d[i], d[j]] = [d[j], d[i]]; } return d.slice(0, 20);
 }
 const at = T => Math.floor(T / KL.EVERY), t0 = n => n * KL.EVERY, off = n => t0(n) + KL.BET, over = n => off(n) + KL.RUN;
-const mask = s => { s = String(s || 'player'); return s.length <= 2 ? s[0] + '***' : s.slice(0, 2) + '***' + s.slice(-1); };
+const mask = s => { s = String(s || 'player'); if (/^Player \d{4}$/.test(s)) return s; return s.length <= 2 ? s[0] + '***' : s.slice(0, 2) + '***' + s.slice(-1); };
 function settle(g, a, T, c) {
   const done = []; for (const m of g.kl || []) { if (m.done || T < over(m.n)) continue; const d = klDraw(m.n); m.hits = m.picks.filter(x => d.includes(x)).length; m.mult = KENO[m.picks.length][m.hits] || 0; m.back = pay(m.stake, m.mult, c); m.done = true; give(a, m.back, m.stake ? m.real / m.stake : 0);
     pushHist(g, { game: 'kenolive', id: m.id, at: m.at, stake: m.stake, back: m.back, net: m.back - m.stake, detail: { draw: m.n % 1440 + 1, n: m.picks.length, hits: m.hits, mult: m.mult } }); done.push({ ...m }); }
@@ -48,7 +48,7 @@ export async function klBet(u, b) {
   if (!picks.length || picks.length > 10 || picks.length !== b.picks.length || picks.some(x => !(Number.isInteger(x) && x >= 1 && x <= 80))) throw new Fail('Choose 1 to 10 numbers.', 400, { code: 'bad_picks' });
   let done = [], nm = '', m = null, again = false; const r = await withTg(u, (g, a) => {
     again = false; done = settle(g, a, T, c); g.kl ||= []; const own = g.kl.filter(x => x.n === n); m = k && own.find(x => x.k === k); if (m) { again = true; return; } if (own.length >= KL.MAX) throw new Fail(`At most ${KL.MAX} tickets for one draw.`, 400, { code: 'limits' }); if (own.reduce((s, x) => s + x.stake, 0) + stake > c.max) throw new Fail(`At most €${(c.max / 100).toFixed(2)} for one draw.`, 400, { code: 'limits' });
-    nm = mask(a.display || a.username); m = { id: 'KL-' + randHex(5).toUpperCase(), n, at: T, picks, stake, real: take(a, stake), k, done: false }; g.kl.push(m);
+    nm = mask(a.anon || a.display || a.username); m = { id: 'KL-' + randHex(5).toUpperCase(), n, at: T, picks, stake, real: take(a, stake), k, done: false }; g.kl.push(m);
   });
   await log(u, done); if (!again) { await update('cfg', 'klopen', d => { d.rounds ||= []; if (d.rounds.includes(n)) return { abort: true }; d.rounds.push(n); }, { create: () => ({ rounds: [] }) }); await update('klr', String(n), d => { const x = d.p.find(y => y.id === u); if (x) x.stake += stake; else d.p.push({ id: u, nm, stake }); }, { create: () => ({ p: [] }) }); }
   return { my: view(m), balance: balC(r.a) };

@@ -6,7 +6,7 @@ import { call } from './_db.js';
 import { tableSettings } from './_tables.js';
 
 export const SPINS = 20, MINUTES = 20, WAIT = 15 * 60e3;
-const ID = { create: () => ({ rows: [] }) }, mask = s => { s = String(s || 'player'); return s.length <= 2 ? s[0] + '***' : s.slice(0, 2) + '***' + s.slice(-1); };
+const ID = { create: () => ({ rows: [] }) }, mask = s => { s = String(s || 'player'); if (/^Player \d{4}$/.test(s)) return s; return s.length <= 2 ? s[0] + '***' : s.slice(0, 2) + '***' + s.slice(-1); };
 const open = (d, t) => d.st === 'live' || (d.st === 'wait' && t - d.at < WAIT);
 export const duelOn = async () => (await tableSettings()).duel?.on !== false;
 /** the first 20 paid spins of one player on the duel's slot after its start: how many, the best multiplier, its win */

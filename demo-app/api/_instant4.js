@@ -15,7 +15,7 @@ import { best7, cmpScore } from '../js/tables/core.js';
 const R = '23456789TJQKA', SU = 'shdc', id = p => p + '-' + randHex(5).toUpperCase(), key = b => String(b.k || '').slice(0, 40), eu = c => `€${(c / 100).toFixed(2)}`;
 const open = (c, k, name) => { if (!c[k].on) throw new Fail(`${name} is closed right now.`, 403, { code: 'closed' }); };
 function end(g, a, r, game, back, detail) { r.done = true; r.back = back; give(a, back, r.stake ? r.real / r.stake : 0); pushHist(g, { game, id: r.id, at: r.at, stake: r.stake, back, net: back - r.stake, detail }); }
-const mask = s => { s = String(s || 'player'); return s.length <= 2 ? s[0] + '***' : s.slice(0, 2) + '***' + s.slice(-1); };
+const mask = s => { s = String(s || 'player'); if (/^Player \d{4}$/.test(s)) return s; return s.length <= 2 ? s[0] + '***' : s.slice(0, 2) + '***' + s.slice(-1); };
 
 // ---------- Vegas Derby ---------- one race a minute for everyone: 42 s of bets, 12 s of running, 6 s of results
 export const DY = { EVERY: 60000, BET: 42000, RUN: 12000, RET: .95, W: [.28, .22, .17, .14, .11, .08] };
@@ -59,7 +59,7 @@ export async function dyBet(u, b) {
   const stake = stakeOf({ stake: bets.reduce((s, x) => s + x[1], 0) }, c); let done = [], nm = '', m = null, again = false;
   const r = await withTg(u, (g, a) => {
     again = false; done = dySettle(g, a, T, c); g.dy ||= []; m = g.dy.find(x => x.n === n); if (m && k && m.ks.includes(k)) { again = true; return; } if ((m?.stake || 0) + stake > c.max) throw new Fail(`At most ${eu(c.max)} for one race.`, 400, { code: 'limits' });
-    nm = mask(a.display || a.username); const real = take(a, stake); if (!m) { m = { id: id('DY'), n, at: T, bets: {}, stake: 0, real: 0, ks: [], done: false }; g.dy.push(m); }
+    nm = mask(a.anon || a.display || a.username); const real = take(a, stake); if (!m) { m = { id: id('DY'), n, at: T, bets: {}, stake: 0, real: 0, ks: [], done: false }; g.dy.push(m); }
     for (const [x, v] of bets) m.bets[x] = (m.bets[x] || 0) + v; m.stake += stake; m.real += real; m.ks = [...m.ks, k].slice(-20);
   });
   await dyLog(u, done); if (!again) { const st = m.stake; let all = []; await update('cfg', 'dyopen', d => { d.rounds ||= []; if (!d.rounds.includes(n)) d.rounds.push(n); }, { create: () => ({ rounds: [] }) }); await update('dyr', String(n), d => { d.bets ||= []; const x = d.bets.find(y => y.id === u); if (x) { if (st >= x.stake) { x.stake = st; x.bets = m.bets; } } else d.bets.push({ id: u, nm, stake: st, bets: m.bets }); all = d.bets.map(y => y.bets); }, { create: () => ({ bets: [] }) });

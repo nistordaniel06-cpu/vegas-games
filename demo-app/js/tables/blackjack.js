@@ -14,7 +14,7 @@ export async function mount(ctx) {
   const { stage } = ctx;
   // r36.77: the same studio table as the live Blackjack tables: the half-oval felt with the rule texts, the shoe,
   // the dealer's row on the felt, your seat on the rim and your hand below; the action zone is unchanged
-  const nm = me()?.display || me()?.username || '?';
+  const nm = me()?.anon || me()?.display || me()?.username || '?';
   stage.innerHTML = `<div class="bj lb lb2 bjs">
     <div class="lb-area">
       <div class="bj-shoe" aria-hidden="true"></div>

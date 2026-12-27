@@ -1449,12 +1449,36 @@ Tap the eye next to your balance.|Apasă ochiul de lângă sold.
 Your poker|Pokerul tău
 Hands, wins and your best hand.|Mâini, câștiguri și cea mai bună mână.
 Play Keno Live|Joacă Keno Live
+Hide my name|Ascunde numele meu
+Other players see a number instead of your name, at tables and in rankings.|Ceilalți văd un număr în locul numelui tău, la mese și în clasamente.
+Pictures for support|Poze pentru suport
+Open my profile|Deschide profilul
+Hidden name|Nume ascuns
+Other players see a number, not your name.|Ceilalți văd un număr, nu numele tău.
+Send a picture|Trimite o poză
+Show support what you see on your phone.|Arată suportului ce vezi pe telefon.
+Add a picture|Adaugă o poză
+Tap Send to send this picture.|Apasă Trimite ca să trimiți poza.
+Remove the picture|Scoate poza
+Open the picture|Deschide poza
+Picture sent to support|Poză trimisă la suport
+Picture|Poză
+Picture no longer kept|Poza nu mai e păstrată
+Choose a picture.|Alege o poză.
+This picture can't be opened. Try a screenshot.|Poza nu se poate deschide. Încearcă o captură de ecran.
+This picture is too big or not a photo.|Poza e prea mare sau nu e o fotografie.
+At most 10 pictures a day. Write to us in words, please.|Cel mult 10 poze pe zi. Scrie-ne în cuvinte, te rugăm.
+Thanks for the picture! A member of our team will look at it.|Mulțumim pentru poză! Cineva din echipă se va uita la ea.
+If the app breaks on your phone it sends us a short technical note: the error, the page or game, the app version, the last pages opened and the kind of phone. It never contains passwords, codes, messages or amounts.|Dacă aplicația se strică pe telefonul tău, ne trimite o notă tehnică scurtă: eroarea, pagina sau jocul, versiunea aplicației, ultimele pagini deschise și felul telefonului. Nu conține niciodată parole, coduri, mesaje sau sume.
+A picture you send to support is made smaller on your phone, without its place and camera data. We keep at most 20 for each conversation, for 90 days.|Poza trimisă la suport e micșorată pe telefonul tău, fără loc și fără datele camerei. Păstrăm cel mult 20 pentru fiecare conversație, timp de 90 de zile.
+When a search finds no game, we count the words you searched for, without your name.|Când o căutare nu găsește niciun joc, numărăm cuvintele căutate, fără numele tău.
 Most chips won at the live tables · best slot win|Cele mai multe jetoane la mesele live · cel mai bun câștig la sloturi
 `;
 const N = '([\\d.,\\s\\u00a0€]+?)', MO = { January: 'ianuarie', February: 'februarie', March: 'martie', April: 'aprilie', May: 'mai', June: 'iunie', July: 'iulie', August: 'august', September: 'septembrie', October: 'octombrie', November: 'noiembrie', December: 'decembrie', Jan: 'ian.', Feb: 'feb.', Mar: 'mar.', Apr: 'apr.', Jun: 'iun.', Jul: 'iul.', Aug: 'aug.', Sep: 'sept.', Oct: 'oct.', Nov: 'nov.', Dec: 'dec.' }, n = s => s.replace(/,(?=\d{3}\b)/g, '.');
 const de = v => { const x = +String(v).replace(/[.,]/g, ''); return x === 0 || x % 100 > 0 && x % 100 < 20 ? '' : 'de '; };
 const SCORE = {"Your answers show no signs of a problem. Keep playing for fun and keep your limits.": "Răspunsurile nu arată semnele unei probleme. Joacă în continuare pentru distracție și păstrează-ți limitele.", "A few answers suggest your play could start to cause problems. Setting loss and wager limits now is a good idea.": "Câteva răspunsuri arată că jocul ar putea începe să-ți facă probleme. E o idee bună să pui acum limite de pierdere și de miză.", "Your answers suggest gambling is causing some problems. Set limits now and consider a break. Talking to someone you trust or a free helpline can help.": "Răspunsurile arată că jocul îți face unele probleme. Pune limite acum și gândește-te la o pauză. Ajută să vorbești cu cineva de încredere sau cu o linie gratuită de ajutor.", "Your answers suggest gambling is causing you serious problems. Please take a break or self-exclude now and reach out for free, confidential help.": "Răspunsurile arată că jocul îți face probleme serioase. Te rugăm să iei acum o pauză sau să te autoexcluzi și să ceri ajutor gratuit și confidențial."};
 export const RX = [
+  [/^Player (\d{4})$/, m => `Jucător ${m[1]}`], [/^Other players see you as Player (\d{4})\. At a table where you already sit, from the next time you sit down\.$/, m => `Ceilalți te văd ca Jucător ${m[1]}. La masa la care stai deja, de când te așezi din nou.`],
   [/^At most (\d+) tickets for one draw\.$/, m => `Cel mult ${m[1]} bilete la o extragere.`], [/^At most (€[\d.]+) for one draw\.$/, m => `Cel mult ${m[1]} la o extragere.`],
   [/^A seat is free at (.+)\. First come, first served\.$/, m => `S-a eliberat un loc la ${m[1]}. Primul venit îl ia.`], [/^Sign-in with fingerprint or face was turned on \((.+)\)\. If this was not you, change your password and remove it in Security\.$/, m => `Intrarea cu amprenta sau fața a fost pornită (${m[1]}). Dacă nu ai fost tu, schimbă parola și scoate-o din Securitate.`], [/^Sign-in with fingerprint or face was removed \((.+)\)\.$/, m => `Intrarea cu amprenta sau fața a fost scoasă (${m[1]}).`],
   [/^biggest win · (.+?)(?: · ([\d.]+)× stake)?$/, m => `cel mai mare câștig · ${m[1]}${m[2] ? ` · de ${m[2]} ori miza` : ''}`],

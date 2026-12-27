@@ -1036,6 +1036,15 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.25 — pictures for support, hidden name, path of new players, empty searches, richer error list
+
+- **Pictures** (`js/chatpic.js`, `_extras2.js` `savePic/getPic/prunePics`, documents `cpic/<id>`): signed-in players only; redrawn on the phone as JPEG (no EXIF), under 420 KB, checked again on the server; 10 a day, 20 per conversation, 90 days (`sweepPics` in the cron); readable only by that conversation and the staff. Not part of the safety copy.
+- **Hidden name** (`player.anon` = "Player NNNN", list in `cfg/anon`): `shown(a)`; rankings and wins read `hiddenNames()` (15 s memo), so old entries change too. Support and admin always see the real account.
+- **Path of new players** (`A.path`), **searches with no result** (`diag/search`, `A.searches`; no names, addresses, links or long numbers).
+- **Errors**: the list exists since r36.99; new: phone model (Android), last pages, 14-day bars, missing files (checked twice), freezes over 2.5 s (long tasks; not on iPhone), filters by kind and phone.
+
+Test: `r37-30.mjs`.
+
 ## r37.24 — ten updates: Keno Live, two boards, statistics, likes, ignore, hidden balance; target, accountant, hours, backup test
 
 - **Keno Live** (`api/_instant5.js`, `js/instant5.js`, `css/instant5.css`): one draw a minute (40 s tickets, 13 s draw), 20 of 80 numbers from an HMAC of the minute with the server's secret (rejection sampling), paytable of Vegas Keno, up to 5 tickets, paid once; `klSweep` pays players who left (`cfg/klopen`, `klr/<draw>`).

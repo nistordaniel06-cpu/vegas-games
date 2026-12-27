@@ -3,6 +3,7 @@
 //  · Live tables: chips won, the sum of your results at the live roulette and blackjack tables that week.
 // Prizes are play credits for the table games, paid once when the week is over (claim). Rules in short: one account
 // per player, only paid spins count (no free spins), and a table result counts after the round settles.
+import { hiddenNames } from './_extras2.js';
 import { Fail, now, getDoc } from './_core.js';
 import { update, getDoc as _g } from './_db.js';
 import { withTg } from './_tables.js';
@@ -40,11 +41,11 @@ export const dailyGameId = (d = dayKey()) => { const n = GAMES.length; return GA
 const dayAt = d => Date.parse(d + 'T12:00:00Z');
 async function dayBoard(d) { const doc = (await _g('tour', weekKey(dayAt(d))))?.data; return { list: board(doc?.dslots?.[d] || {}, 'm'), paid: doc?.dpaid?.[d] || {} }; }
 export async function dailyState(u, prizes = [0, 0, 0]) {
-  const today = dayKey(), yest = dayKey(now() - DAY), [t, y] = await Promise.all([dayBoard(today), dayBoard(yest)]);
+  const today = dayKey(), yest = dayKey(now() - DAY), [t, y, H] = await Promise.all([dayBoard(today), dayBoard(yest), hiddenNames()]);
   const i = u ? t.list.findIndex(r => r.u === u) : -1, j = u ? y.list.findIndex(r => r.u === u) : -1;
   const prize = j >= 0 && j < 3 ? Math.max(0, Number(prizes[j]) || 0) : 0;
   return { day: today, game: dailyGameId(today), endsAt: Math.floor(now() / DAY) * DAY + DAY, minStake: MIN_STAKE, prizes, count: t.list.length,
-    top: t.list.slice(0, TOP).map((r, k) => pubRow(r, k, u, 'm')), me: i >= 0 ? { rank: i + 1, m: t.list[i].m, ...gap(t.list, i, 'm') } : null,
+    top: t.list.slice(0, TOP).map((r, k) => pubRow(r, k, u, 'm', H)), me: i >= 0 ? { rank: i + 1, m: t.list[i].m, ...gap(t.list, i, 'm') } : null,
     prev: j >= 0 ? { day: yest, game: dailyGameId(yest), rank: j + 1, m: y.list[j].m, prize, claimed: !!y.paid[u] } : null };
 }
 /** yesterday's podium prize, once; returns the amount (the caller pays it as Bonus) */
@@ -65,11 +66,11 @@ export async function recordTable(rows, names = {}, at = now()) {
   await update('tour', weekKey(at), d => { d.days = d.days || {}; const dk = dayKey(at), dd = d.days[dk] = d.days[dk] || {}; for (const [u, n] of Object.entries(net)) { const e = dd[u] || { net: 0 }; dd[u] = { net: e.net + n, name: names[u] ? nm(names[u], u) : (e.name || nm(null, u)) }; const c = d.tables[u] || { net: 0 }; d.tables[u] = { net: c.net + n, name: names[u] ? nm(names[u], u) : (c.name || nm(null, u)) }; } }, { create: blank }).catch(() => {});
 }
 const board = (m, key) => Object.entries(m).map(([u, v]) => ({ u, ...v })).sort((a, b) => b[key] - a[key]);
-const pubRow = (r, i, me, key) => ({ rank: i + 1, name: r.name, [key]: r[key], me: r.u === me });
+const pubRow = (r, i, me, key, H = {}) => ({ rank: i + 1, name: H[r.u] || r.name, [key]: r[key], me: r.u === me });
 // r37.19 what separates me from the next place and from the podium (never the other player's name)
 const gap = (list, i, key) => { if (i < 0) return null; const up = k => k >= 0 && k < i ? { rank: k + 1, need: Math.round((list[k][key] - list[i][key]) * 100) / 100, at: list[k][key] } : null; return { next: up(i - 1), podium: i > 3 ? up(2) : null }; };
 export async function state(u) {
-  const wk = weekKey(), d = (await _g('tour', wk))?.data || blank();
+  const H = await hiddenNames(), wk = weekKey(), d = (await _g('tour', wk))?.data || blank();
   const sl = board(d.slots, 'm'), tb = board(d.tables, 'net').filter(r => r.net > 0);
   // the previous week: my place and whether the prize is still waiting
   const pw = weekKey(now() - 7 * DAY), p = (await _g('tour', pw))?.data;
@@ -82,10 +83,10 @@ export async function state(u) {
   }
   const idx = (list) => list.findIndex(r => r.u === u);
   const dl = board(d.days?.[dayKey()] || {}, 'net').filter(r => r.net > 0);
-  const daily = { day: dayKey(), endsAt: Math.floor(now() / DAY) * DAY + DAY, top: dl.slice(0, 10).map((r, i) => pubRow(r, i, u, 'net')), me: idx(dl) >= 0 ? { rank: idx(dl) + 1, net: dl[idx(dl)].net } : null };
+  const daily = { day: dayKey(), endsAt: Math.floor(now() / DAY) * DAY + DAY, top: dl.slice(0, 10).map((r, i) => pubRow(r, i, u, 'net', H)), me: idx(dl) >= 0 ? { rank: idx(dl) + 1, net: dl[idx(dl)].net } : null };
   return { daily, week: wk, endsAt: weekEnd(), prizes: PRIZES, minStake: MIN_STAKE,
-    slots: { top: sl.slice(0, TOP).map((r, i) => pubRow(r, i, u, 'm')), me: idx(sl) >= 0 ? { rank: idx(sl) + 1, m: sl[idx(sl)].m, ...gap(sl, idx(sl), 'm') } : null, last: sl.length ? sl[Math.min(TOP, sl.length) - 1].m : 0, count: sl.length },
-    tables: { top: tb.slice(0, TOP).map((r, i) => pubRow(r, i, u, 'net')), me: idx(tb) >= 0 ? { rank: idx(tb) + 1, net: tb[idx(tb)].net, ...gap(tb, idx(tb), 'net') } : null, count: tb.length }, prev };
+    slots: { top: sl.slice(0, TOP).map((r, i) => pubRow(r, i, u, 'm', H)), me: idx(sl) >= 0 ? { rank: idx(sl) + 1, m: sl[idx(sl)].m, ...gap(sl, idx(sl), 'm') } : null, last: sl.length ? sl[Math.min(TOP, sl.length) - 1].m : 0, count: sl.length },
+    tables: { top: tb.slice(0, TOP).map((r, i) => pubRow(r, i, u, 'net', H)), me: idx(tb) >= 0 ? { rank: idx(tb) + 1, net: tb[idx(tb)].net, ...gap(tb, idx(tb), 'net') } : null, count: tb.length }, prev };
 }
 export async function claim(u) {
   const pw = weekKey(now() - 7 * DAY); let due = 0;

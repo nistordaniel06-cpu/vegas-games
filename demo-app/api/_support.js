@@ -5,6 +5,7 @@
 //   anote/<id>   admin notification centre (support / alert / admin), kept even when a push can't be delivered
 //   alert/<id>   suspicion alerts: source, reason, severity, account, review status and its history
 import crypto from 'node:crypto';
+import { savePic, prunePics, dropPics } from './_extras2.js';
 import { Fail, call, getDoc, putDoc, delDoc, update, now, randHex } from './_core.js';
 
 const sha = s => crypto.createHash('sha256').update(String(s)).digest('hex');
@@ -37,35 +38,37 @@ export function chatIdFor(username, guestSecret) {
   return 'g:' + sha('guest:' + s).slice(0, 32);
 }
 // what the player sees: their own messages, the assistant and the team (operator first names only)
-export const playerView = c => c ? { id: c.id, status: c.status, unread: c.unreadPlayer, msgs: c.msgs.map(m => ({ id: m.id, cid: m.cid, role: m.role, author: m.role === 'agent' ? m.author : m.role === 'bot' ? 'Vegas Assistant' : 'You', text: m.text, at: m.at })) } : { id: null, status: 'new', unread: 0, msgs: [{ id: 'hello', role: 'bot', author: 'Vegas Assistant', text: GREETING, at: now() }] };
+export const playerView = c => c ? { id: c.id, status: c.status, unread: c.unreadPlayer, msgs: c.msgs.map(m => ({ id: m.id, cid: m.cid, role: m.role, author: m.role === 'agent' ? m.author : m.role === 'bot' ? 'Vegas Assistant' : 'You', text: m.text, at: m.at, ...(m.pic ? { pic: m.pic } : m.gone ? { gone: true } : {}) })) } : { id: null, status: 'new', unread: 0, msgs: [{ id: 'hello', role: 'bot', author: 'Vegas Assistant', text: GREETING, at: now() }] };
 export const adminRow = c => ({ id: c.id, user: c.user, guest: c.guest, name: c.name, status: c.status, assignee: c.assignee, botPaused: c.botPaused, unread: c.unreadAdmin, lastAt: c.lastAt, lastText: c.lastText, lastRole: c.lastRole, created: c.created });
 
 export async function playerGet(id) { const d = await getDoc('chat', id); return d?.data || null; }
 
 // Player message. `cid` is the browser's id for this message: a retry with the same cid never stores a second copy
 // and never sends a second notification. The reply is sent only after the message is saved.
-export async function playerSend(id, { user, name, text, cid }) {
+export async function playerSend(id, { user, name, text, cid, pic }) {
   text = clip(text, 1000); cid = clip(cid, 64);
-  if (!text) throw new Fail('Write a message first.');
+  if (!text && !pic) throw new Fail('Write a message first.');
   if (!/^[\w-]{8,64}$/.test(cid)) throw new Fail('Please try again.');
-  let fresh = false, reopened = false;
+  let fresh = false, reopened = false, old = []; const pid = pic ? await savePic(id, await playerGet(id), cid, pic) : null;
   const r = await update('chat', id, c => {
     if (c.msgs.some(m => m.cid === cid)) return;           // already saved (retry)
     fresh = true;
     const t = now();
-    c.msgs.push({ id: randHex(6), cid, role: 'player', author: name, text, at: t });
+    c.msgs.push({ id: randHex(6), cid, role: 'player', author: name, text, at: t, ...(pid ? { pic: pid } : {}) });
     if (c.status === 'resolved') { reopened = true; c.status = c.assignee ? 'open' : 'new'; c.history.push({ at: t, by: name, action: 'reopened by player message' }); }
-    c.unreadAdmin++; c.lastAt = t; c.lastText = text; c.lastRole = 'player'; c.name = name;
+    c.unreadAdmin++; c.lastAt = t; c.lastText = text || '📷'; c.lastRole = 'player'; c.name = name;
     if (!c.botPaused) {                                        // the assistant answers until a person takes over
-      const ans = botAnswer(text);
+      const ans = pid ? 'Thanks for the picture! A member of our team will look at it.' : botAnswer(text);
       c.msgs.push({ id: randHex(6), role: 'bot', author: 'Vegas Assistant', text: ans, at: t + 1 });
       c.unreadPlayer++;
     }
-    if (c.msgs.length > MAXMSG) c.msgs = c.msgs.slice(-MAXMSG);
+    old = pid ? prunePics(c) : []; if (c.msgs.length > MAXMSG) c.msgs = c.msgs.slice(-MAXMSG);
   }, { create: () => blankChat(id, user, name) });
-  if (fresh) await adminNotify('support', { title: 'New support message', body: reopened ? `${name} wrote again in a resolved conversation` : `${name}: ${clip(text, 90)}`, url: `#/support/${encodeURIComponent(id)}`, ref: id });
+  if (old.length) await dropPics(old);
+  if (fresh) await adminNotify('support', { title: 'New support message', body: reopened ? `${name} wrote again in a resolved conversation` : `${name}: ${clip(text, 90) || 'sent a picture'}`, url: `#/support/${encodeURIComponent(id)}`, ref: id });
   return r.data;
 }
+export async function wipePics(id) { let ids = []; await update('chat', id, c => { ids = c.msgs.filter(m => m.pic).map(m => m.pic); if (!ids.length) return { abort: true }; for (const m of c.msgs) if (m.pic) { delete m.pic; m.gone = true; } }); await dropPics(ids); }
 export async function playerRead(id) { const r = await update('chat', id, c => { c.unreadPlayer = 0; }); return r.data || null; }
 
 // ---------- admin side ----------

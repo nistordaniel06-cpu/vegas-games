@@ -4,6 +4,10 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
+  { id: '2026-12-27e', date: '27 December 2026', title: 'Pictures for support', cta: ['Open my profile', '#/account/details'], items: [
+    ['/assets/ui/shield.webp', 'Hidden name', 'Other players see a number, not your name.'],
+    ['/assets/ui/gift.webp', 'Send a picture', 'Show support what you see on your phone.']
+  ] },
   { id: '2026-12-27d', date: '27 December 2026', title: 'A live draw and more', cta: ['Play Keno Live', '#/instant/kenolive'], items: [
     ['/assets/tables/kenolive-cover.webp', 'Keno Live', 'Twenty numbers, one draw a minute.'],
     ['/assets/ui/cards.webp', 'Two boards', 'At poker, all-in: deal the rest twice.'],

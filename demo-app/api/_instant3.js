@@ -90,7 +90,7 @@ export const bgLines = (card, set) => LN.filter(l => l.every(i => i === 12 || se
 export const bgMult = lines => BG.pay[Math.min(7, lines)] || 0;
 const bgCard = () => { const c = Array(25).fill(0); for (let col = 0; col < 5; col++) { const p = Array.from({ length: 15 }, (_, i) => col * 15 + i + 1); for (let r = 0; r < 5; r++) c[r * 5 + col] = p.splice(rint(p.length), 1)[0]; } c[12] = 0; return c; };
 const at = T => Math.floor(T / BG.EVERY), startOf = n => n * BG.EVERY, endOf = n => startOf(n) + BG.BALLS * BG.GAP + 1500;   // round n is drawn at n × 5 minutes
-const mask = s => { s = String(s || 'player'); return s.length <= 2 ? s[0] + '***' : s.slice(0, 2) + '***' + s.slice(-1); };
+const mask = s => { s = String(s || 'player'); if (/^Player \d{4}$/.test(s)) return s; return s.length <= 2 ? s[0] + '***' : s.slice(0, 2) + '***' + s.slice(-1); };
 function bgSettle(g, a, T, c) {
   const done = []; for (const m of g.bg || []) { if (m.done || T < endOf(m.n)) continue; const set = new Set(bgBalls(m.n)); m.lines = m.cards.map(x => bgLines(x, set).length); end(g, a, m, 'bingo', Math.min(c.maxWin, m.lines.reduce((s, l) => s + pay(m.one, bgMult(l), c), 0)), { cards: m.cards.length, lines: Math.max(...m.lines) }); done.push({ ...m }); }
   if (g.bg) g.bg = g.bg.filter(m => !m.done || m.n >= at(T) - 1).slice(-3); return done;
@@ -112,7 +112,7 @@ export async function bgBuy(u, b) {
   const c = await conf(); open(c, 'bingo', 'Vegas Bingo'); const one = stakeOf(b, c), q = Number(b.q); if (!(Number.isInteger(q) && q >= 1 && q <= BG.MAX)) throw new Fail(`Choose 1 to ${BG.MAX} cards.`, 400, { code: 'bad_cards' });
   const T = now(), n = at(T) + 1, k = key(b), cost = one * q; if (cost > c.max) throw new Fail(`At most €${(c.max / 100).toFixed(2)} for one draw.`, 400, { code: 'limits' }); let done = [], nm = '', m = null, again = false;
   const r = await withTg(u, (g, a) => {
-    again = false; done = bgSettle(g, a, T, c); g.bg ||= []; m = g.bg.find(x => x.n === n); if (m && k && m.k === k) { again = true; return; } nm = mask(a.display || a.username);
+    again = false; done = bgSettle(g, a, T, c); g.bg ||= []; m = g.bg.find(x => x.n === n); if (m && k && m.k === k) { again = true; return; } nm = mask(a.anon || a.display || a.username);
     if (m && m.one !== one) throw new Fail(`Your cards for this draw cost €${(m.one / 100).toFixed(2)} each: choose the same price.`, 400, { code: 'price' }); if ((m?.cards.length || 0) + q > BG.MAX) throw new Fail(`At most ${BG.MAX} cards for one draw.`, 400, { code: 'bad_cards' }); if ((m?.stake || 0) + cost > c.max) throw new Fail(`At most €${(c.max / 100).toFixed(2)} for one draw.`, 400, { code: 'limits' });
     const real = take(a, cost), cards = Array.from({ length: q }, bgCard); if (m) { m.cards.push(...cards); m.stake += cost; m.real += real; m.k = k; } else { m = { id: id('BG'), k, n, at: T, one, stake: cost, real, cards, done: false }; g.bg.push(m); }
   });

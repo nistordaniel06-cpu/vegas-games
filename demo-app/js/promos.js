@@ -134,6 +134,7 @@ export function suggest(form, list, all) {
     const S = await import('./search.js'); if (inp.value.trim() !== q) return;
     const o = S.findOthers(q).slice(0, 4), g = S.findSlots(list(), q), n = g.length;
     const row = (h, img, t, k) => `<a role="option" href="${h}"><img src="${img}" alt="" width="40" height="40" loading="lazy" decoding="async"><b>${esc(t)}</b><small>${k}</small></a>`;
+    S.missed(q, !o.length && !n);
     box.innerHTML = o.length || n ? o.map(x => row(x.href, x.img, x.name, S.KIND[x.kind])).join('') + g.slice(0, 7 - o.length).map(x => row('#/about/' + x.id, entry(x).coverImage || '/assets/ui/seven.webp', x.title, S.KIND.slot)).join('') + (n > 7 - o.length ? `<button type="button" data-sall>See all (${n})</button>` : '') : '<p class="muted">No game found</p>';
     box.hidden = false;
   };

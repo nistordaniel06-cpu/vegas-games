@@ -533,6 +533,7 @@ function slots(q) {
     } else {
       const c = catOf(cat), l = cat === 'all' ? list : inCat(list, c);
       const more = text.length > 1 ? findOthers(text).slice(0, 8) : [];   // r37.19: tables and instant games with this name
+      if (text && cat === 'all' && !n) import('./search.js').then(m => m.missed(text, !l.length && !more.length)).catch(() => {});
       body.innerHTML = (more.length ? `<section class="sec igsec" data-others><div class="sec-h"><h2>Tables and instant games</h2></div><div class="tg-row ig-row">${more.map(x => `<a class="tg-card ig-card" href="${x.href}"><span class="tg-cv"><img src="${x.img}" alt="" width="420" height="560" loading="lazy" decoding="async">${x.kind === 'live' ? '<span class="ig-new">LIVE</span>' : ''}</span><span class="tg-nm">${esc(x.name)}</span></a>`).join('')}</div></section>` : '') + `<p class="muted" data-count style="margin:12px 2px 8px;font-size:14px">${l.length} slot${l.length === 1 ? '' : 's'}${cat !== 'all' ? ` · ${esc(c.name)}` : ''}</p>`
         + grid(l, cat === 'fav' ? 'No favorites yet. Tap the heart on any slot to save it here.' : 'No slots match your search or filters. Try removing one.');
     }
@@ -1145,6 +1146,7 @@ function details() {
     <label class="lbl" id="avl">Avatar</label><div class="avpick avpics" role="group" aria-labelledby="avl">${AVP.map((p, i) => `<button type="button" data-av="${i}" aria-label="${p[0].toUpperCase() + p.slice(1)} portrait" aria-pressed="${hasPic(a) && a.avatar === i}"><img src="/img/avatars/${p}.webp" alt="" draggable="false"></button>`).join('')}</div>
     <label class="lbl">Username</label><input class="inp" value="${esc(a.username)}" disabled>
     <label class="lbl" for="dn">Display name</label><input class="inp" id="dn" name="display" value="${esc(a.display)}" maxlength="24">
+    <div class="lm-tg" style="margin:12px 0 4px"><label class="grow" style="display:flex;gap:12px;align-items:center;min-height:44px"><input type="checkbox" data-anon ${a.anon ? 'checked' : ''} style="width:24px;height:24px;flex:none"><span><b>Hide my name</b><br><small class="muted" data-anont></small></span></label></div>
     <label class="lbl" for="em">Email</label><input class="inp" id="em" name="email" type="email" value="${esc(a.email)}">${st.conf().mailReset ? '<div data-emw hidden><label class="lbl" for="epw">Current password (to change the email)</label><input class="inp" id="epw" type="password" autocomplete="current-password"></div>' : ''}
     <label class="lbl" for="dob">Date of birth</label><input class="inp" id="dob" name="dob" type="date" value="${esc(a.dob)}" ${a.dob ? 'disabled' : ''}>${a.dob ? '<p class="muted" style="font-size:12px;margin:4px 0 0">Saved. Contact support if it is wrong.</p>' : ''}
     <div class="err" role="alert" data-err></div><button class="btn btn-gold btn-block" data-save>Save changes</button>
@@ -1154,6 +1156,8 @@ function details() {
     <div class="card" data-lite><h2 style="font-size:20px">Light mode</h2><p class="muted" style="font-size:14px;margin-top:4px">For slower phones and slow internet: a still background, fewer effects, smaller pictures. Auto turns it on only when it is needed.</p><div class="seg2 seg3">${liteSeg('data-litev')}</div></div>
     <div class="card"><h2 style="font-size:20px">Display size</h2><p class="muted" style="font-size:14px;margin-top:4px">Compact fits more on the screen. Large makes numbers, labels and slot tiles bigger.</p><div class="seg2 seg3" data-uisz>${sizeSeg('data-uisize')}</div></div><div class="card" data-s4c></div></div>`;
   Promise.all([PKC(), import('./tables/shell.js')]).then(([m, s]) => { const b = $('[data-s4c]'); if (b) m.suitsCard(b, s.cardHtml); }).catch(() => {});
+  const anonT = () => { const n = st.me()?.anon; $('[data-anont]').textContent = n ? `Other players see you as ${n}. At a table where you already sit, from the next time you sit down.` : 'Other players see a number instead of your name, at tables and in rankings.'; };
+  anonT(); $('[data-anon]').onchange = async e => { const c = e.currentTarget; c.disabled = true; try { await st.api('profile', { anon: c.checked }); anonT(); toast('Saved.'); } catch (err) { c.checked = !c.checked; toast(errText(err), 'red'); } c.disabled = false; };
   let av = a.avatar, pic = hasPic(a);
   $$('[data-av]').forEach(b => b.onclick = async () => {
     av = +b.dataset.av; pic = true; $$('[data-av]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
@@ -1341,7 +1345,7 @@ const cashOpen = () => st.conf().cash === true;   // r37.04: the wallet really t
 const PAGES = {
   about: ['About Vegas Games', `<p>Vegas Games is a slots entertainment product with original slot games from fictional studios, jackpots, a daily Champion Wheel, missions and a VIP club.</p><p>In Real mode you play from your account balance in EUR. Cash from approved deposits and what it wins can be withdrawn; sign-up gifts and Bonus can only be played. Demo mode uses free practice credits.</p>`],
   terms: ['Terms & conditions', TERMS_HTML],
-  privacy: ['Privacy policy', `<p>We store your username, email, date of birth, a hashed password and your play history so the service works. Passwords and PINs are stored as salted PBKDF2 hashes.</p><p>To find accounts that belong to the same person we keep a coded mark of your devices and internet connections (90 days for connections), never the address itself. If you send an identity document it is encrypted and deleted after the check.</p><p>Once a day we make an encrypted safety copy of accounts and balances. Copies are kept for 30 days.</p><p>Vegas Games staff can see your account and play history to give support. Ask support to delete your account at any time.</p><p>If the app breaks on your phone it sends us a short technical note: the error, the page or game, the app version and the kind of phone. It never contains passwords, codes, messages or amounts.</p>`],
+  privacy: ['Privacy policy', `<p>We store your username, email, date of birth, a hashed password and your play history so the service works. Passwords and PINs are stored as salted PBKDF2 hashes.</p><p>To find accounts that belong to the same person we keep a coded mark of your devices and internet connections (90 days for connections), never the address itself. If you send an identity document it is encrypted and deleted after the check.</p><p>Once a day we make an encrypted safety copy of accounts and balances. Copies are kept for 30 days.</p><p>Vegas Games staff can see your account and play history to give support. Ask support to delete your account at any time.</p><p>If the app breaks on your phone it sends us a short technical note: the error, the page or game, the app version, the last pages opened and the kind of phone. It never contains passwords, codes, messages or amounts.</p><p>A picture you send to support is made smaller on your phone, without its place and camera data. We keep at most 20 for each conversation, for 90 days.</p><p>When a search finds no game, we count the words you searched for, without your name.</p>`],
   responsible: ['Responsible play', `<p>Play for fun, set limits and take breaks. Use <a href="#/account/limits" style="color:var(--gold-1)">Responsible play</a> in your account to set top-up limits, reminders, breaks or a full self-exclusion.</p><p>Signs to watch: playing longer than planned, chasing losses, hiding play from others, feeling anxious when not playing.</p><p>Free, confidential help: <a href="https://www.begambleaware.org" target="_blank" rel="noopener" style="color:var(--gold-1)">BeGambleAware</a>, <a href="https://www.gamblingtherapy.org" target="_blank" rel="noopener" style="color:var(--gold-1)">Gambling Therapy</a>.</p>`]
 };
 function info(id) {
@@ -1433,8 +1437,9 @@ const chatArgs = () => st.me() ? {} : { gs: guestSecret(true) };
 const newCid = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 let chatUnread = 0, chatOpen = null;
 const PEND = 'vg-chat-pending';
+const CPIC = () => import('./chatpic.js');
 const loadPend = () => { try { return JSON.parse(localStorage.getItem(PEND)) || []; } catch { return []; } };
-const savePend = p => { try { localStorage.setItem(PEND, JSON.stringify(p)); } catch {} };
+const savePend = p => { try { localStorage.setItem(PEND, JSON.stringify(p.filter(x => !x.src))); } catch {} };
 function paintFab() {
   const f = $('.fab'); if (!f) return;
   if (!f.querySelector('img[src*="skin/chat"]')) f.innerHTML = '<img src="/img/skin/chat.webp" alt="" draggable="false"><span class="fab-n" hidden></span>';
@@ -1450,7 +1455,7 @@ const hhmm = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', min
 const SPADE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C9 6 4 8.5 4 13a4 4 0 0 0 7 2.6c-.2 2-1 3.6-2.4 5.4h6.8c-1.4-1.8-2.2-3.4-2.4-5.4A4 4 0 0 0 20 13c0-4.5-5-7-8-11z" fill="currentColor"/></svg>';
 function openChat() {
   if (chatOpen) return;
-  let msgs = [], pend = loadPend(), timer = 0, alive = true;
+  let msgs = [], pend = loadPend(), timer = 0, alive = true, CP = null, pick = null;
   const w = document.createElement('div'); w.className = 'chatw';
   w.innerHTML = `<div class="chatp" role="dialog" aria-modal="true" aria-labelledby="chat-h">
     <div class="chat-top"><img class="chat-logo" src="img/logo-sm.webp" alt="Vegas Games"></div>
@@ -1466,7 +1471,7 @@ function openChat() {
   const fit = () => { if (!vv) return; panel.style.height = vv.height + 'px'; panel.style.top = vv.offsetTop + 'px'; box.scrollTop = box.scrollHeight; };
   vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit); fit();
   const bubble = m => {
-    if (m.role === 'player') return `<div class="cm me${m.state ? ' ' + m.state : ''}"><div class="cb">${esc(m.text)}</div><small>${m.state === 'sending' ? 'Sending…' : m.state === 'failed' ? `Not sent. <button type="button" data-retry="${m.cid}">Retry</button>` : hhmm(m.at)}</small></div>`;
+    if (m.role === 'player') return `<div class="cm me${m.state ? ' ' + m.state : ''}"><div class="cb">${m.pic || m.src || m.gone ? (CP?.html(m) || '') + (m.text ? `<span class="cp-t">${esc(m.text)}</span>` : '') : esc(m.text)}</div><small>${m.state === 'sending' ? 'Sending…' : m.state === 'failed' ? `Not sent. <button type="button" data-retry="${m.cid}">Retry</button>` : hhmm(m.at)}</small></div>`;
     const bot = m.role === 'bot';
     return `<div class="cm ${bot ? 'bot' : 'agent'}"><span class="cav" aria-hidden="true">${bot ? SPADE : esc((m.author || 'S')[0].toUpperCase())}</span><div><div class="cmh"><b>${bot ? 'Vegas Assistant' : esc(m.author) + ' · Support'}</b><small>${hhmm(m.at)}</small></div><div class="cb">${esc(m.text)}</div></div></div>`;
   };
@@ -1475,6 +1480,7 @@ function openChat() {
     const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
     box.innerHTML = [...msgs, ...pend].map(bubble).join('');
     if (near || pend.length) box.scrollTop = box.scrollHeight;
+    CP?.fill(msgs, chatArgs(), () => { if (alive) { const y = box.scrollHeight - box.scrollTop; paint(); box.scrollTop = box.scrollHeight - y; } });
   };
   const load = async (read) => {
     try { const j = await st.api(read ? 'chat' : 'chat', { ...chatArgs(), step: read ? 'read' : undefined }, { timeout: 10000 }); const before = msgs.length; msgs = j.chat.msgs; chatUnread = 0; paintFab(); paint(); if (!read && j.chat.unread) load(true); return before !== msgs.length; }
@@ -1482,21 +1488,23 @@ function openChat() {
   };
   const send = async p => {
     p.state = 'sending'; paint();
-    try { const j = await st.api('chat', { ...chatArgs(), step: 'send', text: p.text, cid: p.cid }, { timeout: 15000 }); msgs = j.chat.msgs; paint(); if (j.chat.unread) load(true); }
+    try { const j = await st.api('chat', { ...chatArgs(), step: 'send', text: p.text, cid: p.cid, ...(p.src ? { pic: p.src } : {}) }, { timeout: p.src ? 40000 : 15000 }); msgs = j.chat.msgs; paint(); if (j.chat.unread) load(true); }
     catch (e) { p.state = 'failed'; savePend(pend); paint(); if (e.status && e.status < 500) toast(e.message, 'red'); }
   };
-  const ask = t => { t = String(t || '').trim(); if (!t) return; const p = { cid: newCid(), role: 'player', text: t, at: Date.now(), state: 'sending' }; pend.push(p); savePend(pend); send(p); };
+  const ask = (t, src) => { t = String(t || '').trim(); if (!t && !src) return; const p = { cid: newCid(), role: 'player', text: t, ...(src ? { src } : {}), at: Date.now(), state: 'sending' }; pend.push(p); savePend(pend); send(p); };
   w.addEventListener('click', e => {
     if (e.target === w || e.target.closest('[data-cx]')) return close();
     const q = e.target.closest('[data-q]'); if (q) return ask(lang() === 'ro' ? q.textContent : q.dataset.q);
     const r = e.target.closest('[data-retry]'); if (r) { const p = pend.find(x => x.cid === r.dataset.retry); if (p) send(p); }
+    const cp = e.target.closest('[data-cp]'); if (cp) return CP?.open(cp.querySelector('img')?.src);
     if (e.target.closest('[data-reload]')) load(true);
   });
-  $('[data-cf]', w).onsubmit = e => { e.preventDefault(); ask(inp.value); inp.value = ''; inp.focus(); };
+  $('[data-cf]', w).onsubmit = e => { e.preventDefault(); ask(inp.value, pick?.get()); inp.value = ''; inp.focus(); };
   const onKey = e => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
   function close() { alive = false; clearInterval(timer); vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); document.removeEventListener('keydown', onKey); w.remove(); document.body.classList.remove('chat-on'); chatOpen = null; $('.fab')?.focus(); }
   paint(); load(true).then(() => { pend.filter(p => p.state !== 'sending').forEach(p => { p.state = 'failed'; }); paint(); });
+  CPIC().then(m => { if (!alive) return; CP = m; m.css(); if (st.me()) pick = m.picker($('[data-cf]', w)); paint(); }).catch(() => {});   // r37.25: pictures, for signed-in players
   timer = setInterval(() => { if (alive && !document.hidden) load(true); }, 4000);
   setTimeout(() => inp.focus({ preventScroll: true }), 50);
 }

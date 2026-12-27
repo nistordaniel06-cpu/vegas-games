@@ -58,7 +58,7 @@ async function roundAt(T) {
   return r;
 }
 const phase = (r, T) => T < r.launch ? 'bet' : T < r.end ? 'fly' : 'end';
-const mask = s => { s = String(s || 'player'); return s.length <= 2 ? s[0] + '***' : s.slice(0, 2) + '***' + s.slice(-1); };
+const mask = s => { s = String(s || 'player'); if (/^Player \d{4}$/.test(s)) return s; return s.length <= 2 ? s[0] + '***' : s.slice(0, 2) + '***' + s.slice(-1); };
 
 export async function conf() { const s = await tableSettings(), c = { ...defaultInstant(), ...(s.instant || {}) }; for (const k of INSTANT_IDS) c[k] = { on: true, ...(s.instant?.[k] || {}) }; return c; }
 export function stakeOf(b, c) {
@@ -118,7 +118,7 @@ export async function rocketBet(u, b) {
   const r = await withTg(u, (g, a) => {
     done = rkSettle(g, a, R, T, c);
     if (g.rk && !g.rk.done) throw new Fail(g.rk.n === n ? 'You already have a stake in this round.' : 'Your rocket is still flying.', 400, { code: 'busy' });
-    const real = take(a, stake); nm = mask(a.display || a.username);
+    const real = take(a, stake); nm = mask(a.anon || a.display || a.username);
     g.rk = { n, stake, real, auto, at: T, done: false };
   });
   await rkLog(u, done);

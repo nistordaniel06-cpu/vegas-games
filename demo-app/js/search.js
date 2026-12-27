@@ -33,3 +33,7 @@ export const KIND = { slot: 'Slot', table: 'Table game', live: 'Live table', ins
 const rank = (list, f, q) => list.map((x, i) => [x, f(x, q), i]).filter(x => x[1]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]);
 export const findOthers = q => rank(others(), (x, s) => Math.max(score(x.name, s), Math.min(2, score(x.words, s))), q);
 export const findSlots = (list, q) => { const r = list.map((g, i) => [g, Math.max(score(g.title, q), Math.min(2, score(g.studio, q)) ), i]).filter(x => x[1]), best = Math.max(0, ...r.map(x => x[1])); return r.filter(x => best > 1 ? x[1] > 1 : true).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]); };
+
+// r37.25 a search that finds nothing is counted, once the player stopped typing; the same words once a visit
+let missT = 0; const told = new Set();
+export function missed(q, none) { clearTimeout(missT); const k = norm(q); if (!none || k.length < 3 || told.has(k)) return; missT = setTimeout(() => { told.add(k); st.api('srch', { q, did: st.deviceId() }, { timeout: 8000 }).catch(() => {}); }, 1800); }
