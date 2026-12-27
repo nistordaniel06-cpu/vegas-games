@@ -23,9 +23,10 @@ const WORDS = { roulette: 'ruleta roulette rl numbers numere', blackjack: 'black
 /** tables, live tables and instant games that are open now */
 export function others() {
   const out = [];
-  for (const [id, k] of [['roulette', 'rl'], ['blackjack', 'bj'], ['poker', 'pk']]) if (!st.hid(id)) out.push({ id, kind: 'table', name: tt(k), href: '#/table/' + id, img: `/assets/tables/${id}-cover.webp`, words: WORDS[id] });
-  if (!st.hid('live')) for (const id of ['roulette', 'blackjack', 'baccarat', 'holdem', 'wheel']) if (!st.hid('live:' + id)) out.push({ id, kind: 'live', name: tt('g.' + id), href: '#/table/live?g=' + id, img: `/assets/tables/${COVER[id]}-cover.webp`, words: WORDS[id] + ' live' });
-  for (const g of INSTANT) if (!st.hid('in:' + g.id)) out.push({ id: g.id, kind: 'instant', name: g.name, href: '#/instant/' + g.id, img: `/assets/tables/${g.id}-cover.webp`, words: WORDS[g.id] });
+  for (const [id, k] of [['roulette', 'rl'], ['blackjack', 'bj'], ['poker', 'pk']]) if (!st.hid(id)) out.push({ id, kind: 'table', name: tt(k), href: '#/table/' + id, img: st.tcov(id), words: WORDS[id] });
+  if (!st.hid('omaha')) out.push({ id: 'omaha', kind: 'table', name: 'Omaha', href: '#/table/poker?g=omaha', img: st.tcov('omaha'), words: 'omaha poker patru carti four cards plo' });
+  if (!st.hid('live')) for (const id of ['roulette', 'blackjack', 'baccarat', 'holdem', 'wheel']) if (!st.hid('live:' + id)) out.push({ id, kind: 'live', name: tt('g.' + id), href: '#/table/live?g=' + id, img: st.tcov(COVER[id]), words: WORDS[id] + ' live' });
+  for (const g of INSTANT) if (!st.hid('in:' + g.id)) out.push({ id: g.id, kind: 'instant', name: g.name, href: '#/instant/' + g.id, img: st.tcov(g.id), words: WORDS[g.id] });
   return out;
 }
 export const KIND = { slot: 'Slot', table: 'Table game', live: 'Live table', instant: 'Instant game' };

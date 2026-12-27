@@ -141,6 +141,22 @@ A.today = async req => {
   return { day: d, at: now(), online: seen.filter(x => now() - x < 10 * 60e3).length, active: seen.filter(x => x >= from).length, activeMore: seen.length >= 500 && seen.every(x => x >= from), fresh: t.registrations || 0, atTables: at.length,
     slots: { rounds: t.spins || 0, stake: t.stake || 0, win: t.win || 0 }, tables: { rounds: tt.length, stake: sum(tt, 'stake'), win: sum(tt, 'win'), more: tb.length >= 1000 && Date.parse(tb[tb.length - 1].at) >= from }, deposits: t.deposits || 0, withdrawals: t.withdrawals || 0, bonus: t.bonus || 0, queue: { dep: cx.deposits, wd: cx.withdrawals, pay: cx.toPay } };
 };
+// r37.20 covers from the owner's phone, and the busy hours of the last four weeks
+A.covers = async req => { await who(req); const C = await import('./_covers.js'); return { covers: await C.covers(true), tables: C.TABLE_COVERS }; };
+A.coverSave = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const covers = await (await import('./_covers.js')).save(b.id, b.data, adm.username); await audit(adm, 'cover_save', str(b.id, 60)); return { covers }; };
+A.coverDrop = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const covers = await (await import('./_covers.js')).drop(b.id); await audit(adm, 'cover_drop', str(b.id, 60)); return { covers }; };
+let hoursMemo = { at: 0, v: null };
+A.hours = async (req, b) => {
+  await who(req); if (!b.fresh && hoursMemo.v && now() - hoursMemo.at < 10 * 60e3) return hoursMemo.v;
+  const DAYS = 28, from = now() - DAYS * 864e5, F = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Bucharest', weekday: 'short', hour: '2-digit', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit' }), WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const rounds = Array.from({ length: 7 }, () => Array(24).fill(0)), seen = new Map(); let total = 0, since = from; const all = new Set();
+  const read = async kind => { let before = null; for (let i = 0; i < 15; i++) { const p = await call('events', { kind, limit: 1000, ...(before ? { before } : {}) });
+    for (const e of p) { const t = Date.parse(e.at); if (t < from) return from; const x = Object.fromEntries(F.formatToParts(t).map(q => [q.type, q.value])), d = WD.indexOf(x.weekday), h = +x.hour; rounds[d][h]++; total++; all.add(e.username); const k = d + ':' + h; if (!seen.has(k)) seen.set(k, new Set()); seen.get(k).add(`${x.year}-${x.month}-${x.day}|${e.username}`); }
+    if (p.length < 1000) return from; before = Number(p[p.length - 1].id); if (i === 14) return Date.parse(p[p.length - 1].at); } return from; };
+  since = Math.max(...await Promise.all([read('spin'), read('table')]));   // a very busy casino: the period the 15,000 newest rounds of each kind cover
+  const weeks = Math.max(1, (now() - since) / (7 * 864e5)), players = rounds.map((r, d) => r.map((_, h) => Math.round((seen.get(d + ':' + h)?.size || 0) / weeks * 10) / 10));
+  const v = { from: since, to: now(), days: Math.round((now() - since) / 864e5), total, players: all.size, grid: players, rounds }; hoursMemo = { at: now(), v }; return v;
+};
 // ---------- daily report: active players, rounds, stake and measured return per game, with deviation alerts ----------
 const DR = () => import('./_dayreport.js');
 async function dailyData(b) {

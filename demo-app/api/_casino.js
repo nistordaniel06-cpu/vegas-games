@@ -14,6 +14,7 @@ export async function hidden(fresh) {
   if (fresh) { dropCache(); dropLive(); }
   const [t, o] = await Promise.all([tableSettings(fresh), liveOverrides()]), h = new Set(o._hide || []), out = [];
   for (const k of Object.keys(SOLO)) if (!t[k].on || (k === 'poker' && !t.poker.tables.some(x => x.on))) out.push(k);
+  if (!t.poker.on || !t.poker.tables.some(x => x.on && x.omaha)) out.push('omaha'); if (t.duel?.on === false) out.push('duel');   // r37.20
   for (const k of INSTANT_IDS) if (t.instant?.[k]?.on === false) out.push('in:' + k);
   let any = false;
   for (const f of FAMS) {
@@ -28,14 +29,16 @@ export async function hidden(fresh) {
 export async function switches() {
   dropCache(); dropLive();
   const [t, o] = await Promise.all([tableSettings(true), liveOverrides()]), h = new Set(o._hide || []);
-  return { solo: Object.fromEntries(Object.keys(SOLO).map(k => [k, !!t[k].on])), instant: Object.fromEntries(INSTANT_IDS.map(k => [k, t.instant?.[k]?.on !== false])), live: !h.has('all'),
+  return { solo: { ...Object.fromEntries(Object.keys(SOLO).map(k => [k, !!t[k].on])), omaha: t.poker.tables.some(x => x.on && x.omaha), duel: t.duel?.on !== false }, instant: Object.fromEntries(INSTANT_IDS.map(k => [k, t.instant?.[k]?.on !== false])), live: !h.has('all'),
     fams: FAMS.map(f => ({ id: f, on: !h.has(f), tables: liveTables(f).map(b => ({ id: b.id, name: b.name, on: o[b.id]?.on !== false })) })) };
 }
 export async function setSwitch(key, on) {
   const [a, b] = String(key).split(':'); on = !!on;
   const tab = async fn => { const cur = await tableSettings(true); await update('cfg', 'tables', d => { if (!d.blackjack) Object.assign(d, structuredClone(cur)); fn(d); }, { create: () => structuredClone(cur) }); };
   const liv = fn => update('cfg', 'live', fn, { create: () => ({}) });
-  if (a in SOLO && !b) await tab(d => { d[a].on = on; });
+  if (a === 'duel' && !b) await tab(d => { d.duel = { on }; });
+  else if (a === 'omaha' && !b) { const cur = await tableSettings(true); await tab(d => { d.poker = { ...cur.poker, ...d.poker, v: 2, tables: cur.poker.tables.map(x => x.omaha ? { ...x, on } : x) }; }); }
+  else if (a in SOLO && !b) await tab(d => { d[a].on = on; });
   else if (a === 'in' && (b === '*' || INSTANT_IDS.includes(b))) await tab(d => { d.instant ||= {}; for (const k of b === '*' ? INSTANT_IDS : [b]) d.instant[k] = { ...d.instant[k], on }; });
   else if (a === 'live' && (!b || FAMS.includes(b))) await liv(d => { const s = new Set(d._hide || []); on ? s.delete(b || 'all') : s.add(b || 'all'); d._hide = [...s]; });
   else if (a === 'lt' && FAMS.some(f => liveTables(f).some(x => x.id === b))) await liv(d => { d[b] = { ...d[b], on }; });

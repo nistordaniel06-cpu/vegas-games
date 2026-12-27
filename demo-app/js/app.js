@@ -30,12 +30,13 @@ import { instantCards, instantOn, INSTANT } from './instant-cards.js';
 import { btnCss, pageTitle, $, $$, esc, art, go, goReplace, rememberLobby, toast, modal, confirmBox, tile, confetti, timeLeft, when, cover } from './ui.js';
 // the slot engine (game.js and the v2 rules) loads only when a game or a round replay is opened
 let gameMod = null;
-const closeGame = () => { closeEntry(); gameMod?.closeGame(); };
+let duelOff = null;   // r37.20 the duel's strip over the slot
+const closeGame = () => { duelOff?.(); duelOff = null; closeEntry(); gameMod?.closeGame(); };
 // the table screens are only needed once a table is opened, so they are not part of the lobby's first download
 let tableMod = null;
 const openTable = (id, q) => import('./tables/shell.js').then(m => { tableMod = m; return m.openTable(id, q); });
 const closeTable = () => tableMod?.closeTable();
-const openGame = (id, o) => { const g = GAMES.find(x => x.id === id && x.enabled !== false), scr = g && entryScreen(g); return import('./game.js').then(m => { gameMod = m; if (location.hash.split('?')[0] !== '#/game/' + id) return scr?.end(); m.openGame(id, o); const r = document.querySelector('.game'); r ? scr?.ready(r) : scr?.end(); }).catch(e => { scr?.end(); throw e; }); };
+const openGame = (id, o) => { const g = GAMES.find(x => x.id === id && x.enabled !== false), scr = g && entryScreen(g); return import('./game.js').then(m => { gameMod = m; if (location.hash.split('?')[0] !== '#/game/' + id) return scr?.end(); m.openGame(id, o); duelOff?.(); duelOff = null; if (st.me() && localStorage.getItem('vg-duel')) import('./duel.js').then(d => { if (location.hash.split('?')[0] === '#/game/' + id) duelOff = d.duelBar(id); }).catch(() => {}); const r = document.querySelector('.game'); r ? scr?.ready(r) : scr?.end(); }).catch(e => { scr?.end(); throw e; }); };
 import { loadManifest, entry } from './registry.js';
 import { maybeNews as newsPopup, newsPage, newsUnread, newsCard } from './news.js';
 import { termsPending, TERMS_HTML } from './legal.js';
@@ -172,6 +173,7 @@ function render() {
     account: () => p1 === 'language' ? languagePage() : need() || ({ details, verification, security, history: historyPage, limits }[p1] || menu)(),
     news: () => newsPage(view), page: () => p1 === 'faq' ? faqPage() : p1 === 'selftest' ? selfTest() : info(p1),
     invite: () => need() || invitePage(),
+    duel: () => need() || import('./duel.js').then(m => { if (view.isConnected) later(m.duelPage(view, { q, backHead })); }),   // r37.20
     instant: () => need() || import('./instant.js').then(m => { later(m.stopInstant); return m.instantPage(view, p1); }),   // r36.51
     shop: () => need() || shopPage(),   // r36.51 VG Coins shop
     promotions: () => import('./promos.js').then(m => m.promotionsPage(view)), about: () => import('./promos.js').then(m => m.gameInfoPage(view, p1))
@@ -182,7 +184,7 @@ function render() {
   }
   if (p0 === 'table') {                                    // Blackjack, roulette, poker: full-screen table over the lobby
     if (!under && !view.querySelector('.grid,.hero')) home();
-    openTable(['blackjack', 'roulette', 'poker', 'live', 'baccarat', 'holdem', 'wheel'].includes(p1) ? p1 : 'blackjack', q);
+    openTable(['blackjack', 'roulette', 'poker', 'live', 'baccarat', 'holdem', 'wheel', 'duo'].includes(p1) ? p1 : 'blackjack', q);
     return;
   }
   if (p0 === 'game') {
@@ -296,7 +298,7 @@ function home() {
   <div data-hs="app">${st.me() ? appCard('home') : ''}</div>${''/* r36.63: the notifications card is for signed-in players only */}
   <section class="sec tgsec" data-hs="tables"><div class="sec-h"><h2>${tabOn().length || !st.hid('live') ? ttT('cat') : 'Tournaments'}</h2><a href="${casinoOn() ? '#/casino' : '#/tournaments'}">View all</a></div>
     <div data-livehome data-hs="live" hidden></div>
-    ${tabOn().length ? `<div class="tg-row">${tabOn().map(([id, k]) => `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"></span><span class="tg-nm">${esc(ttT(k))}</span></a>`).join('')}</div>
+    ${tabOn().length ? `<div class="tg-row">${tabOn().map(([id, k]) => `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="${st.tcov(id)}" alt="" width="420" height="560" loading="lazy" decoding="async"></span><span class="tg-nm">${esc(ttT(k))}</span></a>`).join('')}</div>
     <div class="tg-row tg-rrow">${tabOn().map(([id]) => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div>` : ''}
     ${eventCards()}</section>
   ${instantOn().length ? `<section class="sec igsec" data-hs="instant"><div class="sec-h"><h2>Instant <span class="goldtext">games</span></h2><a href="#/casino">View all (${instantOn().length})</a></div>${instantCards(3)}</section>` : ''}
@@ -581,14 +583,16 @@ function casino() {
     <div class="rail sl-cats" role="tablist" aria-label="Casino">${g3.length ? `<button class="pill" data-jump="cs-tables"><img class="uic pill-ic" src="/assets/ui/roulette.webp" alt="" width="22" height="22">${ttT('cat')}</button>` : ''}${ins ? `<button class="pill" data-jump="cs-instant"><img class="uic pill-ic" src="/assets/shop/coin.webp" alt="" width="22" height="22">Instant</button>` : ''}${lv ? `<button class="pill" data-jump="cs-live"><img class="uic pill-ic" src="/assets/ui/live.webp" alt="" width="22" height="22">${ttT('live')}</button>` : ''}<button class="pill" data-jump="cs-tours"><img class="uic pill-ic" src="/assets/ui/trophy.webp" alt="" width="22" height="22">Tournaments</button></div>
     <div data-unfin></div>${g3.length || ins || lv ? '' : '<p class="muted" style="text-align:center">No casino games are open right now. The slots are.</p>'}
     ${g3.length ? `<section class="sec tgsec" id="cs-tables"><div class="sec-h"><h2>${ttT('cat')}</h2></div>
-      <div class="tg-row">${g3.map(([id, k]) => `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="/assets/tables/${id}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"></span><span class="tg-nm">${esc(ttT(k))}</span></a>`).join('')}</div>
-      <div class="tg-row tg-rrow">${g3.map(([id]) => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div></section>` : ''}
+      <div class="tg-row">${g3.map(([id, k]) => `<a class="tg-card" href="#/table/${id}"><span class="tg-cv"><img src="${st.tcov(id)}" alt="" width="420" height="560" loading="lazy" decoding="async"></span><span class="tg-nm">${esc(ttT(k))}</span></a>`).join('')}</div>
+      <div class="tg-row tg-rrow">${g3.map(([id]) => `<a class="tg-rlink" href="#/table/${id}?rules">${ttT('rules')}</a>`).join('')}</div>
+      ${st.hid('omaha') ? '' : `<a class="om-card" href="#/table/poker?g=omaha"><img src="${st.tcov('omaha')}" alt="" width="84" height="112" loading="lazy" decoding="async"><span><b>${ttT('om')} <em>NEW</em></b><small>${ttT('om.sub')}</small></span><i aria-hidden="true">›</i></a>`}</section>` : ''}
     ${ins ? `<section class="sec igsec" id="cs-instant"><div class="sec-h"><h2>Instant <span class="goldtext">games</span></h2></div>${instantCards()}</section>` : ''}
     ${lv ? `<section class="sec" id="cs-live"><div class="sec-h"><h2>${ttT('live')}</h2><a href="#/table/live">See all</a></div>
       <a class="lv-banner lvb-live" href="#/table/live"><span class="lv-dot" aria-hidden="true"></span><span><b>${ttT('live')}</b><small>${ttT('l.sub')}</small></span><i aria-hidden="true">›</i></a>
-      <div class="cs-live">${live.map(([g, k, ic]) => `<a class="cs-lg" href="#/table/live?g=${g}"><span class="tg-cv"><img src="/assets/tables/${LVC[g]}-cover.webp" alt="" width="420" height="560" loading="lazy" decoding="async"><small>Live</small></span><span class="tg-nm">${esc(ttT(k))}</span></a>`).join('')}</div></section>` : ''}
+      <div class="cs-live">${live.map(([g, k, ic]) => `<a class="cs-lg" href="#/table/live?g=${g}"><span class="tg-cv"><img src="${st.tcov(LVC[g])}" alt="" width="420" height="560" loading="lazy" decoding="async"><small>Live</small></span><span class="tg-nm">${esc(ttT(k))}</span></a>`).join('')}</div></section>` : ''}
     <section class="sec" id="cs-tours"><div class="sec-h"><h2>Tournaments</h2></div>
       <a class="lv-banner lvb-tour" href="#/tournaments"><span class="lv-dot" aria-hidden="true"></span><span><b>Weekly Tournaments</b><small>${lv ? 'Most chips won at the live tables · best slot win' : 'Best slot win of the week'}</small></span><i aria-hidden="true">›</i></a></section>
+    ${st.hid('duel') ? '' : `<a class="om-card" href="#/duel"><img src="/assets/ui/trophy.webp" alt="" width="84" height="84" style="object-fit:contain" loading="lazy"><span><b>Slot duel</b><small>Two players, the same slot, 20 spins each. The biggest multiplier wins.</small></span><i aria-hidden="true">›</i></a>`}
     <p class="muted" style="text-align:center;font-size:13px;margin:10px 0">Table games play from your account balance, the same as the slots.</p>${footer()}`;
   $('[data-jump]')?.setAttribute('aria-selected', 'true');
   // r37.15: a round left open in a game that was hidden meanwhile can still be finished from here
@@ -891,6 +895,7 @@ function menu() {
       <a href="#/wallet"><img class="mic" src="/img/skin/wallet.webp" alt="" width="34" height="34" draggable="false">${t('nav.wallet')}<span class="chev">${I.chev}</span></a>
       <a href="#/slots?cat=fav"><img class="mic" src="/assets/ui/m/fav.webp" alt="" width="34" height="34" draggable="false">${t('menu.favorites')}<span class="chev">${I.chev}</span></a>
       <a href="#/rounds"><img class="mic" src="/assets/ui/m/rounds.webp" alt="" width="34" height="34" draggable="false">Last 20 rounds<span class="chev">${I.chev}</span></a>
+      ${st.hid('duel') ? '' : `<a href="#/duel"><img class="mic" src="/assets/ui/trophy.webp" alt="" width="34" height="34" draggable="false">Slot duel<span class="chev">${I.chev}</span></a>`}
       <a href="#/wins"><img class="mic" src="/img/skin/album.webp" alt="" width="34" height="34" draggable="false">My best wins<span class="chev">${I.chev}</span></a>
       <a href="#/symbols"><img class="mic" src="/img/skin/cat-fruits.webp" alt="" width="34" height="34" draggable="false">${lang() === 'ro' ? 'Albumul de simboluri' : 'Symbol album'}<span class="chev">${I.chev}</span></a>
       <a href="#/stats"><img class="mic" src="/assets/ui/m/stats.webp" alt="" width="34" height="34" draggable="false">My stats<span class="chev">${I.chev}</span></a>${st.conf().refer?.on ? `<a href="#/invite"><img class="mic" src="/assets/ui/m/invite.webp" alt="" width="34" height="34" draggable="false">Invite a friend<span class="chev">${I.chev}</span></a>` : ''}

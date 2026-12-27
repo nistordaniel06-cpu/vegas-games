@@ -2,7 +2,7 @@
 import { lang } from './i18n.js';
 import { I } from './icons.js';
 import { favs } from './store.js';
-import { entry } from './registry.js';
+import { entry, ownCover } from './registry.js';
 
 export const $ = (q, el = document) => el.querySelector(q);
 export const $$ = (q, el = document) => [...el.querySelectorAll(q)];
@@ -69,8 +69,8 @@ const TW = { slots: 228, casino: 264, jackpots: 377, promotions: 448, vip: 337, 
 const TR = { casino: [290, 100], create: [398, 100], daily: [575, 100], jackpots: [498, 100], live: [426, 100], missions: [323, 100], promotions: [394, 130], signin: [585, 127], slots: [330, 100], stats: [767, 100], tournaments: [302, 100], vip: [367, 100] };
 export const pageTitle = (k, text) => lang() === 'ro' && TR[k] ? `<h1 class="ptitle"><img src="/img/titles/ro/${k}.webp" alt="${esc(text)}" width="${TR[k][0]}" height="${TR[k][1]}" style="height:${Math.round(TR[k][1] * .42)}px" draggable="false" decoding="async"></h1>` : `<h1 class="ptitle"><img src="/img/titles/${k}.webp" alt="${esc(text)}" width="${TW[k]}" height="96" draggable="false" decoding="async"></h1>`;
 export function cover(g) {
-  const r = entry(g), sub = g.label || (g.mode === 'ways' ? '243 WAYS' : g.lines === 1 ? '1 LINE' : g.lines + ' LINES');
-  if (r.coverImage) return `<div class="cover img${TITLED.has(g.id) ? ' titled' : ''}"><img src="${r.coverImage}" alt="${TITLED.has(g.id) ? esc(g.title) : ''}" loading="lazy" decoding="async">${TITLED.has(g.id) ? '' : r.logo ? `<img class="poster-logo" src="${r.logo}" alt="${esc(g.title)}" width="520" height="240" loading="lazy" decoding="async">` : `<span class="poster-title">${esc(g.title)}</span>`}<span class="poster-lines${sub.length > 12 ? ' long' : ''}">${sub}</span>${g.badge ? `<span class="badge">${g.badge}</span>` : ''}</div>`;
+  const r = entry(g), tl = TITLED.has(g.id) && !ownCover(g.id), sub = g.label || (g.mode === 'ways' ? '243 WAYS' : g.lines === 1 ? '1 LINE' : g.lines + ' LINES');
+  if (r.coverImage) return `<div class="cover img${tl ? ' titled' : ''}"><img src="${r.coverImage}" alt="${tl ? esc(g.title) : ''}" loading="lazy" decoding="async">${tl ? '' : r.logo ? `<img class="poster-logo" src="${r.logo}" alt="${esc(g.title)}" width="520" height="240" loading="lazy" decoding="async">` : `<span class="poster-title">${esc(g.title)}</span>`}<span class="poster-lines${sub.length > 12 ? ' long' : ''}">${sub}</span>${g.badge ? `<span class="badge">${g.badge}</span>` : ''}</div>`;
   return `<div class="cover t-${r.themeId}" style="--c1:${g.colors[0]};--c2:${g.colors[1]};--tbg:${r.theme.bg};--tpat:${r.theme.pattern};--tglow:${r.theme.glow}">
     <span class="rays"></span><span class="glow"></span>
     <img class="hero-sym" src="${art(g.icon)}" alt="" loading="lazy"><img class="side-sym l" src="${art(g.set[g.set.length - 1] === g.icon ? 'cherry' : g.set[g.set.length - 1])}" alt="" loading="lazy"><img class="side-sym r" src="${art(g.wild ? 'clover' : g.scatter || 'star')}" alt="" loading="lazy">

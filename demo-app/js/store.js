@@ -1,5 +1,6 @@
 // Client state. Real-mode accounts live on the server (/api/play); this file keeps a copy of the
 // logged-in account, the public settings and the jackpot meters. Demo mode stays in this browser.
+import { setCovers, ownCover } from './registry.js';
 import { GAMES, JACKPOTS, MISSIONS, VIP, WHEEL, PROMOS } from './data.js';
 import { setLang, pickLang, money } from './i18n.js';
 
@@ -29,6 +30,7 @@ export const motionPref = () => ['system', 'standard', 'reduced'].includes(S.set
 export const isReduced = () => { const m = motionPref(); return m === 'reduced' || (m === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches); };
 export const conf = () => pub;
 const setHide = h => { if (h && h.join() !== (pub.casino?.hide || []).join()) { pub.casino = { hide: h }; dispatchEvent(new Event('vg:hide')); } };
+export const tcov = id => { const c = ownCover('t:' + id); return c ? '/' + c : `/assets/tables/${id}-cover.webp`; };   // r37.20 cover of a table or instant game
 export const hid = k => (pub.casino?.hide || []).includes(k);   // r37.15: a casino game the owner has hidden
 export const me = () => S.account;
 export const round2 = v => Math.round(v * 100) / 100;
@@ -67,7 +69,7 @@ export async function api(a, args = {}, opts = {}) {
   return j;
 }
 function applyPub(j) {
-  pub = { ...pub, ...j };
+  pub = { ...pub, ...j }; setCovers(pub.covers);
   if (j.pools) P = j.pools;
   for (const g of GAMES) {
     const c = j.games?.[g.id]; if (!c) continue;

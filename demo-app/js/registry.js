@@ -50,6 +50,8 @@ const has = p => available.has(p);
 // r36.99: in light mode the small copy of a picture is used where there is one
 const small = p => { const s = p.replace(/\.webp$/, '-s.webp'); return document.documentElement.classList.contains('lite') && has(s) ? s : p; };
 
+// r37.20 covers the owner uploaded from the admin: { game: version }
+let OWN = {}; export const setCovers = m => { OWN = m || {}; }; export const ownCover = id => OWN[id] ? `api/cover?g=${encodeURIComponent(id)}&v=${OWN[id]}` : null;
 export function entry(g) {
   // r36.24: g.art = another game's art folder (the Burning Vegas family shares one); the cover can still be the game's own
   const art = g.art || g.id, base = `assets/slots/${art}/`, own = `assets/slots/${g.id}/`, abs = p => p ? '/' + p : null;
@@ -60,7 +62,7 @@ export function entry(g) {
   return {
     theme: THEMES[BY_ID[g.id] || 'crimson'],
     themeId: BY_ID[g.id] || 'crimson',
-    coverImage: has(own + 'cover.webp') ? small(own + 'cover.webp') : has(base + 'cover.webp') ? small(base + 'cover.webp') : null,
+    coverImage: ownCover(g.id) || (has(own + 'cover.webp') ? small(own + 'cover.webp') : has(base + 'cover.webp') ? small(base + 'cover.webp') : null),
     reelBackground: has(base + 'reels.webp') ? '/' + base + 'reels.webp' : null,
     background: has(own + 'background.webp') ? '/' + small(own + 'background.webp') : has(base + 'background.webp') ? '/' + small(base + 'background.webp') : (bgKey(g.id) ? `/assets/games/bg/theme-${bgKey(g.id)}.webp` : null),
     backgroundWide: has(own + 'background-wide.webp') ? '/' + own + 'background-wide.webp' : null,   // r36.88: a phone on its side and computers

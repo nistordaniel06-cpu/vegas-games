@@ -106,6 +106,14 @@ export function best7(cards) {
   if (n === 5) { best = eval5(cards); five = cards; }
   return { score: best, five, name: HAND_NAMES[best[0]] };
 }
+// r37.20 Omaha: exactly two of the player's four cards and exactly three from the board (60 ways), never one, three or four
+export function bestOmaha(hole, board) {
+  let best = null, five = null;
+  for (let a = 0; a < hole.length; a++) for (let b = a + 1; b < hole.length; b++) for (let i = 0; i < board.length; i++) for (let j = i + 1; j < board.length; j++) for (let k = j + 1; k < board.length; k++) {
+    const h = [hole[a], hole[b], board[i], board[j], board[k]], s = eval5(h); if (!best || cmpScore(s, best) > 0) { best = s; five = h; }
+  }
+  return { score: best, five, name: HAND_NAMES[best[0]] };
+}
 // Side pots from what each seat put in. contrib[i] cents, live[i] = still in the hand (not folded).
 // Returns [{ amount, eligible:[seat…] }] from the main pot outwards.
 export function buildPots(contrib, live) {

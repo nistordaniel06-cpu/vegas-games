@@ -7,7 +7,7 @@
 import { tapi, uid, cardHtml, chipHtml, chipImg, eur, sfx, toast, tt, reduced, onVisible, esc } from './shell.js';
 import { feltTexts } from './bj-felt.js';
 import { me } from '../store.js';
-import { BJ } from './core.js';
+import { BJ, bjValue } from './core.js';
 import { bjHint } from './core2.js';
 
 export async function mount(ctx) {
@@ -101,6 +101,7 @@ export async function mount(ctx) {
     await placeCards(dealerBox, r.dealer, animate);
     const dt = q('[data-dtot]'); dt.hidden = false; dt.textContent = r.dealerTotal;
     r.hands.forEach((h, i) => setHandInfo(q(`[data-h="${i}"]`), h, r));
+    if (r.status === 'done' && animate) { const d = r.dealer?.cards || r.dealer || [], v = Array.isArray(d) && d.length > 1 && d.every(Boolean) ? bjValue(d).total : 0; if (v) ctx.say?.(r.hands.some(h => h.result === 'blackjack') ? 'Blackjack!' : v > 21 ? tt('dv.bust') : tt('dv.has', { n: v }), r.back > r.staked ? 'happy' : 'sorry'); }   // r37.20
     if (r.status === 'done' && animate) { const net = r.back - r.staked; if (net > 0) { r.hands.some(h => h.result === 'blackjack') ? sfx.blackjack() : sfx.tb('win', { x: r.back / r.staked }); } else if (net < 0) { r.hands.every(h => h.result === 'bust') ? sfx.bust() : sfx.tb('lose'); } }   // r36.68: the same Blackjack and bust sounds as the live table
     controls();
   }

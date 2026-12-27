@@ -54,7 +54,7 @@ export async function mount(ctx) {
   function paintList() {
     const box = stage.querySelector('[data-list]'); if (!box || !L) return;
     // r37.18: the tables where somebody plays now, first
-    const now = stage.querySelector('[data-now]'), act = [...L.tables.filter(t => t.on !== false && t.players && famOn(KIND(t))).map(t => [`#/table/${t.route}?live=${t.id}`, t.name, t.seats ? tt('l.seats', { n: t.players, m: t.seats }) : tt(t.players === 1 ? 'l.pl1' : 'l.pl', { n: t.players }), t.players]), ...(PK?.tables || []).filter(t => t.seated).map(t => [`#/table/poker?t=${t.id}`, `Texas Hold’em · ${t.name}`, tt('seated', { n: t.seated }), t.seated])].sort((a, b) => b[3] - a[3]).slice(0, 8);
+    const now = stage.querySelector('[data-now]'), act = [...L.tables.filter(t => t.on !== false && t.players && famOn(KIND(t))).map(t => [`#/table/${t.route}?live=${t.id}`, t.name, t.seats ? tt('l.seats', { n: t.players, m: t.seats }) : tt(t.players === 1 ? 'l.pl1' : 'l.pl', { n: t.players }), t.players]), ...(PK?.tables || []).filter(t => t.seated).map(t => [`#/table/poker?t=${t.id}`, `${t.omaha ? 'Omaha' : 'Texas Hold’em'} · ${t.name}`, tt('seated', { n: t.seated }), t.seated])].sort((a, b) => b[3] - a[3]).slice(0, 8);
     if (now) { now.hidden = !act.length; now.innerHTML = act.length ? `<b>${tt('lc.now')}</b><div>${act.map(([h, n, s]) => `<a href="${h}"><span>${esc(n)}</span><small>${s}</small></a>`).join('')}</div>` : ''; }
     const rows = L.tables.filter(t => t.on !== false && show(t)), order = ['roulette', 'blackjack', 'baccarat', 'holdem', 'wheel'];
     box.innerHTML = rows.length ? order.map(g => { const r = rows.filter(t => KIND(t) === g).sort((a, b) => (b.players > 0) - (a.players > 0) || b.players - a.players); return r.length ? `<h2 class="lv-h">${tt('g.' + g)}</h2><ul class="lc-list">${r.map(card).join('')}</ul>` : ''; }).join('') : `<p class="tg-note lc-none">${tt('f.none')}</p>`;
@@ -66,6 +66,7 @@ export async function mount(ctx) {
   }
   function paintShell() {
     stage.innerHTML = `<div class="pk-lobby lv-lobby">${ro() ? `<h1>${tt('live')}</h1>` : pageTitle('live', 'Live tables')}<img class="lv-hero" src="/assets/games/banners/banner-live.webp" alt="" draggable="false"><p class="tg-note">${tt('l.sub')}</p>
+      ${st.hid('lt:rl1') || st.hid('lt:ba1') ? '' : `<a class="duo-l" href="#/table/duo"><img src="${st.tcov('roulette')}" alt="" width="54" height="72"><img src="${st.tcov('baccarat')}" alt="" width="54" height="72"><span><b>${tt('duo')}</b><small>${tt('duo.sub')}</small></span><i aria-hidden="true">›</i></a>`}
       <div class="lc-now" data-now hidden></div>
       <div class="lc-filters">
         ${seg('g', [['all', tt('g.all')], ['roulette', tt('g.roulette')], ['blackjack', tt('g.blackjack')], ['baccarat', tt('g.baccarat')], ['holdem', 'Hold’em'], ['wheel', tt('g.wheel')]].filter(([g]) => g === 'all' || famOn(g)))}

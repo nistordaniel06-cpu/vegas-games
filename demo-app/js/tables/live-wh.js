@@ -60,6 +60,7 @@ export async function mount(ctx) {
   }
   const X = xTable(ctx, {
     game: 'wheel',
+    sayResult: T => T.seg ? tt('wh.stop', { k: NAME(T.seg) }) : '',
     phaseText: (T, s) => T.phase === 'spin' ? tt('l.spinning') : T.phase === 'bonus' ? tt('wh.bonus') + ' · ' + s + 's' : tt('l.nextround', { s }),
     spots: (T, A) => {
       const hit = T.phase !== 'bet' && T.top?.k ? T.top : null;

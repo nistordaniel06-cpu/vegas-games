@@ -1036,6 +1036,14 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.20 — ten updates
+
+1. Dealers: `assets/tables/dealers/*.webp` (own Canva art, `tools/art/dealers.py`), `tables/dealer.js` (`ctx.dlr.say/mood`); they repeat only what the table already shows. Live blackjack waits for the cards before the result is said. 2. Voice: `speechSynthesis`, only with a voice of the player's language; off with `settings.voice` or with the sound.
+3. Roulette close-up (`closeUp` / `endShot`, class `near`), not with reduced motion. 4. My table: `tables/look.js` (`settings.felt`, `settings.back`; attributes `data-lkfelt`, `data-lkback`). 5. `#/table/duo` (`tables/duo.js`): rl1 above ba1, own visits.
+6. Omaha: table `o1`, `omaha:true` in the table settings, `bestOmaha` (exactly 2 + 3), Pot Limit. Settings saved before get the table once (`poker.v:2`). 7. Slot duel: `api/_duel.js`, one document `duel/all`, scores read from the round log (first 20 paid spins, best single win ÷ stake); no stake, no prize, no balance change. The strip over the slot takes the place of the Demo / Real switch while a duel runs.
+8. My best wins: tables and instant games too, order by multiple or amount; the first three rows were cut (class `top` = site header), now `a3`. 9. Admin → Reports → Busy hours (`A.hours`, 28 days, Romanian time, kept 10 minutes). 10. Admin → Games → picture (`api/_covers.js`, `/api/cover`, `admin-app/extras.js`): 3:4, at most 220 KB, checked by content; "Back to the original" removes it.
+- Admin → Games has switches for Omaha and Slot duel. Test: `r37-26.mjs`.
+
 ## r37.19 — ten updates
 
 1. Crowd test `tests/load-crowd.mjs [players] [s] [ms]` (local, storage delay per call). Found: with ~20 players betting on one table in the same second a few got "The table is busy". Fixed: a random wait between tries (`apart` in `_db.js`), 14 tries at tables. 2. Scenes `ba/ch/pk-scene.webp`, `pk-table2.webp` (`tools/art/scenes7.py`).

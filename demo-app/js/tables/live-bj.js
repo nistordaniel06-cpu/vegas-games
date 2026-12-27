@@ -277,6 +277,11 @@ export async function mount(ctx) {
     q('[data-name]').textContent = T.name; stage.querySelector('.lb2').dataset.tid = id;
     q('[data-n]').textContent = tt('l.seats', { n: T.seats.filter(Boolean).length, m: T.seats.length });
     q('[data-timer]').textContent = ({ bet: tt('l.bets', { s: Math.ceil(T.left / 1000) }), ins: tt('ins.timer', { s: Math.ceil(T.left / 1000) }), play: tt('l.round', { s: Math.ceil(T.left / 1000) }), result: tt('l.nextround', { s: Math.ceil(T.left / 1000) }) })[T.phase];
+    if (T.phase !== lastPhase && lastPhase) {   // r37.20 the dealer talks
+      const d = T.dealer || [], bj = T.me >= 0 && T.seats[T.me].hands.some(h => h.res === 'blackjack'), r = T.me >= 0 ? T.seats[T.me].result : null;
+      if (T.phase === 'bet') ctx.say?.(tt('place')); else if (lastPhase === 'bet') ctx.say?.(tt('dv.closed'), 'deal');
+      else if (T.phase === 'result' && d.length > 1 && d.every(Boolean)) { const v = parseInt(String(T.dealerTotal).split('/').pop(), 10) || 0; if (v) setTimeout(() => ctx.alive && ctx.say?.(bj ? 'Blackjack!' : v > 21 ? tt('dv.bust') : tt('dv.has', { n: v }), r?.staked ? r.back > r.staked ? 'happy' : 'sorry' : 'deal'), 300 + 420 * d.length); }
+    }
     if (T.phase !== lastPhase) { if (T.phase === 'result' && T.me >= 0) { const r = T.seats[T.me].result; if (r && r.back > r.staked) { T.seats[T.me].hands.some(h => h.res === 'blackjack') ? sfx.blackjack() : sfx.tb('win', { x: r.back / r.staked }); } else if (r && r.staked) sfx.tb('lose'); } lastPhase = T.phase; }
     paintSeats(); paintCtl(); feltWatch();
     // r36.68: back from the background or from a lost connection and the seat was freed meanwhile (the server frees a

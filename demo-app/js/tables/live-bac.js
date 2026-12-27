@@ -21,6 +21,7 @@ export async function mount(ctx) {
   const root = () => ctx.stage.querySelector('.lx');
   const X = xTable(ctx, {
     game: 'baccarat',
+    sayResult: T => T.g && (T.g.win === 'tie' ? tt('ba.tied', { a: T.g.pt, b: T.g.bt }) : tt('ba.wins', { w: tt(T.g.win === 'player' ? 'ba.player' : 'ba.banker'), a: Math.max(T.g.pt, T.g.bt), b: Math.min(T.g.pt, T.g.bt) })),
     phaseText: (T, s) => T.phase === 'deal' ? tt('lc.play') : tt('l.nextround', { s }),
     spots: (T, A) => T.lightning
       ? `<div class="bx-main lgt">${A.spot('player', tt('ba.player'), '1:1 ⚡', 'p')}${A.spot('tie', tt('ba.tie'), '5:1 ⚡', 't')}${A.spot('banker', tt('ba.banker'), '0.95:1 ⚡', 'b')}</div>`

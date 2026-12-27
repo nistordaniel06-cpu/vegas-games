@@ -6,9 +6,9 @@
 // it and sends decisions. The table refreshes about once a second; a decision names the hand and the turn it answers,
 // so a double tap or a retry is applied once. Chips move with keyed animations (bets → pot at the end of a street,
 // each pot → its winners at the end of the hand) that are never replayed after a reconnection.
-import { tapi, uid, cardHtml, eur, sfx, toast, esc, tt, reduced, onVisible } from './shell.js';
+import { tapi, uid, cardHtml, eur, sfx, toast, esc, tt, reduced, onVisible, st } from './shell.js';
 import { pageTitle, confirmBox, go } from '../ui.js';
-import { handName, L as ro } from './tt.js';
+import { handName, rulesOmaha, L as ro } from './tt.js';
 
 const AVP = ['emerald', 'silver', 'ruby', 'fedora', 'sapphire', 'velvet', 'rose', 'teal', 'fox', 'cat', 'lion', 'owl', 'panda', 'tiger', 'rabbit', 'wolf'];   // r36.34: + 8 Canva portraits
 const AVC = ['#8a0f14', '#7a4a00', '#0f5132', '#1e3a8a', '#5b21b6', '#7c2d12', '#155e75', '#86198f'];
@@ -22,15 +22,16 @@ export async function mount(ctx) {
   return table(ctx, id);
 }
 
+const title = (ctx, om) => { ctx.root.querySelector('.tg-name').textContent = tt(om ? 'om' : 'pk'); ctx.root.setAttribute('aria-label', tt(om ? 'om' : 'pk')); };
 async function lobby(ctx) {
   const { stage } = ctx;
   let L;
   try { L = await tapi('pkLobby'); const w = await tapi('state'); ctx.setBal(w.demo); } catch (e) { return ctx.err(e); }
-  ctx.rules = {};
-  stage.innerHTML = `<div class="pk-lobby">${ro() ? `<h1>${tt('pk')}</h1>` : pageTitle('holdem', "Texas Hold'em")}
+  ctx.rules = {}; const om = ctx.q?.get?.('g') === 'omaha'; if (om) { title(ctx, true); ctx.rulesHtml = () => rulesOmaha({}); }
+  stage.innerHTML = `<div class="pk-lobby">${om ? `<h1>${tt('om')}</h1><img class="om-cv" src="${st.tcov('omaha')}" alt="" width="150" height="200"><p class="tg-note">${tt('om.sub')}</p>` : ro() ? `<h1>${tt('pk')}</h1>` : pageTitle('holdem', "Texas Hold'em")}
     ${!L.on ? `<div class="tg-closed">${tt('closed')}</div>` : ''}
-    <ul class="pk-tables">${L.tables.map(t => `<li><a href="#/table/poker?t=${t.id}" class="pk-trow">
-      <span class="pk-tn"><b>${esc(t.name)}</b><small>${tt('blinds')} ${eur(t.sb)} / ${eur(t.bb)} · ${tt('buyin')} ${eur(t.minBuy)}–${eur(t.maxBuy)}</small></span>
+    <ul class="pk-tables">${L.tables.filter(t => !om || t.omaha).map(t => `<li><a href="#/table/poker?t=${t.id}" class="pk-trow${t.omaha ? ' om' : ''}">
+      <span class="pk-tn"><b>${esc(t.name)}${t.omaha ? ' <i class="pk-om">Omaha · ' + tt('om.four') + '</i>' : ''}</b><small>${tt('blinds')} ${eur(t.sb)} / ${eur(t.bb)} · ${tt('buyin')} ${eur(t.minBuy)}–${eur(t.maxBuy)}</small></span>
       <span class="pk-ts"><i>${tt('seated', { n: t.seated })}</i>${t.mine ? `<em>${tt('you')}</em>` : ''}</span><span class="tg-btn sm gold">${tt('open')}</span></a></li>`).join('')}</ul>
     <p class="tg-note">${tt('demoNote')}</p></div>`;
 }
@@ -65,6 +66,7 @@ async function table(ctx, id) {
     ctx.setBal(r.demo); fetchedAt = performance.now();
     const v = r.table, prev = V; V = v;
     ctx.rules = { sb: v.sb, bb: v.bb, minBuy: v.minBuy, maxBuy: v.maxBuy, turnSec: v.turnSec };
+    if (!prev || prev.omaha !== v.omaha) { title(ctx, v.omaha); ctx.rulesHtml = v.omaha ? () => rulesOmaha(ctx.rules) : null; q('.pk').classList.toggle('omaha', !!v.omaha); }   // r37.20
     if (firstLoad) {
       firstLoad = false;
       // a reconnection rebuilds the table at rest: finished deals and transfers are not replayed
@@ -78,6 +80,7 @@ async function table(ctx, id) {
       else if (k !== logKey && prev) sfx.tb({ check: 'knock', fold: 'fold', timeout: 'fold', call: 'chip', bet: 'chip', raise: 'chip', allin: 'pot' }[e?.k] || 'none'); logKey = k; }
     base = v.me >= 0 ? v.me : 0;
     q('[data-blinds]').textContent = `${v.name} · ${eur(v.sb)} / ${eur(v.bb)}`;
+    if (prev && v.hand && v.hand.id !== prev.hand?.id) ctx.say?.(tt('dv.newhand'), 'deal', { mute: true });
     if (prev) betsToPot(v, prev);
     seats(v);
     board(v, prev);
@@ -91,7 +94,7 @@ async function table(ctx, id) {
     for (let s = 0; s < 6; s++) {
       const el = q(`[data-pos="${posOf(s)}"]`), st = v.seats[s];
       const active = H && !H.ended && H.toAct === s;
-      const cards = st && st.inHand && !st.folded ? (st.cards || (st.me ? H?.mine : null) || [null, null]) : null;
+      const cards = st && st.inHand && !st.folded ? (st.cards || (st.me ? H?.mine : null) || Array(v.omaha ? 4 : 2).fill(null)) : null;
       const won = H?.ended && H.result ? H.result.won[s] : 0;
       const sig = JSON.stringify([st, active, cards, won, H?.btn === s, H?.id, posOf(s), v.me < 0]);
       if (sig === seatSig[s]) continue;
@@ -179,6 +182,7 @@ async function table(ctx, id) {
         const who = p.winners.map(w => `${esc(nameOf(v, w.seat))} ${eur(w.amount)}`).join(' · ');
         felt.insertAdjacentHTML('beforeend', `<div class="pk-award"><small>${list.length > 1 ? potName(i) : tt('pot')} · ${eur(p.amount)}</small><b>${who}</b>${p.hand ? `<span>${esc(handName(p.hand))}</span>` : ''}</div>`);
         for (const w of p.winners) fly(q(`[data-pot="${i}"]`) || q('[data-pots]'), q(`[data-pos="${posOf(w.seat)}"] .pk-av`), 120);
+        if (i === 0) { const me = p.winners.some(w => w.seat === v.me), one = p.winners.length === 1; ctx.say?.(p.hand ? (one ? tt('dv.pkhand', { h: handName(p.hand) }) : tt('split2')) : tt('dv.pkpot'), me ? 'happy' : 'deal'); }
         sfx.tb('pot'); if (p.winners.some(w => w.seat === v.me)) ctx.later(() => sfx.tb('win', { x: 3 }), 260);
       }, t);
       t += reduced() ? 900 : 1700;
@@ -203,7 +207,7 @@ async function table(ctx, id) {
       const r = o.raise, potNow = H.pot, half = Math.max(r.min, Math.min(r.max, H.curBet + Math.round((potNow + o.toCall) / 2))), full = Math.max(r.min, Math.min(r.max, H.curBet + potNow + o.toCall));
       html = `<div class="pk-raise"><div class="pk-rv"><b data-rv></b><small data-rsub></small></div>
         <input type="range" min="${r.min}" max="${r.max}" step="${v.sb}" value="${panel.amt}" data-rng aria-label="${tt('raise')}">
-        <div class="pk-pre">${[[tt('min'), r.min], [tt('halfPot'), half], [tt('potBtn'), full], [tt('allin'), r.max]].map(([l, a]) => `<button data-pre="${a}">${l}</button>`).join('')}</div>
+        <div class="pk-pre">${[[tt('min'), r.min], [tt('halfPot'), half], [tt('potBtn'), r.pl ? r.max : full], ...(r.pl && r.max < o.bet + o.stack ? [] : [[tt('allin'), r.max]])].map(([l, a]) => `<button data-pre="${a}">${l}</button>`).join('')}</div>
         <div class="tg-acts n2"><button class="tg-btn ghost" data-a="cancel">${tt('cancel')}</button><button class="tg-btn gold" data-a="raise">${tt('confirm')}</button></div></div>`;
     } else if (o) {
       sentTurn = sentTurn && sentTurn.turn === H.turn ? sentTurn : null;
@@ -219,7 +223,7 @@ async function table(ctx, id) {
   function updRaise() {
     const rng = q('[data-rng]'), o = V.options; if (!rng || !o?.raise) return;
     const a = Math.round(+rng.value), mine = V.seats[V.me]?.bet || 0; panel.amt = a;
-    q('[data-rv]').textContent = (o.raise.kind === 'bet' ? tt('betTo', { x: eur(a) }) : tt('raiseTo', { x: eur(a) })) + (a === o.raise.max ? ' · ' + tt('allin') : '');
+    q('[data-rv]').textContent = (o.raise.kind === 'bet' ? tt('betTo', { x: eur(a) }) : tt('raiseTo', { x: eur(a) })) + (a === o.bet + o.stack ? ' · ' + tt('allin') : '');
     q('[data-rsub]').textContent = `${o.toCall ? tt('toCall') + ' ' + eur(o.toCall) + ' · ' : ''}−${eur(a - mine)} / ${eur(o.stack)}`;
   }
   function wire() {

@@ -68,7 +68,8 @@ export function xTable(ctx, o) {
   }
   function apply(T) {
     RX.feed(T);
-    if (lastPhase !== T.phase) { if (lastPhase === 'bet') sfx.tb('close'); o.onPhase?.(T, lastPhase); lastPhase = T.phase; if (T.phase === 'bet') pend = null; }
+    if (lastPhase !== T.phase) { if (lastPhase === 'bet') { sfx.tb('close'); ctx.say?.(tt('dv.closed'), 'deal'); } else if (T.phase === 'bet') ctx.say?.(tt('place')); o.onPhase?.(T, lastPhase);
+      if (T.phase === 'result' && o.sayResult) { const m = T.result ? T.result.back > T.result.staked ? 'happy' : 'sorry' : 'deal'; const t = o.sayResult(T); if (t) ctx.say?.(t, m); } lastPhase = T.phase; if (T.phase === 'bet') pend = null; }
     V = T; ctx.rules = { min: T.min, max: T.max };
     paint();
   }

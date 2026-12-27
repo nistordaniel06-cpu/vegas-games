@@ -103,20 +103,27 @@ export async function resetPw(b) {
 // ---------- 4. a player's best rounds ----------
 /** keeps the 20 best paid rounds by win ÷ price; only the rounds added since the last visit are read */
 export async function album(u, title) {
-  const old = (await getDoc('album', u))?.data || { last: 0, rows: [] }, found = [], settled = new Map(); let before = null, last = old.last, done = false;
+  // r37.20: tables and instant games too, and the 20 biggest amounts next to the 20 best multiples (an album from before is read again once)
+  const had = (await getDoc('album', u))?.data, old = had?.v === 2 ? had : { last: 0, lastT: 0, rows: had?.rows || [] }, found = [], settled = new Map(); let before = null, last = old.last, done = false;
   for (let i = 0; i < 6 && !done; i++) {
     const p = await call('events', { username: u, kind: 'spin', limit: 1000, ...(before ? { before } : {}) });
     for (const e of p) { const id = Number(e.id), m = e.meta || {}; if (id <= old.last) { done = true; break; } last = Math.max(last, id); if (m.settles) { settled.set(m.settles, { win: Number(e.win) || 0, id }); continue; } const s = Number(e.stake) || 0, z = m.nonce && settled.get(m.nonce), w = (Number(e.win) || 0) + (z?.win || 0); if (s > 0 && w > s && !m.free) found.push({ id, at: e.at, game: e.game, stake: round2(s), win: round2(w), x: Math.round(w / s * 100) / 100, ...(z ? { more: z.id } : {}), ...(m.pending && !z ? { open: true } : {}) }); }
     if (p.length < 1000) done = true; else before = Number(p[p.length - 1].id);
   }
-  const rows = [...found.filter(r => !r.open), ...old.rows].filter((r, i, a) => a.findIndex(q => q.id === r.id) === i).sort((a, b) => b.x - a.x || b.id - a.id).slice(0, 20);
-  if (last > old.last) await putDoc('album', u, { last, rows }).catch(() => {});
-  return { rows: rows.map(r => ({ ...r, title: title(r.game) })) };
+  let lastT = old.lastT || 0; before = null; done = false;
+  for (let i = 0; i < 6 && !done; i++) {
+    const p = await call('events', { username: u, kind: 'table', limit: 1000, ...(before ? { before } : {}) });
+    for (const e of p) { const id = Number(e.id); if (id <= (old.lastT || 0)) { done = true; break; } lastT = Math.max(lastT, id); const s = Number(e.stake) || 0, w = Number(e.win) || 0; if (s > 0 && w > s) found.push({ id, at: e.at, game: e.game, stake: round2(s), win: round2(w), x: Math.round(w / s * 100) / 100, tb: true }); }
+    if (p.length < 1000) done = true; else before = Number(p[p.length - 1].id);
+  }
+  const all = [...found.filter(r => !r.open), ...old.rows].filter((r, i, a) => a.findIndex(q => q.id === r.id) === i), byX = [...all].sort((a, b) => b.x - a.x || b.id - a.id).slice(0, 20), byW = [...all].sort((a, b) => b.win - a.win || b.id - a.id).slice(0, 20), rows = [...new Set([...byX, ...byW])];
+  if (had?.v !== 2 || last > old.last || lastT > (old.lastT || 0)) await putDoc('album', u, { v: 2, last, lastT, rows }).catch(() => {});
+  const out = l => l.map(r => ({ ...r, title: r.tb ? null : title(r.game) })); return { rows: out(byX), big: out(byW) };
 }
 /** the stored screens of one of the player's own rounds, for the replay; it pays nothing */
 export async function albumRound(u, id) {
   const one = async n => { const [e] = await call('events', { username: u, kind: 'spin', before: n + 1, limit: 1 }); return e && Number(e.id) === n ? e : null; };
-  const row = ((await getDoc('album', u))?.data?.rows || []).find(r => r.id === Number(id)); if (!row) throw new Fail('This round is not in your album.', 404);
+  const row = ((await getDoc('album', u))?.data?.rows || []).find(r => r.id === Number(id) && !r.tb); if (!row) throw new Fail('This round is not in your album.', 404);
   const [a, b] = await Promise.all([one(row.id), row.more ? one(row.more) : null]); if (!a) throw new Fail('This round is no longer stored.', 404);
   return { row, event: { id: a.id, at: a.at, game: a.game, stake: row.stake, win: row.win, meta: { ...a.meta, pending: undefined, steps: [...(a.meta?.steps || []), ...(b?.meta?.steps || [])] } } };
 }

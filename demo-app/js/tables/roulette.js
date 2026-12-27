@@ -153,6 +153,16 @@ export async function mount(ctx) {
       const ease = t => 1 - Math.pow(1 - t, 3), easeB = t => 1 - Math.pow(1 - t, 2.4);
       let t0 = 0, tick = 0, dropped = false, hits = 0;
       sfx.rlLaunch(); sfx.rlRoll(T * .68 / 1000);
+      // r37.20 close-up: for the last part of the spin the picture comes near the place where the ball will rest (known from the server)
+      let shot = null;
+      const closeUp = () => {
+        const u0 = ballX.getBoundingClientRect(), keepW = [w0, b1, r0]; setWheel(wF % 360, bF % 360, R_BALL_REST); const e = ballX.getBoundingClientRect(), box = q('[data-wbox]').getBoundingClientRect(), wh = wheelEl.getBoundingClientRect(); setWheel(...keepW);
+        if (!u0.width || !wh.width) return; const ex = e.left + e.width / 2, ey = e.top + e.height / 2, Z = 1.95;
+        const x = (box.left + box.width / 2 - ex) * .8, y = (box.top + box.height / 2 - ey) * .8;
+        root.classList.add('near'); shot = wheelEl.animate([{ transform: 'none' }, { transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${Z})` }], { duration: T * .26, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' });
+        wheelEl.style.transformOrigin = `${(ex - wh.left).toFixed(1)}px ${(ey - wh.top).toFixed(1)}px`; endShot = () => { endShot = null; root.classList.remove('near'); const a = shot; a.reverse(); a.onfinish = () => { a.cancel(); wheelEl.style.transformOrigin = ''; }; };
+      };
+      let w0 = 0, b1 = b0, r0 = R_TRACK;
       const frame = ts => {
         if (!ctx.alive) return;
         if (!t0) t0 = ts;
@@ -163,6 +173,7 @@ export async function mount(ctx) {
           // the bounces of the drop (each time the ball comes down), then the frets rattle as it slows in the pocket ring
           const bounce = Math.floor(u * 3); if (u < 1 && bounce > hits) { hits = bounce; sfx.rlHit(.7 / bounce); }
           if (u >= 1 && hits < 9) { hits = 9; sfx.rlSettle(); } }
+        w0 = w; b1 = b; r0 = r; if (t > .7 && t < 1 && !shot) closeUp();
         if (t < 1) { setWheel(w, b, r); const k = Math.floor((b0 - b) / SEG); if (k !== tick && t > .78 && t < .9) { tick = k; sfx.rlHit(.18); } raf = requestAnimationFrame(frame); }
         else { setWheel(wF % 360, bF % 360, R_BALL_REST); done(); }        // exact last frame = the static resting frame
       };
@@ -170,6 +181,7 @@ export async function mount(ctx) {
     });
   }
 
+  let endShot = null;
   // the close view of the pocket: the winning number between its wheel neighbours, the ball in it
   function zoom(n) {
     const i = WHEEL.indexOf(n), ns = [-1, 0, 1].map(d => WHEEL[(i + d + 37) % 37]);
@@ -177,8 +189,8 @@ export async function mount(ctx) {
     root.classList.add('zoom');
   }
   // the wheel comes to the middle of the table, then the spin; afterwards it leaves and the table shows the result
-  async function wheelIn() { root.classList.remove('zoom', 'wout'); setPhase('spin'); await wait(reduced() ? 0 : 650); }
-  async function wheelOut(n) { zoom(n); await wait(reduced() ? 300 : 1300); root.classList.add('wout'); await wait(reduced() ? 0 : 450); root.classList.remove('zoom'); }
+  async function wheelIn() { endShot?.(); ctx.say?.(tt('dv.closed'), 'deal'); root.classList.remove('zoom', 'wout'); setPhase('spin'); await wait(reduced() ? 0 : 650); }
+  async function wheelOut(n) { ctx.say?.(`${n}${n ? ', ' + tt(colorOf(n)) : ', ' + tt('zero')}`, 'happy'); if (endShot) await wait(450); endShot?.(); zoom(n); await wait(reduced() ? 300 : 1300); root.classList.add('wout'); await wait(reduced() ? 0 : 450); root.classList.remove('zoom'); }
 
   // r36.15: WIN on the screen when the spin returns more than the stake (BIG WIN from 10× the stake)
   let winT = 0;

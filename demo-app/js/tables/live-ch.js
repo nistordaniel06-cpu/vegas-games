@@ -9,9 +9,10 @@ import { chAdvice } from './core2.js';
 export async function mount(ctx) {
   const X = xTable(ctx, {
     game: 'holdem', chips: [100, 500, 1000, 2500],
+    sayResult: T => T.dc && T.dc[0] && T.board?.length === 5 ? tt('dv.dealer', { h: handName(best7([...T.dc, ...T.board]).name) }) : '',
     phaseText: (T, s) => T.phase === 'decide' ? (T.dec ? tt('ch.wait', { s }) : tt('ch.decide', { s })) : tt('l.nextround', { s }),
     spots: (T, A) => `<div class="bx-main">${A.spot('ante', tt('ch.ante'), '1:1 – 100:1', 'p')}${A.spot('aa', tt('ch.aa'), '7:1 – 100:1', 'b')}</div>`,
-    onPhase: (T, prev) => { if (T.phase === 'decide') for (let i = 0; i < 5; i++) ctx.later(() => sfx.tb('deal'), i * 130); if (T.phase === 'result') { sfx.tb('flip'); ctx.later(() => sfx.tb('flip'), 170); } },
+    onPhase: (T, prev) => { if (T.phase === 'decide' && T.mine.ante) ctx.later(() => ctx.say?.(tt('dv.decide'), 'deal'), 900); if (T.phase === 'decide') for (let i = 0; i < 5; i++) ctx.later(() => sfx.tb('deal'), i * 130); if (T.phase === 'result') { sfx.tb('flip'); ctx.later(() => sfx.tb('flip'), 170); } },
     info(T, A, s) {
       if (T.phase === 'bet' && !A.total()) return tt('ch.tap');
       if (T.phase === 'decide') return T.mine.ante ? (T.dec ? tt('ch.wait', { s }) : tt('ch.decide', { s })) : tt('x.nobet');

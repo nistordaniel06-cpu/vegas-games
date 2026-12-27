@@ -7,7 +7,7 @@
 // showdown or when their owner chooses "Show cards" after the hand.
 import { Fail, now, randHex, events, getDoc } from './_core.js';
 import { call, Conflict, apart } from './_db.js';
-import { decks, shuffle, best7, cmpScore, buildPots, splitPot } from '../js/tables/core.js';
+import { decks, shuffle, best7, bestOmaha, cmpScore, buildPots, splitPot } from '../js/tables/core.js';
 import { rint, tableSettings, tgOf } from './_tables.js';
 import { take, poolIn, poolPay } from './_twallet.js';
 
@@ -20,6 +20,8 @@ const occupied = T => T.seats.map((s, i) => s ? i : -1).filter(i => i >= 0);
 const nextFrom = (from, ok) => { for (let k = 1; k <= SEATS; k++) { const i = (from + k + SEATS) % SEATS; if (ok(i)) return i; } return -1; };
 const say = (T, k, p = {}) => { T.log = [...T.log, { at: now(), k, ...p }].slice(-LOG); };
 
+// r37.20 Omaha: four cards each, the hand is always two of them + three of the board; bets are limited to the pot (Pot Limit)
+const handOf = (H, i) => H.cfg.omaha ? bestOmaha(H.holes[i], H.board) : best7([...H.holes[i], ...H.board]);
 // ---------- hand flow ----------
 function canDeal(T, i) { const s = T.seats[i]; return !!s && !s.sitOut && !s.leaving && s.stack > 0; }
 function startHand(T) {
@@ -29,14 +31,14 @@ function startHand(T) {
   const heads = players.length === 2;
   const sb = heads ? btn : nextFrom(btn, i => canDeal(T, i)), bb = nextFrom(sb, i => canDeal(T, i));
   const n = Array(SEATS).fill(0), f = Array(SEATS).fill(false);
-  const H = { no: ++T.handNo, id: 'PK-' + randHex(4).toUpperCase(), cfg: { sb: T.cfg.sb, bb: T.cfg.bb, turnSec: T.cfg.turnSec, rake: 0 },
+  const H = { no: ++T.handNo, id: 'PK-' + randHex(4).toUpperCase(), cfg: { sb: T.cfg.sb, bb: T.cfg.bb, turnSec: T.cfg.turnSec, rake: 0, ...(T.cfg.omaha ? { omaha: true } : {}) },
     deck: shuffle(decks(1), rint), holes: {}, board: [], street: 'preflop', btn, sbSeat: sb, bbSeat: bb,
     dealt: f.map((_, i) => players.includes(i)), folded: [...f], allin: [...f], needs: [...f], canRaise: [...f],
     bets: [...n], contrib: [...n], start: n.map((_, i) => players.includes(i) ? T.seats[i].stack : 0), who: n.map((_, i) => T.seats[i]?.u || null),
     curBet: 0, lastRaise: T.cfg.bb, toAct: -1, turn: 0, deadline: 0, ended: false, shown: {}, result: null };
   T.hand = H;
-  // two cards each, one at a time, starting left of the button
-  for (let r = 0; r < 2; r++) for (let k = 1; k <= SEATS; k++) { const i = (btn + k) % SEATS; if (H.dealt[i]) (H.holes[i] ||= []).push(H.deck.pop()); }
+  // two cards each (four in Omaha), one at a time, starting left of the button
+  for (let r = 0; r < (H.cfg.omaha ? 4 : 2); r++) for (let k = 1; k <= SEATS; k++) { const i = (btn + k) % SEATS; if (H.dealt[i]) (H.holes[i] ||= []).push(H.deck.pop()); }
   post(T, sb, T.cfg.sb); post(T, bb, T.cfg.bb);
   H.curBet = Math.max(H.bets[sb], H.bets[bb]);
   for (const i of players) { H.needs[i] = !H.allin[i]; H.canRaise[i] = true; }
@@ -61,8 +63,10 @@ export function options(T, i) {
   const o = { toCall, check: toCall === 0, stack: s.stack, bet: H.bets[i] };
   const others = H.dealt.some((d, j) => j !== i && d && !H.folded[j] && !H.allin[j]);   // someone left who could answer a raise
   if (s.stack > toCall && H.canRaise[i] && others) {
-    const minTo = H.curBet === 0 ? Math.min(H.cfg.bb, all) : Math.min(H.curBet + H.lastRaise, all);
-    o.raise = { kind: H.curBet === 0 ? 'bet' : 'raise', min: minTo, max: all };
+    // Pot Limit: the most you may raise by is the whole pot as it stands after your call
+    const max = H.cfg.omaha ? Math.min(all, H.curBet + H.contrib.reduce((a, b) => a + b, 0) + toCall) : all;
+    const minTo = H.curBet === 0 ? Math.min(H.cfg.bb, max) : Math.min(H.curBet + H.lastRaise, max);
+    o.raise = { kind: H.curBet === 0 ? 'bet' : 'raise', min: minTo, max, ...(H.cfg.omaha ? { pl: true } : {}) };
   }
   return o;
 }
@@ -128,10 +132,10 @@ function finish(T, showdown) {
   for (const p of pots) {
     let winners = p.eligible, hand = null;
     if (showdown && p.eligible.length > 1) {
-      const sc = p.eligible.map(i => ({ i, b: best7([...H.holes[i], ...H.board]) }));
+      const sc = p.eligible.map(i => ({ i, b: handOf(H, i) }));
       let best = sc[0]; for (const x of sc) if (cmpScore(x.b.score, best.b.score) > 0) best = x;
       winners = sc.filter(x => cmpScore(x.b.score, best.b.score) === 0).map(x => x.i); hand = best.b.name;
-    } else if (showdown) hand = best7([...H.holes[p.eligible[0]], ...H.board]).name;
+    } else if (showdown) hand = handOf(H, p.eligible[0]).name;
     const split = splitPot(p.amount, winners, H.btn, SEATS);
     for (const w of split) { won[w.seat] += w.amount; if (T.seats[w.seat]) T.seats[w.seat].stack += w.amount; else T.orphan = (T.orphan || 0) + w.amount; }
     res.push({ amount: p.amount, eligible: p.eligible, winners: split, hand });
@@ -177,7 +181,7 @@ export function view(T, u, at = now()) {
     result: H.ended ? H.result : null,
     // pots already in the middle (earlier streets): public, from what each seat put in; this street's bets stay at the seats
     pots: H.ended ? H.result.pots.map(p => ({ amount: p.amount, eligible: p.eligible })) : buildPots(H.contrib.map((c, i) => c - H.bets[i]), live(H)).map(p => ({ amount: p.amount, eligible: p.eligible })), mine: me >= 0 && H.dealt[me] && H.who[me] === u ? H.holes[me] : null, canShow: H.ended && me >= 0 && H.dealt[me] && H.who[me] === u && !H.shown[me] };
-  return { id: T.id, name: T.cfg.name, sb: T.cfg.sb, bb: T.cfg.bb, minBuy: T.cfg.minBuy, maxBuy: T.cfg.maxBuy, turnSec: T.cfg.turnSec, rake: 0, rev: T.rev,
+  return { id: T.id, name: T.cfg.name, sb: T.cfg.sb, bb: T.cfg.bb, minBuy: T.cfg.minBuy, maxBuy: T.cfg.maxBuy, turnSec: T.cfg.turnSec, omaha: !!(H ? H.cfg.omaha : T.cfg.omaha), rake: 0, rev: T.rev,
     seats, me, hand: hv, options: me >= 0 ? options(T, me) : null, log: T.log.slice(-15) };
 }
 
@@ -228,7 +232,7 @@ async function mutate(id, fn, { create } = {}) {
     const ev = [];
     for (const c of out.charge || []) ev.push({ kind: 'pk_in', username: c.u, amount: c.c / 100, meta: { table: id, tid: c.tid, cents: c.c, wallet: 'account' } });
     for (const p of pay) ev.push({ kind: 'pk_out', username: p.u, amount: p.c / 100, meta: { table: id, tid: p.tid, cents: p.c, why: p.why, wallet: 'account' } });
-    if (handLog) for (let i = 0; i < SEATS; i++) if (handLog.who[i]) ev.push({ kind: 'table', username: handLog.who[i], game: 'poker', stake: handLog.contrib[i] / 100, win: handLog.won[i] / 100, meta: { round: handLog.id, table: id, seat: i, wallet: 'account', cents: { stake: handLog.contrib[i], back: handLog.won[i] } } });
+    if (handLog) for (let i = 0; i < SEATS; i++) if (handLog.who[i]) ev.push({ kind: 'table', username: handLog.who[i], game: 'poker', stake: handLog.contrib[i] / 100, win: handLog.won[i] / 100, meta: { round: handLog.id, table: id, seat: i, ...(T.cfg.omaha ? { omaha: true } : {}), wallet: 'account', cents: { stake: handLog.contrib[i], back: handLog.won[i] } } });
     if (ev.length) await events(ev);
     return { T, out };
   }
@@ -240,7 +244,7 @@ export async function lobby(u) {
   const s = await tableSettings();
   const rows = await Promise.all(s.poker.tables.filter(t => t.on).map(async c => {
     const d = await getDoc('pkt', c.id); const T = d?.data;
-    return { id: c.id, name: c.name, sb: c.sb, bb: c.bb, minBuy: c.minBuy, maxBuy: c.maxBuy, turnSec: c.turnSec, seated: T ? T.seats.filter(x => x && !(off(x, now()) && !(T.hand && !T.hand.ended))).length : 0, seats: SEATS, mine: !!T?.seats.some(x => x?.u === u && !x.leaving) };
+    return { id: c.id, name: c.name, sb: c.sb, bb: c.bb, minBuy: c.minBuy, maxBuy: c.maxBuy, turnSec: c.turnSec, omaha: !!c.omaha, seated: T ? T.seats.filter(x => x && !(off(x, now()) && !(T.hand && !T.hand.ended))).length : 0, seats: SEATS, mine: !!T?.seats.some(x => x?.u === u && !x.leaving) };
   }));
   return { on: s.poker.on, tables: rows, rake: 0 };
 }

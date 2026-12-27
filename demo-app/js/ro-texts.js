@@ -1302,6 +1302,49 @@ Your place in view|Locul tău la vedere
 See what you need for the next place.|Vezi cât îți trebuie până la locul următor.
 One search for all|O singură căutare
 Finds tables and instant games too.|Găsește și mesele, și jocurile instant.
+Slot duel|Duel la sloturi
+Two players, the same slot, 20 spins each. The biggest multiplier wins.|Doi jucători, același slot, câte 20 de rotiri. Câștigă multiplicatorul cel mai mare.
+New duel|Duel nou
+Only with a code (for a friend)|Doar cu cod (pentru un prieten)
+Start a duel|Începe un duel
+Duel code|Codul duelului
+Join duel|Intră în duel
+Waiting for a player|Așteaptă un jucător
+Nobody is waiting now. Start a duel and others will see it here.|Nu așteaptă nimeni acum. Începe un duel și ceilalți îl văd aici.
+Accept|Acceptă
+How it works|Cum se joacă
+The biggest win of one spin, compared with its stake, wins the duel. Bought bonuses and free spins do not count.|Câștigă duelul cel mai mare câștig dintr-o singură rotire, împărțit la miza ei. Bonusurile cumpărate și rotirile gratuite nu se pun.
+There is no prize: you play your ordinary spins, and their wins are yours.|Nu există premiu: joci rotirile tale obișnuite, iar câștigurile lor rămân ale tale.
+Waiting for the other player…|Se așteaptă celălalt jucător…
+The duel is on!|Duelul a început!
+Code|Cod
+Send the code|Trimite codul
+Last duels|Ultimele dueluri
+Duels won|Câștigate
+Duels lost|Pierdute
+Draws|Egaluri
+Draw|Egal
+Lost|Pierdut
+The duel ended in a draw.|Duelul s-a terminat la egalitate.
+You won the duel!|Ai câștigat duelul!
+You lost the duel.|Ai pierdut duelul.
+Slot duels are closed right now.|Duelurile la sloturi sunt închise acum.
+This duel is no longer open.|Duelul acesta nu mai e deschis.
+This is your own duel.|Acesta e duelul tău.
+This slot is not open.|Slotul acesta nu e deschis.
+You already have a duel.|Ai deja un duel.
+Times the stake|Ori miza
+Amount|Suma
+Order|Ordinea
+Your 20 best rounds, slots, tables and instant games. Only you can see them.|Cele mai bune 20 de runde ale tale: sloturi, mese și jocuri instant. Doar tu le vezi.
+Dealers, Omaha and duels|Dealeri, Omaha și dueluri
+Dealers at the tables|Dealeri la mese
+They deal, react and call the result.|Împart, reacționează și anunță rezultatul.
+Omaha poker|Poker Omaha
+Four cards in your hand.|Patru cărți în mână.
+Two players, 20 spins each, no prize.|Doi jucători, câte 20 de rotiri, fără premiu.
+Two tables at once|Două mese deodată
+Roulette and baccarat on one screen.|Ruletă și baccarat pe același ecran.
 Most chips won at the live tables · best slot win|Cele mai multe jetoane la mesele live · cel mai bun câștig la sloturi
 `;
 const N = '([\\d.,\\s\\u00a0€]+?)', MO = { January: 'ianuarie', February: 'februarie', March: 'martie', April: 'aprilie', May: 'mai', June: 'iunie', July: 'iulie', August: 'august', September: 'septembrie', October: 'octombrie', November: 'noiembrie', December: 'decembrie', Jan: 'ian.', Feb: 'feb.', Mar: 'mar.', Apr: 'apr.', Jun: 'iun.', Jul: 'iul.', Aug: 'aug.', Sep: 'sept.', Oct: 'oct.', Nov: 'nov.', Dec: 'dec.' }, n = s => s.replace(/,(?=\d{3}\b)/g, '.');
@@ -1309,6 +1352,8 @@ const de = v => { const x = +String(v).replace(/[.,]/g, ''); return x === 0 || x
 const SCORE = {"Your answers show no signs of a problem. Keep playing for fun and keep your limits.": "Răspunsurile nu arată semnele unei probleme. Joacă în continuare pentru distracție și păstrează-ți limitele.", "A few answers suggest your play could start to cause problems. Setting loss and wager limits now is a good idea.": "Câteva răspunsuri arată că jocul ar putea începe să-ți facă probleme. E o idee bună să pui acum limite de pierdere și de miză.", "Your answers suggest gambling is causing some problems. Set limits now and consider a break. Talking to someone you trust or a free helpline can help.": "Răspunsurile arată că jocul îți face unele probleme. Pune limite acum și gândește-te la o pauză. Ajută să vorbești cu cineva de încredere sau cu o linie gratuită de ajutor.", "Your answers suggest gambling is causing you serious problems. Please take a break or self-exclude now and reach out for free, confidential help.": "Răspunsurile arată că jocul îți face probleme serioase. Te rugăm să iei acum o pauză sau să te autoexcluzi și să ceri ajutor gratuit și confidențial."};
 export const RX = [
   [/^biggest win · (.+?)(?: · ([\d.]+)× stake)?$/, m => `cel mai mare câștig · ${m[1]}${m[2] ? ` · de ${m[2]} ori miza` : ''}`],
+  [/^Slot duel on (.+): (a draw|you won|you lost) \((×\S+) against (×\S+)\)\.$/, m => `Duel la ${m[1]}: ${{ 'a draw': 'egalitate', 'you won': 'ai câștigat', 'you lost': 'ai pierdut' }[m[2]]} (${m[3]} la ${m[4]}).`], [/^Your slot duel on (.+) has started: (\d+) spins in (\d+) minutes\.$/, m => `Duelul tău la ${m[1]} a început: ${m[2]} ${de(m[2])}rotiri în ${m[3]} ${de(m[3])}minute.`],
+  [/^Both play the same slot with their own stakes: (\d+) paid spins in (\d+) minutes\.$/, m => `Amândoi joacă același slot, fiecare cu miza lui: ${m[1]} ${de(m[1])}rotiri plătite în ${m[2]} ${de(m[2])}minute.`], [/^(\d+)\/(\d+) spins$/, m => `${m[1]}/${m[2]} rotiri`],
   [/^Beat ×(\S+) to take place (\d+)( and win a prize)?$/, m => `Treci de ×${m[1]} ca să iei locul ${m[2]}${m[3] ? ' și un premiu' : ''}`], [/^(.+) more to place (\d+)( and win a prize)?$/, m => `Încă ${m[1]} până la locul ${m[2]}${m[3] ? ' și un premiu' : ''}`], [/^of (\d+)$/, m => `din ${m[1]}`],
   [/^Monthly limit: (.+)\.$/, m => `Limită pe lună: ${m[1]}.`], [/^(.*\d.*) \+ (\d+) FREE SPINS$/, m => `${m[1]} + ${m[2]} ROTIRI GRATUITE`], [/^Code (\S+): (.+)\.$/, m => `Cod ${m[1]}: ${m[2].replace('free spins', 'rotiri gratuite').replace(' and ', ' și ')}.`], [/^(\d+) free spins! Wins x(.+)\.$/, m => `${m[1]} rotiri gratuite! Câștiguri x${m[2]}.`],
   [/^Score (\d+) of (\d+)\. (.+)$/, m => `Scor ${m[1]} din ${m[2]}. ${SCORE[m[3]] || m[3]}`], [/^DAY (\d+)$/, m => `ZIUA ${m[1]}`], [/^Day (\d+)$/, m => `Ziua ${m[1]}`], [/^Collect day (\d+)$/, m => `Încasează ziua ${m[1]}`], [/^(.+) · added to your balance$/, m => `${m[1]} · adăugat în sold`], [/^Stake (.+)\. You confirm the price on the next screen\.$/, m => `Miza ${m[1]}. Confirmi prețul pe ecranul următor.`], [/^Every spin costs the price shown until you change it back\. Prizes count from your stake of (.+)\.$/, m => `Fiecare rotire costă prețul arătat până schimbi înapoi. Premiile se calculează din miza ta de ${m[1]}.`], [/^(.+) \/ spin$/, m => `${m[1]} / rotire`], [/^CHEST (\d)$/, m => `CUFĂRUL ${m[1]}`], [/^CITY TOUR · STOP (\d+) OF (\d+)$/, m => `TURUL ORAȘULUI · OPRIREA ${m[1]} DIN ${m[2]}`], [/^SUBTOTAL (.+)$/, m => `SUBTOTAL ${m[1]}`], [/^LOADING (\d+%)$/, m => `SE ÎNCARCĂ ${m[1]}`], [/^(\d+) left at (.+)$/, m => `au rămas ${m[1]}, la ${m[2]}`], [/^Claim (.*\d.*)$/, m => `Încasează ${m[1]}`], [/^(.*\d.*) left$/, m => `au rămas ${m[1]}`], [/^(.*\d.*) per round$/, m => `${m[1]} pe rundă`], [/^(.*\d.*)× the stake per round$/, m => `${m[1]}× miza pe rundă`], [/^(\d+) min of (.+)$/, m => `${m[1]} min din ${m[2]}`],

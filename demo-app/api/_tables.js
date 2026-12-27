@@ -33,9 +33,12 @@ export function defaultTables() {
       on: true, rake: 0,
       tables: [
         { id: 'p1', name: 'Vegas Lounge', sb: 50, bb: 100, minBuy: 2000, maxBuy: 20000, turnSec: 20, on: true },
-        { id: 'p2', name: 'High Roller', sb: 100, bb: 200, minBuy: 4000, maxBuy: 40000, turnSec: 20, on: true }
-      ]
-    }
+        { id: 'p2', name: 'High Roller', sb: 100, bb: 200, minBuy: 4000, maxBuy: 40000, turnSec: 20, on: true },
+        { id: 'o1', name: 'Omaha Lounge', sb: 50, bb: 100, minBuy: 2000, maxBuy: 20000, turnSec: 25, on: true, omaha: true }
+      ],
+      v: 2
+    },
+    duel: { on: true }           // r37.20 slot duels (no stake, no prize)
   };
 }
 let cache = { at: 0, s: null };
@@ -43,6 +46,8 @@ export async function tableSettings(fresh) {
   if (!fresh && cache.s && now() - cache.at < 10000) return cache.s;
   const d = await getDoc('cfg', 'tables'), def = defaultTables();
   const s = d ? { ...def, ...d.data, blackjack: { ...def.blackjack, ...d.data.blackjack }, roulette: { ...def.roulette, ...d.data.roulette }, poker: { ...def.poker, ...d.data.poker } } : def;
+  // r37.20: settings saved before Omaha existed get its table once; after the next save the owner's own list is what counts
+  if (d?.data.poker && !d.data.poker.v) s.poker = { ...s.poker, tables: [...s.poker.tables, ...def.poker.tables.filter(t => t.omaha && !s.poker.tables.some(x => x.id === t.id))] };
   cache = { at: now(), s }; return s;
 }
 export const dropCache = () => { cache = { at: 0, s: null }; };
@@ -56,18 +61,19 @@ export function cleanTables(v, cur) {
     wallet: 'account',
     blackjack: { on: !!bj.on, min: euro(bj.min, 100, 100000, 'Blackjack minimum'), max: 0 },
     roulette: { on: !!rl.on, min: euro(rl.min, 100, 100000, 'Roulette minimum'), maxTotal: 0 },
-    poker: { on: !!pk.on, rake: 0, tables: [] },
+    poker: { on: !!pk.on, rake: 0, tables: [], v: 2 },
+    duel: { on: (v.duel || cur.duel)?.on !== false },
     instant: cleanInstant(v.instant || cur.instant || defaultInstant())
   };
   out.blackjack.max = euro(bj.max, out.blackjack.min, 1000000, 'Blackjack maximum');
   out.roulette.maxTotal = euro(rl.maxTotal, out.roulette.min, 1000000, 'Roulette maximum per spin');
   const ids = new Set();
-  for (const t of (pk.tables || []).slice(0, 6)) {
+  for (const t of (pk.tables || []).slice(0, 8)) {
     const id = String(t.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 8) || 'p' + randHex(2);
     if (ids.has(id)) throw new Fail('Two poker tables have the same id.'); ids.add(id);
     const bb = n(t.bb, 2, 100000, 'Big blind'), sb = n(t.sb, 1, bb, 'Small blind');
     const minBuy = n(t.minBuy, bb * 10, 10000000, 'Minimum buy-in'), maxBuy = n(t.maxBuy, minBuy, 10000000, 'Maximum buy-in');
-    out.poker.tables.push({ id, name: String(t.name || 'Table').slice(0, 24), sb, bb, minBuy, maxBuy, turnSec: Math.round(n(t.turnSec * 100, 1000, 6000, 'Turn time') / 100), on: t.on !== false });
+    out.poker.tables.push({ id, name: String(t.name || 'Table').slice(0, 24), sb, bb, minBuy, maxBuy, turnSec: Math.round(n(t.turnSec * 100, 1000, 6000, 'Turn time') / 100), on: t.on !== false, ...(t.omaha ? { omaha: true } : {}) });
   }
   if (!out.poker.tables.length) throw new Fail('Keep at least one poker table.');
   return out;
