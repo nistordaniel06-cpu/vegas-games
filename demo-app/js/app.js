@@ -173,6 +173,7 @@ function render() {
     account: () => p1 === 'language' ? languagePage() : need() || ({ details, verification, security, history: historyPage, limits }[p1] || menu)(),
     news: () => newsPage(view), page: () => p1 === 'faq' ? faqPage() : p1 === 'selftest' ? selfTest() : info(p1),
     invite: () => need() || invitePage(),
+    compare: () => import('./pick.js').then(m => { if (view.isConnected) m.comparePage(view, { q, backHead }); }),   // r37.21
     duel: () => need() || import('./duel.js').then(m => { if (view.isConnected) later(m.duelPage(view, { q, backHead })); }),   // r37.20
     instant: () => need() || import('./instant.js').then(m => { later(m.stopInstant); return m.instantPage(view, p1); }),   // r36.51
     shop: () => need() || shopPage(),   // r36.51 VG Coins shop
@@ -503,9 +504,11 @@ function slots(q) {
     <div data-slpromo>${''/* r36.64: a promotions strip (filled from promos.js) instead of the big picture */}</div>
     <div class="sl-top"><div class="searchbox">${I.search}<label class="sr" for="sq">Search all games</label><input id="sq" type="search" placeholder="Search all games" value="${esc(text)}" autocomplete="off"></div>
       <button class="sl-fbtn" data-filters aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filters</span><b data-fn hidden></b></button></div>
+    <div class="sl-two"><button class="btn btn-red" data-surp><img src="/assets/ui/gift.webp" alt="" width="26" height="26">Surprise me</button><a class="btn btn-dark" href="#/compare"><img src="/assets/ui/m/stats.webp" alt="" width="26" height="26">Compare</a></div>
     <div class="rail sl-cats"><div class="sl-tabs" role="tablist" aria-label="Categories">${cats.map(c => `<button class="pill" role="tab" data-cat="${c.id}">${icon(c)}${esc(c.name)}</button>`).join('')}</div><span class="sl-sep" aria-hidden="true"></span>${SLQUICK.map(([k, l, ic]) => `<button class="pill qf" data-qf="${k}"><img class="uic pill-ic" src="${ic}" alt="" width="22" height="22" draggable="false">${esc(l)}</button>`).join('')}</div>
     <div class="sl-active" data-active></div>
     <div data-body></div>${footer()}`;
+  $('[data-surp]').onclick = e => { const b = e.currentTarget; b.disabled = true; import('./pick.js').then(m => m.surprise()).catch(() => {}).finally(() => { b.disabled = false; }); };
   import('./promos.js').then(m => m.fillSlotsPromo(view)).catch(() => {});
   const nActive = () => (F.vol ? 1 : 0) + (F.lines ? 1 : 0) + F.feat.length + (studio ? 1 : 0) + (F.sort !== 'popular' ? 1 : 0) + (extra ? 1 : 0);
   const base = () => games().filter(g => (!studio || g.studio === studio) && (!extra || (extra === 'clover' ? (g.wild || g.icon === 'clover') : (g.icon === extra || g.set.includes(extra) && g.icon !== 'seven'))));

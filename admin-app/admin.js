@@ -6,7 +6,7 @@ import { t, setLang, lang, LANGS, pickLang, money, dateTime, num } from './i18n.
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
 
-const INSTANT_G = [['crash', 'Rocket Rush'], ['mines', 'Mine Field'], ['plinko', 'Gold Drop'], ['jacks', 'Vegas Jacks'], ['deuces', 'Vegas Deuces'], ['keno', 'Vegas Keno'], ['hilo', 'High Card'], ['dice', 'Lucky Line'], ['dice3', 'Three Dice'], ['dt', 'Dragon Tiger'], ['tcp', 'Vegas Three Card'], ['scratch', 'Scratch Cards'], ['bingo', 'Vegas Bingo']];   // r37.13
+const INSTANT_G = [['crash', 'Rocket Rush'], ['mines', 'Mine Field'], ['plinko', 'Gold Drop'], ['jacks', 'Vegas Jacks'], ['deuces', 'Vegas Deuces'], ['keno', 'Vegas Keno'], ['hilo', 'High Card'], ['dice', 'Lucky Line'], ['dice3', 'Three Dice'], ['dt', 'Dragon Tiger'], ['tcp', 'Vegas Three Card'], ['scratch', 'Scratch Cards'], ['bingo', 'Vegas Bingo'], ['derby', 'Vegas Derby'], ['rbingo', 'Reel Bingo'], ['reddog', 'Red Dog'], ['stud', 'Vegas Stud']];   // r37.13
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), NEW = location.hostname === 'vegasgames-admin.vercel.app';
 // a preview of this panel (branch URL) talks to the preview of the casino on the same branch (test data only)
 const PV = /^vegas-games-admin-git-([a-z0-9-]+)-4-men\.vercel\.app$/.exec(location.hostname);
@@ -186,7 +186,8 @@ const FIND = [
   ['#/admins', '', 'Staff accounts & roles', 'admini personal roluri'], ['#/audit', '', 'Audit log', 'jurnal'], ['#/alerts', '', 'Alerts', 'alerte'],
   ['#/safety', 'Safety copy', 'Safety copy (backup)', 'copie de siguranta backup descarca refacere'], ['#/safety', 'Linked accounts', 'Linked accounts', 'conturi legate duble abuz dispozitiv'], ['#/safety', 'Documents', 'Documents to check (identity)', 'acte buletin verificare kyc'], ['#/launch', '', 'General test (40 steps)', 'proba generala test lansare telefoane'],
   ['#/health', 'Game watch', 'Game watch: does every slot pay what it should', 'paza jocurilor plata rtp verde rosu'], ['#/health', 'Errors on phones', 'Errors on phones', 'erori telefoane defect bug'], ['#/health', 'Password by email', 'Password by email', 'parola uitata email resend'],
-  ['#/reports', 'Busy hours|Orele aglomerate', 'Busy hours: when players play', 'ore aglomerate cand joaca zile varf'], ['#/games', '', 'Change the picture of a slot', 'poza coperta imagine joc telefon'], ['#/games/casino', '', 'Omaha, slot duel, pictures of tables and instant games', 'omaha duel poza mese instant']
+  ['#/reports', 'Busy hours|Orele aglomerate', 'Busy hours: when players play', 'ore aglomerate cand joaca zile varf'], ['#/games', '', 'Change the picture of a slot', 'poza coperta imagine joc telefon'], ['#/games/casino', '', 'Omaha, slot duel, pictures of tables and instant games', 'omaha duel poza mese instant'],
+  ['#/tables/risk', '', 'Risk now: the most the live tables could pay', 'risc acum pierdere maxima mese live limita alerta'], ['#/dashboard', 'See the casino|Vezi cazinoul', 'See the casino as a player', 'vezi ca jucator previzualizare vip nou'], ['#/reports', 'PDF', 'PDF report', 'raport pdf luna ziua descarca']
 ];
 const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function finder() {
@@ -276,7 +277,7 @@ async function dashboard() {
   const odd = d.odd || [], oddBox = (list, cls, h, tx) => list.length ? `<div class="card payguard ${cls}" data-payguard="${cls}"><h2>${h}</h2><p class="muted">${tx}</p><div class="pg-l">${list.slice(0, 40).map(x => `<span${x.on ? '' : ' class="off"'}><b>${esc(gameTitle(x.game))}</b> ${x.pct}%${x.on ? '' : ' · ' + LR('off', 'oprit')}</span>`).join('')}</div><a class="btn ${cls === 'over' ? 'btn-gold' : 'btn-dark'}" href="#/games">${LR('Open Games', 'Deschide Jocuri')}</a></div>` : '';
   c.innerHTML = `<section class="today" data-today><div class="empty">${LR('Loading…', 'Se încarcă…')}</div></section><div class="todo" data-todo></div>${oddBox(odd.filter(x => x.ret >= 1), 'over', LR('Slots that lose money', 'Păcănele care pierd bani'), LR('They are set to pay back 100% or more, so players win more than they stake on average. Set them to 100% (the calibrated value).', 'Sunt setate să plătească înapoi 100% sau mai mult, deci jucătorii câștigă în medie mai mult decât mizează. Pune plata pe 100% (valoarea calibrată).'))}${oddBox(odd.filter(x => x.ret < 1), 'low', LR('Slots that pay very little', 'Păcănele care plătesc foarte puțin'), LR('Their payout is under 90% of the calibrated value. Players notice this quickly.', 'Plata lor e sub 90% din valoarea calibrată. Jucătorii observă repede.'))}
   <div class="quick">${quick.map(([id, en, ro]) => `<a href="#/${id}">${navIcon(id)}<b>${LR(en, ro)}</b></a>`).join('')}</div>
-  <h2 class="sect">${LR('How the casino is doing', 'Cum merge cazinoul')}</h2><div class="kpis">
+  <div class="card" data-viewas style="margin-top:12px"></div><h2 class="sect">${LR('How the casino is doing', 'Cum merge cazinoul')}</h2><div class="kpis">
     <div class="kpi"><small>${LR('Players', 'Jucători')}</small><b class="num">${int(d.players)}</b><span class="muted">${int(d.online)} ${LR('online now', 'conectați acum')}</span></div>
     <div class="kpi"><small>${LR('14 days · staked', '14 zile · mizat')}</small><b class="num">${eur(t.stake)}</b><span class="muted">${int(t.spins)} ${LR('spins', 'rotiri')}</span></div>
     <div class="kpi"><small>${LR('14 days · house result', '14 zile · rezultatul casei')}</small><b class="num ${ggr >= 0 ? 'ok' : 'bad'}">${eur(ggr)}</b><span class="muted">return ${t.stake ? (t.win / t.stake * 100).toFixed(1) : '0.0'}%</span></div>
@@ -287,6 +288,7 @@ async function dashboard() {
     <div class="card"><h2>Jackpot meters</h2>${Object.entries(d.pools).map(([k, p]) => `<p style="margin:8px 0 6px;font-weight:800">${esc(cache.settings.jackpots[k]?.name || k)}</p><div class="meters">${['grand', 'major', 'minor', 'mini'].map(t => `<div class="meter"><small>${t.toUpperCase()}</small><b class="num">${eur(p[t])}</b></div>`).join('')}</div>`).join('')}</div></div>
   <div class="grid2"><div class="card"><h2>Top games (14 days)</h2>${gamesTable(d.report.games.slice(0, 10))}</div><div class="card"><h2>Top players (14 days)</h2>${topPlayers(d.report.top_players.slice(0, 10))}</div></div>`;
   paintCounts(); await today();
+  import('./extras.js').then(m => m.viewCard($('[data-viewas]', c), { api, LR, $$, toast, CASINO })).catch(() => {});
   liveT = setInterval(() => { if (!document.hidden) today(); }, 30000);
 }
 // r37.19 the day at a glance: made for the phone, first thing on the first page, refreshed every 30 seconds (Romanian day)
@@ -423,8 +425,8 @@ async function reports() {
   await loadSettings();
   const iso = d => d.toISOString().slice(0, 10);
   let from = iso(new Date(Date.now() - 29 * 864e5)), to = iso(new Date());
-  c.innerHTML = `<div class="toolbar"><label>From <input class="inp" type="date" data-from value="${from}"></label><label>To <input class="inp" type="date" data-to value="${to}"></label><button class="btn btn-gold btn-sm" data-run>Run</button><button class="btn btn-dark btn-sm" data-csv>Export CSV</button></div><div data-out><div class="empty">Loading…</div></div><div class="card" style="margin-top:12px" data-hours></div>`;
-  import('./extras.js').then(m => m.hoursCard($('[data-hours]', c), { api, LR, $, $$, busy })).catch(() => {});
+  c.innerHTML = `<div class="toolbar"><label>From <input class="inp" type="date" data-from value="${from}"></label><label>To <input class="inp" type="date" data-to value="${to}"></label><button class="btn btn-gold btn-sm" data-run>Run</button><button class="btn btn-dark btn-sm" data-csv>Export CSV</button></div><div data-out><div class="empty">Loading…</div></div><div class="card" style="margin-top:12px" data-pdf></div><div class="card" style="margin-top:12px" data-hours></div>`;
+  import('./extras.js').then(m => { m.pdfCard($('[data-pdf]', c), { api, LR, $$, busy, toast, range: () => [$('[data-from]', c).value, $('[data-to]', c).value] }); m.hoursCard($('[data-hours]', c), { api, LR, $, $$, busy }); }).catch(() => {});
   let last = null;
   const run = async () => {
     from = $('[data-from]').value; to = $('[data-to]').value;
@@ -1321,10 +1323,11 @@ render();
 async function tablesPage(tab) {
   const c = shell(navName('tables'));
   const ro = lang() === 'ro', L = (en, r) => ro ? r : en, cents = v => eur((Number(v) || 0) / 100);
-  const tabs = [['settings', L('Settings', 'Setări')], ['live', L('Poker tables', 'Mese de poker')], ['mp', L('Live tables', 'Mese live')], ['now', L('Live now', 'Acum live')], ['rounds', L('Rounds', 'Runde')], ['ops', L('Operations', 'Operațiuni')]];
+  const tabs = [['settings', L('Settings', 'Setări')], ['live', L('Poker tables', 'Mese de poker')], ['mp', L('Live tables', 'Mese live')], ['now', L('Live now', 'Acum live')], ['risk', L('Risk now', 'Risc acum')], ['rounds', L('Rounds', 'Runde')], ['ops', L('Operations', 'Operațiuni')]];
   c.innerHTML = `<div class="notice" style="margin-bottom:12px">${L('Table games play from the player’s account balance (Cash, then Bonus), the same wallet as the slots. The slots Payout factor does not apply here.', 'Jocurile de masă se joacă din soldul contului (Cash, apoi Bonus), același portofel ca la sloturi. Payout factor de la sloturi nu se aplică aici.')}</div>
     <div class="seg" style="margin-bottom:12px">${tabs.map(([k, l]) => `<a class="btn btn-sm ${k === tab ? 'btn-gold' : 'btn-dark'}" href="#/tables/${k}">${l}</a>`).join(' ')}</div><div data-tb></div>`;
   const box = $('[data-tb]');
+  if (tab === 'risk') { await (await import('./extras.js')).riskPage(box, { api, LR, $, busy, esc, eur, toast, can }); return; }   // r37.21
   if (tab === 'settings') {
     const { settings: s } = await api('tables');
     const sw = (k, on) => `<button class="switch" role="switch" data-sw="${k}" aria-checked="${!!on}"></button>`;
@@ -1346,7 +1349,7 @@ async function tablesPage(tab) {
           <td><input class="inp sm" style="width:60px" type="number" min="10" max="60" data-k="turnSec" value="${t.turnSec}"></td></tr>`).join('')}
         </tbody></table></div></div>
       <div class="card" style="margin-top:12px"><h2>${L('Instant games', 'Jocuri instant')}</h2>
-        <p class="muted">${L('Thirteen games: switch each one on or off. The server decides every round. House edge about 3% (Three Dice up to 4.5%).', 'Treisprezece jocuri: pornește-l sau oprește-l pe fiecare. Serverul decide fiecare rundă. Avantajul casei e în jur de 3% (la Three Dice până la 4,5%).')}</p>
+        <p class="muted">${L('Seventeen games: switch each one on or off. The server decides every round. House edge about 3–5%.', 'Șaptesprezece jocuri: pornește-l sau oprește-l pe fiecare. Serverul decide fiecare rundă. Avantajul casei e în jur de 3–5%.')}</p>
         <div class="row" style="gap:14px;flex-wrap:wrap">${INSTANT_G.map(([k, n]) => `<span class="row" style="gap:6px">${sw('in-' + k, (s.instant || {})[k]?.on !== false)}<label>${n}</label></span>`).join('')}</div>
         <div class="form"><div><label class="lbl">${L('Min stake (€)', 'Miză minimă (€)')}</label><input class="inp" data-f="inMin" type="number" min="0.1" step="0.1" value="${e((s.instant || {}).min ?? 10)}"></div>
         <div><label class="lbl">${L('Max stake (€)', 'Miză maximă (€)')}</label><input class="inp" data-f="inMax" type="number" min="0.1" step="0.1" value="${e((s.instant || {}).max ?? 10000)}"></div>

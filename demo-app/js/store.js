@@ -9,17 +9,21 @@ const listeners = new Set();
 const blank = () => ({ token: null, account: null, guest: { demo: 5000, favorites: [] }, settings: { sound: true, speed: 1, useFree: true, motion: 'system', motionV: 2 } });
 let S;
 let raw = null; try { raw = JSON.parse(localStorage.getItem(KEY)); } catch {}
+// r37.21 the owner's preview ("see it as a player"): a sample account from the server; nothing is read from or written to the account of this browser
+export let VIEW = null; try { const u = new URLSearchParams(location.search), q = u.get('viewas'); if (q) { sessionStorage.setItem('vg-view', q); sessionStorage.setItem('vg-viewl', u.get('l') === 'ro' ? 'ro' : 'en'); history.replaceState(null, '', location.pathname + location.hash); } VIEW = sessionStorage.getItem('vg-view'); } catch {}
+if (VIEW) { let l = 'en'; try { l = sessionStorage.getItem('vg-viewl') || 'en'; } catch {} raw = { settings: { motionV: 2, ...raw?.settings, lang: l } }; }
+export const viewEnd = () => { try { sessionStorage.removeItem('vg-view'); } catch {} location.href = '/'; };
 try { S = { ...blank(), ...raw }; } catch { S = blank(); }
 S.settings = { ...blank().settings, ...S.settings };
 // Motion v1 had 'standard' (still followed the phone's Reduce Motion) and 'reduced'. v2 adds an explicit
 // System / Standard / Reduced choice: old 'standard' behaved like System, so it becomes 'system';
 // an old explicit 'reduced' is kept.
-if (raw?.settings && raw.settings.motionV !== 2) { if (S.settings.motion !== 'reduced') S.settings.motion = 'system'; S.settings.motionV = 2; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
+if (!VIEW && raw?.settings && raw.settings.motionV !== 2) { if (S.settings.motion !== 'reduced') S.settings.motion = 'system'; S.settings.motionV = 2; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
 let pub = { promos: PROMOS, wheel: { cooldownHours: 24, segments: WHEEL }, missions: MISSIONS.filter(m => !m.off), vip: VIP, welcome: { signupCash: 1000, signupBonus: 250, bonus: 2500, freeSpins: 400, fsStake: 0.2 }, jackpots: JACKPOTS, maintenance: { on: false }, announcement: '', maxTopup: 5000 };
 let P = Object.fromEntries(Object.entries(JACKPOTS).map(([k, j]) => [k, { ...j.seed }]));
 
 export function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+  if (!VIEW) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
   listeners.forEach(f => f());
 }
 export const onChange = f => (listeners.add(f), () => listeners.delete(f));
@@ -56,6 +60,7 @@ export const total = a => round2((a?.cash || 0) + (a?.bonus || 0));
 export class ApiError extends Error {}
 export const offline = e => e instanceof ApiError && !e.status;
 export async function api(a, args = {}, opts = {}) {
+  if (VIEW && !['pub', 'pools', 'viewAs'].includes(a)) { if (a === 'me' && S.account) return { account: S.account }; const e = new ApiError('This is a preview: nothing is played or saved.'); e.code = 'view'; e.status = 409; throw e; }
   let r;
   const ac = new AbortController(), to = opts.timeout ? setTimeout(() => ac.abort(), opts.timeout) : 0;
   try {
@@ -78,11 +83,13 @@ function applyPub(j) {
   }
   GAMES.sort((x, y) => (x.order ?? 0) - (y.order ?? 0));
 }
+const viewBar = kind => { const b = document.createElement('div'); b.className = 'viewbar'; b.setAttribute('role', 'status'); b.innerHTML = `<span><b>Preview</b> <i></i></span><button type="button">Close</button>`; b.querySelector('i').textContent = { guest: 'A visitor without an account', new: 'A new player', regular: 'A regular player', vip: 'A VIP player' }[kind] || 'This preview link has expired. Open a new one from the admin.'; b.querySelector('button').onclick = viewEnd; document.body.append(b); };
 export async function init() {
   // the public settings and the account are asked for at the same time (two round trips in a row slowed the first screen)
   const early = window.__pre?.pub; if (window.__pre) window.__pre.pub = null;   // used once
   const earlyPub = early ? early.then(r => { if (!r.ok) throw new Error('pub'); return r.j; }) : null;
-  const [pub, mine] = await Promise.allSettled([earlyPub ? earlyPub.catch(() => api('pub')) : api('pub'), S.token ? api('me') : Promise.resolve()]);
+  const [pub, mine] = await Promise.allSettled([earlyPub ? earlyPub.catch(() => api('pub')) : api('pub'), VIEW ? api('viewAs', { key: VIEW }) : S.token ? api('me') : Promise.resolve()]);
+  if (VIEW) { if (mine.status === 'fulfilled') { S.account = mine.value.account; viewBar(mine.value.kind); } else { try { sessionStorage.removeItem('vg-view'); } catch {} viewBar(''); } }
   if (pub.status === 'fulfilled') applyPub(pub.value);
   if (mine.status === 'rejected' && mine.reason?.status === 401) { S.token = null; S.account = null; }
   save();

@@ -53,6 +53,7 @@ export async function unfinished(u) {
   if (g.vp && !g.vp.done) add('in:' + g.vp.game, '#/instant/' + g.vp.game);
   if (g.hl && !g.hl.done) add('in:hilo', '#/instant/hilo');
   if (g.tc && !g.tc.done) add('in:tcp', '#/instant/tcp');
+  if (g.rd && !g.rd.done) add('in:reddog', '#/instant/reddog'); if (g.sd && !g.sd.done) add('in:stud', '#/instant/stud');   // r37.21
   if (h.has('poker')) for (const t of (await tableSettings()).poker.tables) if ((await getDoc('pkt', t.id))?.data?.seats?.some(s => s?.u === u)) add('poker', '#/table/poker?t=' + t.id);
   for (const f of ['blackjack']) for (const b of liveTables(f)) if (h.has('lt:' + b.id) && famOf(b.game) === f && (await getDoc('mpt', b.id))?.data?.seats?.some?.(s => s?.u === u)) add('lt:' + b.id, `#/table/blackjack?live=${b.id}`);
   return out;

@@ -61,6 +61,10 @@ export async function effCfg(id) {
   const own = o.on !== false, c = { ...b, own, on: own && !h.includes('all') && !h.includes(famOf(b.game)) }; if (o.min >= 100) c.min = o.min; if (o.max >= 100) { if (b.game === 'roulette') c.maxTotal = o.max; else c.max = o.max; }
   return c;
 }
+/** r37.21 for Admin → Risk now: the open round of every live table with bets in it */
+export async function riskTables() {
+  const K = await import('./_risk.js'); return Promise.all(BASE_TABLES().map(async b => { const T = (await getDoc('mpt', b.id))?.data, c = await effCfg(b.id); if (T) T.cfg = c; const R = T?.round, on = R && now() < (R.end || 0) + 20000, r = on ? K.tableRisk(b.game, T) : null; return { id: b.id, name: b.name, game: famOf(b.game), phase: on ? R.phase : null, players: r ? Object.keys(R.bets || {}).length : 0, ...(r || { staked: 0, pay: 0, on: '' }) }; }));
+}
 export async function adminLive() {
   return Promise.all(BASE_TABLES().map(async b => {
     const c = await effCfg(b.id), T = (await getDoc('mpt', b.id))?.data, at = now();
@@ -480,6 +484,7 @@ async function mutate(id, game, fn, opts = {}) {
     const rows = [...ev];
     for (const c of charge) rows.push({ kind: 'mp_in', username: c.u, amount: c.c / 100, meta: { table: id, tid: c.tid, cents: c.c, wallet: 'account' } });
     if (rows.length) await events(rows);
+    if (charge.length) await import('./_risk.js').then(async K => { if (await K.riskOn()) await K.riskWatch(id, cfg.name, T.round?.id, K.tableRisk(cfg.game, T)); }).catch(() => {});   // r37.21
     if (hist.length && !cfg.private) await import('./_promo.js').then(async PR => PR.recordEventTables(await settings(), hist.map(h => ({ u: h.u, net: h.row.net, stake: h.row.stake, back: h.row.back, game: h.row.game })), Object.fromEntries([...Object.entries(T.players || {}).map(([x, p]) => [x, p.name]), ...(T.seats || []).filter(Boolean).map(x => [x.u, x.name])]))).catch(() => {});
     if (hist.length && !cfg.private) await recordTable(hist.map(h => ({ u: h.u, net: h.row.net })), Object.fromEntries([...Object.entries(T.players || {}).map(([x, p]) => [x, p.name]), ...(T.seats || []).filter(Boolean).map(x => [x.u, x.name])]));
     return { T, at };

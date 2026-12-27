@@ -37,6 +37,7 @@ export default async function handler(req, res) {
       }
     }
     await import('./_instant3.js').then(h => h.bgSweep()).catch(e => console.error('bingo', e.message));   // r37.14: pays finished bingo draws to players who left
+    await import('./_instant4.js').then(h => h.dySweep()).catch(e => console.error('derby', e.message));   // r37.21: pays finished races to players who left
     await import('./_mp.js').then(h => h.settleClosed(true)).catch(e => console.error('live', e.message));   // r37.15, r37.17: rounds that nobody watches any more, private tables too
     await import('./_poker.js').then(h => h.sweep()).catch(e => console.error('poker', e.message));
     const watch = await import('./_health.js').then(h => h.watchTick()).catch(e => { console.error('watch', e.message); return null; });   // r36.99

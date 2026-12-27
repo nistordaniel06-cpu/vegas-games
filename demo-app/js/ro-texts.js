@@ -1345,6 +1345,51 @@ Four cards in your hand.|Patru cărți în mână.
 Two players, 20 spins each, no prize.|Doi jucători, câte 20 de rotiri, fără premiu.
 Two tables at once|Două mese deodată
 Roulette and baccarat on one screen.|Ruletă și baccarat pe același ecran.
+Six horses, a race every minute|Șase cai, o cursă pe minut
+Ten turns of the reel, twelve lines|Zece rotiri, douăsprezece linii
+Will the third card fall between?|A treia carte cade între ele?
+Five cards against the dealer|Cinci cărți împotriva dealerului
+This race is closed. Place your bets for the next one.|Cursa asta s-a închis. Pariază la următoarea.
+You need three times the ante: once to start and twice to play the hand.|Ai nevoie de trei ori ante: o dată ca să începi și de două ori ca să joci mâna.
+Surprise me|Surprinde-mă
+Another one|Altul
+You have not played this one yet.|Pe acesta nu l-ai jucat încă.
+You have played every slot. Here is one to visit again.|Ai jucat toate sloturile. Uite unul la care să te întorci.
+Compare|Compară
+Compare two slots|Compară două sloturi
+Lowest stake|Miza minimă
+Highest stake|Miza maximă
+Best symbol|Cel mai bun simbol
+Limit of one round|Limita pe rundă
+No set limit|Fără limită fixă
+Best symbol and the limit are times the stake. What differs is shown in gold.|Cel mai bun simbol și limita sunt înmulțite cu miza. Ce diferă e scris cu auriu.
+Special features|Funcții speciale
+Hold & Respin|Re-rotiri cu simboluri blocate
+Two scatters|Două simboluri scatter
+Retrigger|Rotiri gratuite în plus
+Growing multiplier|Multiplicator care crește
+Bonus Wheel|Roata bonus
+Special bets|Mize speciale
+Collector|Colector
+Pick bonus|Bonus la alegere
+Choose your spins|Alegi rotirile
+Expanding wild|Wild extins
+Medium|Medie
+Gamble x2|Dublaj x2
+Preview|Previzualizare
+A visitor without an account|Vizitator fără cont
+A new player|Jucător nou
+A regular player|Jucător obișnuit
+A VIP player|Jucător VIP
+This is a preview: nothing is played or saved.|E doar o previzualizare: nu se joacă și nu se salvează nimic.
+This preview link has expired. Open a new one from the admin.|Linkul de previzualizare a expirat. Deschide altul din admin.
+Horse races and new games|Curse de cai și jocuri noi
+Six horses, a race every minute.|Șase cai, o cursă pe minut.
+Ten turns to finish your lines.|Zece rotiri ca să-ți completezi liniile.
+Two new card games.|Două jocuri noi de cărți.
+A slot you have not played yet.|Un slot pe care nu l-ai jucat încă.
+Red Dog and Vegas Stud|Red Dog și Vegas Stud
+Got it|Am înțeles
 Most chips won at the live tables · best slot win|Cele mai multe jetoane la mesele live · cel mai bun câștig la sloturi
 `;
 const N = '([\\d.,\\s\\u00a0€]+?)', MO = { January: 'ianuarie', February: 'februarie', March: 'martie', April: 'aprilie', May: 'mai', June: 'iunie', July: 'iulie', August: 'august', September: 'septembrie', October: 'octombrie', November: 'noiembrie', December: 'decembrie', Jan: 'ian.', Feb: 'feb.', Mar: 'mar.', Apr: 'apr.', Jun: 'iun.', Jul: 'iul.', Aug: 'aug.', Sep: 'sept.', Oct: 'oct.', Nov: 'nov.', Dec: 'dec.' }, n = s => s.replace(/,(?=\d{3}\b)/g, '.');

@@ -35,6 +35,7 @@ async function busiestBj() {
 let SID = '';   // r37.17 one visit to one table; the server ignores requests of a visit that has ended
 export async function tapi(a, args = {}, keep = false) {
   const S = st.state();
+  if (st.VIEW) throw new TErr('This is a preview: nothing is played or saved.', 409, 'view');
   let r;
   try { r = await fetch('/api/table', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(S.token ? { Authorization: 'Bearer ' + S.token } : {}) }, body: JSON.stringify({ a, ...(SID ? { sid: SID } : {}), ...args }), ...(keep ? { keepalive: true } : {}) }); }
   catch { throw new TErr(tt('offline'), 0, 'offline'); }

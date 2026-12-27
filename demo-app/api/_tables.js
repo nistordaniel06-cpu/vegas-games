@@ -15,7 +15,7 @@ export const REFILL_BELOW = 10000;                        // a refill is offered
 const HIST = 30;
 
 // r36.51 Instant games (see _instant.js): on/off per game, stake limits and the biggest win of one round, in cents
-export const INSTANT_IDS = ['crash', 'mines', 'plinko', 'jacks', 'deuces', 'keno', 'hilo', 'dice', 'dice3', 'dt', 'tcp', 'scratch', 'bingo'];   // r37.13
+export const INSTANT_IDS = ['crash', 'mines', 'plinko', 'jacks', 'deuces', 'keno', 'hilo', 'dice', 'dice3', 'dt', 'tcp', 'scratch', 'bingo', 'derby', 'rbingo', 'reddog', 'stud'];   // r37.13
 export const defaultInstant = () => ({ ...Object.fromEntries(INSTANT_IDS.map(k => [k, { on: true }])), min: 10, max: 10000, maxWin: 1000000 });
 export function cleanInstant(v) {
   const n = (x, lo, hi, what) => { const c = Math.round(Number(x)); if (!Number.isFinite(c) || c < lo || c > hi) throw new Fail(`${what} must be between €${lo / 100} and €${hi / 100}.`); return c; };
@@ -46,6 +46,7 @@ export async function tableSettings(fresh) {
   if (!fresh && cache.s && now() - cache.at < 10000) return cache.s;
   const d = await getDoc('cfg', 'tables'), def = defaultTables();
   const s = d ? { ...def, ...d.data, blackjack: { ...def.blackjack, ...d.data.blackjack }, roulette: { ...def.roulette, ...d.data.roulette }, poker: { ...def.poker, ...d.data.poker } } : def;
+  if (d?.data.instant) s.instant = { ...def.instant, ...d.data.instant };   // r37.21: games added after the last save are listed too
   // r37.20: settings saved before Omaha existed get its table once; after the next save the owner's own list is what counts
   if (d?.data.poker && !d.data.poker.v) s.poker = { ...s.poker, tables: [...s.poker.tables, ...def.poker.tables.filter(t => t.omaha && !s.poker.tables.some(x => x.id === t.id))] };
   cache = { at: now(), s }; return s;

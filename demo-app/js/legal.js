@@ -24,7 +24,7 @@ const T = [
 export const TERMS_HTML = `<p class="muted">Version of ${TERMS_V.split('-').reverse().join('.')}</p>${T.map(([h, ps], i) => `<h3 class="tm-h">${i + 1}. ${h}</h3>${ps.map(p => `<p>${p}</p>`).join('')}`).join('')}`;
 
 // accepted here (this browser) or on the account; a visitor who accepted and then signs in has it noted on the account
-const okHere = () => String(get(K)?.v || get(K) || '') >= TERMS_V;
+const okHere = () => /^(regular|vip)\./.test(st.VIEW || '') || String(get(K)?.v || get(K) || '') >= TERMS_V;
 export function termsPending() {
   const a = st.me();
   if (a) return !okHere() && (a.termsV || '') < TERMS_V;

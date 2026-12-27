@@ -1036,6 +1036,14 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.21 — nine updates
+
+1. Vegas Derby (`derby`), Reel Bingo (`rbingo`), Red Dog (`reddog`), Vegas Stud (`stud`): `api/_instant4.js`, `js/instant4.js`, `css/instant4.css`, art `tools/art/instant5.py` (own Canva drawings). 17 instant games. Returns (admin only): derby 95% on every place; rbingo 96.0% (30 M games: 10 turns, Joker 7%, pay 0.5/1/2.5/6/15/30/50/75 for 1…8+ lines); reddog ante −2.75% with the best raise; stud about −5.2% of the ante, −2.6% of everything staked.
+   Derby: race n = minute n; field, odds and order from HMAC(secret, n); the order leaves the server only after the bets close; docs `dyr/<n>`, `cfg/dyopen`; players who left are paid by `dySweep` (race page, push job).
+2. `js/pick.js`: Surprise me (`A.played` + `vg-played`) and `#/compare?a=&b=`. The limit of one round is shown only where the slot has one (`maxWin`).
+3. Admin: `api/_risk.js` (Table games → Risk now; `cfg/risk.limit`, one alert per round, checked at every live bet, never blocks; never uses the result of a running round), `api/_view.js` (signed 15-minute link, four sample accounts, the app sends nothing but `pub`/`pools`), `A.pdfData` + `admin-app/pdf.js` (own PDF writer, Liberation Sans subset with Romanian letters).
+- Test: `r37-27.mjs`.
+
 ## r37.20 — ten updates
 
 1. Dealers: `assets/tables/dealers/*.webp` (own Canva art, `tools/art/dealers.py`), `tables/dealer.js` (`ctx.dlr.say/mood`); they repeat only what the table already shows. Live blackjack waits for the cards before the result is said. 2. Voice: `speechSynthesis`, only with a voice of the player's language; off with `settings.voice` or with the sound.

@@ -82,3 +82,5 @@
 
 .igx .mf-t.bomb,.igx .mf-t.hit,.igx .mf-t.dug{filter:none!important}
 .igw-in{background:radial-gradient(closest-side,#000d,#000a 55%,#0000)}
+
+@media (orientation:landscape) and (max-height:500px){.igw-in img{max-height:56vh;width:auto}}

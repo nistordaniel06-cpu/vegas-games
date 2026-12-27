@@ -17,7 +17,12 @@ export const INSTANT = [
   { id: 'dt', name: 'Dragon Tiger', line: 'One card each, the higher wins' },
   { id: 'tcp', name: 'Vegas Three Card', line: 'Three cards against the dealer' },
   { id: 'scratch', name: 'Scratch Cards', line: 'Six tickets to scratch' },
-  { id: 'bingo', name: 'Vegas Bingo', line: 'One hall, a draw every 5 minutes', live: 1 }
+  { id: 'bingo', name: 'Vegas Bingo', line: 'One hall, a draw every 5 minutes', live: 1 },
+  // r37.21: these four load instant4.js
+  { id: 'derby', name: 'Vegas Derby', line: 'Six horses, a race every minute', live: 1 },
+  { id: 'rbingo', name: 'Reel Bingo', line: 'Ten turns of the reel, twelve lines' },
+  { id: 'reddog', name: 'Red Dog', line: 'Will the third card fall between?' },
+  { id: 'stud', name: 'Vegas Stud', line: 'Five cards against the dealer' }
 ];
 export const instantOn = () => INSTANT.filter(g => !hid('in:' + g.id));   // r37.15: without the ones hidden in the admin
 export function instantCards(n = 99) {   // n: how many (the Home page keeps its first three)

@@ -647,6 +647,8 @@ A.recentWins = async () => {
   recentCache = { at: now(), min, rows }; return { rows };
 };
 // ---------- r36.32: my stats (read-only, from the player's last 1,000 rounds) ----------
+A.viewAs = async (req, b) => (await import('./_view.js')).open(b.key, newAccount);   // r37.21 the owner's preview, sample accounts only
+A.played = async req => { const ses = await me(req), ev = await (await import('./_db.js')).call('events', { username: ses.u, kind: 'spin', limit: 1000 }); return { games: [...new Set(ev.map(e => e.game).filter(Boolean))] }; };   // r37.21 "Surprise me"
 A.myStats = async req => {
   const ses = await me(req), db = await import('./_db.js');
   const ev = await db.call('events', { username: ses.u, kind: 'spin', limit: 1000 });
