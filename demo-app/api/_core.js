@@ -251,12 +251,12 @@ export const note = (a, text) => { a.notes = [{ at: now(), text, read: false }, 
 export function tierOf(s, points) { let t = s.vip[0]; for (const v of s.vip) if (points >= v.at) t = v; return t; }
 
 export function publicAccount(a) {
-  const { camps, lvPaid, bdAt, syPaid, sy, salt, pass, pin, devs, nets, totp, kyc, wagT, credits, rounds, last, adminNotes, pending, gambleLast, depIdem, wdIdem, ...rest } = a;   // never send staff notes or round cache to players
+  const { camps, lvPaid, bdAt, syPaid, sy, salt, pass, pin, devs, nets, totp, pk, kyc, wagT, credits, rounds, last, adminNotes, pending, gambleLast, depIdem, wdIdem, ...rest } = a;   // never send staff notes or round cache to players
   // open bonus rounds: the player sees the round so far, never what is still hidden (chest awards, vault seals)
   const open = Object.fromEntries(Object.entries(pending || {}).map(([gid, p]) => { const { hidden, ...round } = p.round; return [gid, { round, stake: p.stake, nonce: p.nonce }]; }));
   // wallet parts: eligible (withdrawable Cash), play (Cash that can't be withdrawn), reserved (held for withdrawals)
   const el = eligible(a);
-  return { ...rest, pending: open, pin: !!pin, code2: !!totp?.on, kyc: kyc ? { st: kyc.st, at: kyc.at, why: kyc.st === 'no' ? kyc.why || '' : '' } : null, total: total(a), eligible: el, playCash: round2((a.cash || 0) - el), reserved: round2(a.reserved || 0), payout: a.payout ? { holder: a.payout.holder, iban: a.payout.iban } : null };
+  return { ...rest, pending: open, pin: !!pin, code2: !!totp?.on, passkeys: (pk || []).map(k => ({ id: k.id.slice(0, 24), label: k.label, at: k.at, last: k.last || 0 })), kyc: kyc ? { st: kyc.st, at: kyc.at, why: kyc.st === 'no' ? kyc.why || '' : '' } : null, total: total(a), eligible: el, playCash: round2((a.cash || 0) - el), reserved: round2(a.reserved || 0), payout: a.payout ? { holder: a.payout.holder, iban: a.payout.iban } : null };
 }
 export function topupUsed(a, period) {
   const span = { daily: DAY, weekly: 7 * DAY, monthly: 30 * DAY }[period];

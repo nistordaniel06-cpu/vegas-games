@@ -1036,6 +1036,17 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.23 — fingerprint or face, four-colour cards, a free seat, statement, busy hours, compare
+
+- **Fingerprint or face** (`api/_passkey.js`, `js/passkey.js`): WebAuthn passkeys. Adding one needs the password (and the phone code when it is on). The server keeps only a public key (`player.pk`, `pkey/<sha256 of the credential>`), questions are one-time documents (`sess/pk:…`, 3 minutes), the site, the presence and the verification of the person, the signature and the counter are checked. It stands for password + PIN/code at sign-in; withdrawals still ask for the phone code. A reset by support or by email and closing the account remove them. A passkey belongs to one address: one made on vegasgames.vercel.app does not work on another domain.
+- **Four-colour cards**: `settings.suits4` → `html.s4`; `cardHtml` writes `data-s`. In Profile and in "My table".
+- **Tell me when a seat is free** (`api/_seatwait.js`, `js/tables/seatwait.js`): `cfg/seatw`, 3 hours, one message to everybody waiting when a full Blackjack or poker table loses a player; blocked, excluded, resting and time-limited players are left out.
+- **Monthly statement** (`A.statement`, `api/_period.js`, `js/pdf.js`): PDF made on the phone; `js/pdf-font.js` is a copy of the admin's. At most 25,000 records a month, said on the page when it is cut.
+- **Busy hours** existed since r37.20; now also money staked and deposited by hour, and when to start a promotion (3-hour stretches from 10:00 to 01:00; needs 5 players and 200 rounds).
+- **Compare periods** (`A.compare`): an open period is compared with the same part of the one before. At most 40,000 records for tables and players.
+
+Test: `r37-28.mjs`.
+
 ## r37.22 — live lobby filters
 
 Asked by the owner: too many labels. The four rows of buttons are one row of six games (picture and name, `.lf-tabs[data-f=g]`) and one **Filters** button with a sheet (limits, pace, only favourites, only my tables). The number of tables is shown; filters that are on appear as chips under it and a tap removes them. Pace counts only for roulette, so another game never ends up empty because of it. Test: `live-r36-ui.mjs`.

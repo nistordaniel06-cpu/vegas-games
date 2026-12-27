@@ -1,6 +1,7 @@
 // Live blackjack: up to 7 players at one table against the same dealer. The server owns the shoe, the dealer, every
 // turn timer and the payouts; this file draws the table it returns (about once a second) and sends my decisions.
 // A decision names the round and the turn it answers, so a double tap or a retry is applied once.
+import { seatWait } from './seatwait.js';
 import { chipImg, tapi, uid, cardHtml, chipHtml, eur, sfx, toast, esc, tt, reduced, st } from './shell.js';
 import { BJ } from './core.js';
 import { bjHint } from './core2.js';
@@ -39,9 +40,10 @@ export async function mount(ctx) {
   ctx.rules = { min: BJ.min, max: BJ.max };
   ctx.rulesHtml = () => rulesHtml('blackjack', ctx.rules) + rulesLive('blackjack');
   const nextSide = (cur, main) => { const i = SIDE_STEPS.indexOf(cur); const n = SIDE_STEPS[(i + 1) % SIDE_STEPS.length]; return n > main ? 0 : n; };
+  const SW = seatWait(ctx, id, () => { ctlSig = ''; if (V && !stopped) paintCtl(); });   // r37.23
   const cards = (cs, cls = '') => cs.map(c => cardHtml(c, { cls })).join('');
   const SU = { s: '♠', h: '♥', d: '♦', c: '♣' };
-  const mini = (c, k) => `<b class="lb-mcc${c[1] === 'h' || c[1] === 'd' ? ' red' : ''}" data-ck="${k}">${c[0] === 'T' ? '10' : c[0]}<i>${SU[c[1]] || ''}</i></b>`;
+  const mini = (c, k) => `<b class="lb-mcc${c[1] === 'h' || c[1] === 'd' ? ' red' : ''}" data-s="${c[1]}" data-ck="${k}">${c[0] === 'T' ? '10' : c[0]}<i>${SU[c[1]] || ''}</i></b>`;
   const resTxt = r => ({ bust: tt('l.bust'), blackjack: tt('l.bjk'), win: tt('l.win'), lose: tt('l.lose'), push: tt('l.push'), surrender: tt('l.surr') }[r] || '');
 
   function paintSeats() {
@@ -172,7 +174,7 @@ export async function mount(ctx) {
     const sec = Math.ceil(V.left / 1000), me = V.me >= 0 ? V.seats[V.me] : null;
     const mine = me ? me.hands : [];
     let info = '', ctl = '', tip = '', band = '';
-    if (!me && !V.myBehind && V.seats.every(Boolean)) { info = tt('lb.fullt'); if (other.t) ctl = `<div class="lb-btns" style="grid-template-columns:1fr"><button class="tg-btn primary" data-move="${esc(other.t.id)}">${tt('lb.goto', { n: esc(other.t.name) })}</button></div>`; }
+    if (!me && !V.myBehind && V.seats.every(Boolean)) { SW.ask(); info = tt(SW.on ? 'sw.wait' : 'lb.fullt'); ctl = `<div class="lb-btns" style="grid-template-columns:1fr">${SW.html()}${other.t ? `<button class="tg-btn primary" data-move="${esc(other.t.id)}">${tt('lb.goto', { n: esc(other.t.name) })}</button>` : ''}</div>`; }
     else if (!me) info = V.myBehind ? tt('bh.on', { n: V.myBehind.s + 1, x: eur(V.myBehind.c) }) + (V.myBehind.res ? ' · ' + resTxt(V.myBehind.res) : '') : tt('lb.pick');
     else if (V.phase === 'bet') {
 // r36.69: three spots (Main bet, Pair, Poker 3). Tap a spot, then the chips add to it, so a side bet takes any
@@ -236,7 +238,7 @@ export async function mount(ctx) {
     stage.querySelectorAll('[data-ins]').forEach(b => b.onclick = () => { sfx.click(); act('mpBjIns', { take: b.dataset.ins === '1', round: V.roundId, rid: uid() }); });
     stage.querySelector('[data-bhclear]')?.addEventListener('click', () => act('mpBjBehind', { seat: V.myBehind.s, bet: 0, rid: uid() }));
     stage.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => { leftMine = true; act('mpBjLeave', {}); });
-    stage.querySelectorAll('[data-move]').forEach(b => b.onclick = () => go(`#/table/blackjack?live=${b.dataset.move}&auto=1`));
+    SW.wire(stage); stage.querySelectorAll('[data-move]').forEach(b => b.onclick = () => go(`#/table/blackjack?live=${b.dataset.move}&auto=1`));
     stage.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { sfx.click(); act('mpBjAct', { act: b.dataset.act, round: V.roundId, turn: V.turnNo, rid: uid() }); });
   }
   async function act(a, args) {
@@ -295,7 +297,7 @@ export async function mount(ctx) {
     }
     // a full table (opened from a link, or it filled up): offer the other Blackjack table that has a free seat
     if (T.me < 0 && T.seats.every(Boolean)) { if (!other.asked) { other.asked = true; tapi('mpLobby').then(L => { const o = (L.tables || []).filter(x => x.game === 'blackjack' && x.id !== id && x.on !== false && x.players < (x.seats || 9)).sort((x, y) => y.players - x.players)[0]; other.t = o || null; if (o && autoSit) { autoSit = false; toast(tt('lb.moved', { a: T.name, b: o.name })); go(`#/table/blackjack?live=${o.id}&auto=1`); } else { autoSit = false; ctlSig = ''; paintCtl(); } }).catch(() => {}); } }
-    else { other.asked = false; other.t = null; }
+    else { other.asked = false; other.t = null; SW.reset(); }
     // r36.67: opened from the Blackjack card: take the free seat nearest the middle of the table once
     if (autoSit && T.me < 0 && !sending) { const f = T.seats.map((x, i) => x ? -1 : i).filter(i => i >= 0).sort((a, b) => Math.abs(a - (T.seats.length - 1) / 2) - Math.abs(b - (T.seats.length - 1) / 2)); if (f.length) { autoSit = false; act('mpBjSit', { seat: f[0] }); } }
     else if (T.me >= 0) autoSit = false;

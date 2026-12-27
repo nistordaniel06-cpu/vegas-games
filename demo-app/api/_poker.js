@@ -5,7 +5,7 @@
 // expired turns, the next hand and cash-outs of players who left are applied then.
 // Privacy: a player's view holds only their own hole cards; other hole cards appear only when shown at
 // showdown or when their owner chooses "Show cards" after the hand.
-import { Fail, now, randHex, events, getDoc } from './_core.js';
+import { afterAnswer, Fail, now, randHex, events, getDoc } from './_core.js';
 import { call, Conflict, apart } from './_db.js';
 import { decks, shuffle, best7, bestOmaha, cmpScore, buildPots, splitPot } from '../js/tables/core.js';
 import { rint, tableSettings, tgOf } from './_tables.js';
@@ -228,6 +228,7 @@ async function mutate(id, fn, { create } = {}) {
       if (touched) docs.push({ col: 'player', id: who, data: a, if_version: pls[k].version });
     });
     try { await call('put_many', { docs }); } catch (e) { if (e instanceof Conflict) { await apart(attempt); continue; } throw e; }
+    if (d?.data.seats?.every(Boolean) && T.seats.some(x => !x)) await afterAnswer(import('./_seatwait.js').then(W => W.seatFree(id, T.cfg.name, true, T)).catch(e => console.error('seat', e.message)));   // r37.23
     // events once the write is in
     const ev = [];
     for (const c of out.charge || []) ev.push({ kind: 'pk_in', username: c.u, amount: c.c / 100, meta: { table: id, tid: c.tid, cents: c.c, wallet: 'account' } });

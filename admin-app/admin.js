@@ -186,7 +186,7 @@ const FIND = [
   ['#/admins', '', 'Staff accounts & roles', 'admini personal roluri'], ['#/audit', '', 'Audit log', 'jurnal'], ['#/alerts', '', 'Alerts', 'alerte'],
   ['#/safety', 'Safety copy', 'Safety copy (backup)', 'copie de siguranta backup descarca refacere'], ['#/safety', 'Linked accounts', 'Linked accounts', 'conturi legate duble abuz dispozitiv'], ['#/safety', 'Documents', 'Documents to check (identity)', 'acte buletin verificare kyc'], ['#/launch', '', 'General test (40 steps)', 'proba generala test lansare telefoane'],
   ['#/health', 'Game watch', 'Game watch: does every slot pay what it should', 'paza jocurilor plata rtp verde rosu'], ['#/health', 'Errors on phones', 'Errors on phones', 'erori telefoane defect bug'], ['#/health', 'Password by email', 'Password by email', 'parola uitata email resend'],
-  ['#/reports', 'Busy hours|Orele aglomerate', 'Busy hours: when players play', 'ore aglomerate cand joaca zile varf'], ['#/games', '', 'Change the picture of a slot', 'poza coperta imagine joc telefon'], ['#/games/casino', '', 'Omaha, slot duel, pictures of tables and instant games', 'omaha duel poza mese instant'],
+  ['#/reports', 'Compare periods|Compară perioadele', 'Compare periods: this week and last week', 'comparatie perioade saptamana trecuta luna trecuta crestere scadere'], ['#/reports', 'Busy hours|Orele aglomerate', 'Busy hours: when players play', 'ore aglomerate cand joaca zile varf'], ['#/games', '', 'Change the picture of a slot', 'poza coperta imagine joc telefon'], ['#/games/casino', '', 'Omaha, slot duel, pictures of tables and instant games', 'omaha duel poza mese instant'],
   ['#/tables/risk', '', 'Risk now: the most the live tables could pay', 'risc acum pierdere maxima mese live limita alerta'], ['#/dashboard', 'See the casino|Vezi cazinoul', 'See the casino as a player', 'vezi ca jucator previzualizare vip nou'], ['#/reports', 'PDF', 'PDF report', 'raport pdf luna ziua descarca']
 ];
 const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -425,8 +425,8 @@ async function reports() {
   await loadSettings();
   const iso = d => d.toISOString().slice(0, 10);
   let from = iso(new Date(Date.now() - 29 * 864e5)), to = iso(new Date());
-  c.innerHTML = `<div class="toolbar"><label>From <input class="inp" type="date" data-from value="${from}"></label><label>To <input class="inp" type="date" data-to value="${to}"></label><button class="btn btn-gold btn-sm" data-run>Run</button><button class="btn btn-dark btn-sm" data-csv>Export CSV</button></div><div data-out><div class="empty">Loading…</div></div><div class="card" style="margin-top:12px" data-pdf></div><div class="card" style="margin-top:12px" data-hours></div>`;
-  import('./extras.js').then(m => { m.pdfCard($('[data-pdf]', c), { api, LR, $$, busy, toast, range: () => [$('[data-from]', c).value, $('[data-to]', c).value] }); m.hoursCard($('[data-hours]', c), { api, LR, $, $$, busy }); }).catch(() => {});
+  c.innerHTML = `<div class="toolbar"><label>From <input class="inp" type="date" data-from value="${from}"></label><label>To <input class="inp" type="date" data-to value="${to}"></label><button class="btn btn-gold btn-sm" data-run>Run</button><button class="btn btn-dark btn-sm" data-csv>Export CSV</button></div><div data-out><div class="empty">Loading…</div></div><div class="card" style="margin-top:12px" data-cmp></div><div class="card" style="margin-top:12px" data-pdf></div><div class="card" style="margin-top:12px" data-hours></div>`;
+  import('./extras.js').then(m => { m.pdfCard($('[data-pdf]', c), { api, LR, $$, busy, toast, range: () => [$('[data-from]', c).value, $('[data-to]', c).value] }); m.compareCard($('[data-cmp]', c), { api, LR, $, $$, esc, eur, int }); m.hoursCard($('[data-hours]', c), { api, LR, $, $$, busy, eur }); }).catch(() => {});
   let last = null;
   const run = async () => {
     from = $('[data-from]').value; to = $('[data-to]').value;

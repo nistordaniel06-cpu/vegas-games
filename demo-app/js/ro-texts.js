@@ -1390,12 +1390,53 @@ Two new card games.|Două jocuri noi de cărți.
 A slot you have not played yet.|Un slot pe care nu l-ai jucat încă.
 Red Dog and Vegas Stud|Red Dog și Vegas Stud
 Got it|Am înțeles
+Fingerprint or face|Amprentă sau față
+Sign in with fingerprint or face|Intră cu amprenta sau fața
+Sign in without typing your password. Your fingerprint and face stay on your phone; we never receive them.|Intri fără să scrii parola. Amprenta și fața rămân în telefonul tău; noi nu le primim niciodată.
+Added|Adăugat pe
+last used|folosit ultima oară pe
+This phone is set up. To add another one, open this page on it.|Telefonul acesta e pregătit. Ca să adaugi altul, deschide pagina aceasta pe el.
+Add this phone too|Adaugă și telefonul acesta
+Turn on for this phone|Pornește pe telefonul acesta
+This phone or browser cannot do it. It needs a screen lock (fingerprint, face or PIN) and an up-to-date browser.|Telefonul sau browserul acesta nu poate. E nevoie de blocarea ecranului (amprentă, față sau PIN) și de un browser actualizat.
+Remove this sign-in?|Scoți intrarea aceasta?
+That phone will need your password again.|Telefonul acela va avea din nou nevoie de parolă.
+Removed.|Scoasă.
+Type your password once. Then your phone asks for your fingerprint, face or screen lock.|Scrie parola o singură dată. Apoi telefonul îți cere amprenta, fața sau codul ecranului.
+Done. Next time, sign in with your fingerprint or face.|Gata. Data viitoare intri cu amprenta sau fața.
+Nothing was confirmed on the phone. Try again, or use your password.|Nu s-a confirmat nimic pe telefon. Încearcă din nou sau folosește parola.
+This phone is already added.|Telefonul acesta e deja adăugat.
+This phone or browser does not support it here.|Telefonul sau browserul acesta nu permite asta aici.
+This passkey was not accepted. Sign in with your password.|Intrarea nu a fost acceptată. Intră cu parola.
+This passkey is no longer linked to an account. Sign in with your password.|Intrarea aceasta nu mai e legată de un cont. Intră cu parola.
+This passkey is already in use.|Intrarea aceasta e deja folosită.
+This kind of passkey is not supported here.|Acest tip de intrare nu e acceptat aici.
+Your phone did not confirm that it is you. Turn on its screen lock and try again.|Telefonul nu a confirmat că ești tu. Pornește blocarea ecranului și încearcă din nou.
+This took too long. Please try again.|A durat prea mult. Încearcă din nou.
+You already have 10. Remove one first.|Ai deja 10. Scoate întâi una.
+Monthly statement|Extras de cont lunar
+Deposits, withdrawals, bonuses and what you staked and won on every game, in one PDF.|Depuneri, retrageri, bonusuri și cât ai mizat și câștigat la fiecare joc, într-un singur PDF.
+Month|Luna
+Download PDF|Descarcă PDF
+Your statement is ready.|Extrasul e gata.
+There is no statement for this month.|Nu există extras pentru luna aceasta.
+Four-colour cards|Cărți în 4 culori
+Every suit has its own colour: spades black, hearts red, diamonds blue, clubs green.|Fiecare simbol are culoarea lui: pică negru, cupă roșu, caro albastru, treflă verde.
+Too many players are waiting for this table.|Prea mulți jucători așteaptă la masa asta.
+Sign in faster|Intri mai repede
+Your fingerprint or face instead of the password. Turn it on in Security.|Amprenta sau fața în locul parolei. O pornești din Securitate.
+Blue for diamonds, green for clubs. In Profile or at the table.|Albastru la caro, verde la treflă. Din Profil sau de la masă.
+A seat for you|Un loc pentru tine
+A full table can tell you when a seat is free.|O masă plină te poate anunța când se eliberează un loc.
+Your month in one PDF, in Game history.|Luna ta într-un PDF, în Istoricul jocurilor.
+Handy new things|Noutăți utile
 Most chips won at the live tables · best slot win|Cele mai multe jetoane la mesele live · cel mai bun câștig la sloturi
 `;
 const N = '([\\d.,\\s\\u00a0€]+?)', MO = { January: 'ianuarie', February: 'februarie', March: 'martie', April: 'aprilie', May: 'mai', June: 'iunie', July: 'iulie', August: 'august', September: 'septembrie', October: 'octombrie', November: 'noiembrie', December: 'decembrie', Jan: 'ian.', Feb: 'feb.', Mar: 'mar.', Apr: 'apr.', Jun: 'iun.', Jul: 'iul.', Aug: 'aug.', Sep: 'sept.', Oct: 'oct.', Nov: 'nov.', Dec: 'dec.' }, n = s => s.replace(/,(?=\d{3}\b)/g, '.');
 const de = v => { const x = +String(v).replace(/[.,]/g, ''); return x === 0 || x % 100 > 0 && x % 100 < 20 ? '' : 'de '; };
 const SCORE = {"Your answers show no signs of a problem. Keep playing for fun and keep your limits.": "Răspunsurile nu arată semnele unei probleme. Joacă în continuare pentru distracție și păstrează-ți limitele.", "A few answers suggest your play could start to cause problems. Setting loss and wager limits now is a good idea.": "Câteva răspunsuri arată că jocul ar putea începe să-ți facă probleme. E o idee bună să pui acum limite de pierdere și de miză.", "Your answers suggest gambling is causing some problems. Set limits now and consider a break. Talking to someone you trust or a free helpline can help.": "Răspunsurile arată că jocul îți face unele probleme. Pune limite acum și gândește-te la o pauză. Ajută să vorbești cu cineva de încredere sau cu o linie gratuită de ajutor.", "Your answers suggest gambling is causing you serious problems. Please take a break or self-exclude now and reach out for free, confidential help.": "Răspunsurile arată că jocul îți face probleme serioase. Te rugăm să iei acum o pauză sau să te autoexcluzi și să ceri ajutor gratuit și confidențial."};
 export const RX = [
+  [/^A seat is free at (.+)\. First come, first served\.$/, m => `S-a eliberat un loc la ${m[1]}. Primul venit îl ia.`], [/^Sign-in with fingerprint or face was turned on \((.+)\)\. If this was not you, change your password and remove it in Security\.$/, m => `Intrarea cu amprenta sau fața a fost pornită (${m[1]}). Dacă nu ai fost tu, schimbă parola și scoate-o din Securitate.`], [/^Sign-in with fingerprint or face was removed \((.+)\)\.$/, m => `Intrarea cu amprenta sau fața a fost scoasă (${m[1]}).`],
   [/^biggest win · (.+?)(?: · ([\d.]+)× stake)?$/, m => `cel mai mare câștig · ${m[1]}${m[2] ? ` · de ${m[2]} ori miza` : ''}`],
   [/^Slot duel on (.+): (a draw|you won|you lost) \((×\S+) against (×\S+)\)\.$/, m => `Duel la ${m[1]}: ${{ 'a draw': 'egalitate', 'you won': 'ai câștigat', 'you lost': 'ai pierdut' }[m[2]]} (${m[3]} la ${m[4]}).`], [/^Your slot duel on (.+) has started: (\d+) spins in (\d+) minutes\.$/, m => `Duelul tău la ${m[1]} a început: ${m[2]} ${de(m[2])}rotiri în ${m[3]} ${de(m[3])}minute.`],
   [/^Both play the same slot with their own stakes: (\d+) paid spins in (\d+) minutes\.$/, m => `Amândoi joacă același slot, fiecare cu miza lui: ${m[1]} ${de(m[1])}rotiri plătite în ${m[2]} ${de(m[2])}minute.`], [/^(\d+)\/(\d+) spins$/, m => `${m[1]}/${m[2]} rotiri`],

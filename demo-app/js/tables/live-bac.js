@@ -54,7 +54,7 @@ export async function mount(ctx) {
       const WN = w => tt(w === 'p' ? 'ba.player' : w === 'b' ? 'ba.banker' : 'ba.tie');
       const n = Math.max(1, H.length), pc = w => Math.round(H.filter(x => x.w === w).length * 100 / n);
       const SUIT = { s: '♠', h: '♥', d: '♦', c: '♣' }, rk = r => r === 'T' ? '10' : r;
-      const strip = T.lightning ? `<div class="lb-strip${LT.length ? ' on' : ''}"><b>⚡ ${tt('lb.cards')}</b>${LT.length ? LT.map(x => `<span class="lb-c ${'hd'.includes(x.c[1]) ? 'red' : ''}">${rk(x.c[0])}${SUIT[x.c[1]]}<i>×${x.m}</i></span>`).join('') : `<small>${tt('lb.wait')}</small>`}</div>` : '';
+      const strip = T.lightning ? `<div class="lb-strip${LT.length ? ' on' : ''}"><b>⚡ ${tt('lb.cards')}</b>${LT.length ? LT.map(x => `<span class="lb-c ${'hd'.includes(x.c[1]) ? 'red' : ''}" data-s="${x.c[1]}">${rk(x.c[0])}${SUIT[x.c[1]]}<i>×${x.m}</i></span>`).join('') : `<small>${tt('lb.wait')}</small>`}</div>` : '';
       const guide = T.phase === 'bet' && !vis.P.length ? `<div class="bx-guide"><b>${tt('ba.g0')}</b><ol><li>${tt('ba.g1')}</li><li>${tt('ba.g2')}</li><li>${tt('ba.g3')}</li></ol></div>` : '';
       const html = `${strip}<div class="bx-table">${side('p', vis.P, res && g.win === 'player')}${side('b', vis.B, res && g.win === 'banker')}${guide}</div>
         <p class="bx-res${res ? ' on ' + g.win[0] : ''}">${res ? (g.win === 'tie' ? tt('ba.tied', { a: g.pt, b: g.bt }) : tt('ba.wins', { w: tt(g.win === 'player' ? 'ba.player' : 'ba.banker'), a: Math.max(g.pt, g.bt), b: Math.min(g.pt, g.bt) })) : ''}</p>

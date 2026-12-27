@@ -6,6 +6,7 @@
 // it and sends decisions. The table refreshes about once a second; a decision names the hand and the turn it answers,
 // so a double tap or a retry is applied once. Chips move with keyed animations (bets → pot at the end of a street,
 // each pot → its winners at the end of the hand) that are never replayed after a reconnection.
+import { seatWait } from './seatwait.js';
 import { tapi, uid, cardHtml, eur, sfx, toast, esc, tt, reduced, onVisible, st } from './shell.js';
 import { pageTitle, confirmBox, go } from '../ui.js';
 import { handName, rulesOmaha, L as ro } from './tt.js';
@@ -49,6 +50,7 @@ async function table(ctx, id) {
   </div>`;
   const q = s => stage.querySelector(s);
   let V = null, base = 0, sentTurn = null, pollT = 0, stopped = false, fetchedAt = 0, seatSig = Array(6).fill(''), panel = null, firstLoad = true;
+  const SW = seatWait(ctx, id, () => { if (V && !stopped) controls(V); });   // r37.23
   const played = new Set();                       // keys of chip animations already shown (never replayed)
   ctx.onDestroy.push(() => { stopped = true; clearTimeout(pollT); });
   ctx.inHand = () => { const m = V?.me >= 0 ? V.seats[V.me] : null; return !!(m && V.hand && !V.hand.ended && m.inHand && !m.folded); };   // r37.17
@@ -202,7 +204,8 @@ async function table(ctx, id) {
       html = `<div class="pk-raise"><div class="pk-rv"><b data-ba>${eur(amt)}</b><small>${tt('seat', { n: panel.seat + 1 })} · ${eur(v.minBuy)}–${eur(v.maxBuy)}</small></div>
         <input type="range" min="${v.minBuy}" max="${max}" step="${v.bb}" value="${amt}" data-br aria-label="${tt('buyin')}">
         <div class="tg-acts n2"><button class="tg-btn ghost" data-a="cancel">${tt('cancel')}</button><button class="tg-btn gold" data-a="join">${tt('join')}</button></div></div>`;
-    } else if (!me) html = `${money}<p class="pk-hint">${tt('chooseSeat')}</p>`;
+    } else if (!me && v.seats.every(Boolean)) { SW.ask(); html = `${money}<p class="pk-hint">${tt(SW.on ? 'sw.wait' : 'sw.full')}</p><div class="tg-acts" style="grid-template-columns:1fr">${SW.html()}</div>`; }
+    else if (!me) { SW.reset(); html = `${money}<p class="pk-hint">${tt('chooseSeat')}</p>`; }
     else if (o && panel?.kind === 'raise') {
       const r = o.raise, potNow = H.pot, half = Math.max(r.min, Math.min(r.max, H.curBet + Math.round((potNow + o.toCall) / 2))), full = Math.max(r.min, Math.min(r.max, H.curBet + potNow + o.toCall));
       html = `<div class="pk-raise"><div class="pk-rv"><b data-rv></b><small data-rsub></small></div>
@@ -228,7 +231,7 @@ async function table(ctx, id) {
   }
   function wire() {
     const box = q('[data-ctrl]');
-    box.querySelectorAll('[data-a]').forEach(b => b.onclick = () => press(b.dataset.a));
+    box.querySelectorAll('[data-a]').forEach(b => b.onclick = () => press(b.dataset.a)); SW.wire(box);
     const rng = q('[data-rng]'); if (rng) rng.oninput = updRaise;
     box.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { rng.value = b.dataset.pre; updRaise(); });
     const br = q('[data-br]'); if (br) br.oninput = () => { panel.amt = +br.value; q('[data-ba]').textContent = eur(+br.value); };

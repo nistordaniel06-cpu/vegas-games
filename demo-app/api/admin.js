@@ -160,17 +160,20 @@ A.pdfData = async (req, b) => {
   const L = o => Object.entries(o).map(([k, v]) => ({ title: k, ...v, stake: round2(v.stake), win: round2(v.win) })), tg = L(G).map(g => ({ ...g, title: NM[g.title] || g.title })).sort((x, y) => y.stake - x.stake), sum = (l, k) => round2(l.reduce((t, x) => t + x[k], 0)), sg = rep.games.map(g => ({ title: (gameFor(s, g.game) || {}).title || g.game, rounds: g.spins, stake: round2(g.stake), win: round2(g.win) })).sort((x, y) => y.stake - x.stake), t = rep.totals;
   return { from, to, cut, players: Math.max(U.size, t.players || 0), registrations: t.registrations || 0, deposits: t.deposits || 0, withdrawals: t.withdrawals || 0, bonus: t.bonus || 0, slots: { rounds: t.spins || 0, stake: round2(t.stake || 0), win: round2(t.win || 0), games: sg }, tables: { rounds: sum(tg, 'rounds'), stake: sum(tg, 'stake'), win: sum(tg, 'win'), games: tg }, days: L(D).map(({ title, ...x }) => ({ day: title, ...x })).sort((x, y) => x.day < y.day ? -1 : 1) };
 };
+// r37.23 two periods side by side
+A.compare = async (req, b) => { await who(req); return (await import('./_period.js')).compare(str(b.kind, 8)); };
 let hoursMemo = { at: 0, v: null };
 A.hours = async (req, b) => {
   await who(req); if (!b.fresh && hoursMemo.v && now() - hoursMemo.at < 10 * 60e3) return hoursMemo.v;
   const DAYS = 28, from = now() - DAYS * 864e5, F = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Bucharest', weekday: 'short', hour: '2-digit', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit' }), WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const rounds = Array.from({ length: 7 }, () => Array(24).fill(0)), seen = new Map(); let total = 0, since = from; const all = new Set();
+  const rounds = Array.from({ length: 7 }, () => Array(24).fill(0)), stake = rounds.map(r => [...r]), dep = rounds.map(r => [...r]), seen = new Map(); let total = 0, since = from; const all = new Set();
   const read = async kind => { let before = null; for (let i = 0; i < 15; i++) { const p = await call('events', { kind, limit: 1000, ...(before ? { before } : {}) });
-    for (const e of p) { const t = Date.parse(e.at); if (t < from) return from; const x = Object.fromEntries(F.formatToParts(t).map(q => [q.type, q.value])), d = WD.indexOf(x.weekday), h = +x.hour; rounds[d][h]++; total++; all.add(e.username); const k = d + ':' + h; if (!seen.has(k)) seen.set(k, new Set()); seen.get(k).add(`${x.year}-${x.month}-${x.day}|${e.username}`); }
+    for (const e of p) { const t = Date.parse(e.at); if (t < from) return from; const x = Object.fromEntries(F.formatToParts(t).map(q => [q.type, q.value])), d = WD.indexOf(x.weekday), h = +x.hour; if (kind === 'deposit') { dep[d][h] += Number(e.amount) || 0; continue; } stake[d][h] += Number(e.stake) || 0; rounds[d][h]++; total++; all.add(e.username); const k = d + ':' + h; if (!seen.has(k)) seen.set(k, new Set()); seen.get(k).add(`${x.year}-${x.month}-${x.day}|${e.username}`); }
     if (p.length < 1000) return from; before = Number(p[p.length - 1].id); if (i === 14) return Date.parse(p[p.length - 1].at); } return from; };
   since = Math.max(...await Promise.all([read('spin'), read('table')]));   // a very busy casino: the period the 15,000 newest rounds of each kind cover
+  await read('deposit');   // r37.23 money put in, by hour
   const weeks = Math.max(1, (now() - since) / (7 * 864e5)), players = rounds.map((r, d) => r.map((_, h) => Math.round((seen.get(d + ':' + h)?.size || 0) / weeks * 10) / 10));
-  const v = { from: since, to: now(), days: Math.round((now() - since) / 864e5), total, players: all.size, grid: players, rounds }; hoursMemo = { at: now(), v }; return v;
+  const v = { from: since, to: now(), days: Math.round((now() - since) / 864e5), total, players: all.size, grid: players, rounds, stake: stake.map(r => r.map(v => round2(v / weeks))), dep: dep.map(r => r.map(v => round2(v / (DAYS / 7)))) }; hoursMemo = { at: now(), v }; return v;
 };
 // ---------- daily report: active players, rounds, stake and measured return per game, with deviation alerts ----------
 const DR = () => import('./_dayreport.js');
@@ -342,7 +345,7 @@ A.resetPassword = async (req, b) => {
   const temp = 'Vg' + randHex(4) + '7';
   const d = await getDoc('player', pid(b.id)); if (!d) throw new Fail('Player not found.', 404);
   const pass = await hashPw(temp, d.data.salt);
-  await update('player', pid(b.id), a => { a.pass = pass; a.pin = null; note(a, 'Your password was reset by support.'); });
+  await update('player', pid(b.id), a => { a.pass = pass; a.pin = null; a.pk = []; note(a, 'Your password was reset by support.'); });
   await endAllSessions('player', pid(b.id));
   await audit(adm, 'reset_password', pid(b.id));
   return { temp };

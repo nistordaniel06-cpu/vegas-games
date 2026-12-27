@@ -784,11 +784,12 @@ function auth(q) {
       <label class="field">${I.lock}<span class="sr">Password</span><input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Password" required>${eye('pw')}</label>
       ${needPin ? `<label class="field">${I.shield}<span class="sr">6-digit login PIN</span><input id="pin" name="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit login PIN"></label>` : ''}${needCode ? `<label class="field">${I.shield}<span class="sr">Code from your phone</span><input id="cd" name="code" maxlength="12" autocomplete="one-time-code" placeholder="Code from your phone"></label>` : ''}`}
       <div class="err" role="alert" data-err></div>
-      <button class="btn btn-red btn-block btn-lg" type="submit">${tab === 'register' ? 'Create Account' : 'Sign In'}</button></form>
+      <button class="btn btn-red btn-block btn-lg" type="submit">${tab === 'register' ? 'Create Account' : 'Sign In'}</button></form>${tab === 'login' ? '<div class="pkbox" data-pkbox></div>' : ''}
     <div class="or"><span>${tab === 'register' ? 'Already a member?' : 'New to Vegas Games?'}</span></div>
     <button class="btn btn-ghost btn-block btn-lg" data-switch>${tab === 'register' ? 'Sign In' : 'Create Account'}</button>
     ${tab === 'login' ? `<p class="muted" style="text-align:center;font-size:13px">Forgot your password? ${st.conf().mailReset ? '<button type="button" data-forgot style="color:var(--gold-1);min-height:44px">Get a link by email</button>' : 'Contact <button data-chat style="color:var(--gold-1)">support</button> to reset it.'}</p>` : ''}
     <p class="notice" style="margin-top:14px">${cashOpen() ? '<b>Real money.</b> Deposits and withdrawals are in your Wallet. Sign-up gifts and Bonus can be played, not withdrawn.' : '<b>Real balance in EUR.</b> Deposits are not open right now. Sign-up gifts and Bonus can be played, not withdrawn.'}</p></div>`;
+    if ($('[data-pkbox]')) PKC().then(m => { const x = $('[data-pkbox]'); if (x) m.signInButton(x, () => { toast('Welcome back!'); goReplace(next); }, t => { const e = $('[data-err]'); if (e) e.textContent = t; }); }).catch(() => {});
     $('[data-forgot]')?.addEventListener('click', forgotBox);
     $('[data-switch]').onclick = () => { tab = tab === 'register' ? 'login' : 'register'; needPin = needCode = false; paint(); };
     $$('[data-eye]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.eye); i.type = i.type === 'password' ? 'text' : 'password'; });
@@ -1150,7 +1151,8 @@ function details() {
     <div class="card"><h2 style="font-size:20px">Motion</h2><p class="muted" style="font-size:14px;margin-top:4px">System follows your phone. Standard always rolls the reels. Reduced shows results with a short reveal.</p>
       <div class="seg2 seg3">${[['system', 'System'], ['standard', 'Standard'], ['reduced', 'Reduced']].map(([v, l]) => `<button data-motion="${v}" aria-pressed="${st.motionPref() === v}">${l}</button>`).join('')}</div></div>
     <div class="card" data-lite><h2 style="font-size:20px">Light mode</h2><p class="muted" style="font-size:14px;margin-top:4px">For slower phones and slow internet: a still background, fewer effects, smaller pictures. Auto turns it on only when it is needed.</p><div class="seg2 seg3">${liteSeg('data-litev')}</div></div>
-    <div class="card"><h2 style="font-size:20px">Display size</h2><p class="muted" style="font-size:14px;margin-top:4px">Compact fits more on the screen. Large makes numbers, labels and slot tiles bigger.</p><div class="seg2 seg3" data-uisz>${sizeSeg('data-uisize')}</div></div></div>`;
+    <div class="card"><h2 style="font-size:20px">Display size</h2><p class="muted" style="font-size:14px;margin-top:4px">Compact fits more on the screen. Large makes numbers, labels and slot tiles bigger.</p><div class="seg2 seg3" data-uisz>${sizeSeg('data-uisize')}</div></div><div class="card" data-s4c></div></div>`;
+  Promise.all([PKC(), import('./tables/shell.js')]).then(([m, s]) => { const b = $('[data-s4c]'); if (b) m.suitsCard(b, s.cardHtml); }).catch(() => {});
   let av = a.avatar, pic = hasPic(a);
   $$('[data-av]').forEach(b => b.onclick = async () => {
     av = +b.dataset.av; pic = true; $$('[data-av]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
@@ -1166,6 +1168,7 @@ function details() {
     catch (err) { $('[data-err]').textContent = err.message; }
   };
 }
+const PKC = () => import('./passkey.js');   // r37.23: fingerprint or face, monthly statement, four-colour cards
 const SFY = () => import('./safety.js');   // r37.03: loaded only when it is needed
 function verification() {
   view.innerHTML = `<div class="narrow">${backHead('Verification')}<div data-kyc><div class="card"><p class="muted">Loading…</p></div></div></div>`;
@@ -1191,10 +1194,12 @@ function security() {
       <div class="err" role="alert" data-err1></div><button class="btn btn-gold btn-block">Update password</button></form>
     <div class="card"><div class="row" style="border:0"><div><h2 style="font-size:20px">2-step login PIN</h2><p class="muted" style="margin:4px 0 0;font-size:14px">Ask for a 6-digit PIN after your password when you sign in.</p></div>
       <button class="switch" role="switch" data-pin aria-checked="${!!a.pin}" aria-label="2-step login PIN"></button></div><div data-pinbox></div></div>
+    <div class="card" data-pkc></div>
     <div class="card" data-code2></div>
     <div class="card"><h2 style="font-size:20px">This device</h2><div class="row" style="border:0"><span>Signed in on this browser</span><button class="btn btn-dark btn-sm" data-logout>Log out</button></div></div>
     <div class="card" data-devs><h2 style="font-size:20px">Signed-in devices</h2><p class="muted" style="font-size:14px;margin-top:4px">Every browser where your account is signed in. If you don't recognise one, sign it out and change your password.</p><div data-devl><p class="muted">Loading…</p></div></div></div>`;
   devices();   // r36.45
+  PKC().then(m => { const b = $('[data-pkc]'); if (b) m.card(b); });
   SFY().then(m => { const b = $('[data-code2]'); if (b) m.code2Card(b); });
   // r36.51 your data (GDPR): download a copy, or close the account yourself
   $('.narrow', view)?.insertAdjacentHTML('beforeend', `<div class="card gdpr"><h2 style="font-size:20px">Your data</h2><p class="muted" style="font-size:14px;margin-top:4px">Download a copy of everything we keep about your account: profile, balances, limits, devices and your last 1,000 activity records.</p><button class="btn btn-dark btn-block" data-mydata>Download my data (.json)</button></div>
@@ -1253,7 +1258,8 @@ function rounds() {
 }
 function historyPage() {
   let tab = 'spins';
-  view.innerHTML = `<div class="narrow" style="max-width:760px">${backHead('Game history')}<div class="tabsbar" role="tablist"><button role="tab" data-t="spins">Game rounds</button><button role="tab" data-t="tx">Transactions</button></div><div class="card" data-box></div><button class="btn btn-ghost" data-csv style="margin-top:10px">Download my activity (CSV)</button></div>`;
+  view.innerHTML = `<div class="narrow" style="max-width:760px">${backHead('Game history')}<div class="tabsbar" role="tablist"><button role="tab" data-t="spins">Game rounds</button><button role="tab" data-t="tx">Transactions</button></div><div class="card" data-stmc style="margin-bottom:12px"></div><div class="card" data-box></div><button class="btn btn-ghost" data-csv style="margin-top:10px">Download my activity (CSV)</button></div>`;
+  PKC().then(m => { const b = $('[data-stmc]'); if (b) m.statementCard(b); });
   $('[data-csv]').onclick = async () => {
     try {
       const [a, b] = await Promise.all([st.api('history', { kind: 'spins' }), st.api('history', { kind: 'tx' })]);

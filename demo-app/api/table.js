@@ -68,6 +68,7 @@ A.pkShow = async (req, b) => { const { u } = await who(req); return withWallet(u
 const mid = b => String(b.table || '').replace(/[^a-z0-9]/gi, '').slice(0, 8);
 A.mpLobby = async req => { const { u } = await who(req); await sweepTables(); return MP.lobby(u); };
 A.mpState = async (req, b) => { const { u, prof } = await who(req); return MP.state(u, prof, mid(b), b.sid); };
+A.seatWait = async (req, b) => { const { u } = await who(req); return (await import('./_seatwait.js')).wait(u, mid(b), b); };   // r37.23
 A.mpLeave = async (req, b) => { const { u } = await sess(req); return MP.leaveTable(u, mid(b), b); };
 A.mpPoke = async (req, b) => { const { u } = await sess(req); return MP.pokeTable(u, mid(b)); };
 A.mpPvCreate = async (req, b) => { const { u, prof } = await who(req); return MP.pvCreate(u, prof, b); };

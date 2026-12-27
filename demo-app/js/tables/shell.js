@@ -65,7 +65,7 @@ export function cardHtml(c, opts = {}) {
   const cls = `pc${opts.cls ? ' ' + opts.cls : ''}${c && 'JQK'.includes(c[0]) ? ' ct ct-' + c[0] : ''}`;
   if (!c) return `<div class="${cls} pcback${opts.back === 'pk' ? ' pk' : ''}" aria-label="Hidden card"></div>`;
   const red = c[1] === 'h' || c[1] === 'd', r = rankTxt(c[0]), s = SUIT[c[1]];
-  return `<div class="${cls} ${red ? 'red' : 'blk'}" aria-label="${r}${s}"><span class="pcr">${r}<i>${s}</i></span><span class="pcm">${'JQK'.includes(c[0]) ? `<b>${r}</b>` : s}</span><span class="pcr b">${r}<i>${s}</i></span></div>`;
+  return `<div class="${cls} ${red ? 'red' : 'blk'}" data-s="${c[1]}" aria-label="${r}${s}"><span class="pcr">${r}<i>${s}</i></span><span class="pcm">${'JQK'.includes(c[0]) ? `<b>${r}</b>` : s}</span><span class="pcr b">${r}<i>${s}</i></span></div>`;
 }
 // a chip with its value printed on it
 export const CHIP_COL = { 100: 'w', 500: 'r', 1000: 'b', 2500: 'g', 10000: 'k', 50000: 'p' };

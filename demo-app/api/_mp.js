@@ -5,7 +5,7 @@
 // that is applied once, so a double tap, a retry or two tabs can never charge or pay twice.
 // The table advances when someone calls the API (a bet, an action, or the ~1 s refresh of every open client):
 // closing bets, spinning, settling, dealing, dealer play, timeouts and the next round are applied then.
-import { Fail, now, randHex, rand, events, getDoc, settings, note } from './_core.js';
+import { afterAnswer, Fail, now, randHex, rand, events, getDoc, settings, note } from './_core.js';
 import { call, Conflict, apart, update } from './_db.js';
 import { decks, shuffle, bjValue, tenValue, isNatural, betInfo, rlSettle, RL, BJ, RED } from '../js/tables/core.js';
 import { rint, tgOf } from './_tables.js';
@@ -481,6 +481,7 @@ async function mutate(id, game, fn, opts = {}) {
       if (touched) docs.push({ col: 'player', id: who, data: a, if_version: pls[k].version });
     });
     try { await call('put_many', { docs }); } catch (e) { if (e instanceof Conflict) { await apart(attempt); continue; } throw e; }
+    if (game === 'blackjack' && d?.data.seats?.every(Boolean) && T.seats.some(x => !x)) await afterAnswer(import('./_seatwait.js').then(W => W.seatFree(id, cfg.name, false, T)).catch(e => console.error('seat', e.message)));   // r37.23
     const rows = [...ev];
     for (const c of charge) rows.push({ kind: 'mp_in', username: c.u, amount: c.c / 100, meta: { table: id, tid: c.tid, cents: c.c, wallet: 'account' } });
     if (rows.length) await events(rows);

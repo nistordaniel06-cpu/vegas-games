@@ -94,7 +94,7 @@ export async function resetPw(b) {
   const id = 'reset:' + sha(tk), d = await getDoc('sess', id); if (!d || d.data.kind !== 'reset' || d.data.used || d.data.exp < now()) throw dead();
   const p = await getDoc('player', d.data.u); if (!p || p.data.resetId !== id || ['blocked', 'closed'].includes(p.data.status)) throw dead();
   const pass = await hashPw(String(b.password), p.data.salt), r = await update('sess', id, x => { if (x.used || x.exp < now()) return { abort: true }; x.used = now(); }); if (r.abort || r.missing) throw dead();   // two taps: only one wins
-  await update('player', d.data.u, a => { a.pass = pass; a.resetId = null; note(a, 'Your password was changed with a link sent to your email. If this was not you, contact support now.'); });
+  await update('player', d.data.u, a => { a.pass = pass; a.resetId = null; a.pk = []; note(a, 'Your password was changed with a link sent to your email. If this was not you, contact support now.'); });
   await endAllSessions('player', d.data.u); await delDoc('sess', id).catch(() => {});
   await afterAnswer(import('./_push.js').then(P => P.notifyUser(d.data.u, { title: 'Password changed', body: 'Your Vegas Games password was changed. If this was not you, contact support.', url: '/#/notifications', tag: 'security' })).catch(() => {}));
   return { ok: true };

@@ -126,17 +126,28 @@ A.login = async (req, b) => {
     return d.data.pin && !b.pin ? 'more' : true;
   }, { known: GU.knows(d?.data, b) });
   if (!ok) throw bad ? new Fail('Wrong PIN.', 400, { needPin: true }) : new Fail('Wrong username or password.');
-  const a = d.data;
-  if (a.status === 'closed') throw new Fail('This account was closed by its owner. Contact support to reopen it.', 403);
-  if (a.status === 'blocked') throw new Fail('This account is blocked' + (a.blockReason ? ': ' + a.blockReason : '.'), 403);
-  if (a.excludedUntil > now()) throw new Fail('This account is self-excluded until ' + new Date(a.excludedUntil).toLocaleDateString('en-GB') + '.', 403);
+  const a = d.data; mayEnter(a);
   if (a.pin) {
     if (!b.pin) throw new Fail('Enter your 6-digit login PIN.', 400, { needPin: true });
   }
   if (a.totp?.on) { if (!b.code) throw new Fail('Enter the 6-digit code from your phone.', 401, { code: 'need2' }); await SF.useCode2(req, id, b.code); }   // r37.03
-  await update('player', id, x => { x.lastSeen = now(); SF.seeNet(x, req); if (GU.seeDevice(x, req, b)) note(x, `New sign-in on your account from ${devLabel(req)}. If this was not you, change your password.`); });
-  return { token: await newSession('player', id, 24 * 30, { dev: devLabel(req) }), account: publicAccount(a) };
+  return enter(req, id, a, b);
 };
+// r37.23 the same doors for the password and for the passkey
+function mayEnter(a) {
+  if (a.status === 'closed') throw new Fail('This account was closed by its owner. Contact support to reopen it.', 403);
+  if (a.status === 'blocked') throw new Fail('This account is blocked' + (a.blockReason ? ': ' + a.blockReason : '.'), 403);
+  if (a.excludedUntil > now()) throw new Fail('This account is self-excluded until ' + new Date(a.excludedUntil).toLocaleDateString('en-GB') + '.', 403);
+}
+async function enter(req, id, a, b, also) {
+  await update('player', id, x => { also?.(x); x.lastSeen = now(); SF.seeNet(x, req); if (GU.seeDevice(x, req, b)) note(x, `New sign-in on your account from ${devLabel(req)}. If this was not you, change your password.`); });
+  return { token: await newSession('player', id, 24 * 30, { dev: devLabel(req) }), account: publicAccount(a) };
+}
+const PKY = () => import('./_passkey.js');
+A.pkStart = async req => (await PKY()).signStart(req);
+A.pkIn = async (req, b) => { const r = await (await PKY()).signCheck(req, b); mayEnter(r.a); return enter(req, r.u, r.a, b, r.used); };
+A.passkey = async (req, b) => (await PKY()).manage(req, await me(req), b);
+A.statement = async (req, b) => (await import('./_period.js')).statement((await me(req)).u, b.month);
 
 A.logout = async req => { const ses = await readSession(req, 'player'); if (ses) await endSession(ses.id); return { ok: true }; };
 
@@ -808,8 +819,8 @@ A.shopBuy = async (req, b) => {
 A.myData = async req => {
   const ses = await me(req), a = (await getDoc('player', ses.u)).data, { call } = await import('./_db.js');
   const [rows, devs] = await Promise.all([call('events', { username: ses.u, before: null, limit: 1000 }), listSessions('player', ses.u)]);
-  const { salt, pass, pin, devs: _known, nets: _nets, totp: _t, adminNotes, pending, rounds, gambleLast, depIdem, wdIdem, ...acc } = a;
-  return { exported: new Date().toISOString(), about: 'Your Vegas Games data: profile, settings, balances and limits, plus the last 1,000 records of your activity (rounds, payments, bonuses).', account: { ...acc, pin: !!pin }, devices: devs.map(x => ({ dev: x.dev || '', at: x.at || null })), activity: rows };
+  const { salt, pass, pin, devs: _known, nets: _nets, totp: _t, pk, adminNotes, pending, rounds, gambleLast, depIdem, wdIdem, ...acc } = a;
+  return { exported: new Date().toISOString(), about: 'Your Vegas Games data: profile, settings, balances and limits, plus the last 1,000 records of your activity (rounds, payments, bonuses).', account: { ...acc, pin: !!pin, passkeys: (pk || []).map(k => ({ device: k.label, at: k.at, last: k.last })) }, devices: devs.map(x => ({ dev: x.dev || '', at: x.at || null })), activity: rows };
 };
 A.closeAccount = async (req, b) => {
   const ses = await me(req), d = await getDoc('player', ses.u);
@@ -817,7 +828,7 @@ A.closeAccount = async (req, b) => {
   await update('player', ses.u, a => {
     if ((a.cash || 0) > 0.004 || (a.reserved || 0) > 0.004) throw new Fail('Withdraw your Cash first. An account with Cash or a withdrawal in progress can\'t be closed.', 400, { code: 'cash' });
     a.status = 'closed'; a.closedAt = now(); a.closeReason = String(b.reason || '').slice(0, 80);
-    a.bonus = 0; a.freeSpins = 0; a.email = ''; a.dob = ''; a.nets = []; a.totp = null; a.display = a.username; a.portrait = false; a.payout = null;
+    a.bonus = 0; a.freeSpins = 0; a.email = ''; a.dob = ''; a.nets = []; a.totp = null; a.pk = []; a.display = a.username; a.portrait = false; a.payout = null;
   });
   for (const x of await listSessions('player', ses.u)) await endSession(x.id);
   await events([{ kind: 'rg', username: ses.u, meta: { closed: true, reason: String(b.reason || '').slice(0, 80) } }]);
@@ -894,7 +905,7 @@ export default async function handler(req, res) {
   try {
     const b = req.method === 'GET' ? Object.fromEntries(new URL(req.url, 'http://x').searchParams) : await body(req);
     const fn = Object.hasOwn(A, b.a) ? A[b.a] : null;
-    GU.throttle(req); if (['login', 'register', 'password', 'closeAccount', 'dep', 'chat', 'promo', 'promoCode', 'err', 'forgot', 'resetPw', 'code2', 'kyc'].includes(b.a)) GU.throttle(req, 'slow', 1, 15);
+    GU.throttle(req); if (['login', 'register', 'password', 'closeAccount', 'dep', 'chat', 'promo', 'promoCode', 'err', 'forgot', 'resetPw', 'code2', 'kyc', 'pkStart', 'pkIn', 'passkey', 'statement'].includes(b.a)) GU.throttle(req, 'slow', 1, 15);
     if (!fn) throw new Fail('Unknown action.', 404);
     send(res, 200, await fn(req, b));
   } catch (e) {

@@ -697,3 +697,8 @@
 .bjs .chipbtn,.lx-bju .chipbtn{min-width:44px;min-height:44px}   /* r36.77: chips stay at least 44 px to tap */
 .pk-lobby{background:linear-gradient(#1a0408d9,#080203f2)}
 .pk-lobby .ptitle::before{content:none}.pk-lobby .ptitle{margin:6px 0 12px}.pk-lobby h2,.pk-lobby h3,.pk-lobby b{font-family:var(--fd)}
+
+/* r37.23 four-colour cards: diamonds blue, clubs green */
+html.s4 :is(.pc,.lb-c,.lb-mcc)[data-s=d]:not(#_){color:#0b57c9}html.s4 :is(.pc,.lb-c,.lb-mcc)[data-s=c]:not(#_){color:#0a7a34}
+.s4p{display:flex;gap:8px;margin-top:12px}.s4p .pc{--cw:44px}.lk-s4{display:flex;align-items:center;justify-content:space-between;gap:12px}.lk-s4 .s4p{margin:0}
+.pkbox:not(:empty){margin-top:10px}.pkb{display:flex;align-items:center;justify-content:center;gap:10px}.pkb svg{flex:none}

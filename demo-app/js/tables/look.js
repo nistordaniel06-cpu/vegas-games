@@ -10,8 +10,10 @@ export function lookSheet(ctx) {
   modal(tt('lk.t'), `<div class="tg-rules lk tg">
       ${['blackjack', 'roulette', 'holdem', 'poker'].includes(ctx.game) ? `<h3>${tt('lk.felt')}</h3>${row('felt', FELTS, ctx.root.dataset.lkfelt, v => `<i class="lk-f" data-c="${v}"></i>`)}` : ''}
       ${ctx.game === 'roulette' || ctx.game === 'wheel' ? '' : `<h3>${tt('lk.back')}</h3>${row('back', BACKS, ctx.root.dataset.lkback, v => `<span data-lkback="${v}">${cardHtml(null)}</span>`)}`}
+      ${ctx.game === 'roulette' || ctx.game === 'wheel' ? '' : `<h3>${tt('lk.s4')}</h3><div class="lk-s4"><span class="s4p">${['As', 'Kh', 'Qd', 'Tc'].map(c => cardHtml(c)).join('')}</span><button type="button" class="sw2" role="switch" data-s4 aria-checked="${!!s.suits4}" aria-label="${tt('lk.s4')}"><i></i></button></div>`}
       <div class="srows">${sw('dealer', tt('lk.dealer'))}${sw('voice', tt('lk.voice'), hasVoice() ? tt('lk.voicen') : tt('lk.novoice'))}</div></div>`, b => {
     b.addEventListener('click', e => {
+      const q = e.target.closest('[data-s4]'); if (q) { s.suits4 = !s.suits4; q.setAttribute('aria-checked', String(s.suits4)); st.save(); st.applySuits(); sfx.click(); return; }
       const o = e.target.closest("button.lk-o"), k = e.target.closest('[data-lk]');
       if (k) { s[k.dataset.lk] = s[k.dataset.lk] === false; k.setAttribute('aria-checked', String(s[k.dataset.lk] !== false)); if (k.dataset.lk === 'voice') s.voice === false ? hush() : speak(tt('place')); }
       else if (o) { const n = o.dataset.lkfelt ? "felt" : "back"; s[n] = o.dataset["lk" + n]; o.parentElement.querySelectorAll('[role=radio]').forEach(x => x.setAttribute('aria-checked', String(x === o))); sfx.click(); }

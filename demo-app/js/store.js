@@ -54,6 +54,7 @@ export async function saveLang(l) {
   applyLang();
 }
 applyLang();
+export const applySuits = () => { if (typeof document !== 'undefined') document.documentElement.classList.toggle('s4', !!S.settings.suits4); }; applySuits();   // r37.23 four-colour cards
 export const total = a => round2((a?.cash || 0) + (a?.bonus || 0));
 
 // ---------- server ----------
@@ -104,6 +105,7 @@ export async function register(f) { const j = await api('register', { ...f, did:
 // r36.93: a random number that lets the server recognise this browser at sign-in (it stores only a scrambled form of it)
 export function deviceId() { let d = ''; try { d = localStorage.getItem('vg-did') || ''; if (!/^[a-f0-9]{32}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''); localStorage.setItem('vg-did', d); } } catch {} return d; }
 export async function login(f) { const j = await api('login', { ...f, did: deviceId() }); S.token = j.token; save(); return j.account; }
+export async function passkeyIn(f) { const j = await api('pkIn', { ...f, did: deviceId() }); S.token = j.token; save(); return j.account; }   // r37.23
 export async function logout() { try { await api('logout'); } catch {} S.token = null; S.account = null; save(); }
 
 export const unread = () => me()?.notes?.filter(n => !n.read).length || 0;
