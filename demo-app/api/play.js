@@ -147,6 +147,8 @@ const PKY = () => import('./_passkey.js');
 A.pkStart = async req => (await PKY()).signStart(req);
 A.pkIn = async (req, b) => { const r = await (await PKY()).signCheck(req, b); mayEnter(r.a); return enter(req, r.u, r.a, b, r.used); };
 A.passkey = async (req, b) => (await PKY()).manage(req, await me(req), b);
+A.like = async (req, b) => { const { u } = await me(req); await (await import('./_extras.js')).like(u, b); return { account: publicAccount((await getDoc('player', u)).data) }; };   // r37.24
+A.ignore = async (req, b) => { const { u } = await me(req); await (await import('./_extras.js')).ignore(u, b); return { account: publicAccount((await getDoc('player', u)).data) }; };
 A.statement = async (req, b) => (await import('./_period.js')).statement((await me(req)).u, b.month);
 
 A.logout = async req => { const ses = await readSession(req, 'player'); if (ses) await endSession(ses.id); return { ok: true }; };

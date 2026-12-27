@@ -4,6 +4,12 @@ import { esc } from './ui.js';
 import { termsPending } from './legal.js';
 const K = 'vg-news';
 export const NEWS = [
+  { id: '2026-12-27d', date: '27 December 2026', title: 'A live draw and more', cta: ['Play Keno Live', '#/instant/kenolive'], items: [
+    ['/assets/tables/kenolive-cover.webp', 'Keno Live', 'Twenty numbers, one draw a minute.'],
+    ['/assets/ui/cards.webp', 'Two boards', 'At poker, all-in: deal the rest twice.'],
+    ['/assets/ui/trophy.webp', 'Your poker', 'Hands, wins and your best hand.'],
+    ['/assets/ui/shield.webp', 'Hidden balance', 'Tap the eye next to your balance.']
+  ] },
   { id: '2026-12-27c', date: '27 December 2026', title: 'Handy new things', cta: ['Open Security', '#/account/security'], items: [
     ['/assets/ui/shield.webp', 'Sign in faster', 'Your fingerprint or face instead of the password. Turn it on in Security.'],
     ['/assets/ui/cards.webp', 'Four-colour cards', 'Blue for diamonds, green for clubs. In Profile or at the table.'],

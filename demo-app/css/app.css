@@ -2293,3 +2293,8 @@ html.igopen .fab,html.igopen .tabs{display:none!important}
 
 .sl-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.sl-two .btn{min-width:0;padding:0 8px;font-size:15px;gap:7px}.sl-two img{flex:none;object-fit:contain}@media (max-width:374px){.sl-two .btn{font-size:13px}}
 .viewbar{position:fixed;width:max-content;left:50%;top:calc(66px + env(safe-area-inset-top));translate:-50% 0;z-index:3000;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 20px);padding:6px 6px 6px 14px;border-radius:99px;border:2px solid #7dc4ff;background:#06203af2;color:#fff;font:600 14px/1.2 var(--f)}.viewbar i{font-style:normal}.viewbar button{min-height:34px;padding:0 14px;border-radius:99px;border:0;background:#7dc4ff;color:#04203a;font-weight:800}
+
+/* r37.24 the balance as dots; likes */
+.eyeb{display:inline-grid;place-items:center;width:44px;height:44px;color:var(--gold-1);vertical-align:middle;background:none;border:0}
+.nobal :is([data-topbal],.balchip b,.balcard .num,.game [data-bal],.tg-wal [data-bal],.igx-bal,[data-hidb]):not(#_){font-size:0!important}.nobal :is([data-topbal],.balchip b,.balcard .num,.game [data-bal],.tg-wal [data-bal],.igx-bal,[data-hidb])::after{content:'••••';font-size:18px;-webkit-text-fill-color:#fff1cc;color:#fff1cc;letter-spacing:.08em}.nobal .balcard .big .num::after{font-size:40px}
+.likes{display:flex;align-items:center;gap:10px;margin:12px 0;padding:8px 12px;border-radius:14px;background:#0006;border:1px solid #e2b45a40;font-weight:700}.likes span{flex:1}.likes button{display:grid;place-items:center;width:46px;height:44px;border-radius:12px;border:1.5px solid #e2b45a55;background:#0000004d;color:#f3e6c4}.likes button[aria-pressed=true]{background:linear-gradient(#f2cf7a,#c48d2c);color:#1a0d00}

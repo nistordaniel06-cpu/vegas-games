@@ -1036,6 +1036,16 @@ The owner asked for the game to be identical to his video. The original's art, l
 - Also used by the free-spins scenes, the jackpot window, the roulette BIG WIN and the shared picture. The old plates per skin are no longer shown.
 - Test: `r36-96.mjs`.
 
+## r37.24 — ten updates: Keno Live, two boards, statistics, likes, ignore, hidden balance; target, accountant, hours, backup test
+
+- **Keno Live** (`api/_instant5.js`, `js/instant5.js`, `css/instant5.css`): one draw a minute (40 s tickets, 13 s draw), 20 of 80 numbers from an HMAC of the minute with the server's secret (rejection sampling), paytable of Vegas Keno, up to 5 tickets, paid once; `klSweep` pays players who left (`cfg/klopen`, `klr/<draw>`).
+- **Two boards at all-in** (`_poker.js`: `H.vote`, `runOut`, `H.board2`): when betting is over before the river and everybody still in the hand agrees within 9 s, the missing cards are dealt twice; every pot is split into two halves (odd cent to board 1). A no, no answer or a player who left = one board. `seat.r2 = false` = never ask.
+- **Poker statistics** (`_extras.js` `pokerStats`): last 1,000 hands; `meta.vp`, `meta.sd`, `meta.h` are written from this version on.
+- **Likes** (`player.likes`, `cfg/likes`), **ignored players** (`player.ign`, keys from `seatKey`, so user names are no longer sent in table logs), **hidden balance** (`settings.hideBal`, `html.nobal`).
+- Admin: **month's target** (`cfg/goal`), **accountant's file** (`A.ledger`, `xlsx.js` writes a real .xlsx on the device), **hours of live tables** (`cfg/live._sched`, `schedNow`; the timetable is stronger than the switch, hiding in Games is stronger than both), **full backup test** (`drill`; the short "Check" existed since r37.03; weekly by itself on the newest and the oldest copy).
+
+Test: `r37-29.mjs`.
+
 ## r37.23 — fingerprint or face, four-colour cards, a free seat, statement, busy hours, compare
 
 - **Fingerprint or face** (`api/_passkey.js`, `js/passkey.js`): WebAuthn passkeys. Adding one needs the password (and the phone code when it is on). The server keeps only a public key (`player.pk`, `pkey/<sha256 of the credential>`), questions are one-time documents (`sess/pk:…`, 3 minutes), the site, the presence and the verification of the person, the signature and the counter are checked. It stands for password + PIN/code at sign-in; withdrawals still ask for the phone code. A reset by support or by email and closing the account remove them. A passkey belongs to one address: one made on vegasgames.vercel.app does not work on another domain.

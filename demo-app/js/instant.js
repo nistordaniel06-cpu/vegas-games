@@ -14,6 +14,7 @@ import { winFx, lookCss } from './instant-fx.js';
 const GROW = 0.08, mAt = ms => Math.exp(GROW * Math.max(0, ms) / 1000), msFor = m => Math.log(m) / GROW * 1000;
 export const x2 = m => (Math.floor(m * 100) / 100).toFixed(2) + 'x';
 let stopAll = [];
+import * as LK from './likes.js';
 export const onLeave = f => stopAll.push(f);
 const later = f => stopAll.push(f);
 const refreshMe = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => st.api('me').catch(() => {}), 500); }; })();
@@ -31,7 +32,7 @@ export async function instantPage(view, id) {
   const root = $('[data-ig]', view), body = $('[data-body]', root);
   const setBal = c => { const b = $('[data-bal]', root); if (b && c != null) b.textContent = eur(c); };
   let s;
-  try { [s, X] = await Promise.all([tapi('inState', { game: g.id }), own ? null : import(['derby', 'rbingo', 'reddog', 'stud'].includes(g.id) ? './instant4.js' : ['dt', 'tcp', 'scratch', 'bingo'].includes(g.id) ? './instant3.js' : './instant2.js').then(async m => (await m.load(), m))]); } catch (e) { body.innerHTML = `<div class="igx-msg"><p>${esc(e.message)}</p><a class="btn btn-gold" href="#/casino">Back</a></div>`; if (e.status === 401) go('#/auth?next=' + encodeURIComponent(location.hash)); return; }
+  try { [s, X] = await Promise.all([tapi('inState', { game: g.id }), own ? null : import(g.id === 'kenolive' ? './instant5.js' : ['derby', 'rbingo', 'reddog', 'stud'].includes(g.id) ? './instant4.js' : ['dt', 'tcp', 'scratch', 'bingo'].includes(g.id) ? './instant3.js' : './instant2.js').then(async m => (await m.load(), m))]); } catch (e) { body.innerHTML = `<div class="igx-msg"><p>${esc(e.message)}</p><a class="btn btn-gold" href="#/casino">Back</a></div>`; if (e.status === 401) go('#/auth?next=' + encodeURIComponent(location.hash)); return; }
   await lookCss(); if (!root.isConnected) return;
   setBal(s.balance);
   const mid = { mines: s.mines && !s.mines.done, jacks: s.vp && !s.vp.done, deuces: s.vp && !s.vp.done, hilo: s.hl, tcp: s.tc, reddog: s.rd, stud: s.sd }[g.id];   // r37.15: an open round can be finished in a hidden game
@@ -40,7 +41,7 @@ export async function instantPage(view, id) {
   $('[data-help]', root).onclick = async () => {
     let h = s.hist; try { h = (await tapi('inState', { game: g.id })).hist; } catch {}
     const m = document.createElement('div'); m.className = 'igx-sheet'; m.innerHTML = `<div class="igx-sh"><button class="igx-x" aria-label="Close">×</button><h2>How to play</h2>${X ? X.RULES2[g.id]() : (lang() === 'ro' ? RULES_RO : RULES)[g.id]}<p class="muted">Stakes ${eur(s.conf.min)}–${eur(s.conf.max)} · biggest win of one round ${eur(s.conf.maxWin)}. Every result is decided by the server's random number generator.</p><h2>Your last rounds</h2>${histHtml(h, X)}</div>`;
-    root.appendChild(m); m.onclick = e => { if (e.target === m || e.target.closest('.igx-x')) m.remove(); };
+    m.querySelector('.igx-sh').insertAdjacentHTML('beforeend', LK.likeRow('in:' + g.id)); LK.likeWire(m); root.appendChild(m); m.onclick = e => { if (e.target === m || e.target.closest('.igx-x')) m.remove(); };
   };
   (X ? X.SCREENS[g.id] : { crash: rocket, mines: field, plinko: drop }[g.id])(body, s, S, setBal);
 }

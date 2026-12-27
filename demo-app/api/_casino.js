@@ -4,7 +4,7 @@
 // Off = gone from every page for the players and refused by the server. A round that is already open can always be finished.
 import { Fail, getDoc, update } from './_core.js';
 import { tableSettings, dropCache, INSTANT_IDS } from './_tables.js';
-import { LIVE, liveOverrides, dropLive, famOf } from './_mp.js';
+import { LIVE, liveOverrides, dropLive, famOf, schedNow } from './_mp.js';
 
 export const FAMS = Object.keys(LIVE);
 const SOLO = { blackjack: 'blackjack', roulette: 'roulette', poker: 'poker' };
@@ -19,7 +19,7 @@ export async function hidden(fresh) {
   let any = false;
   for (const f of FAMS) {
     const off = h.has('all') || h.has(f); let one = false;
-    for (const b of liveTables(f)) if (off || o[b.id]?.on === false) out.push('lt:' + b.id); else one = true;
+    for (const b of liveTables(f)) if (off || (r => r ? r.m === 'closed' : o[b.id]?.on === false)(schedNow(o._sched?.[b.id]))) out.push('lt:' + b.id); else one = true;
     if (one) any = true; else out.push('live:' + f);
   }
   if (!any) out.push('live');

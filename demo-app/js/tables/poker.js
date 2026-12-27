@@ -7,6 +7,7 @@
 // so a double tap or a retry is applied once. Chips move with keyed animations (bets → pot at the end of a street,
 // each pot → its winners at the end of the hand) that are never replayed after a reconnection.
 import { seatWait } from './seatwait.js';
+import { statsSheet } from './pokerstats.js';
 import { tapi, uid, cardHtml, eur, sfx, toast, esc, tt, reduced, onVisible, st } from './shell.js';
 import { pageTitle, confirmBox, go } from '../ui.js';
 import { handName, rulesOmaha, L as ro } from './tt.js';
@@ -34,7 +35,8 @@ async function lobby(ctx) {
     <ul class="pk-tables">${L.tables.filter(t => !om || t.omaha).map(t => `<li><a href="#/table/poker?t=${t.id}" class="pk-trow${t.omaha ? ' om' : ''}">
       <span class="pk-tn"><b>${esc(t.name)}${t.omaha ? ' <i class="pk-om">Omaha · ' + tt('om.four') + '</i>' : ''}</b><small>${tt('blinds')} ${eur(t.sb)} / ${eur(t.bb)} · ${tt('buyin')} ${eur(t.minBuy)}–${eur(t.maxBuy)}</small></span>
       <span class="pk-ts"><i>${tt('seated', { n: t.seated })}</i>${t.mine ? `<em>${tt('you')}</em>` : ''}</span><span class="tg-btn sm gold">${tt('open')}</span></a></li>`).join('')}</ul>
-    <p class="tg-note">${tt('demoNote')}</p></div>`;
+    <button type="button" class="tg-btn" data-pks>${tt('ps.t')}</button><p class="tg-note">${tt('demoNote')}</p></div>`;
+  stage.querySelector('[data-pks]').onclick = statsSheet;
 }
 
 async function table(ctx, id) {
@@ -43,7 +45,7 @@ async function table(ctx, id) {
     <div class="pk-table"><div class="pk-oval" data-felt>
       <div class="pk-blinds" data-blinds></div>
       ${[0, 1, 2, 3, 4, 5].map(p => `<div class="pk-seat p${p}" data-pos="${p}"></div>`).join('')}
-      <div class="pk-center"><div class="pk-pots" data-pots></div><div class="pk-board" data-board></div><div class="pk-say" data-say role="status" aria-live="polite"></div></div>
+      <div class="pk-center"><div class="pk-pots" data-pots></div><div class="pk-board" data-board></div><div class="pk-board b2" data-board2 hidden></div><div class="pk-say" data-say role="status" aria-live="polite"></div></div>
       <div class="pk-fx" data-fx aria-hidden="true"></div>
     </div></div>
     <div class="pk-ctrl" data-ctrl></div>
@@ -113,7 +115,9 @@ async function table(ctx, id) {
     }
     stage.querySelectorAll('[data-sit]').forEach(b => b.onclick = () => { panel = { kind: 'buy', seat: +b.dataset.sit, k: uid() }; controls(V); });
   }
+  ctx.twice = on => { if (V?.me >= 0) tapi('pkTwice', { table: id, on }).catch(() => {}); };
   const ringT = setInterval(() => {
+    if (V?.hand?.vote?.in && !panel) controls(V);
     if (!V?.hand || V.hand.ended || V.hand.toAct < 0) return;
     const left = Math.max(0, V.hand.left - (performance.now() - fetchedAt)), f = left / V.hand.turnMs;
     const c = q(`[data-pos="${posOf(V.hand.toAct)}"] .pk-ring circle`); if (c) c.style.strokeDashoffset = String(116.2 * (1 - f));
@@ -128,6 +132,9 @@ async function table(ctx, id) {
       const el = box.lastElementChild;
       if (!reduced() && prev?.hand?.id === H.id) { el.animate([{ transform: 'translateY(-30px) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: (i - (prev.hand.board?.length || 0)) * 110, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }); sfx.tb('deal'); }
     }
+    // r37.24 the second run: its own row, the new cards slide in after those of the first one
+    const b2 = q('[data-board2]'), two = H?.board2 || null; q('.pk-center').classList.toggle('two', !!two); if (!H?.ended) q('.pk-center').dataset.run = ''; b2.hidden = !two;
+    if (two && b2.dataset.hand !== H.id) { b2.dataset.hand = H.id; b2.innerHTML = two.map(c => cardHtml(c)).join(''); if (!reduced() && prev?.hand?.id === H.id) [...b2.children].forEach((el, i) => i >= H.kept && el.animate([{ transform: 'translateY(30px) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: 650 + (i - H.kept) * 160, fill: 'backwards' })); } if (!two) { b2.innerHTML = ''; b2.dataset.hand = ''; }
     const say = q('[data-say]');
     if (!H) say.textContent = v.seats.filter(Boolean).length < 2 ? tt('waiting') : tt('nextHand');
     else if (!H.ended) say.textContent = logLine(v);
@@ -144,7 +151,7 @@ async function table(ctx, id) {
     const H = v.hand, el = q('[data-pots]'), list = H?.pots || [];
     const sig = JSON.stringify([H?.id, list.map(p => p.amount), H?.ended]);
     if (el.dataset.sig === sig) return; el.dataset.sig = sig;
-    el.innerHTML = list.map((p, i) => `<span class="pk-pot" data-pot="${i}">${CHIPS}<span>${list.length > 1 ? potName(i) + ' ' : tt('pot') + ' '}${eur(p.amount)}</span></span>`).join('');
+    el.innerHTML = list.map((p, i) => `<span class="pk-pot" data-pot="${i}">${CHIPS}<span>${H.result?.pots?.[i]?.run ? tt('r2.run', { n: H.result.pots[i].run }) + ' ' : list.length > 1 ? potName(i) + ' ' : tt('pot') + ' '}${eur(p.amount)}</span></span>`).join('');
   }
   // fly a chip stack from one element to another; it stops exactly on the target and then fades
   function fly(fromEl, toEl, delay = 0) {
@@ -180,25 +187,26 @@ async function table(ctx, id) {
     list.forEach((p, i) => {
       ctx.later(() => {
         q('.pk-award')?.remove();
-        q(`[data-pot="${i}"]`)?.classList.add('hl');
+        q(`[data-pot="${i}"]`)?.classList.add('hl'); q('.pk-center').dataset.run = p.run || '';
         const who = p.winners.map(w => `${esc(nameOf(v, w.seat))} ${eur(w.amount)}`).join(' · ');
-        felt.insertAdjacentHTML('beforeend', `<div class="pk-award"><small>${list.length > 1 ? potName(i) : tt('pot')} · ${eur(p.amount)}</small><b>${who}</b>${p.hand ? `<span>${esc(handName(p.hand))}</span>` : ''}</div>`);
+        felt.insertAdjacentHTML('beforeend', `<div class="pk-award"><small>${p.run ? tt('r2.run', { n: p.run }) : list.length > 1 ? potName(i) : tt('pot')} · ${eur(p.amount)}</small><b>${who}</b>${p.hand ? `<span>${esc(handName(p.hand))}</span>` : ''}</div>`);
         for (const w of p.winners) fly(q(`[data-pot="${i}"]`) || q('[data-pots]'), q(`[data-pos="${posOf(w.seat)}"] .pk-av`), 120);
         if (i === 0) { const me = p.winners.some(w => w.seat === v.me), one = p.winners.length === 1; ctx.say?.(p.hand ? (one ? tt('dv.pkhand', { h: handName(p.hand) }) : tt('split2')) : tt('dv.pkpot'), me ? 'happy' : 'deal'); }
         sfx.tb('pot'); if (p.winners.some(w => w.seat === v.me)) ctx.later(() => sfx.tb('win', { x: 3 }), 260);
       }, t);
       t += reduced() ? 900 : 1700;
     });
-    ctx.later(() => { q('.pk-award')?.remove(); sayDone(); }, t + 400);
+    ctx.later(() => { q('.pk-award')?.remove(); q('.pk-center').dataset.run = ''; sayDone(); }, t + 400);
   }
   // ---------- the action zone (fixed size) ----------
   function controls(v) {
     const box = q('[data-ctrl]'), o = v.options, H = v.hand, me = v.me >= 0 ? v.seats[v.me] : null;
     if (panel?.kind === 'raise' && (!o || !o.raise || H?.turn !== panel.turn)) panel = null;
     if (panel?.kind === 'buy' && (me || v.seats[panel.seat])) panel = null;
-    const money = `<div class="pk-money"><span>${tt('wallet')} <b>${eur(ctx.demo)}</b></span>${me ? `<span>${tt('atTable')} <b>${eur(me.stack)}</b></span>` : `<span>${tt('buyin')} <b>${eur(v.minBuy)}–${eur(v.maxBuy)}</b></span>`}<span>Rake <b>0%</b></span></div>`;
-    let html;
-    if (panel?.kind === 'buy') {
+    const money = `<div class="pk-money"><span>${tt('wallet')} <b data-hidb>${eur(ctx.demo)}</b></span>${me ? `<span>${tt('atTable')} <b>${eur(me.stack)}</b></span>` : `<span>${tt('buyin')} <b>${eur(v.minBuy)}–${eur(v.maxBuy)}</b></span>`}<span>Rake <b>0%</b></span></div>`;
+    let html; const vt = H?.vote;
+    if (vt?.in) { const sec = Math.max(0, Math.ceil((vt.left - (performance.now() - fetchedAt)) / 1000)); html = `<p class="pk-hint"><b>${tt('r2.q')}</b><br>${vt.ask ? tt('r2.s') : tt('r2.w', { n: vt.yes, m: vt.of })} (${sec}s)</p>${vt.ask ? `<div class="tg-acts n2"><button class="tg-btn" data-a="one">${tt('r2.no')}</button><button class="tg-btn gold" data-a="two">${tt('r2.yes')}</button></div><button type="button" class="pk-never" data-a="never">${tt('r2.never')}</button>` : ''}`; }
+    else if (panel?.kind === 'buy') {
       const max = Math.min(v.maxBuy, ctx.demo), amt = panel.amt ?? Math.min(max, Math.max(v.minBuy, v.bb * 100));
       panel.amt = amt;
       html = `<div class="pk-raise"><div class="pk-rv"><b data-ba>${eur(amt)}</b><small>${tt('seat', { n: panel.seat + 1 })} · ${eur(v.minBuy)}–${eur(v.maxBuy)}</small></div>
@@ -242,11 +250,12 @@ async function table(ctx, id) {
     if (a === 'cancel') { panel = null; return controls(v); }
     if (a === 'join') {
       const p = panel; q('[data-ctrl]').querySelectorAll('button').forEach(b => b.disabled = true);
-      try { const r = await tapi('pkJoin', { table: id, seat: p.seat, amount: p.amt, k: p.k }); panel = null; apply(r); sfx.tb('chip'); }
+      try { const r = await tapi('pkJoin', { table: id, seat: p.seat, amount: p.amt, k: p.k, r2: st.settings().r2 !== false }); panel = null; apply(r); sfx.tb('chip'); }
       catch (err) { panel = null; if (err.code === 'taken') toast(tt('seatTaken'), 'red'); else ctx.err(err); controls(V); }
       return;
     }
     if (a === 'leave') { if (await confirmBox(tt('leaveQ'), tt('leaveText'), tt('leave'))) { try { const r = await tapi('pkLeave', { table: id }); apply(r); stopped = true; clearTimeout(pollT); go('#/table/poker'); } catch (e) { ctx.err(e); } } return; }
+    if (a === 'one' || a === 'two' || a === 'never') { if (a === 'never') { st.settings().r2 = false; st.save(); } q('[data-ctrl]').querySelectorAll('button').forEach(b => b.disabled = true); try { apply(await tapi('pkVote', { table: id, hand: H.id, yes: a === 'two', never: a === 'never' })); } catch (e) { ctx.err(e); } return; }
     if (a === 'sitin') { try { apply(await tapi('pkSitIn', { table: id })); } catch (e) { ctx.err(e); } return; }
     if (a === 'show') { try { apply(await tapi('pkShow', { table: id })); } catch (e) { ctx.err(e); } return; }
     if (!H || sentTurn?.turn === H.turn) return;                     // one decision per turn from this screen

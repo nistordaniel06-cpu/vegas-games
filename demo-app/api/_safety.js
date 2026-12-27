@@ -165,6 +165,25 @@ export async function bakCheck(id) {
   let c; try { c = JSON.parse(zlib.gunzipSync(await readParts(row))); } catch (e) { throw new Fail('This copy is damaged: ' + e.message, 500); }
   const m = moneyOf(c.cols); return { ok: JSON.stringify(m) === JSON.stringify(row.money), money: m, docs: Object.values(c.cols).reduce((t, x) => t + x.length, 0) };
 }
+/** r37.24 the full test: the copy is opened and rebuilt in memory as it would be after a loss, and looked at from every side. Nothing is written to the casino. */
+export async function drill(id) {
+  const L = (await bakList()).rows, row = id ? L.find(x => x.id === String(id)) : L[0]; if (!row) throw new Fail('There is no copy yet.', 404); const t0 = now(), P = [], bad = (t, n = 1) => P.push({ t, n }); let c = null;
+  try { c = JSON.parse(zlib.gunzipSync(await readParts(row))); } catch (e) { return { id: row.id, at: row.at, ok: false, problems: [{ t: 'open', n: 1, x: String(e.message).slice(0, 80) }], ms: now() - t0, counts: [] }; }
+  const C = c.cols || {}, db = new Map(), counts = []; let docs = 0, dup = 0, empty = 0;
+  for (const k of BAK_COLS) { const R = C[k]; if (!Array.isArray(R)) { bad('missing:' + k); continue; } counts.push([k, R.length]); for (const r of R) { docs++; if (!r?.id || !r.data || typeof r.data !== 'object') { empty++; continue; } const key = k + '|' + r.id; if (db.has(key)) dup++; db.set(key, r.data); } }
+  if (dup) bad('twice', dup); if (empty) bad('empty', empty); if (docs !== row.docs) bad('count', Math.abs(docs - row.docs)); if (JSON.stringify(moneyOf(C)) !== JSON.stringify(row.money)) bad('money');
+  const pl = C.player || [], neg = pl.filter(r => !(Number(r.data?.cash || 0) >= 0) || !(Number(r.data?.bonus || 0) >= 0) || !(Number(r.data?.reserved || 0) >= 0)).length, nopass = pl.filter(r => !r.data?.pass || !r.data?.salt).length; if (neg) bad('negative', neg); if (nopass) bad('nopass', nopass);
+  const gone = [...(C.dep || []), ...(C.wd || [])].filter(r => r.data?.username && !db.has('player|' + r.data.username)).length;   // payments whose account was deleted: kept on purpose, only told
+  const held = {}; for (const w of C.wd || []) if (['pending', 'approved'].includes(w.data?.status)) held[w.data.username] = (held[w.data.username] || 0) + Number(w.data.cents || 0); const off = pl.filter(r => cents(r.data.reserved) !== (held[r.id] || 0)).length;   // only told: a request made in the seconds while the copy was written can differ
+  for (const k of ['settings']) if (!db.has('cfg|' + k)) bad('missing:cfg/' + k); if (!(C.admin || []).some(r => r.data?.role === 'owner' && !r.data.disabled)) bad('owner');
+  const live = await call('list', { col: 'player', limit: 1 }), r = { id: row.id, at: row.at, ok: !P.length, problems: P, docs, players: pl.length, livePlayers: live.total, money: row.money, gone, held: off, counts, ms: now() - t0 };
+  await update('cfg', 'backups', d => { d.test = { id: r.id, at: now(), ok: r.ok }; }, { create: () => ({ rows: [], err: null }) }); return r;
+}
+/** once a week by itself, on the oldest copy that is kept: it shows that old copies stay readable too */
+export async function drillTick() {
+  const L = await bakList(); if (!L.rows?.length || now() - (L.auto || 0) < 7 * DAY) return null; const r0 = await update('cfg', 'backups', d => { if (now() - (d.auto || 0) < 7 * DAY) return { abort: true }; d.auto = now(); }); if (r0.abort || r0.missing) return null;
+  for (const x of [L.rows[0], L.rows.length > 1 ? L.rows[L.rows.length - 1] : null].filter(Boolean)) { const r = await drill(x.id).catch(e => ({ ok: false, problems: [{ t: String(e.message) }] })); if (!r.ok) { await import('./_support.js').then(S => S.raiseAlert({ source: 'Backup', reason: `The weekly test of the copy ${x.id} found a problem: ${r.problems.map(p => p.t).join(', ').slice(0, 120)}`, severity: 'high' })).catch(() => {}); return { error: true }; } } return { ok: true };
+}
 /** one part of a copy, locked with a password the owner types; the file opens with tools/restore-backup.mjs even without this server */
 export async function bakPart(id, i, pw) {
   const row = (await bakList()).rows.find(x => x.id === String(id)); if (!row || !(i >= 0 && i < row.parts)) throw new Fail('This copy no longer exists.', 404);

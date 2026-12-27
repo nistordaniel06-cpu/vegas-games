@@ -54,6 +54,9 @@ export async function saveLang(l) {
   applyLang();
 }
 applyLang();
+export const applyHide = () => { if (typeof document !== 'undefined') document.documentElement.classList.toggle('nobal', !!S.settings.hideBal); };   // r37.24 the balance as dots
+export const EYE = () => { const h = !!S.settings.hideBal; return `<button type="button" class="eyeb" data-eyeb aria-pressed="${h}" aria-label="${h ? 'Show my balance' : 'Hide my balance'}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${h ? '<path d="M4 4l16 16"/>' : ''}</svg></button>`; };
+applyHide();
 export const applySuits = () => { if (typeof document !== 'undefined') document.documentElement.classList.toggle('s4', !!S.settings.suits4); }; applySuits();   // r37.23 four-colour cards
 export const total = a => round2((a?.cash || 0) + (a?.bonus || 0));
 

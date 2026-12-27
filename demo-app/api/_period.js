@@ -2,7 +2,7 @@
 import { call } from './_db.js';
 import { Fail, getDoc, now, round2, settings, gameFor, eligible } from './_core.js';
 const TZ = 'Europe/Bucharest', DAY = 864e5;
-export const TABLES = { roulette: 'Roulette', blackjack: 'Blackjack', baccarat: 'Baccarat', holdem: "Casino Hold'em", wheel: 'Vegas Wheel Live', poker: 'Poker', crash: 'Rocket Rush', mines: 'Mine Field', plinko: 'Gold Drop', jacks: 'Vegas Jacks', deuces: 'Vegas Deuces', keno: 'Vegas Keno', hilo: 'High Card', dice: 'Lucky Line', dice3: 'Three Dice', dt: 'Dragon Tiger', tcp: 'Vegas Three Card', scratch: 'Scratch Cards', bingo: 'Vegas Bingo', derby: 'Vegas Derby', rbingo: 'Reel Bingo', reddog: 'Red Dog', stud: 'Vegas Stud' };
+export const TABLES = { roulette: 'Roulette', blackjack: 'Blackjack', baccarat: 'Baccarat', holdem: "Casino Hold'em", wheel: 'Vegas Wheel Live', poker: 'Poker', crash: 'Rocket Rush', mines: 'Mine Field', plinko: 'Gold Drop', jacks: 'Vegas Jacks', deuces: 'Vegas Deuces', keno: 'Vegas Keno', hilo: 'High Card', dice: 'Lucky Line', dice3: 'Three Dice', dt: 'Dragon Tiger', tcp: 'Vegas Three Card', scratch: 'Scratch Cards', bingo: 'Vegas Bingo', derby: 'Vegas Derby', rbingo: 'Reel Bingo', reddog: 'Red Dog', stud: 'Vegas Stud', kenolive: 'Keno Live' };
 /** the moment a Romanian day begins (summer and winter time) */
 export const roStart = d => { const u = Date.parse(d + 'T00:00:00Z'), o = x => Date.parse(new Date(x).toLocaleString('sv-SE', { timeZone: TZ }).replace(' ', 'T') + 'Z') - x; return u - o(u - o(u)); };
 export const roDay = t => new Date(t).toLocaleDateString('sv-SE', { timeZone: TZ });
@@ -14,7 +14,7 @@ export async function idAt(t) {
   return lo;
 }
 // every record from z back to a, newest first; true = complete
-async function walk(q, a, z, fn, pages) {
+export async function walk(q, a, z, fn, pages) {
   let before = z < now() ? await idAt(z) : null;
   for (let i = 0; i < pages; i++) { const p = await call('events', { ...q, limit: 1000, ...(before ? { before } : {}) }); for (const e of p) { const t = Date.parse(e.at); if (t < a) return true; if (t < z) fn(e, t); } if (p.length < 1000) return true; before = Number(p[p.length - 1].id); }
   return false;

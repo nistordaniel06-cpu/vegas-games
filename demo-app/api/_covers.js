@@ -2,7 +2,7 @@
 import { Fail, getDoc, update, now } from './_core.js';
 import { putDoc, delDoc } from './_db.js';
 import { GAMES } from '../js/data.js';
-export const TABLE_COVERS = ['roulette', 'blackjack', 'poker', 'omaha', 'baccarat', 'choldem', 'wheelshow', 'crash', 'mines', 'plinko', 'jacks', 'deuces', 'keno', 'hilo', 'dice', 'dice3', 'dt', 'tcp', 'scratch', 'bingo', 'derby', 'rbingo', 'reddog', 'stud'];
+export const TABLE_COVERS = ['roulette', 'blackjack', 'poker', 'omaha', 'baccarat', 'choldem', 'wheelshow', 'crash', 'mines', 'plinko', 'jacks', 'deuces', 'keno', 'hilo', 'dice', 'dice3', 'dt', 'tcp', 'scratch', 'bingo', 'derby', 'rbingo', 'reddog', 'stud', 'kenolive'];
 const known = id => GAMES.some(g => g.id === id) || (/^t:/.test(id) && TABLE_COVERS.includes(id.slice(2))), MAX = 220 * 1024;
 let memo = { at: 0, v: {} };
 export async function covers(fresh) { if (!fresh && now() - memo.at < 10000) return memo.v; const v = (await getDoc('cfg', 'covers'))?.data || {}; memo = { at: now(), v }; return v; }

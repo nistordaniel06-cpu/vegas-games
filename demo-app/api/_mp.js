@@ -5,7 +5,7 @@
 // that is applied once, so a double tap, a retry or two tabs can never charge or pay twice.
 // The table advances when someone calls the API (a bet, an action, or the ~1 s refresh of every open client):
 // closing bets, spinning, settling, dealing, dealer play, timeouts and the next round are applied then.
-import { afterAnswer, Fail, now, randHex, rand, events, getDoc, settings, note } from './_core.js';
+import { afterAnswer, seatKey, pubLog, Fail, now, randHex, rand, events, getDoc, settings, note } from './_core.js';
 import { call, Conflict, apart, update } from './_db.js';
 import { decks, shuffle, bjValue, tenValue, isNatural, betInfo, rlSettle, RL, BJ, RED } from '../js/tables/core.js';
 import { rint, tgOf } from './_tables.js';
@@ -55,10 +55,20 @@ async function pvCfg(id) {
   const h = (await liveOverrides())._hide || [];   // r37.15: hidden with its game, or with the whole live casino
   return { ...T.cfg, on: !h.includes('all') && !h.includes(famOf(T.cfg.game)) };
 }
+// r37.24 timetable of a table, Romanian time: [{ d: [0…6] (0 = Monday), f: minutes, t: minutes, m: 'open' | 'closed', min, max }]. A stretch may
+// pass midnight; it belongs to the day on which it begins. The first one that fits now counts.
+const roNow = (at = now()) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Bucharest', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(at).map(x => [x.type, x.value])); return { d: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday), m: +p.hour * 60 + +p.minute }; };
+export function schedNow(L, at) { if (!L?.length) return null; const { d, m } = roNow(at), y = (d + 6) % 7; return L.find(r => r.f < r.t ? r.d.includes(d) && m >= r.f && m < r.t : r.d.includes(d) && m >= r.f || r.d.includes(y) && m < r.t) || null; }
+export function cleanSched(id, L) {
+  if (!cfgOf(id)) throw new Fail('Unknown table.', 404); if (!Array.isArray(L) || L.length > 6) throw new Fail('At most 6 stretches for one table.');
+  return L.map(r => { const d = [...new Set((r.d || []).map(Number))].filter(x => x >= 0 && x <= 6).sort(), f = Math.round(Number(r.f)), t = Math.round(Number(r.t)), m = r.m === 'closed' ? 'closed' : 'open', o = { d, f, t, m }; if (!d.length) throw new Fail('Choose at least one day.'); if (!(f >= 0 && f < 1440 && t >= 0 && t < 1440) || f === t) throw new Fail('Choose two different hours.');
+    if (m === 'open') { const min = Math.round(Number(r.min) || 0), max = Math.round(Number(r.max) || 0); if (min) { if (min < 100 || min % 100) throw new Fail('Limits are whole euros.'); o.min = min; } if (max) { if (max < 100 || max % 100 || max > 5_000_000) throw new Fail('Limits are whole euros.'); o.max = max; } if (min && max && max < min) throw new Fail('The maximum must be at least the minimum.'); } return o; });
+}
 export async function effCfg(id) {
   if (isPv(id)) return pvCfg(id);
   const b = cfgOf(id); if (!b) return null; const all = await liveOverrides(), o = all[id] || {}, h = all._hide || [];
-  const own = o.on !== false, c = { ...b, own, on: own && !h.includes('all') && !h.includes(famOf(b.game)) }; if (o.min >= 100) c.min = o.min; if (o.max >= 100) { if (b.game === 'roulette') c.maxTotal = o.max; else c.max = o.max; }
+  const own = o.on !== false, c = { ...b, own, on: own && !h.includes('all') && !h.includes(famOf(b.game)) }, lim = x => { if (x.min >= 100) c.min = x.min; if (x.max >= 100) { if (b.game === 'roulette') c.maxTotal = x.max; else c.max = x.max; } }; lim(o);
+  const r = schedNow(all._sched?.[id]); if (r) { c.sched = r; c.on = r.m === 'open' && !h.includes('all') && !h.includes(famOf(b.game)); if (r.m === 'open') lim(r); }   // r37.24 the table's timetable is stronger than its switch
   return c;
 }
 /** r37.21 for Admin → Risk now: the open round of every live table with bets in it */
@@ -66,6 +76,7 @@ export async function riskTables() {
   const K = await import('./_risk.js'); return Promise.all(BASE_TABLES().map(async b => { const T = (await getDoc('mpt', b.id))?.data, c = await effCfg(b.id); if (T) T.cfg = c; const R = T?.round, on = R && now() < (R.end || 0) + 20000, r = on ? K.tableRisk(b.game, T) : null; return { id: b.id, name: b.name, game: famOf(b.game), phase: on ? R.phase : null, players: r ? Object.keys(R.bets || {}).length : 0, ...(r || { staked: 0, pay: 0, on: '' }) }; }));
 }
 export async function adminLive() {
+  const ov = await liveOverrides();
   return Promise.all(BASE_TABLES().map(async b => {
     const c = await effCfg(b.id), T = (await getDoc('mpt', b.id))?.data, at = now();
     // r36.68 for the admin's live view: what is staked in the round that is open now (cents), the seats and the time left
@@ -75,7 +86,7 @@ export async function adminLive() {
       + Object.values(R.side || {}).reduce((t, v) => t + sum(v), 0) + sum(R.ins || {}) + Object.values(R.behind || {}).reduce((t, v) => t + (Number(v?.c) || 0), 0);
     return { staked, bettors: R ? Object.keys(R.hands && Object.keys(R.hands).length ? R.hands : R.bets || {}).length : 0, seats: b.game === 'blackjack' ? (T?.seats?.length || c.seats || null) : null, left: R && R.end > at ? R.end - at : 0, roundId: R?.id || null,
       chat: (T?.chat || []).slice(-20).map(m => ({ id: m.id, at: m.at, u: m.u, name: m.name, t: m.t, del: !!m.del })),
-      id: b.id, game: b.game, name: b.name, on: c.own, hid: c.own && !c.on, min: c.min, max: b.game === 'roulette' ? c.maxTotal : c.max, round: T?.lastNo || 0, phase: T?.round?.phase || null,
+      id: b.id, game: b.game, name: b.name, on: c.own, hid: c.own && !c.on && !c.sched, open: c.on, sched: ov._sched?.[b.id] || [], ruleNow: c.sched || null, base: { min: ov[b.id]?.min || b.min, max: ov[b.id]?.max || (b.game === 'roulette' ? b.maxTotal : b.max) }, min: c.min, max: b.game === 'roulette' ? c.maxTotal : c.max, round: T?.lastNo || 0, phase: T?.round?.phase || null,
       players: !T ? [] : b.game !== 'blackjack' ? Object.entries(T.players || {}).filter(([, p]) => here(p, at)).map(([u]) => u) : T.seats.filter((x, i) => x && !(seatOff(x, at) && !T.round?.hands?.[i])).map(x => x.u),
       // r37.18 for the admin: seat, last sign of life and stake of each player
       who: !T ? [] : b.game === 'blackjack' ? T.seats.map((x, i) => x && { u: x.u, seat: i + 1, ago: at - (x.seen || 0), bet: R0?.bets?.[i] || 0 }).filter(Boolean) : Object.entries(T.players || {}).filter(([x, p]) => here(p, at) || R0?.bets?.[x]).map(([x, p]) => ({ u: x, ago: at - (p.seen || 0), bet: sum(R0?.bets?.[x] || 0) })) };
@@ -141,7 +152,7 @@ function rlView(T, u, at) {
     left: Math.max(0, R.end - at), phaseMs: R.phase === 'bet' ? T.cfg.betSec * 1000 : R.phase === 'spin' ? (T.cfg.spinMs || SPIN_MS) : (T.cfg.resMs || RL_RESULT_MS), n: pub ? R.n : null,
     spinElapsed: R.phase === 'spin' ? (T.cfg.spinMs || SPIN_MS) - Math.max(0, R.end - at) : 0, hist: (T.hist || []).slice(0, 20), stats: rlStats(T.hist || []), players, count: players.length, others,
     speed: T.cfg.speed || 'normal', strike: !!T.cfg.strike, strikes: pub && T.cfg.strike ? R.strikes || [] : null,
-    mine: mine.map(b => ({ k: b.k, c: b.c })), staked: mine.reduce((t, b) => t + b.c, 0), result: res, log: T.log.slice(-8), names: undefined };
+    mine: mine.map(b => ({ k: b.k, c: b.c })), staked: mine.reduce((t, b) => t + b.c, 0), result: res, log: pubLog(T.log.slice(-8)), names: undefined };
 }
 // table statistics over the last 100 spins (no prediction: every spin is independent, as the rules say)
 export function rlStats(h) {
@@ -314,7 +325,7 @@ function bjView(T, u, at) {
     dealer: hidden ? [R.dealer[0], null] : R.dealer, dealerTotal: R.dealer.length ? bjValue(hidden ? [R.dealer[0]] : R.dealer).total : 0, seats, me, options: me >= 0 ? bjOptions(T, me) : null,
     myBet: me >= 0 && R.phase === 'bet' ? R.bets[me] || 0 : 0, mySide: me >= 0 ? R.side?.[me] || {} : {}, sideRes: me >= 0 ? R.sideRes?.[me] || null : null,
     behind: Object.values(R.behind || {}).reduce((m, x) => { m[x.s] = (m[x.s] || 0) + x.c; return m; }, {}), myBehind: R.behind?.[u] ? { s: R.behind[u].s, c: R.behind[u].c, back: R.behind[u].back ?? null, res: R.phase === 'result' ? R.behind[u].res : null } : null,
-    log: T.log.slice(-8), chat: chatView(T, u) };
+    log: pubLog(T.log.slice(-8)), chat: chatView(T, u) };
 }
 const seatOf = (T, u) => T.seats.findIndex(s => s && s.u === u);
 export async function bjSit(u, prof, id, b) {
@@ -595,7 +606,7 @@ export async function chatDelete(id, mid) {
   return found;
 }
 // what a player sees: the last 30 messages, removed ones as "removed", without user names
-const chatView = (T, u) => (T.chat || []).slice(-30).map(m => ({ id: m.id, at: m.at, name: m.name, t: m.del ? '' : m.t, del: !!m.del, me: m.u === u, q: !!m.q, s: m.s ?? -1 }));
+const chatView = (T, u) => (T.chat || []).slice(-30).map(m => ({ id: m.id, at: m.at, name: m.name, t: m.del ? '' : m.t, del: !!m.del, me: m.u === u, p: seatKey(m.u), q: !!m.q, s: m.s ?? -1 }));
 
 // r36: one entry point for the actions of the new tables (bet, decide, pick, act) — see _mp2.js
 export async function mpAct(u, prof, id, act, b) {

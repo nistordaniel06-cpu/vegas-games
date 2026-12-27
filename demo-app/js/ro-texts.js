@@ -1430,12 +1430,32 @@ A seat for you|Un loc pentru tine
 A full table can tell you when a seat is free.|O masă plină te poate anunța când se eliberează un loc.
 Your month in one PDF, in Game history.|Luna ta într-un PDF, în Istoricul jocurilor.
 Handy new things|Noutăți utile
+Do you like this game?|Îți place jocul ăsta?
+I like it|Îmi place
+I do not like it|Nu-mi place
+Thank you. Your recommendations will follow it.|Mulțumim. Recomandările vor ține cont.
+Hide my balance|Ascunde soldul
+Show my balance|Arată soldul
+One draw a minute, the same for all|O extragere pe minut, aceeași pentru toți
+Keno Live is closed right now.|Keno Live e închis acum.
+This draw is closed. Your ticket can join the next one.|Extragerea asta e închisă. Biletul tău poate intra la următoarea.
+Your list is full. Remove somebody first.|Lista ta e plină. Scoate întâi pe cineva.
+A live draw and more|Extragere live și noutăți
+Twenty numbers, one draw a minute.|Douăzeci de numere, o extragere pe minut.
+Two boards|Două rânduri de cărți
+At poker, all-in: deal the rest twice.|La poker, la all-in: restul de două ori.
+Hidden balance|Soldul ascuns
+Tap the eye next to your balance.|Apasă ochiul de lângă sold.
+Your poker|Pokerul tău
+Hands, wins and your best hand.|Mâini, câștiguri și cea mai bună mână.
+Play Keno Live|Joacă Keno Live
 Most chips won at the live tables · best slot win|Cele mai multe jetoane la mesele live · cel mai bun câștig la sloturi
 `;
 const N = '([\\d.,\\s\\u00a0€]+?)', MO = { January: 'ianuarie', February: 'februarie', March: 'martie', April: 'aprilie', May: 'mai', June: 'iunie', July: 'iulie', August: 'august', September: 'septembrie', October: 'octombrie', November: 'noiembrie', December: 'decembrie', Jan: 'ian.', Feb: 'feb.', Mar: 'mar.', Apr: 'apr.', Jun: 'iun.', Jul: 'iul.', Aug: 'aug.', Sep: 'sept.', Oct: 'oct.', Nov: 'nov.', Dec: 'dec.' }, n = s => s.replace(/,(?=\d{3}\b)/g, '.');
 const de = v => { const x = +String(v).replace(/[.,]/g, ''); return x === 0 || x % 100 > 0 && x % 100 < 20 ? '' : 'de '; };
 const SCORE = {"Your answers show no signs of a problem. Keep playing for fun and keep your limits.": "Răspunsurile nu arată semnele unei probleme. Joacă în continuare pentru distracție și păstrează-ți limitele.", "A few answers suggest your play could start to cause problems. Setting loss and wager limits now is a good idea.": "Câteva răspunsuri arată că jocul ar putea începe să-ți facă probleme. E o idee bună să pui acum limite de pierdere și de miză.", "Your answers suggest gambling is causing some problems. Set limits now and consider a break. Talking to someone you trust or a free helpline can help.": "Răspunsurile arată că jocul îți face unele probleme. Pune limite acum și gândește-te la o pauză. Ajută să vorbești cu cineva de încredere sau cu o linie gratuită de ajutor.", "Your answers suggest gambling is causing you serious problems. Please take a break or self-exclude now and reach out for free, confidential help.": "Răspunsurile arată că jocul îți face probleme serioase. Te rugăm să iei acum o pauză sau să te autoexcluzi și să ceri ajutor gratuit și confidențial."};
 export const RX = [
+  [/^At most (\d+) tickets for one draw\.$/, m => `Cel mult ${m[1]} bilete la o extragere.`], [/^At most (€[\d.]+) for one draw\.$/, m => `Cel mult ${m[1]} la o extragere.`],
   [/^A seat is free at (.+)\. First come, first served\.$/, m => `S-a eliberat un loc la ${m[1]}. Primul venit îl ia.`], [/^Sign-in with fingerprint or face was turned on \((.+)\)\. If this was not you, change your password and remove it in Security\.$/, m => `Intrarea cu amprenta sau fața a fost pornită (${m[1]}). Dacă nu ai fost tu, schimbă parola și scoate-o din Securitate.`], [/^Sign-in with fingerprint or face was removed \((.+)\)\.$/, m => `Intrarea cu amprenta sau fața a fost scoasă (${m[1]}).`],
   [/^biggest win · (.+?)(?: · ([\d.]+)× stake)?$/, m => `cel mai mare câștig · ${m[1]}${m[2] ? ` · de ${m[2]} ori miza` : ''}`],
   [/^Slot duel on (.+): (a draw|you won|you lost) \((×\S+) against (×\S+)\)\.$/, m => `Duel la ${m[1]}: ${{ 'a draw': 'egalitate', 'you won': 'ai câștigat', 'you lost': 'ai pierdut' }[m[2]]} (${m[3]} la ${m[4]}).`], [/^Your slot duel on (.+) has started: (\d+) spins in (\d+) minutes\.$/, m => `Duelul tău la ${m[1]} a început: ${m[2]} ${de(m[2])}rotiri în ${m[3]} ${de(m[3])}minute.`],

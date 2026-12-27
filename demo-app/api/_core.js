@@ -43,6 +43,9 @@ export async function newSession(kind, user, hours, meta = null) {
 // r36.85: which account a session belonged to the last time it was read on this server. Only a hint, to start reading the
 // account while the session is being checked; nothing is used or written before the check has passed.
 const lastUser = new Map();
+// r37.24 who a player is for the others at a table: a fixed key that does not give the user name away
+export const seatKey = u => crypto.createHmac('sha256', process.env.VGD_SECRET || 'local').update('seat:' + u).digest('hex').slice(0, 12);
+export const pubLog = L => (L || []).map(({ u, ...x }) => u ? { ...x, p: seatKey(u) } : x);
 export const userHint = req => { const m = /^Bearer\s+([a-f0-9]{64})$/i.exec(req.headers.authorization || ''); return m ? lastUser.get(sha(m[1])) || null : null; };
 // work that may finish after the answer has been sent (Vercel keeps the function alive for it); without that support it is awaited
 export async function afterAnswer(p) {

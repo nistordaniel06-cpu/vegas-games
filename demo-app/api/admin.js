@@ -156,7 +156,7 @@ A.pdfData = async (req, b) => {
   const rep = await call('report', { from: new Date(a).toISOString(), to: new Date(z).toISOString() }), D = {}, G = {}, U = new Set(), add = (o, k, st, w) => { const x = (o[k] ||= { rounds: 0, stake: 0, win: 0 }); x.rounds++; x.stake += st; x.win += w; }; let cut = false;
   const read = async (kind, fn) => { let before = null; for (let i = 0; i < 15; i++) { const p = await call('events', { kind, limit: 1000, ...(before ? { before } : {}) }); for (const e of p) { const t = Date.parse(e.at); if (t < a) return; if (t < z) fn(e, t); } if (p.length < 1000) return; before = Number(p[p.length - 1].id); } cut = true; };
   await Promise.all([read('table', (e, t) => { if (e.game === 'poker') return; const st = Number(e.stake) || 0, w = Number(e.win) || 0; add(G, e.game, st, w); add(D, day(t), st, w); U.add(e.username); }), read('spin', (e, t) => { add(D, day(t), Number(e.stake) || 0, Number(e.win) || 0); U.add(e.username); })]);
-  const NM = { roulette: 'Roulette', blackjack: 'Blackjack', baccarat: 'Baccarat', holdem: "Casino Hold'em", wheel: 'Vegas Wheel Live', crash: 'Rocket Rush', mines: 'Mine Field', plinko: 'Gold Drop', jacks: 'Vegas Jacks', deuces: 'Vegas Deuces', keno: 'Vegas Keno', hilo: 'High Card', dice: 'Lucky Line', dice3: 'Three Dice', dt: 'Dragon Tiger', tcp: 'Vegas Three Card', scratch: 'Scratch Cards', bingo: 'Vegas Bingo', derby: 'Vegas Derby', rbingo: 'Reel Bingo', reddog: 'Red Dog', stud: 'Vegas Stud' };
+  const NM = { roulette: 'Roulette', blackjack: 'Blackjack', baccarat: 'Baccarat', holdem: "Casino Hold'em", wheel: 'Vegas Wheel Live', crash: 'Rocket Rush', mines: 'Mine Field', plinko: 'Gold Drop', jacks: 'Vegas Jacks', deuces: 'Vegas Deuces', keno: 'Vegas Keno', hilo: 'High Card', dice: 'Lucky Line', dice3: 'Three Dice', dt: 'Dragon Tiger', tcp: 'Vegas Three Card', scratch: 'Scratch Cards', bingo: 'Vegas Bingo', derby: 'Vegas Derby', rbingo: 'Reel Bingo', reddog: 'Red Dog', stud: 'Vegas Stud', kenolive: 'Keno Live' };
   const L = o => Object.entries(o).map(([k, v]) => ({ title: k, ...v, stake: round2(v.stake), win: round2(v.win) })), tg = L(G).map(g => ({ ...g, title: NM[g.title] || g.title })).sort((x, y) => y.stake - x.stake), sum = (l, k) => round2(l.reduce((t, x) => t + x[k], 0)), sg = rep.games.map(g => ({ title: (gameFor(s, g.game) || {}).title || g.game, rounds: g.spins, stake: round2(g.stake), win: round2(g.win) })).sort((x, y) => y.stake - x.stake), t = rep.totals;
   return { from, to, cut, players: Math.max(U.size, t.players || 0), registrations: t.registrations || 0, deposits: t.deposits || 0, withdrawals: t.withdrawals || 0, bonus: t.bonus || 0, slots: { rounds: t.spins || 0, stake: round2(t.stake || 0), win: round2(t.win || 0), games: sg }, tables: { rounds: sum(tg, 'rounds'), stake: sum(tg, 'stake'), win: sum(tg, 'win'), games: tg }, days: L(D).map(({ title, ...x }) => ({ day: title, ...x })).sort((x, y) => x.day < y.day ? -1 : 1) };
 };
@@ -680,10 +680,18 @@ A.errors = async req => { await who(req); const h = await HL(); return { rows: a
 A.errorStatus = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const h = await HL(), id = str(b.id, 16); await h.errStatus(id, b.status); await audit(adm, 'error_' + b.status, id); return { rows: await h.errList(), mail: h.mailOn() }; };
 A.watch = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const h = await HL(), w = await h.watch([1, 7, 30].includes(+b.days) ? +b.days : 7); return { ...w, raised: await h.watchAlerts(w) }; };
 A.slowRounds = async req => { await who(req); return { rows: ((await getDoc('diag', 'slow'))?.data?.rows || []).slice(0, 80) }; };
+A.liveSched = async (req, b) => {   // r37.24 the hours of one live table
+  const adm = await who(req); need(adm, 'admin'); const MP = await import('./_mp.js'), id = str(b.id, 8), L = MP.cleanSched(id, b.list || []);
+  await update('cfg', 'live', d => { d._sched ||= {}; if (L.length) d._sched[id] = L; else delete d._sched[id]; }, { create: () => ({}) }); MP.dropLive(); await audit(adm, 'live_table_hours', id, { list: L }); return { tables: await MP.adminLive() };
+};
+A.goal = async (req, b) => { const adm = await who(req); if (b.set) { need(adm, 'admin'); await audit(adm, 'month_goal', String(b.set.off ? 'off' : b.set.kind), { value: b.set.value }); } return (await import('./_extras.js')).goal(b.set, b.fresh); };
+A.likes = async req => { await who(req); return { rows: await (await import('./_extras.js')).likeCounts() }; };
+A.ledger = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const r = await (await import('./_extras.js')).ledger(b.month, canBank(adm)); await audit(adm, 'accountant_file', r.month, { deposits: r.dep.length, withdrawals: r.wd.length }); return r; };
+A.backupDrill = async (req, b) => { const adm = await who(req); need(adm, 'admin'); const r = await (await SF()).drill(b.id); await audit(adm, 'backup_test', r.id, { ok: r.ok, problems: r.problems.length }); return r; };
 A.liveSave = async (req, b) => {
   const adm = await who(req); need(adm, 'admin');
   const MP = await import('./_mp.js'), before = await MP.liveOverrides(), val = MP.cleanLive(b.tables || {});
-  await update('cfg', 'live', d => { const h = d._hide; Object.keys(d).forEach(k => delete d[k]); Object.assign(d, val); if (h?.length) d._hide = h; }, { create: () => ({}) });
+  await update('cfg', 'live', d => { const h = d._hide, sc = d._sched; Object.keys(d).forEach(k => delete d[k]); Object.assign(d, val); if (h?.length) d._hide = h; if (sc) d._sched = sc; }, { create: () => ({}) });
   MP.dropLive();
   await audit(adm, 'live_tables_settings', 'live', { before, after: val });
   return { tables: await MP.adminLive() };

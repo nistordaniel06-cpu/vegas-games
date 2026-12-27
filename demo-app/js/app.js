@@ -114,6 +114,7 @@ document.addEventListener('submit', e => {
   document.addEventListener('click', e => { if (lpDone && e.target.closest('.tile a[href^="#/game/"]')) { e.preventDefault(); e.stopPropagation(); lpDone = false; } }, true);
   document.addEventListener('contextmenu', e => { if (e.target.closest('.tile a[href^="#/game/"]')) e.preventDefault(); }); }
 document.addEventListener('click', async e => {
+  if (e.target.closest('[data-eyeb]')) { e.preventDefault(); e.stopPropagation(); st.settings().hideBal = !st.settings().hideBal; st.save(); st.applyHide(); $$('[data-eyeb]').forEach(b => { b.outerHTML = st.EYE(); }); return; }   // r37.24
   const f = e.target.closest('[data-fav]');
   if (f) { e.preventDefault(); const on = st.toggleFav(f.dataset.fav); f.setAttribute('aria-pressed', on); f.setAttribute('aria-label', (on ? 'Remove from' : 'Add to') + ' favorites'); toast(on ? 'Added to favorites' : 'Removed from favorites'); return; }
   if (e.target.closest('[data-chat]')) { openChat(); return; }
@@ -266,7 +267,7 @@ function home() {
   const recentSec = recent.length ? `<section class="sec" data-hs="recent"><div class="sec-h"><h2>Continue <span class="goldtext">playing</span></h2></div><div class="rail">${recent.map(g => tile(g)).join('')}</div></section>` : '';
   const favGames = st.favs().map(byId).filter(g => g && g.enabled !== false).slice(0, 12);
   const favSec = favGames.length ? `<section class="sec" data-favsec data-hs="favorites"><div class="sec-h"><h2>Your <span class="goldtext">favorites</span></h2><a href="#/slots?cat=fav">View all</a></div><div class="rail">${favGames.map(g => tile(g)).join('')}</div></section>` : '';
-  const rec = recommend(list, plays());
+  const rec = recommend(list, plays(), 3, st.me()?.likes || {});
   // r36.27: a player with no history yet sees the slots the admin picked (if any); after that it is personal as before
   const recNew = rec ? [] : (st.conf().lobby?.recoNew || []).map(byId).filter(g => g && g.enabled !== false);
   const recSec = rec ? `<section class="sec" data-recsec data-hs="recommended"><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${[rec.top, ...rec.similar].map((g, i) => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Based on the slot you play most: ${esc(rec.top.title)} and three like it.</p></section>` : (recNew.length ? `<section class="sec" data-recsec data-recnew><div class="sec-h"><h2>Recommended <span class="goldtext">for you</span></h2></div><div class="rail">${recNew.map(g => tile(g)).join('')}</div><p class="muted" style="font-size:12px;margin:6px 4px 0">Our picks to start with. Play a few rounds and this row follows your taste.</p></section>` : '');
@@ -889,7 +890,7 @@ function menu() {
   const tier = st.tierOf(a.vip), n = st.unread();
   view.innerHTML = `<div class="narrow">
     <div class="profile-h mprof"><span class="tframe${a.frame ? ' shopfr' : ''}">${avatar(a)}<img class="tring" src="${a.frame ? `/assets/shop/frame-${esc(a.frame)}.webp` : `/assets/ui/${frameFor(Object.keys(TFRAME).indexOf(tier.id), TFRAME[tier.id] || 'frame-bronze')}.webp`}" alt="" draggable="false"></span><div><span class="tierchip"><img class="uic" src="/assets/ui/vip.webp" alt="" draggable="false"> ${esc(tier.name)}</span><h1>${esc(a.display)}</h1><span class="muted">@${esc(a.username)} · Member since ${new Date(a.created).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span>
-      <a class="balchip" href="#/wallet">${I.wallet} ${t('menu.balance')}: <b class="num">${st.fmt(st.total(a))}</b></a></div></div>
+      <a class="balchip" href="#/wallet">${I.wallet} ${t('menu.balance')}: <b class="num">${st.fmt(st.total(a))}</b></a>${st.EYE()}</div></div>
     <div class="acts2"><a class="btn btn-gold" href="#/wallet" data-gotab="deposit">${t('c.tabDeposit')}</a><a class="btn btn-dark" href="#/wallet" data-gotab="withdraw">${t('c.tabWithdraw')}</a></div>
     ${rewardsCard(a)}
     ${st.conf().shop?.on ? `<a class="card coinbar" href="#/shop"><img src="/assets/shop/coin.webp" alt="" width="44" height="44" draggable="false"><span><b class="num">${(a.coins || 0).toLocaleString('en-US')} VG Coins</b><small>Open the shop: free spins, wheel spins, frames</small></span><img src="/assets/shop/bag.webp" alt="" width="40" height="40" draggable="false"></a>` : ''}
@@ -971,7 +972,7 @@ function wallet() {
   later(() => clearInterval(iv));
 }
 function balCard(a) {
-  return `<span class="muted">${t('w.total')}</span><div class="big"><span class="goldtext num">${st.fmt(st.total(a))}</span></div><small class="muted">EUR</small>
+  return `<span class="muted">${t('w.total')}</span>${st.EYE()}<div class="big"><span class="goldtext num">${st.fmt(st.total(a))}</span></div><small class="muted">EUR</small>
     <div class="cbal"><div><span>${t('c.available')}</span><b class="num">${st.fmt(a.eligible ?? 0)}</b><small>${t('c.availableSub')}</small></div>
       <div><span>${t('w.bonus')}</span><b class="num">${st.fmt(a.bonus)}</b></div>
       <div><span>🔒 ${t('c.reserved')}</span><b class="num">${st.fmt(a.reserved || 0)}</b></div></div>

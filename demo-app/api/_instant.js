@@ -10,6 +10,7 @@ import { withTg, tableSettings, rint, defaultInstant, INSTANT_IDS } from './_tab
 import { view2 } from './_instant2.js';
 import { view3 } from './_instant3.js';
 import { view4 } from './_instant4.js';
+import { view5 } from './_instant5.js';
 import { take, give, balC } from './_twallet.js';
 
 export const EDGE = 0.97;
@@ -215,5 +216,5 @@ export async function plinkoDrop(u, b) {
 export async function instantState(u, game) {
   const [c, d, p] = await Promise.all([conf(), getDoc('tg', u), getDoc('player', u)]);
   const g = d?.data || {};
-  return { ...view2(g, game), ...view3(g, game), ...view4(g, game), conf: { min: c.min, max: c.max, maxWin: c.maxWin, on: Object.fromEntries(INSTANT_IDS.map(k => [k, c[k].on])) }, balance: p ? balC(p.data) : 0, mines: mfView(g.mf), ladders: { 1: mfLadder(1), 2: mfLadder(2), 3: mfLadder(3) }, tables: PLINKO, hist: (g.hist || []).filter(h => !game || h.game === game).slice(0, 15), now: now() };
+  return { ...view2(g, game), ...view3(g, game), ...view4(g, game), ...view5(g, game), conf: { min: c.min, max: c.max, maxWin: c.maxWin, on: Object.fromEntries(INSTANT_IDS.map(k => [k, c[k].on])) }, balance: p ? balC(p.data) : 0, mines: mfView(g.mf), ladders: { 1: mfLadder(1), 2: mfLadder(2), 3: mfLadder(3) }, tables: PLINKO, hist: (g.hist || []).filter(h => !game || h.game === game).slice(0, 15), now: now() };
 }

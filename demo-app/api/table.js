@@ -9,6 +9,7 @@ import * as TR from './_tour.js';
 import * as I2 from './_instant2.js';
 import * as I3 from './_instant3.js';
 import * as I4 from './_instant4.js';
+import * as I5 from './_instant5.js';
 import * as IN from './_instant.js';
 import * as CS from './_casino.js';
 
@@ -50,6 +51,7 @@ A.plDrop = async (req, b) => { const { u } = await who(req); return IN.plinkoDro
 for (const a of ['dtDeal', 'tcDeal', 'tcPlay', 'scBuy', 'bgBuy', 'bgState']) A[a] = async (req, b) => { const { u } = await who(req); return I3[a](u, b); };   // r37.14
 for (const a of ['dyState', 'dyBet', 'rbPlay', 'rdDeal', 'rdPlay', 'sdDeal', 'sdPlay']) A[a] = async (req, b) => { const { u } = await who(req); return I4[a](u, b); };   // r37.21
 for (const [a, f] of Object.entries({ vpDeal: 'vpDeal', vpDraw: 'vpDraw', knPlay: 'kenoPlay', hlStart: 'hlStart', hlPick: 'hlPick', hlSkip: 'hlSkip', hlCash: 'hlCash', dcRoll: 'diceRoll', d3Roll: 'dice3Roll' })) A[a] = async (req, b) => { const { u } = await who(req); return I2[f](u, b); };   // r37.13, see _instant2.js
+for (const a of ['klState', 'klBet']) A[a] = async (req, b) => { const { u } = await who(req); return I5[a](u, b); };   // r37.24
 A.refill = async req => { const { u } = await who(req); return TB.refill(u); };
 A.bjDeal = async (req, b) => { const { u } = await who(req); return TB.bjDeal(u, b); };
 A.bjAct = async (req, b) => { const { u } = await who(req); return TB.bjAct(u, b); };
@@ -61,6 +63,9 @@ A.pkState = async (req, b) => { const { u } = await who(req); return withWallet(
 A.pkJoin = async (req, b) => { const { u, prof } = await who(req); return withWallet(u, await PK.join(u, prof, tid(b), b)); };
 A.pkAct = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.action(u, tid(b), b)); };
 A.pkLeave = async (req, b) => { const { u } = await sess(req); return withWallet(u, await PK.leave(u, tid(b), b)); };
+A.pkVote = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.vote(u, tid(b), b)); };   // r37.24 two runs at all-in
+A.pkTwice = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.setTwice(u, tid(b), b.on !== false)); };
+A.pkStats = async req => { const { u } = await who(req); return (await import('./_extras.js')).pokerStats(u); };
 A.pkSitIn = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.sitIn(u, tid(b))); };
 A.pkShow = async (req, b) => { const { u } = await who(req); return withWallet(u, await PK.show(u, tid(b))); };
 

@@ -2,7 +2,7 @@
 // Baccarat, Casino Hold'em, the wheel show and Unlimited Blackjack. Each game is a set of pure steps on the table
 // document: blank(cfg) → tick(T, at, o) → view(T, u, at) → actions. The server decides every card and every spin
 // (crypto RNG); amounts are integer cents; every wallet movement carries a unique id that is applied once.
-import { Fail, rand } from './_core.js';
+import { pubLog, Fail, rand } from './_core.js';
 import { rint } from './_tables.js';
 import { decks, shuffle, bjValue, tenValue, isNatural } from '../js/tables/core.js';
 import { BAC, bacPlay, bacBack, BAC_KEYS, LB, drawLightning, lbCost, lbBack, chSettle, WH_WHEEL, WH_KEYS, WH_CHEST, drawBonusMult, drawTop, whBack, pairSide, p3Side, bjuHand, bjuTotal } from '../js/tables/core2.js';
@@ -79,7 +79,7 @@ const baccarat = {
     return { game: 'baccarat', id: T.id, name: T.cfg.name, nc: !!T.cfg.nc, lightning: !!T.cfg.lightning, fee: T.cfg.lightning ? LB.fee : 0, lt: pub && R.lt ? R.lt : null, on: T.cfg.on !== false, min: T.cfg.min, max: T.cfg.max, round: R.no, roundId: R.id, phase: R.phase,
       left: leftOf(R, at), phaseMs: R.phase === 'bet' ? T.cfg.betSec * 1000 : R.phase === 'deal' ? BAC_DEAL_MS : BAC_RES_MS, dealElapsed: R.phase === 'deal' ? BAC_DEAL_MS - leftOf(R, at) : 0,
       g: pub ? R.g : null, mine: R.bets[u] || {}, result: R.phase === 'result' ? R.results[u] || null : null,
-      hist: T.hist || [], players: playersOf(T, u, at, x => sum(R.bets[x])), log: (T.log || []).slice(-8) };
+      hist: T.hist || [], players: playersOf(T, u, at, x => sum(R.bets[x])), log: pubLog((T.log || []).slice(-8)) };
   },
   lobby: (T, at) => ({ last: (T.hist || []).slice(0, 12).map(h => h.w) }),
   acts: { bet: (T, at, u, prof, b) => T.cfg.lightning ? placeBets(T, at, u, prof, b, LB.keys, nb => { if ((nb.tie || 0) > Math.max(nb.player || 0, nb.banker || 0, T.cfg.min) * 5) throw new Fail('The Tie bet is limited to 5× your main bet.', 400, { code: 'limits' }); }, x => lbCost(sum(x)))
@@ -120,7 +120,7 @@ const holdem = {
       left: leftOf(R, at), phaseMs: R.phase === 'bet' ? T.cfg.betSec * 1000 : R.phase === 'decide' ? CH_DEC_MS : CH_RES_MS,
       pc: R.pc || null, dc: R.dc ? (res ? R.dc : [null, null]) : null, board: R.board ? (res ? R.board : R.board.slice(0, 3)) : null,
       mine: R.bets[u] || {}, dec: R.dec?.[u] || null, result: res ? R.results[u] || null : null, decided: Object.keys(R.dec || {}).length,
-      hist: (T.hist || []).slice(0, 20), players: playersOf(T, u, at, x => sum(R.bets[x])), log: (T.log || []).slice(-8) };
+      hist: (T.hist || []).slice(0, 20), players: playersOf(T, u, at, x => sum(R.bets[x])), log: pubLog((T.log || []).slice(-8)) };
   },
   lobby: T => ({ last: (T.hist || []).slice(0, 12).map(h => h.w) }),
   acts: {
@@ -184,7 +184,7 @@ const wheel = {
       left: leftOf(R, at), phaseMs: R.phase === 'bet' ? T.cfg.betSec * 1000 : R.phase === 'spin' ? WH_SPIN_MS : R.phase === 'bonus' ? WH_BONUS_MS : WH_RES_MS,
       spinElapsed: R.phase === 'spin' ? WH_SPIN_MS - leftOf(R, at) : 0, pos: pub ? R.pos : null, seg: pub ? R.seg : null, top: pub ? R.top || null : null, bonus, inBonus: !!(B && R.bets[u]?.[R.seg]),
       mine: R.bets[u] || {}, result: R.phase === 'result' ? R.results[u] || null : null,
-      hist: (T.hist || []).slice(0, 30), players: playersOf(T, u, at, x => sum(R.bets[x])), log: (T.log || []).slice(-8) };
+      hist: (T.hist || []).slice(0, 30), players: playersOf(T, u, at, x => sum(R.bets[x])), log: pubLog((T.log || []).slice(-8)) };
   },
   lobby: T => ({ last: (T.hist || []).slice(0, 12).map(h => h.s) }),
   acts: {
@@ -264,7 +264,7 @@ const bju = {
       me: h ? { cards: bjuHand(R.row, h.hits), total: bjuTotal(R.row, h.hits), soft: bjValue(bjuHand(R.row, h.hits)).soft, done: h.done, doubled: h.doubled, res: h.res || null, back: h.back ?? null, side: h.side || null,
         options: play && !h.done && h.hits === R.step ? ['hit', 'stand', ...(h.hits === 0 ? ['double'] : [])] : null } : null,
       mine: R.bets[u] || {}, waiting: hands.filter(x => !x.done && x.hits <= (R.step || 0)).length, inPlay: hands.length,
-      hist: (T.hist || []).slice(0, 20), players: playersOf(T, u, at, x => sum(R.bets[x])), log: (T.log || []).slice(-8) };
+      hist: (T.hist || []).slice(0, 20), players: playersOf(T, u, at, x => sum(R.bets[x])), log: pubLog((T.log || []).slice(-8)) };
   },
   lobby: T => ({ last: (T.hist || []).slice(0, 12).map(h => h.d) }),
   acts: {

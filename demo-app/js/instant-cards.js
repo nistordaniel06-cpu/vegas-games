@@ -22,7 +22,9 @@ export const INSTANT = [
   { id: 'derby', name: 'Vegas Derby', line: 'Six horses, a race every minute', live: 1 },
   { id: 'rbingo', name: 'Reel Bingo', line: 'Ten turns of the reel, twelve lines' },
   { id: 'reddog', name: 'Red Dog', line: 'Will the third card fall between?' },
-  { id: 'stud', name: 'Vegas Stud', line: 'Five cards against the dealer' }
+  { id: 'stud', name: 'Vegas Stud', line: 'Five cards against the dealer' },
+  // r37.24: loads instant5.js
+  { id: 'kenolive', name: 'Keno Live', line: 'One draw a minute, the same for all', live: 1 }
 ];
 export const instantOn = () => INSTANT.filter(g => !hid('in:' + g.id));   // r37.15: without the ones hidden in the admin
 export function instantCards(n = 99) {   // n: how many (the Home page keeps its first three)

@@ -1,5 +1,6 @@
 // Unified slot shell: jackpot header, themed reels, quick stakes + full stake ladder, spin/autoplay/turbo,
 // Gamble x2, free spins, Buy Bonus, paytable. Real mode plays through the server; Demo mode plays locally.
+import { likeRow, likeWire } from './likes.js';
 import { lang } from './i18n.js';
 import { BUILD } from './build.js';
 import { GAMES, JACKPOTS, TIERS, STAKES, SYMBOL_NAMES } from './data.js';
@@ -1510,7 +1511,7 @@ function mount(g, opts) {
   function settingsBox() {
     const seg = (attr, cur, items, label) => `<div class="seg3" role="radiogroup" aria-label="${label}">${items.map(([v, l]) => `<button type="button" role="radio" ${attr}="${v}" aria-checked="${cur === v}">${l}</button>`).join('')}</div>`;
     const row = (ic, label, ctl, col) => `<div class="srow${col ? ' col' : ''}"><span class="sic">${ic}</span><span class="slbl">${label}</span>${ctl}</div>`;
-    modal('Game settings', `<div class="srows">
+    modal('Game settings', `${likeRow(g.id)}<div class="srows">
       ${row(PANEL_ICON.sound, 'Sound effects', sw2('data-s-sound', set.sound, 'Sound effects'))}
       ${row(PANEL_ICON.sound, 'Background music', sw2('data-s-music', set.music !== false, 'Background music'))}
       ${row(PANEL_ICON.vibrate, 'Vibration', sw2('data-s-hap', set.haptics !== false, 'Vibration'))}
@@ -1529,7 +1530,7 @@ function mount(g, opts) {
     </div>
     <p class="build">Build ${BUILD}</p>
     <nav class="sgo" aria-label="Leave the game">${[['#/', 'Lobby'], ['#/slots', 'All slots'], ['#/jackpots', 'Jackpots'], ['#/wheel', 'Wheel'], ['#/menu', 'My account']].map(([h, l]) => `<button type="button" class="vbtn" data-s-go="${h}">${l}</button>`).join('')}</nav>`,
-    (b, close) => (b.addEventListener('input', e => { const r = e.target.closest('[data-mxv]'); if (r) { set[r.dataset.mxv] = +r.value / 100; st.save(); applyMix(); } }), b.addEventListener('click', e => {
+    (b, close) => (likeWire(b), b.addEventListener('input', e => { const r = e.target.closest('[data-mxv]'); if (r) { set[r.dataset.mxv] = +r.value / 100; st.save(); applyMix(); } }), b.addEventListener('click', e => {
       const t = e.target;
       const ms = t.closest('[data-mxs]'); if (ms) { pickStyle(b, ms); return; }
       const segPick = (sel, el) => $$(sel, b).forEach(x => { const on = x === el; x.setAttribute('aria-checked', on); });

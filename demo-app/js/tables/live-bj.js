@@ -1,6 +1,7 @@
 // Live blackjack: up to 7 players at one table against the same dealer. The server owns the shoe, the dealer, every
 // turn timer and the payouts; this file draws the table it returns (about once a second) and sends my decisions.
 // A decision names the round and the turn it answers, so a double tap or a retry is applied once.
+import { ignored, ignoreSheet } from './ignore.js';
 import { seatWait } from './seatwait.js';
 import { chipImg, tapi, uid, cardHtml, chipHtml, eur, sfx, toast, esc, tt, reduced, st } from './shell.js';
 import { BJ } from './core.js';
@@ -93,7 +94,7 @@ export async function mount(ctx) {
     const PH = ['Good luck!', 'Nice hand!', 'GG', 'Wow!', 'Thanks!', 'Unlucky…', "Let's go!", 'Hi all!'];
     const box = document.createElement('div'); box.className = 'lb-chat';
     box.innerHTML = `<button type="button" class="lb-chatb" data-chato aria-label="${tt('ch.open')}" aria-expanded="false">💬<span class="lb-chn" data-chn hidden></span></button>
-      <section class="lb-chatp" data-chatp hidden role="dialog" aria-label="${tt('ch.title')}"><header><b>${tt('ch.title')}</b><button type="button" data-chatx aria-label="${tt('ch.close')}">✕</button></header>
+      <section class="lb-chatp" data-chatp hidden role="dialog" aria-label="${tt('ch.title')}"><header><b>${tt('ch.title')}</b><button type="button" class="lb-ign" data-chig>${tt('ig.btn')}</button><button type="button" data-chatx aria-label="${tt('ch.close')}">✕</button></header>
         <ol class="lb-chatl" data-chatl aria-live="polite"></ol>
         <div class="lb-chatq">${PH.map((t, i) => `<button type="button" data-p="${i}">${esc(t)}</button>`).join('')}</div>
         <form class="lb-chatf" data-chatf><input data-chati maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="${tt('ch.ph')}" aria-label="${tt('ch.ph')}"><button class="tg-btn gold sm">${tt('ch.send')}</button></form></section>`;
@@ -102,6 +103,7 @@ export async function mount(ctx) {
     let open = false, seenId = null, unread = 0, sig2 = null, busy2 = false;
     const setOpen = v => { open = v; panel.hidden = !v; ob.setAttribute('aria-expanded', v); if (v) { unread = 0; badge.hidden = true; list.scrollTop = list.scrollHeight; } };
     ob.onclick = () => setOpen(!open); box.querySelector('[data-chatx]').onclick = () => setOpen(false);
+    box.querySelector('[data-chig]').onclick = () => ignoreSheet(V, () => { sig2 = null; if (V) CH.feed(V); });
     const send = async b => {
       if (busy2) return; busy2 = true;
       try { const r = await tapi('mpChat', { table: id, ...b }); ctx.setBal(r.demo); apply(r.table); box.querySelector('[data-chati]').value = ''; }
@@ -111,18 +113,18 @@ export async function mount(ctx) {
     box.querySelector('[data-chatf]').onsubmit = e => { e.preventDefault(); const t = box.querySelector('[data-chati]').value.trim(); if (t) send({ text: t }); };
     return {
       feed(T) {
-        const msgs = T.chat || [], k = msgs.map(m => m.id + (m.del ? 'x' : '')).join();
+        const msgs = (T.chat || []).filter(m => !ignored(m.p)), k = msgs.map(m => m.id + (m.del ? 'x' : '')).join();
         if (k === sig2) return; sig2 = k;
         list.innerHTML = msgs.length ? msgs.map(m => `<li class="${m.me ? 'me' : ''}${m.del ? ' del' : ''}"><b>${m.me ? tt('you') : esc(m.name)}</b> ${m.del ? `<i>${tt('ch.del')}</i>` : esc(m.t)}</li>`).join('') : `<li class="lb-chat0">${tt('ch.empty')}</li>`;
         if (seenId === null) seenId = msgs.length ? msgs[msgs.length - 1].id : '';
-        else { const i = msgs.findIndex(m => m.id === seenId), fresh = msgs.slice(i + 1).filter(m => !m.me && !m.del); if (msgs.length) seenId = msgs[msgs.length - 1].id; if (!open && fresh.length) { unread += fresh.length; badge.textContent = unread > 9 ? '9+' : unread; badge.hidden = false; } }
+        else { const i = msgs.findIndex(m => m.id === seenId), fresh = (i < 0 && seenId ? [] : msgs.slice(i + 1)).filter(m => !m.me && !m.del); if (msgs.length) seenId = msgs[msgs.length - 1].id; if (!open && fresh.length) { unread += fresh.length; badge.textContent = unread > 9 ? '9+' : unread; badge.hidden = false; } }
         if (open) list.scrollTop = list.scrollHeight;
         this.bubbles();
       },
       // the newest message of each player, for 5 seconds, over the seat (messages there when the table opened are not shown)
       bubbles() {
-        const now2 = Date.now(), first = !this.t; this.t = this.t || {}; const last = {};
-        for (const m of V?.chat || []) { if (!(m.id in this.t)) this.t[m.id] = first ? 0 : now2; if (!m.del && m.s >= 0 && this.t[m.id] && now2 - this.t[m.id] < 5000) last[m.s] = m; }
+        if (!V?.chat) return; const now2 = Date.now(), first = !this.t; this.t = this.t || {}; const last = {};
+        for (const m of V.chat) { if (!(m.id in this.t)) this.t[m.id] = first ? 0 : now2; if (!ignored(m.p) && !m.del && m.s >= 0 && this.t[m.id] && now2 - this.t[m.id] < 5000) last[m.s] = m; }
         stage.querySelectorAll('.lb-say').forEach(e => e.remove());
         for (const [si, m] of Object.entries(last)) {
           const seat = stage.querySelector(`.lb-st[data-s="${si}"]`); if (!seat) continue;
